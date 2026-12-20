@@ -458,5 +458,17 @@
 - هم‌ارزی سه‌زبانه روی نمونه‌های welcome: ✅
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `5a89a3b`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50674272688](https://github.com/khiyarusa/botforge-studio/actions/runs/50674272688)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks (welcome + score-game/quiz-game/shop-store database, migration and economy tests) ✅
+  - Generated TypeScript export checks (welcome + score-game/quiz-game/shop-store database, migration and economy tests) ✅
+  - Generated Rust export checks (welcome + score-game/quiz-game/shop-store database, migration and economy tests + three-language scenario) ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50674272690](https://github.com/khiyarusa/botforge-studio/actions/runs/50674272690)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
+
+### عمداً به مرحله بعد ماند
+- درگاه پرداخت واقعی، بازی‌های چندنفره/نوبتی پیشرفته و پک‌های غیرتلگرام (Discord، اتوماسیون، API، بازی دوبعدی) → مراحل بعد طبق نقشه راه؛ این مرحله هسته بازی/اقتصاد/فروشگاه، امنیت ضد تقلب، قالب‌های کامل و تست‌های سه‌زبانه را تحویل داد.
+- هوش مصنوعی و API/اتوماسیون → مرحله ۱۰.
+- آموزش تعاملی/قالب‌های بیشتر، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.
