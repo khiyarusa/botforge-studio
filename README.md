@@ -51,6 +51,13 @@ On Ubuntu/Debian, install the Linux Tauri prerequisites with:
 sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
 ```
 
+### Using the block editor
+- Create a project from **New project** on the home page.
+- Drag blocks from the colored toolbox or search with plain words in English or Persian. Search results are added at the center of the canvas.
+- Round value sockets are typed (text, number, true/false, user, message, list, table). Wrong pieces refuse to connect and show a plain-language explanation with the right fix.
+- The toolbar has undo, redo, zoom in/out and fit. Open **Advanced → Show power tools** to reveal duplicate/copy, group & collapse, expand, tidy up and the workspace minimap.
+- Work autosaves locally and flushes before the tab hides or closes. **Save file** downloads a versioned `.botforge` project; **Open file** imports one and explains broken files in plain language.
+
 ### Quality gates
 Every stage must pass all of these locally and in CI before the next stage starts:
 
@@ -76,7 +83,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 01 is in place: cute design system with block-family colors, bundled Latin/Persian fonts, light/dark/high-contrast themes, bilingual home with big cards, simple/advanced modes, RTL layout, accessibility controls and a minimal two-click project flow. The block canvas itself follows in stage 02. See [PROGRESS.md](PROGRESS.md).
+Stage 02 is in place: a customized Cute Blockly editor with typed sockets, friendly connection errors, block search, undo/redo, zoom, power tools behind the Advanced toggle, autosave recovery and versioned `.botforge` file save/open. The versioned IR, validator and simulator follow in stage 03. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

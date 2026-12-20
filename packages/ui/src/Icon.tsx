@@ -15,7 +15,19 @@ export type IconName =
   | "close"
   | "arrow"
   | "check"
-  | "sparkles";
+  | "sparkles"
+  | "undo"
+  | "redo"
+  | "zoom-in"
+  | "zoom-out"
+  | "fit"
+  | "copy"
+  | "group"
+  | "collapse"
+  | "expand"
+  | "tidy"
+  | "save"
+  | "folder";
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
   name: IconName;
@@ -186,6 +198,161 @@ const paths: Record<IconName, ReactNode> = {
         d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z"
         fill="currentColor"
         opacity="0.7"
+      />
+    </>
+  ),
+  undo: (
+    <>
+      <path
+        d="M9 7L4.5 11.5 9 16M5 11.5h8.5a5 5 0 015 5V18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  redo: (
+    <>
+      <path
+        d="M15 7l4.5 4.5L15 16M19 11.5h-8.5a5 5 0 00-5 5V18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  "zoom-in": (
+    <>
+      <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path
+        d="M15 15l5 5M8 10.5h5M10.5 8v5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  "zoom-out": (
+    <>
+      <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path
+        d="M15 15l5 5M8 10.5h5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  fit: (
+    <>
+      <path
+        d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="8.5" y="8.5" width="7" height="7" rx="2" fill="currentColor" opacity="0.35" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="11" height="11" rx="2.5" fill="currentColor" opacity="0.25" />
+      <rect
+        x="5"
+        y="5"
+        width="11"
+        height="11"
+        rx="2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+      />
+    </>
+  ),
+  group: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" opacity="0.5" />
+      <path
+        d="M14 4h6v6M4 14v6h6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.5"
+      />
+    </>
+  ),
+  collapse: (
+    <>
+      <path
+        d="M5 8l7-4 7 4M5 16l7 4 7-4M12 9v6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  expand: (
+    <>
+      <path
+        d="M5 8l7-4 7 4M5 16l7 4 7-4M8 12h8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  tidy: (
+    <>
+      <path
+        d="M4 6h10M4 12h7M4 18h10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path d="M18 4l.9 2.1L21 7l-2.1.9L18 10l-.9-2.1L15 7l2.1-.9L18 4z" fill="currentColor" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M5 4h11l3 3v13H5V4z" fill="currentColor" opacity="0.25" />
+      <path
+        d="M5 4h11l3 3v13H5V4zM8 4v5h7V4M8 16h8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  folder: (
+    <>
+      <path
+        d="M3.5 6.5a2 2 0 012-2h4l2 2.2h7a2 2 0 012 2v9a2 2 0 01-2 2h-13a2 2 0 01-2-2v-11z"
+        fill="currentColor"
+        opacity="0.25"
+      />
+      <path
+        d="M3.5 6.5a2 2 0 012-2h4l2 2.2h7a2 2 0 012 2v9a2 2 0 01-2 2h-13a2 2 0 01-2-2v-11z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
       />
     </>
   ),

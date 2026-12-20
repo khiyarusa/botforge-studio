@@ -8,8 +8,16 @@ import { LearnView } from "./components/LearnView";
 import { NewProjectView } from "./components/NewProjectView";
 import { RecentView } from "./components/RecentView";
 import { TemplatesView } from "./components/TemplatesView";
-import { WorkspaceView } from "./components/WorkspaceView";
+import { EditorView } from "./editor/EditorView";
 import { I18nProvider, useI18n } from "./i18n";
+import {
+  createProjectFile,
+  emptyWorkspaceState,
+  fileToProjectSummary,
+  loadProjectDocument,
+  saveProjectDocument,
+  type BotForgeProjectFile,
+} from "./project-file";
 import {
   createProjectId,
   loadProjects,
@@ -27,7 +35,7 @@ type View =
   | { name: "examples" }
   | { name: "learn" }
   | { name: "recent" }
-  | { name: "workspace"; projectId: string };
+  | { name: "workspace"; projectId: string; session: number };
 
 interface StudioFrameProps {
   settings: AppSettings;
@@ -48,6 +56,8 @@ interface StudioFrameProps {
   onUseStarter: (source: StarterSource) => void;
   onCreateProject: (name: string, source?: StarterSource) => void;
   onOpenProject: (projectId: string) => void;
+  onProjectSaved: (project: ProjectSummary) => void;
+  onImportProject: (file: BotForgeProjectFile) => void;
 }
 
 function StudioFrame({
@@ -69,6 +79,8 @@ function StudioFrame({
   onUseStarter,
   onCreateProject,
   onOpenProject,
+  onProjectSaved,
+  onImportProject,
 }: StudioFrameProps) {
   const { t, dir } = useI18n();
   const activeProject =
@@ -131,7 +143,14 @@ function StudioFrame({
         ) : null}
 
         {view.name === "workspace" && activeProject ? (
-          <WorkspaceView project={activeProject} onBack={onHome} onNewProject={onNewProject} />
+          <EditorView
+            key={`${activeProject.id}:${view.session}`}
+            project={activeProject}
+            settings={settings}
+            onBackHome={onHome}
+            onProjectSaved={onProjectSaved}
+            onImportProject={onImportProject}
+          />
         ) : null}
       </main>
 
@@ -204,8 +223,9 @@ export function App() {
       updatedAt: now,
     };
 
+    saveProjectDocument(createProjectFile(project, emptyWorkspaceState(), now));
     commitProjects((current) => upsertProject(current, project));
-    setView({ name: "workspace", projectId: project.id });
+    setView({ name: "workspace", projectId: project.id, session: 0 });
   }
 
   function handleOpenProject(projectId: string) {
@@ -217,8 +237,26 @@ export function App() {
     }
 
     const updated: ProjectSummary = { ...existing, updatedAt: new Date().toISOString() };
+    if (loadProjectDocument(projectId).status === "missing") {
+      saveProjectDocument(createProjectFile(updated, emptyWorkspaceState()));
+    }
     commitProjects((current) => upsertProject(current, updated));
-    setView({ name: "workspace", projectId });
+    setView({ name: "workspace", projectId, session: 0 });
+  }
+
+  function handleProjectSaved(updated: ProjectSummary) {
+    commitProjects((current) => upsertProject(current, updated));
+  }
+
+  function handleImportProject(file: BotForgeProjectFile) {
+    const summary = fileToProjectSummary(file);
+    saveProjectDocument(file);
+    commitProjects((current) => upsertProject(current, summary));
+    setView({
+      name: "workspace",
+      projectId: summary.id,
+      session: Date.now(),
+    });
   }
 
   function handleContinue() {
@@ -252,6 +290,8 @@ export function App() {
         onUseStarter={(source) => setView({ name: "new", source })}
         onCreateProject={handleCreateProject}
         onOpenProject={handleOpenProject}
+        onProjectSaved={handleProjectSaved}
+        onImportProject={handleImportProject}
       />
     </I18nProvider>
   );

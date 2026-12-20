@@ -61,8 +61,8 @@ describe("BotForge Studio stage 01 shell", () => {
     expect(screen.getByLabelText(en.newProject.nameLabel)).toHaveValue(en.newProject.defaultName);
 
     await user.click(screen.getByRole("button", { name: en.newProject.create }));
-    expect(screen.getByRole("heading", { name: en.workspace.title })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: en.newProject.defaultName })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: en.editor.emptyTitle })).toBeInTheDocument();
 
     const stored = JSON.parse(
       window.localStorage.getItem(RECENT_PROJECTS_STORAGE_KEY) ?? "[]",

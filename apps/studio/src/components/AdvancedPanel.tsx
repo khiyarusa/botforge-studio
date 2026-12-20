@@ -196,6 +196,22 @@ export function AdvancedPanel({ settings, onChange, onClose, onReset }: Advanced
           </section>
 
           <section className="settings-group" aria-labelledby="settings-motion">
+            <h3 id="settings-motion">{t.advanced.editorTools}</h3>
+
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={settings.showEditorTools}
+                onChange={(event) => onChange({ showEditorTools: event.target.checked })}
+              />
+              <span>
+                <strong>{t.advanced.showEditorTools}</strong>
+                <small>{t.advanced.showEditorToolsHint}</small>
+              </span>
+            </label>
+          </section>
+
+          <section className="settings-group" aria-labelledby="settings-motion">
             <h3 id="settings-motion">{t.advanced.motion}</h3>
 
             <label className="toggle-row">

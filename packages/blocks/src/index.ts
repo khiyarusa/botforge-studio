@@ -1,7 +1,22 @@
-/**
- * Shared block contracts for BotForge Studio.
- *
- * Stage 00 only establishes the package boundary. The block catalog and
- * editor integration are added in later stages.
- */
+export { BLOCK_CATEGORIES, CORE_BLOCKS, getBlockDefinition, getBlocksByCategory } from "./catalog";
+export { normalizeSearchText, searchBlocks } from "./search";
+export type { BlockSearchMatch, BlockSearchText } from "./search";
+export {
+  BLOCK_CATEGORY_IDS,
+  SOCKET_TYPES,
+  canConnectSockets,
+  connectionProblemForChecks,
+  socketCheck,
+  socketFromCheck,
+} from "./types";
+export type {
+  BlockCategoryId,
+  BlockDefinition,
+  BlockPart,
+  ConnectionProblem,
+  DropdownOption,
+  SocketType,
+  StatementInputDef,
+} from "./types";
+
 export const BLOCKS_PACKAGE_VERSION = "0.1.0";

@@ -89,12 +89,6 @@
     "open": "Open",
     "openLabel": "Open {{name}}"
   },
-  "workspace": {
-    "badge": "Project saved",
-    "title": "Your bot is ready!",
-    "subtitle": "The block canvas will appear here next. Your project is safely remembered.",
-    "newProject": "Make another bot"
-  },
   "advanced": {
     "title": "Advanced settings",
     "subtitle": "All optional. Close this panel and simple mode stays tidy.",
@@ -123,6 +117,223 @@
     "persianNumerals": "Persian numerals",
     "persianNumeralsHint": "Show ۱۲۳ instead of 123 in Persian.",
     "reset": "Reset to defaults",
-    "done": "Done"
+    "done": "Done",
+    "editorTools": "Editor tools",
+    "showEditorTools": "Show power tools",
+    "showEditorToolsHint": "Adds copy, grouping, collapse, tidy up and the minimap to the editor toolbar."
+  },
+  "blockCategories": {
+    "events": "Events",
+    "messages": "Messages",
+    "logic": "Logic",
+    "text-numbers": "Text & numbers",
+    "variables-lists": "Variables & lists",
+    "users-groups": "Users & groups",
+    "database": "Database"
+  },
+  "sockets": {
+    "text": "text",
+    "number": "number",
+    "boolean": "true or false",
+    "user": "user",
+    "message": "message",
+    "list": "list",
+    "table": "table"
+  },
+  "blocks": {
+    "event_command": {
+      "name": "When command",
+      "description": "Runs the blocks below when someone sends a command like /start.",
+      "sentence": "when command %1",
+      "defaults": {
+        "command": "/start"
+      }
+    },
+    "event_message": {
+      "name": "When message",
+      "description": "Runs the blocks below whenever a new message arrives.",
+      "sentence": "when a message arrives"
+    },
+    "send_message": {
+      "name": "Send message",
+      "description": "Sends a message to the chat.",
+      "sentence": "send message %1"
+    },
+    "reply_to_message": {
+      "name": "Reply to message",
+      "description": "Replies to an incoming message.",
+      "sentence": "reply to %1 with %2"
+    },
+    "received_message": {
+      "name": "Incoming message",
+      "description": "The message that just arrived.",
+      "sentence": "incoming message"
+    },
+    "message_text": {
+      "name": "Message text",
+      "description": "Reads the text inside a message.",
+      "sentence": "text of %1"
+    },
+    "logic_if": {
+      "name": "If",
+      "description": "Runs the inner blocks only when the condition is true.",
+      "sentence": "if %1",
+      "statements": {
+        "do": "do %1"
+      }
+    },
+    "logic_compare_number": {
+      "name": "Compare numbers",
+      "description": "Checks two numbers and gives true or false.",
+      "sentence": "%1 %2 %3",
+      "options": {
+        "operatorGt": ">",
+        "operatorLt": "<",
+        "operatorEq": "="
+      },
+      "defaults": {
+        "operator": ">"
+      }
+    },
+    "logic_not": {
+      "name": "Not",
+      "description": "Flips true to false and false to true.",
+      "sentence": "not %1"
+    },
+    "boolean_literal": {
+      "name": "True or false",
+      "description": "A yes or no value.",
+      "sentence": "%1",
+      "options": {
+        "true": "true",
+        "false": "false"
+      },
+      "defaults": {
+        "value": "true"
+      }
+    },
+    "text_literal": {
+      "name": "Text",
+      "description": "A piece of text like a message or a name.",
+      "sentence": "%1",
+      "defaults": {
+        "value": "Hello"
+      }
+    },
+    "number_literal": {
+      "name": "Number",
+      "description": "A number you can count or calculate with.",
+      "sentence": "%1",
+      "defaults": {
+        "value": "1"
+      }
+    },
+    "text_join": {
+      "name": "Join text",
+      "description": "Puts two pieces of text together.",
+      "sentence": "join %1 and %2"
+    },
+    "math_add": {
+      "name": "Add numbers",
+      "description": "Adds two numbers together.",
+      "sentence": "%1 + %2"
+    },
+    "number_set": {
+      "name": "Set variable",
+      "description": "Stores a number under a name.",
+      "sentence": "set %1 to %2",
+      "defaults": {
+        "name": "score"
+      }
+    },
+    "number_get": {
+      "name": "Get variable",
+      "description": "Reads a number stored under a name.",
+      "sentence": "value of %1",
+      "defaults": {
+        "name": "score"
+      }
+    },
+    "list_create": {
+      "name": "Make list",
+      "description": "Makes a list from two pieces of text.",
+      "sentence": "list of %1 and %2"
+    },
+    "list_length": {
+      "name": "List length",
+      "description": "Counts how many items are in a list.",
+      "sentence": "length of %1"
+    },
+    "user_sender": {
+      "name": "Message sender",
+      "description": "The user who sent the current message.",
+      "sentence": "message sender"
+    },
+    "user_name": {
+      "name": "User name",
+      "description": "Gets a user's display name.",
+      "sentence": "name of %1"
+    },
+    "user_is_admin": {
+      "name": "Is admin",
+      "description": "Checks whether a user is a group admin.",
+      "sentence": "%1 is admin"
+    },
+    "table_row": {
+      "name": "Table row",
+      "description": "Builds a row with a key and a value.",
+      "sentence": "row %1 = %2"
+    },
+    "table_save": {
+      "name": "Save row",
+      "description": "Saves a row in a table.",
+      "sentence": "save %1"
+    }
+  },
+  "editor": {
+    "saveFile": "Save file",
+    "openFile": "Open file",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes",
+    "searchLabel": "Search blocks",
+    "searchPlaceholder": "Search blocks in simple words…",
+    "searchResults": "Block results",
+    "searchNoResults": "No blocks match “{{query}}”. Try simpler words.",
+    "searchHint": "Type a word like send, number or user.",
+    "toolboxLabel": "Block toolbox",
+    "workspaceLabel": "Block workspace",
+    "emptyTitle": "Let's snap your first block",
+    "emptyText": "Drag a block from the toolbox, or add a friendly starter block.",
+    "addStarter": "Add a starter block",
+    "undo": "Undo",
+    "redo": "Redo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomToFit": "Fit blocks",
+    "duplicate": "Duplicate selected block",
+    "groupCollapse": "Group and collapse selected stack",
+    "expandSelected": "Expand selected block",
+    "tidyUp": "Tidy up blocks",
+    "minimap": "Workspace minimap",
+    "blockCount": "Blocks: {{count}}",
+    "groupLabel": "Group",
+    "connectionErrorTitle": "These pieces don't fit",
+    "connectionWrongType": "This socket needs {{wanted}}, but that block gives {{offered}}. Try a {{wanted}} block instead.",
+    "connectionWrongShape": "These shapes don't fit together. Put value blocks in round sockets and stack statement blocks under each other.",
+    "connectionOccupied": "That socket is already busy. Unplug the block there first, then try again.",
+    "connectionSelf": "A block can't connect to itself. Choose a different socket.",
+    "connectionUnknown": "That connection didn't work. Try another socket that matches the block's color and shape.",
+    "dismiss": "Got it",
+    "saveFileSuccess": "Project file saved as {{name}}",
+    "openFileErrorTitle": "We couldn't open that file",
+    "loadedFile": "Opened {{name}}",
+    "projectErrors": {
+      "invalid-json": "This file isn't valid JSON. Pick a .botforge file saved by BotForge Studio.",
+      "wrong-format": "This isn't a BotForge project file. Please pick a .botforge file.",
+      "unsupported-version": "This project was made with a newer version of BotForge Studio. Update the app, then try again.",
+      "invalid-fields": "This project file is missing important parts. Try a backup or an older .botforge file.",
+      "read": "We couldn't read that file. Please try again."
+    }
   }
 }

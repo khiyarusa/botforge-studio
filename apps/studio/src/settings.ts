@@ -13,6 +13,7 @@ export interface AppSettings {
   reduceMotion: boolean;
   persianNumerals: boolean;
   font: FontChoice;
+  showEditorTools: boolean;
 }
 
 export const SETTINGS_STORAGE_KEY = "botforge.settings.v1";
@@ -25,6 +26,7 @@ export const defaultSettings: AppSettings = {
   reduceMotion: false,
   persianNumerals: false,
   font: "auto",
+  showEditorTools: false,
 };
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -60,6 +62,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
       ["auto", "inter", "vazirmatn", "ibm-plex", "noto-naskh", "jetbrains-mono"] as const,
       defaultSettings.font,
     ),
+    showEditorTools: pickBoolean(record.showEditorTools, defaultSettings.showEditorTools),
   };
 }
 

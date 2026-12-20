@@ -89,12 +89,6 @@
     "open": "باز کن",
     "openLabel": "باز کردن {{name}}"
   },
-  "workspace": {
-    "badge": "پروژه ذخیره شد",
-    "title": "رباتت آماده است!",
-    "subtitle": "بوم بلوک‌ها به‌زودی همین‌جا می‌آید. پروژه‌ات با خیال راحت به یاد سپرده شد.",
-    "newProject": "ساخت یک ربات دیگر"
-  },
   "advanced": {
     "title": "تنظیمات حرفه‌ای",
     "subtitle": "همه اختیاری‌اند. این پنل را ببند تا حالت ساده مرتب بماند.",
@@ -123,6 +117,223 @@
     "persianNumerals": "اعداد فارسی",
     "persianNumeralsHint": "در فارسی ۱۲۳ نشان بده به‌جای 123.",
     "reset": "بازگشت به پیش‌فرض",
-    "done": "تمام"
+    "done": "تمام",
+    "editorTools": "ابزارهای ویرایشگر",
+    "showEditorTools": "نمایش ابزارهای حرفه‌ای",
+    "showEditorToolsHint": "کپی، گروه‌بندی، جمع‌کردن، مرتب‌کردن و نقشه کوچک را به نوار ابزار اضافه می‌کند."
+  },
+  "blockCategories": {
+    "events": "رویدادها",
+    "messages": "پیام‌ها",
+    "logic": "منطق",
+    "text-numbers": "متن و عدد",
+    "variables-lists": "متغیر و لیست",
+    "users-groups": "کاربر و گروه",
+    "database": "دیتابیس"
+  },
+  "sockets": {
+    "text": "متن",
+    "number": "عدد",
+    "boolean": "درست یا نادرست",
+    "user": "کاربر",
+    "message": "پیام",
+    "list": "لیست",
+    "table": "جدول"
+  },
+  "blocks": {
+    "event_command": {
+      "name": "وقتی دستور",
+      "description": "وقتی کسی دستوری مثل /start می‌فرستد، بلوک‌های زیر را اجرا می‌کند.",
+      "sentence": "وقتی دستور %1",
+      "defaults": {
+        "command": "/start"
+      }
+    },
+    "event_message": {
+      "name": "وقتی پیام",
+      "description": "هر وقت پیام جدیدی می‌رسد، بلوک‌های زیر را اجرا می‌کند.",
+      "sentence": "وقتی پیامی می‌رسد"
+    },
+    "send_message": {
+      "name": "پیام بفرست",
+      "description": "یک پیام به چت می‌فرستد.",
+      "sentence": "پیام بفرست %1"
+    },
+    "reply_to_message": {
+      "name": "پاسخ به پیام",
+      "description": "به پیامی که رسیده پاسخ می‌دهد.",
+      "sentence": "پاسخ بده به %1 با %2"
+    },
+    "received_message": {
+      "name": "پیام دریافتی",
+      "description": "پیامی که همین حالا رسیده.",
+      "sentence": "پیام دریافتی"
+    },
+    "message_text": {
+      "name": "متن پیام",
+      "description": "متن داخل یک پیام را می‌خواند.",
+      "sentence": "متن %1"
+    },
+    "logic_if": {
+      "name": "اگر",
+      "description": "بلوک‌های داخلش را فقط وقتی شرط درست باشد اجرا می‌کند.",
+      "sentence": "اگر %1",
+      "statements": {
+        "do": "انجام بده %1"
+      }
+    },
+    "logic_compare_number": {
+      "name": "مقایسه عددها",
+      "description": "دو عدد را مقایسه می‌کند و درست یا نادرست می‌دهد.",
+      "sentence": "%1 %2 %3",
+      "options": {
+        "operatorGt": ">",
+        "operatorLt": "<",
+        "operatorEq": "="
+      },
+      "defaults": {
+        "operator": ">"
+      }
+    },
+    "logic_not": {
+      "name": "نه",
+      "description": "درست را نادرست و نادرست را درست می‌کند.",
+      "sentence": "نه %1"
+    },
+    "boolean_literal": {
+      "name": "درست یا نادرست",
+      "description": "یک مقدار بله یا خیر.",
+      "sentence": "%1",
+      "options": {
+        "true": "درست",
+        "false": "نادرست"
+      },
+      "defaults": {
+        "value": "true"
+      }
+    },
+    "text_literal": {
+      "name": "متن",
+      "description": "یک تکه متن مثل پیام یا اسم.",
+      "sentence": "%1",
+      "defaults": {
+        "value": "سلام"
+      }
+    },
+    "number_literal": {
+      "name": "عدد",
+      "description": "عددی که می‌شود با آن شمرد یا حساب کرد.",
+      "sentence": "%1",
+      "defaults": {
+        "value": "1"
+      }
+    },
+    "text_join": {
+      "name": "چسباندن متن",
+      "description": "دو تکه متن را کنار هم می‌گذارد.",
+      "sentence": "چسباندن %1 و %2"
+    },
+    "math_add": {
+      "name": "جمع عددها",
+      "description": "دو عدد را با هم جمع می‌کند.",
+      "sentence": "%1 + %2"
+    },
+    "number_set": {
+      "name": "تنظیم متغیر",
+      "description": "یک عدد را با یک اسم ذخیره می‌کند.",
+      "sentence": "بگذار %1 برابر %2",
+      "defaults": {
+        "name": "امتیاز"
+      }
+    },
+    "number_get": {
+      "name": "خواندن متغیر",
+      "description": "عددی را که با یک اسم ذخیره شده می‌خواند.",
+      "sentence": "مقدار %1",
+      "defaults": {
+        "name": "امتیاز"
+      }
+    },
+    "list_create": {
+      "name": "ساخت لیست",
+      "description": "از دو تکه متن یک لیست می‌سازد.",
+      "sentence": "لیست %1 و %2"
+    },
+    "list_length": {
+      "name": "طول لیست",
+      "description": "می‌شمارد چند مورد در لیست است.",
+      "sentence": "طول %1"
+    },
+    "user_sender": {
+      "name": "فرستنده پیام",
+      "description": "کاربری که پیام فعلی را فرستاده.",
+      "sentence": "فرستنده پیام"
+    },
+    "user_name": {
+      "name": "اسم کاربر",
+      "description": "اسم نمایشی کاربر را می‌گیرد.",
+      "sentence": "اسم %1"
+    },
+    "user_is_admin": {
+      "name": "مدیر است؟",
+      "description": "بررسی می‌کند کاربر مدیر گروه هست یا نه.",
+      "sentence": "%1 مدیر است"
+    },
+    "table_row": {
+      "name": "سطر جدول",
+      "description": "یک سطر با کلید و مقدار می‌سازد.",
+      "sentence": "سطر %1 = %2"
+    },
+    "table_save": {
+      "name": "ذخیره سطر",
+      "description": "یک سطر را در جدول ذخیره می‌کند.",
+      "sentence": "ذخیره %1"
+    }
+  },
+  "editor": {
+    "saveFile": "ذخیره فایل",
+    "openFile": "باز کردن فایل",
+    "saved": "ذخیره شد",
+    "saving": "در حال ذخیره…",
+    "unsaved": "تغییرهای ذخیره‌نشده",
+    "searchLabel": "جست‌وجوی بلوک",
+    "searchPlaceholder": "جست‌وجوی بلوک با کلمه ساده…",
+    "searchResults": "نتیجه‌های بلوک",
+    "searchNoResults": "بلوکی با «{{query}}» پیدا نشد. کلمه ساده‌تری امتحان کن.",
+    "searchHint": "کلمه‌ای مثل پیام، عدد یا کاربر را تایپ کن.",
+    "toolboxLabel": "جعبه‌ابزار بلوک",
+    "workspaceLabel": "بوم بلوک‌ها",
+    "emptyTitle": "اولین بلوکت را بچسبان",
+    "emptyText": "یک بلوک از جعبه‌ابزار بکش، یا یک بلوک شروع دوستانه اضافه کن.",
+    "addStarter": "افزودن بلوک شروع",
+    "undo": "واگرد",
+    "redo": "از نو",
+    "zoomIn": "بزرگ‌نمایی",
+    "zoomOut": "کوچک‌نمایی",
+    "zoomToFit": "جای‌دادن بلوک‌ها",
+    "duplicate": "کپی بلوک انتخاب‌شده",
+    "groupCollapse": "گروه‌بندی و جمع‌کردن بلوک انتخاب‌شده",
+    "expandSelected": "بازکردن بلوک انتخاب‌شده",
+    "tidyUp": "مرتب‌کردن بلوک‌ها",
+    "minimap": "نقشه کوچک بوم",
+    "blockCount": "بلوک‌ها: {{count}}",
+    "groupLabel": "گروه",
+    "connectionErrorTitle": "این دو قطعه جور نمی‌شوند",
+    "connectionWrongType": "این سوکت {{wanted}} می‌خواهد، اما آن بلوک {{offered}} می‌دهد. یک بلوک {{wanted}} را امتحان کن.",
+    "connectionWrongShape": "این شکل‌ها به هم نمی‌خورند. بلوک مقدار را در سوکت گرد بگذار و بلوک‌های دستوری را زیر هم بچین.",
+    "connectionOccupied": "این سوکت پُر است. اول بلوکِ آن را جدا کن، بعد دوباره امتحان کن.",
+    "connectionSelf": "یک بلوک نمی‌تواند به خودش وصل شود. سوکت دیگری را انتخاب کن.",
+    "connectionUnknown": "این اتصال نشد. سوکت دیگری را امتحان کن که رنگ و شکل بلوک را بخواهد.",
+    "dismiss": "فهمیدم",
+    "saveFileSuccess": "فایل پروژه با نام {{name}} ذخیره شد",
+    "openFileErrorTitle": "این فایل باز نشد",
+    "loadedFile": "پروژه {{name}} باز شد",
+    "projectErrors": {
+      "invalid-json": "این فایل JSON معتبر نیست. یک فایل .botforge که BotForge Studio ذخیره کرده انتخاب کن.",
+      "wrong-format": "این فایل پروژه BotForge نیست. لطفاً یک فایل .botforge انتخاب کن.",
+      "unsupported-version": "این پروژه با نسخه جدیدتری از BotForge Studio ساخته شده. اول اپ را به‌روز کن و بعد دوباره امتحان کن.",
+      "invalid-fields": "این فایل پروژه بخش‌های مهمی کم دارد. یک پشتیبان یا فایل .botforge قدیمی‌تر را امتحان کن.",
+      "read": "این فایل خوانده نشد. لطفاً دوباره امتحان کن."
+    }
   }
 }

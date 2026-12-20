@@ -1,0 +1,719 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { PositionedMinimap } from "@blockly/workspace-minimap";
+import { CORE_BLOCKS, searchBlocks, type ConnectionProblem } from "@botforge/blocks";
+import { Icon } from "@botforge/ui";
+import type * as BlocklyTypes from "blockly/core";
+
+import { interpolate, useI18n, type Messages } from "../i18n";
+import {
+  ProjectFileError,
+  createProjectFile,
+  downloadProjectFile,
+  emptyWorkspaceState,
+  loadProjectDocument,
+  parseProjectFile,
+  readFileText,
+  sanitizeFileName,
+  saveProjectDocument,
+  type BotForgeProjectFile,
+  type ProjectFileErrorCode,
+} from "../project-file";
+import type { ProjectSummary } from "../projects";
+import type { AppSettings } from "../settings";
+import { Blockly, setBlocklyLocale } from "./blockly-runtime";
+import {
+  BLOCKLY_GRID_SPACING,
+  buildBotForgeTheme,
+  buildToolbox,
+  registerBotForgeBlocks,
+  setBlocklyBlockMessages,
+} from "./blockly-setup";
+import { BotForgeConnectionChecker } from "./connection-checker";
+import { describeConnectionIssue } from "./connection-messages";
+import {
+  addBlockAtViewportCenter,
+  addStarterBlock,
+  duplicateSelectedBlock,
+  expandSelected,
+  groupAndCollapseSelected,
+  redo,
+  tidyUp,
+  undo,
+  zoomIn,
+  zoomOut,
+  zoomToFit,
+} from "./workspace-actions";
+
+const SAVE_DEBOUNCE_MS = 320;
+const TOAST_DURATION_MS = 4000;
+
+const PERSISTABLE_EVENT_TYPES = new Set<string>([
+  Blockly.Events.BLOCK_CREATE,
+  Blockly.Events.BLOCK_DELETE,
+  Blockly.Events.BLOCK_CHANGE,
+  Blockly.Events.BLOCK_MOVE,
+  Blockly.Events.BLOCK_FIELD_INTERMEDIATE_CHANGE,
+  Blockly.Events.VAR_CREATE,
+  Blockly.Events.VAR_DELETE,
+  Blockly.Events.VAR_RENAME,
+  Blockly.Events.COMMENT_CREATE,
+  Blockly.Events.COMMENT_DELETE,
+  Blockly.Events.COMMENT_CHANGE,
+  Blockly.Events.COMMENT_MOVE,
+]);
+
+type SaveStatus = "saved" | "saving" | "unsaved";
+
+interface EditorViewProps {
+  project: ProjectSummary;
+  settings: AppSettings;
+  onBackHome: () => void;
+  onProjectSaved: (project: ProjectSummary) => void;
+  onImportProject: (file: BotForgeProjectFile) => void;
+}
+
+interface BlockSearchLocale {
+  name: string;
+  description: string;
+}
+
+function persistableState(workspace: BlocklyTypes.Workspace): Record<string, unknown> | null {
+  try {
+    return Blockly.serialization.workspaces.save(workspace) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+export function EditorView({
+  project,
+  settings,
+  onBackHome,
+  onProjectSaved,
+  onImportProject,
+}: EditorViewProps) {
+  const { t, locale, number } = useI18n();
+  const [blockCount, setBlockCount] = useState(0);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [connectionIssue, setConnectionIssue] = useState<ConnectionProblem | null>(null);
+  const [fileError, setFileError] = useState<{ code: ProjectFileErrorCode | "read" } | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+
+  const hostRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const workspaceRef = useRef<BlocklyTypes.WorkspaceSvg | null>(null);
+  const minimapRef = useRef<PositionedMinimap | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const suppressNextSaveRef = useRef(false);
+  const projectRef = useRef(project);
+  const settingsRef = useRef(settings);
+  const messagesRef = useRef<Messages>(t);
+  const onSavedRef = useRef(onProjectSaved);
+  const onImportRef = useRef(onImportProject);
+  const persistRef = useRef<(notify: boolean) => void>(() => undefined);
+
+  projectRef.current = project;
+  settingsRef.current = settings;
+  messagesRef.current = t;
+  onSavedRef.current = onProjectSaved;
+  onImportRef.current = onImportProject;
+
+  persistRef.current = (notify: boolean) => {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+
+    const state = persistableState(workspace);
+    if (!state) {
+      if (notify) {
+        setSaveStatus("unsaved");
+      }
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
+    const file = createProjectFile(updatedProject, state, now);
+    const saved = saveProjectDocument(file);
+
+    if (!saved) {
+      if (notify) {
+        setSaveStatus("unsaved");
+      }
+      return;
+    }
+
+    projectRef.current = updatedProject;
+    if (notify) {
+      onSavedRef.current(updatedProject);
+      setSaveStatus("saved");
+    }
+  };
+
+  // Inject the Blockly workspace. Locale and the power-tools toggle remount it
+  // so RTL/toolbox labels and the minimap stay correct; the saved document is
+  // restored in place.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) {
+      return;
+    }
+
+    setBlocklyBlockMessages(messagesRef.current);
+    setBlocklyLocale(locale);
+    registerBotForgeBlocks();
+
+    const loadResult = loadProjectDocument(projectRef.current.id);
+    let initialState: Record<string, unknown> = emptyWorkspaceState();
+
+    if (loadResult.status === "ok") {
+      initialState = loadResult.file.editor.workspace;
+    } else if (loadResult.status === "invalid") {
+      setFileError({ code: loadResult.code });
+      setSaveStatus("unsaved");
+    } else {
+      setFileError(null);
+    }
+
+    host.innerHTML = "";
+    const isRtl = locale === "fa";
+
+    let workspace: BlocklyTypes.WorkspaceSvg;
+    try {
+      workspace = Blockly.inject(host, {
+        toolbox: buildToolbox(messagesRef.current),
+        renderer: "zelos",
+        theme: buildBotForgeTheme(settingsRef.current, locale),
+        rtl: isRtl,
+        toolboxPosition: (isRtl
+          ? Blockly.TOOLBOX_AT_RIGHT
+          : Blockly.TOOLBOX_AT_LEFT) as unknown as string,
+        sounds: false,
+        trashcan: true,
+        grid: {
+          spacing: BLOCKLY_GRID_SPACING,
+          length: 3,
+          colour: settingsRef.current.theme === "dark" ? "#3b3157" : "#eadfd7",
+          snap: true,
+        },
+        zoom: {
+          controls: false,
+          wheel: true,
+          startScale: 0.85,
+          maxScale: 1.5,
+          minScale: 0.35,
+          scaleSpeed: 1.1,
+        },
+        move: {
+          scrollbars: true,
+          drag: true,
+          wheel: true,
+        },
+      });
+    } catch {
+      setFileError({ code: "invalid-fields" });
+      return;
+    }
+
+    workspaceRef.current = workspace;
+    console.log("EDITOR inject", projectRef.current.id, workspace.getAllBlocks(false).length);
+    const checker = new BotForgeConnectionChecker();
+    workspace.connectionChecker = checker;
+
+    try {
+      Blockly.serialization.workspaces.load(initialState, workspace);
+    } catch {
+      workspace.clear();
+      setFileError({ code: "invalid-fields" });
+    }
+
+    workspace.clearUndo();
+    setBlockCount(workspace.getAllBlocks(false).length);
+    setConnectionIssue(null);
+
+    if (settingsRef.current.showEditorTools) {
+      const minimap = new PositionedMinimap(workspace);
+      minimap.init();
+      minimapRef.current = minimap;
+    }
+
+    const listener = (event: unknown) => {
+      const typedEvent = event as { type: string; isStart?: boolean; blockId?: string };
+      if (typedEvent.type === Blockly.Events.BLOCK_DRAG) {
+        if (typedEvent.isStart) {
+          checker.clearLastIssue();
+        } else {
+          const draggedBlock = typedEvent.blockId
+            ? workspace.getBlockById(typedEvent.blockId)
+            : null;
+          if (draggedBlock && !draggedBlock.getParent()) {
+            const issue = checker.takeLastIssue();
+            if (issue) {
+              setConnectionIssue(issue);
+            }
+          } else {
+            checker.clearLastIssue();
+          }
+        }
+        return;
+      }
+
+      if (
+        typedEvent.type === Blockly.Events.BLOCK_CREATE ||
+        typedEvent.type === Blockly.Events.BLOCK_DELETE ||
+        typedEvent.type === Blockly.Events.FINISHED_LOADING
+      ) {
+        setBlockCount(workspace.getAllBlocks(false).length);
+      }
+
+      if (PERSISTABLE_EVENT_TYPES.has(typedEvent.type)) {
+        setSaveStatus("saving");
+        if (saveTimerRef.current !== null) {
+          window.clearTimeout(saveTimerRef.current);
+        }
+        saveTimerRef.current = window.setTimeout(() => {
+          saveTimerRef.current = null;
+          persistRef.current(true);
+        }, SAVE_DEBOUNCE_MS);
+      }
+    };
+
+    workspace.addChangeListener(listener);
+
+    return () => {
+      console.log("EDITOR cleanup", projectRef.current.id);
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        if (!suppressNextSaveRef.current) {
+          persistRef.current(false);
+        }
+      }
+      suppressNextSaveRef.current = false;
+      minimapRef.current?.dispose();
+      minimapRef.current = null;
+      workspace.dispose();
+      workspaceRef.current = null;
+    };
+  }, [locale, project.id, settings.showEditorTools]);
+
+  // Theme and font changes update without losing undo history.
+  useEffect(() => {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    workspace.setTheme(buildBotForgeTheme(settingsRef.current, locale));
+  }, [locale, settings.font, settings.highContrast, settings.theme]);
+
+  // Flush pending edits before sudden closes and tab switches.
+  useEffect(() => {
+    const flush = () => {
+      if (!suppressNextSaveRef.current) {
+        persistRef.current(false);
+      }
+    };
+    const withTimer = () => {
+      if (saveTimerRef.current !== null) {
+        flush();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        withTimer();
+      }
+    };
+
+    window.addEventListener("beforeunload", withTimer);
+    window.addEventListener("pagehide", withTimer);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.removeEventListener("beforeunload", withTimer);
+      window.removeEventListener("pagehide", withTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const blockLocale = t.blocks as unknown as Record<string, BlockSearchLocale>;
+  const searchResults = useMemo(() => {
+    if (searchQuery.trim().length === 0) {
+      return [];
+    }
+    return searchBlocks(CORE_BLOCKS, searchQuery, (block) => {
+      const text = blockLocale[block.type];
+      return {
+        name: text?.name ?? block.type,
+        description: text?.description ?? "",
+      };
+    }).slice(0, 8);
+  }, [blockLocale, searchQuery]);
+
+  function showToast(message: string) {
+    setToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, TOAST_DURATION_MS);
+  }
+
+  function withWorkspace(action: (workspace: BlocklyTypes.WorkspaceSvg) => void) {
+    const workspace = workspaceRef.current;
+    if (workspace) {
+      action(workspace);
+    }
+  }
+
+  function handleAddBlockFromSearch(type: string) {
+    withWorkspace((workspace) => {
+      addBlockAtViewportCenter(workspace, type);
+    });
+    setSearchQuery("");
+  }
+
+  function handleSaveFile() {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const state = persistableState(workspace);
+    if (!state) {
+      setSaveStatus("unsaved");
+      return;
+    }
+    const now = new Date().toISOString();
+    const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
+    const file = createProjectFile(updatedProject, state, now);
+    saveProjectDocument(file);
+    projectRef.current = updatedProject;
+    onSavedRef.current(updatedProject);
+    setSaveStatus("saved");
+
+    if (downloadProjectFile(file)) {
+      showToast(
+        interpolate(t.editor.saveFileSuccess, {
+          name: `${sanitizeFileName(updatedProject.name)}.botforge`,
+        }),
+      );
+    }
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    try {
+      const raw = await readFileText(file);
+      const parsed = parseProjectFile(raw);
+
+      suppressNextSaveRef.current = true;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      saveProjectDocument(parsed);
+      setFileError(null);
+      onImportRef.current(parsed);
+    } catch (error) {
+      const code = error instanceof ProjectFileError ? error.code : "read";
+      setFileError({ code });
+    }
+  }
+
+  const errorText = fileError
+    ? ((t.editor.projectErrors as unknown as Record<string, string>)[fileError.code] ??
+      (t.editor.projectErrors as unknown as Record<string, string>).read ??
+      "")
+    : "";
+  const issueText = connectionIssue ? describeConnectionIssue(connectionIssue, t) : null;
+  const statusText =
+    saveStatus === "saved"
+      ? t.editor.saved
+      : saveStatus === "saving"
+        ? t.editor.saving
+        : t.editor.unsaved;
+
+  return (
+    <div className="view view-editor">
+      <div className="editor-header">
+        <div className="editor-title-group">
+          <button type="button" className="back-button" onClick={onBackHome}>
+            <Icon name="arrow" size={18} className="icon-back" />
+            <span>{t.app.backHome}</span>
+          </button>
+          <h1 className="editor-project-name">
+            <bdi>{project.name}</bdi>
+          </h1>
+          <span className="save-status" role="status" aria-live="polite">
+            {statusText}
+          </span>
+        </div>
+
+        <div className="editor-file-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Icon name="folder" size={19} />
+            <span>{t.editor.openFile}</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".botforge,application/json"
+            className="visually-hidden"
+            aria-label={t.editor.openFile}
+            tabIndex={-1}
+            onChange={handleFileChange}
+          />
+          <button type="button" className="primary-button" onClick={handleSaveFile}>
+            <Icon name="save" size={19} />
+            <span>{t.editor.saveFile}</span>
+          </button>
+        </div>
+      </div>
+
+      {fileError ? (
+        <div className="editor-alert editor-alert-error" role="alert">
+          <div>
+            <strong>{t.editor.openFileErrorTitle}</strong>
+            <p>{errorText}</p>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setFileError(null)}
+            aria-label={t.editor.dismiss}
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+      ) : null}
+
+      {toast ? (
+        <div className="editor-toast" role="status" aria-live="polite">
+          <Icon name="check" size={18} />
+          <span>{toast}</span>
+        </div>
+      ) : null}
+
+      <div className="editor-toolbar" role="toolbar" aria-label={t.advanced.editorTools}>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => withWorkspace((workspace) => undo(workspace))}
+          aria-label={t.editor.undo}
+          title={t.editor.undo}
+        >
+          <Icon name="undo" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => withWorkspace((workspace) => redo(workspace))}
+          aria-label={t.editor.redo}
+          title={t.editor.redo}
+        >
+          <Icon name="redo" size={21} />
+        </button>
+
+        <span className="toolbar-divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => withWorkspace((workspace) => zoomOut(workspace))}
+          aria-label={t.editor.zoomOut}
+          title={t.editor.zoomOut}
+        >
+          <Icon name="zoom-out" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => withWorkspace((workspace) => zoomIn(workspace))}
+          aria-label={t.editor.zoomIn}
+          title={t.editor.zoomIn}
+        >
+          <Icon name="zoom-in" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => withWorkspace((workspace) => zoomToFit(workspace))}
+          aria-label={t.editor.zoomToFit}
+          title={t.editor.zoomToFit}
+        >
+          <Icon name="fit" size={21} />
+        </button>
+
+        {settings.showEditorTools ? (
+          <>
+            <span className="toolbar-divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => withWorkspace((workspace) => void duplicateSelectedBlock(workspace))}
+              aria-label={t.editor.duplicate}
+              title={t.editor.duplicate}
+            >
+              <Icon name="copy" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() =>
+                withWorkspace(
+                  (workspace) => void groupAndCollapseSelected(workspace, t.editor.groupLabel),
+                )
+              }
+              aria-label={t.editor.groupCollapse}
+              title={t.editor.groupCollapse}
+            >
+              <Icon name="group" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => withWorkspace((workspace) => void expandSelected(workspace))}
+              aria-label={t.editor.expandSelected}
+              title={t.editor.expandSelected}
+            >
+              <Icon name="expand" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => withWorkspace((workspace) => void tidyUp(workspace))}
+              aria-label={t.editor.tidyUp}
+              title={t.editor.tidyUp}
+            >
+              <Icon name="tidy" size={21} />
+            </button>
+          </>
+        ) : null}
+
+        <span className="toolbar-count" aria-live="polite">
+          {interpolate(t.editor.blockCount, { count: number(blockCount) })}
+        </span>
+      </div>
+
+      <div className="editor-search-row">
+        <div className="block-search">
+          <Icon name="sparkles" size={18} />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setSearchQuery("");
+              }
+            }}
+            placeholder={t.editor.searchPlaceholder}
+            aria-label={t.editor.searchLabel}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {searchQuery.trim().length > 0 ? (
+            <div className="block-search-results">
+              {searchResults.length > 0 ? (
+                <ul aria-label={t.editor.searchResults}>
+                  {searchResults.map((block) => {
+                    const text = blockLocale[block.type];
+                    return (
+                      <li key={block.type}>
+                        <button
+                          type="button"
+                          className="search-result"
+                          onClick={() => handleAddBlockFromSearch(block.type)}
+                        >
+                          <span className={`search-result-dot tone-${block.category}`} />
+                          <span>
+                            <strong>{text?.name ?? block.type}</strong>
+                            <small>{text?.description ?? ""}</small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="search-empty">
+                  {interpolate(t.editor.searchNoResults, { query: searchQuery.trim() })}
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
+        <p className="search-hint">{t.editor.searchHint}</p>
+      </div>
+
+      <div className="workspace-stage">
+        <div
+          ref={hostRef}
+          className="blockly-host"
+          role="application"
+          aria-label={t.editor.workspaceLabel}
+        />
+
+        {blockCount === 0 ? (
+          <div className="editor-empty">
+            <div className="editor-empty-card">
+              <div className="empty-mascot" aria-hidden="true">
+                <Icon name="mascot" size={64} />
+              </div>
+              <h2>{t.editor.emptyTitle}</h2>
+              <p>{t.editor.emptyText}</p>
+              <button
+                type="button"
+                className="primary-button big-button"
+                onClick={() => withWorkspace((workspace) => addStarterBlock(workspace))}
+              >
+                <Icon name="sparkles" size={20} />
+                <span>{t.editor.addStarter}</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {issueText ? (
+          <div className="editor-alert editor-alert-connection" role="alert">
+            <div>
+              <strong>{issueText.title}</strong>
+              <p>{issueText.message}</p>
+            </div>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => setConnectionIssue(null)}
+              aria-label={t.editor.dismiss}
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
