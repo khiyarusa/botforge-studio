@@ -1,0 +1,6 @@
+node_modules/
+target/
+dist/
+.env
+*.botforge.bak
+.DS_Store
