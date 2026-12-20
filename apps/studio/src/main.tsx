@@ -1,6 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/vazirmatn";
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/noto-naskh-arabic/400.css";
+
+import "@botforge/ui/styles.css";
+
 import { App } from "./App";
 import "./styles.css";
 

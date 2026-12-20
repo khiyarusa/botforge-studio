@@ -1,30 +1,258 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
-import en from "./locales/en.json";
-import fa from "./locales/fa.json";
+import { AdvancedPanel } from "./components/AdvancedPanel";
+import { ExamplesView } from "./components/ExamplesView";
+import { Header } from "./components/Header";
+import { HomeView } from "./components/HomeView";
+import { LearnView } from "./components/LearnView";
+import { NewProjectView } from "./components/NewProjectView";
+import { RecentView } from "./components/RecentView";
+import { TemplatesView } from "./components/TemplatesView";
+import { WorkspaceView } from "./components/WorkspaceView";
+import { I18nProvider, useI18n } from "./i18n";
+import {
+  createProjectId,
+  loadProjects,
+  saveProjects,
+  upsertProject,
+  type ProjectSummary,
+} from "./projects";
+import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
+import type { StarterSource } from "./starters";
 
-type Locale = "en" | "fa";
+type View =
+  | { name: "home" }
+  | { name: "new"; source?: StarterSource }
+  | { name: "templates" }
+  | { name: "examples" }
+  | { name: "learn" }
+  | { name: "recent" }
+  | { name: "workspace"; projectId: string };
 
-const messages: Record<Locale, typeof en> = { en, fa };
+interface StudioFrameProps {
+  settings: AppSettings;
+  view: View;
+  projects: readonly ProjectSummary[];
+  advancedOpen: boolean;
+  advancedButtonRef: RefObject<HTMLButtonElement>;
+  onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  onOpenAdvanced: () => void;
+  onCloseAdvanced: () => void;
+  onResetSettings: () => void;
+  onHome: () => void;
+  onNewProject: () => void;
+  onTemplates: () => void;
+  onExamples: () => void;
+  onLearn: () => void;
+  onContinue: () => void;
+  onUseStarter: (source: StarterSource) => void;
+  onCreateProject: (name: string, source?: StarterSource) => void;
+  onOpenProject: (projectId: string) => void;
+}
 
-export function App() {
-  const [locale, setLocale] = useState<Locale>("en");
-  const text = messages[locale].app;
-  const direction = locale === "fa" ? "rtl" : "ltr";
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = direction;
-  }, [direction, locale]);
+function StudioFrame({
+  settings,
+  view,
+  projects,
+  advancedOpen,
+  advancedButtonRef,
+  onUpdateSettings,
+  onOpenAdvanced,
+  onCloseAdvanced,
+  onResetSettings,
+  onHome,
+  onNewProject,
+  onTemplates,
+  onExamples,
+  onLearn,
+  onContinue,
+  onUseStarter,
+  onCreateProject,
+  onOpenProject,
+}: StudioFrameProps) {
+  const { t, dir } = useI18n();
+  const activeProject =
+    view.name === "workspace"
+      ? projects.find((project) => project.id === view.projectId)
+      : undefined;
 
   return (
-    <main className="foundation" dir={direction} lang={locale}>
-      <h1>{text.title}</h1>
-      <p>{text.tagline}</p>
-      <p>{text.foundationReady}</p>
-      <button type="button" onClick={() => setLocale(locale === "en" ? "fa" : "en")}>
-        {text.languageSwitch}
-      </button>
-    </main>
+    <div className="app" dir={dir}>
+      <a className="skip-link" href="#main-content">
+        {t.app.skipToMain}
+      </a>
+
+      <Header
+        theme={settings.theme}
+        advancedOpen={advancedOpen}
+        advancedButtonRef={advancedButtonRef}
+        onToggleLanguage={() =>
+          onUpdateSettings({ locale: settings.locale === "en" ? "fa" : "en" })
+        }
+        onToggleTheme={() =>
+          onUpdateSettings({ theme: settings.theme === "light" ? "dark" : "light" })
+        }
+        onOpenAdvanced={onOpenAdvanced}
+      />
+
+      <main id="main-content" className="app-main" tabIndex={-1} dir={dir}>
+        {view.name === "home" ? (
+          <HomeView
+            projects={projects}
+            onNewProject={onNewProject}
+            onTemplates={onTemplates}
+            onContinue={onContinue}
+            onLearn={onLearn}
+            onExamples={onExamples}
+          />
+        ) : null}
+
+        {view.name === "new" ? (
+          <NewProjectView
+            source={view.source}
+            onBack={onHome}
+            onCreate={(name) => onCreateProject(name, view.source)}
+          />
+        ) : null}
+
+        {view.name === "templates" ? <TemplatesView onBack={onHome} onUse={onUseStarter} /> : null}
+
+        {view.name === "examples" ? <ExamplesView onBack={onHome} onUse={onUseStarter} /> : null}
+
+        {view.name === "learn" ? <LearnView onBack={onHome} onStart={onNewProject} /> : null}
+
+        {view.name === "recent" ? (
+          <RecentView
+            projects={projects}
+            onBack={onHome}
+            onNewProject={onNewProject}
+            onOpenProject={onOpenProject}
+          />
+        ) : null}
+
+        {view.name === "workspace" && activeProject ? (
+          <WorkspaceView project={activeProject} onBack={onHome} onNewProject={onNewProject} />
+        ) : null}
+      </main>
+
+      {advancedOpen ? (
+        <AdvancedPanel
+          settings={settings}
+          onChange={onUpdateSettings}
+          onClose={onCloseAdvanced}
+          onReset={onResetSettings}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export function App() {
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [projects, setProjects] = useState<ProjectSummary[]>(() => loadProjects());
+  const [view, setView] = useState<View>({ name: "home" });
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedButtonRef = useRef<HTMLButtonElement>(null);
+  const wasAdvancedOpen = useRef(false);
+
+  const direction = settings.locale === "fa" ? "rtl" : "ltr";
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = settings.locale;
+    root.dir = direction;
+    root.dataset.theme = settings.theme;
+    root.dataset.textSize = settings.textSize;
+    root.dataset.contrast = settings.highContrast ? "high" : "normal";
+    root.dataset.reducedMotion = settings.reduceMotion ? "true" : "false";
+    root.dataset.font = settings.font;
+    saveSettings(settings);
+  }, [direction, settings]);
+
+  useEffect(() => {
+    if (wasAdvancedOpen.current && !advancedOpen) {
+      advancedButtonRef.current?.focus();
+    }
+
+    wasAdvancedOpen.current = advancedOpen;
+  }, [advancedOpen]);
+
+  function updateSettings(patch: Partial<AppSettings>) {
+    setSettings((current) => ({ ...current, ...patch }));
+  }
+
+  function resetSettings() {
+    setSettings((current) => ({ ...defaultSettings, locale: current.locale }));
+  }
+
+  function commitProjects(updater: (current: ProjectSummary[]) => ProjectSummary[]) {
+    setProjects((current) => {
+      const next = updater(current);
+      saveProjects(next);
+      return next;
+    });
+  }
+
+  function handleCreateProject(name: string, source?: StarterSource) {
+    const now = new Date().toISOString();
+    const project: ProjectSummary = {
+      id: createProjectId(),
+      name,
+      sourceKind: source?.kind ?? "blank",
+      sourceId: source?.id ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    commitProjects((current) => upsertProject(current, project));
+    setView({ name: "workspace", projectId: project.id });
+  }
+
+  function handleOpenProject(projectId: string) {
+    const existing = projects.find((project) => project.id === projectId);
+
+    if (!existing) {
+      setView({ name: "recent" });
+      return;
+    }
+
+    const updated: ProjectSummary = { ...existing, updatedAt: new Date().toISOString() };
+    commitProjects((current) => upsertProject(current, updated));
+    setView({ name: "workspace", projectId });
+  }
+
+  function handleContinue() {
+    const latest = projects[0];
+
+    if (latest) {
+      handleOpenProject(latest.id);
+    } else {
+      setView({ name: "recent" });
+    }
+  }
+
+  return (
+    <I18nProvider locale={settings.locale} persianNumerals={settings.persianNumerals}>
+      <StudioFrame
+        settings={settings}
+        view={view}
+        projects={projects}
+        advancedOpen={advancedOpen}
+        advancedButtonRef={advancedButtonRef}
+        onUpdateSettings={updateSettings}
+        onOpenAdvanced={() => setAdvancedOpen(true)}
+        onCloseAdvanced={() => setAdvancedOpen(false)}
+        onResetSettings={resetSettings}
+        onHome={() => setView({ name: "home" })}
+        onNewProject={() => setView({ name: "new" })}
+        onTemplates={() => setView({ name: "templates" })}
+        onExamples={() => setView({ name: "examples" })}
+        onLearn={() => setView({ name: "learn" })}
+        onContinue={handleContinue}
+        onUseStarter={(source) => setView({ name: "new", source })}
+        onCreateProject={handleCreateProject}
+        onOpenProject={handleOpenProject}
+      />
+    </I18nProvider>
   );
 }

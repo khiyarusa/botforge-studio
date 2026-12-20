@@ -1,0 +1,81 @@
+import type { Locale } from "./i18n";
+
+export type Theme = "light" | "dark";
+export type TextSize = "normal" | "large" | "xlarge";
+export type FontChoice =
+  "auto" | "inter" | "vazirmatn" | "ibm-plex" | "noto-naskh" | "jetbrains-mono";
+
+export interface AppSettings {
+  locale: Locale;
+  theme: Theme;
+  textSize: TextSize;
+  highContrast: boolean;
+  reduceMotion: boolean;
+  persianNumerals: boolean;
+  font: FontChoice;
+}
+
+export const SETTINGS_STORAGE_KEY = "botforge.settings.v1";
+
+export const defaultSettings: AppSettings = {
+  locale: "en",
+  theme: "light",
+  textSize: "normal",
+  highContrast: false,
+  reduceMotion: false,
+  persianNumerals: false,
+  font: "auto",
+};
+
+function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+function pickBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+export function normalizeSettings(raw: unknown): AppSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...defaultSettings };
+  }
+
+  const record = raw as Record<string, unknown>;
+
+  return {
+    locale: pick(record.locale, ["en", "fa"] as const, defaultSettings.locale),
+    theme: pick(record.theme, ["light", "dark"] as const, defaultSettings.theme),
+    textSize: pick(
+      record.textSize,
+      ["normal", "large", "xlarge"] as const,
+      defaultSettings.textSize,
+    ),
+    highContrast: pickBoolean(record.highContrast, defaultSettings.highContrast),
+    reduceMotion: pickBoolean(record.reduceMotion, defaultSettings.reduceMotion),
+    persianNumerals: pickBoolean(record.persianNumerals, defaultSettings.persianNumerals),
+    font: pick(
+      record.font,
+      ["auto", "inter", "vazirmatn", "ibm-plex", "noto-naskh", "jetbrains-mono"] as const,
+      defaultSettings.font,
+    ),
+  };
+}
+
+export function loadSettings(): AppSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    return raw ? normalizeSettings(JSON.parse(raw)) : { ...defaultSettings };
+  } catch {
+    return { ...defaultSettings };
+  }
+}
+
+export function saveSettings(settings: AppSettings): void {
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    return;
+  }
+}

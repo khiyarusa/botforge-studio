@@ -1,0 +1,238 @@
+import { useEffect, useRef } from "react";
+
+import { Icon } from "@botforge/ui";
+
+import { useI18n } from "../i18n";
+import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
+
+interface AdvancedPanelProps {
+  settings: AppSettings;
+  onChange: (patch: Partial<AppSettings>) => void;
+  onClose: () => void;
+  onReset: () => void;
+}
+
+const themeOptions: ReadonlyArray<{ value: Theme; labelKey: "themeLight" | "themeDark" }> = [
+  { value: "light", labelKey: "themeLight" },
+  { value: "dark", labelKey: "themeDark" },
+];
+
+const textSizeOptions: ReadonlyArray<{
+  value: TextSize;
+  labelKey: "sizeNormal" | "sizeLarge" | "sizeXLarge";
+}> = [
+  { value: "normal", labelKey: "sizeNormal" },
+  { value: "large", labelKey: "sizeLarge" },
+  { value: "xlarge", labelKey: "sizeXLarge" },
+];
+
+const fontOptions: ReadonlyArray<{
+  value: FontChoice;
+  labelKey:
+    "fontAuto" | "fontInter" | "fontVazirmatn" | "fontIbmPlex" | "fontNotoNaskh" | "fontJetBrains";
+}> = [
+  { value: "auto", labelKey: "fontAuto" },
+  { value: "inter", labelKey: "fontInter" },
+  { value: "vazirmatn", labelKey: "fontVazirmatn" },
+  { value: "ibm-plex", labelKey: "fontIbmPlex" },
+  { value: "noto-naskh", labelKey: "fontNotoNaskh" },
+  { value: "jetbrains-mono", labelKey: "fontJetBrains" },
+];
+
+export function AdvancedPanel({ settings, onChange, onClose, onReset }: AdvancedPanelProps) {
+  const { t } = useI18n();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== "Tab") {
+        return;
+      }
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+
+      if (!focusable || focusable.length === 0) {
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (!first || !last) {
+        return;
+      }
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="dialog-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="advanced-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="advanced-title"
+        aria-describedby="advanced-subtitle"
+        ref={dialogRef}
+      >
+        <div className="advanced-panel-header">
+          <div>
+            <h2 id="advanced-title">{t.advanced.title}</h2>
+            <p id="advanced-subtitle" className="panel-subtitle">
+              {t.advanced.subtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            ref={closeButtonRef}
+            onClick={onClose}
+            aria-label={t.advanced.close}
+          >
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+
+        <div className="advanced-panel-body">
+          <section className="settings-group" aria-labelledby="settings-appearance">
+            <h3 id="settings-appearance">{t.advanced.appearance}</h3>
+
+            <fieldset className="settings-field">
+              <legend>{t.advanced.theme}</legend>
+              <div className="segmented">
+                {themeOptions.map((option) => (
+                  <label key={option.value} className="segment">
+                    <input
+                      type="radio"
+                      name="theme"
+                      value={option.value}
+                      checked={settings.theme === option.value}
+                      onChange={() => onChange({ theme: option.value })}
+                    />
+                    <span>{t.advanced[option.labelKey]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="settings-field">
+              <label htmlFor="font-select">{t.advanced.font}</label>
+              <select
+                id="font-select"
+                value={settings.font}
+                onChange={(event) => onChange({ font: event.target.value as FontChoice })}
+              >
+                {fontOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {t.advanced[option.labelKey]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </section>
+
+          <section className="settings-group" aria-labelledby="settings-reading">
+            <h3 id="settings-reading">{t.advanced.reading}</h3>
+
+            <fieldset className="settings-field">
+              <legend>{t.advanced.textSize}</legend>
+              <div className="segmented">
+                {textSizeOptions.map((option) => (
+                  <label key={option.value} className="segment">
+                    <input
+                      type="radio"
+                      name="text-size"
+                      value={option.value}
+                      checked={settings.textSize === option.value}
+                      onChange={() => onChange({ textSize: option.value })}
+                    />
+                    <span>{t.advanced[option.labelKey]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={settings.highContrast}
+                onChange={(event) => onChange({ highContrast: event.target.checked })}
+              />
+              <span>
+                <strong>{t.advanced.contrast}</strong>
+                <small>{t.advanced.contrastHint}</small>
+              </span>
+            </label>
+          </section>
+
+          <section className="settings-group" aria-labelledby="settings-motion">
+            <h3 id="settings-motion">{t.advanced.motion}</h3>
+
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={settings.reduceMotion}
+                onChange={(event) => onChange({ reduceMotion: event.target.checked })}
+              />
+              <span>
+                <strong>{t.advanced.reduceMotion}</strong>
+                <small>{t.advanced.reduceMotionHint}</small>
+              </span>
+            </label>
+
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={settings.persianNumerals}
+                onChange={(event) => onChange({ persianNumerals: event.target.checked })}
+              />
+              <span>
+                <strong>{t.advanced.persianNumerals}</strong>
+                <small>{t.advanced.persianNumeralsHint}</small>
+              </span>
+            </label>
+          </section>
+        </div>
+
+        <div className="advanced-panel-footer">
+          <button type="button" className="secondary-button" onClick={onReset}>
+            {t.advanced.reset}
+          </button>
+          <button type="button" className="primary-button" onClick={onClose}>
+            {t.advanced.done}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

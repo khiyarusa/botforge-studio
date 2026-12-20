@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+
+import { formatDate, formatNumber } from "./format";
+import { defaultSettings, normalizeSettings } from "./settings";
+import { sortProjects, upsertProject, type ProjectSummary } from "./projects";
+
+describe("format helpers", () => {
+  it("honours the Persian numerals toggle", () => {
+    expect(formatNumber(12, "en", false)).toBe("12");
+    expect(formatNumber(12, "fa", true)).toBe("۱۲");
+    expect(formatNumber(12, "fa", false)).toBe("12");
+  });
+
+  it("formats Persian dates with the Jalali calendar and Persian digits", () => {
+    const persian = formatDate("2026-12-20T10:00:00Z", "fa", true);
+    const persianLatin = formatDate("2026-12-20T10:00:00Z", "fa", false);
+
+    expect(persian).toContain("۱۴۰۵");
+    expect(persianLatin).toContain("1405");
+    expect(formatDate("not-a-date", "en", false)).toBe("not-a-date");
+  });
+});
+
+describe("settings normalization", () => {
+  it("falls back to defaults for missing or invalid values", () => {
+    expect(normalizeSettings(null)).toEqual(defaultSettings);
+    expect(
+      normalizeSettings({
+        locale: "fr",
+        theme: "neon",
+        textSize: "huge",
+        highContrast: "yes",
+        reduceMotion: true,
+        font: "comic-sans",
+      }),
+    ).toEqual({
+      ...defaultSettings,
+      reduceMotion: true,
+    });
+  });
+});
+
+describe("project storage helpers", () => {
+  const base: ProjectSummary = {
+    id: "p1",
+    name: "First bot",
+    sourceKind: "blank",
+    sourceId: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+
+  it("sorts projects by last update and deduplicates by id", () => {
+    const newer = {
+      ...base,
+      id: "p2",
+      name: "Second bot",
+      updatedAt: "2026-01-02T00:00:00.000Z",
+    };
+    const updated = { ...base, name: "Renamed", updatedAt: "2026-01-03T00:00:00.000Z" };
+
+    expect(sortProjects([base, newer]).map((project) => project.id)).toEqual(["p2", "p1"]);
+    expect(upsertProject([base, newer], updated).map((project) => project.name)).toEqual([
+      "Renamed",
+      "Second bot",
+    ]);
+  });
+});

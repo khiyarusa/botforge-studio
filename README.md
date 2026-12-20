@@ -76,7 +76,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 00 foundation is in place: monorepo scaffold, Tauri 2 + React + TypeScript empty shell, Rust workspace crates, bilingual locale scaffold and CI/Windows build workflows. See [PROGRESS.md](PROGRESS.md).
+Stage 01 is in place: cute design system with block-family colors, bundled Latin/Persian fonts, light/dark/high-contrast themes, bilingual home with big cards, simple/advanced modes, RTL layout, accessibility controls and a minimal two-click project flow. The block canvas itself follows in stage 02. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0
