@@ -106,8 +106,12 @@
 - ۲۰٬۰۰۰ بررسی سوکت تایپ‌دار با ۴٬۰۰۰ بلوک: ۶۰٫۹ تا ۷۷٫۸ms.
 - جزئیات و محدوده‌ها در `BENCHMARKS.md`؛ آستانه‌های CI با حاشیه امن در تست کارایی هستند.
 
-### شاهد CI
-- پس از پوش، نتیجه اجرای CI و Windows build اینجا ثبت می‌شود.
+### شاهد CI (commit `e997e92`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50619110630](https://github.com/khiyarusa/botforge-studio/actions/runs/50619110630)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50619110612](https://github.com/khiyarusa/botforge-studio/actions/runs/50619110612)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - IR نسخه‌دار JSON، اعتبارسنج، مهاجرت، شبیه‌ساز چت و سناریوهای تست → مرحله ۰۳ (فایل `.botforge` نسخه ۱ فعلاً workspace بلوکی را نگه می‌دارد و مرحله ۰۳ IR را به پوشش اضافه/مهاجرت می‌کند).
