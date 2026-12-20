@@ -29,8 +29,12 @@
 - `cargo test` برای پنج کریت هسته ✅ — ۵ تست پاس.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد.
 
-### شاهد CI
-- پس از پوش، نتیجه اجرای CI و Windows build اینجا ثبت می‌شود.
+### شاهد CI (commit `aac0b3f`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50604484745](https://github.com/khiyarusa/botforge-studio/actions/runs/50604484745)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50604484743](https://github.com/khiyarusa/botforge-studio/actions/runs/50604484743)؛ آرتیفکت `botforge-studio-windows-x64` شامل `botforge-studio.exe` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - دیزاین‌سیستم، صفحه خانه، حالت ساده/حرفه‌ای، تم روشن/تیره و دسترسی‌پذیری کامل → مرحله ۰۱.
