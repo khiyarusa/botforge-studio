@@ -57,6 +57,12 @@ describe("export API bridge", () => {
       if (cmd === "generate_typescript_export") {
         return JSON.stringify({ ok: true, files: [{ path: "bot.ts", content: "export {};" }] });
       }
+      if (cmd === "generate_rust_export") {
+        return JSON.stringify({
+          ok: true,
+          files: [{ path: "src/lib.rs", content: "pub fn main() {}" }],
+        });
+      }
       if (cmd === "write_export_files") {
         return JSON.stringify({ ok: true, count: 1, folder: "/tmp/out" });
       }
@@ -91,6 +97,17 @@ describe("export API bridge", () => {
     });
     const tsCall = invoke.mock.calls.find(([cmd]) => cmd === "generate_typescript_export");
     expect(tsCall?.[1]).toEqual({
+      irJson: JSON.stringify(ir),
+      optionsJson: JSON.stringify(options),
+    });
+
+    const rustGenerated = await generateExport("rust", ir, options);
+    expect(rustGenerated).toEqual({
+      ok: true,
+      files: [{ path: "src/lib.rs", content: "pub fn main() {}" }],
+    });
+    const rustCall = invoke.mock.calls.find(([cmd]) => cmd === "generate_rust_export");
+    expect(rustCall?.[1]).toEqual({
       irJson: JSON.stringify(ir),
       optionsJson: JSON.stringify(options),
     });

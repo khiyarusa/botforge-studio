@@ -582,10 +582,10 @@
   "export": {
     "button": "خروجی",
     "title": "خروجی رباتت",
-    "subtitle": "کد تمیز Python با aiogram 3، تست، README و اسکریپت‌های اجرا.",
+    "subtitle": "کد تمیز Python، TypeScript یا Rust همراه تست، README و اسکریپت‌های کمکی.",
     "language": "زبان",
     "python": "Python (aiogram 3)",
-    "languageHint": "Python و TypeScript آماده‌اند. Rust در مرحله بعد اضافه می‌شود.",
+    "languageHint": "Python، TypeScript و Rust هر سه آماده‌اند. هر بلوک در هر سه زبان کار می‌کند.",
     "layout": "ساختار پروژه",
     "singleFile": "تک‌فایلی",
     "multiFile": "چندفایلی",
@@ -626,7 +626,6 @@
     "engineNotice": "فایل‌ها قبل از نوشته‌شدن توسط هسته Rust ساخته می‌شوند.",
     "typescript": "TypeScript (grammY)",
     "rust": "Rust (teloxide)",
-    "comingSoon": "به‌زودی",
     "compatibility": "سازگاری بلوک‌ها",
     "compatibilityNote": "هر بلوک زیر در زبان‌های پشتیبانی‌شده یک رفتار دارد. کمبودها شفاف نشان داده می‌شوند، نه پنهان.",
     "supported": "پشتیبانی می‌شود",
@@ -635,7 +634,6 @@
       "python": "پایتون",
       "typescript": "تایپ‌اسکریپت",
       "rust": "راست"
-    },
-    "generateTypescript": "Preview files"
+    }
   }
 }

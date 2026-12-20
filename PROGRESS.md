@@ -268,3 +268,53 @@
 - **خروجی‌ها:** Python/aiogram 3.34.0 و TypeScript/grammY 1.48.0 از یک IR و یک مجموعه گزینه، با تست‌های رفتاری بدون توکن، README/کامنت دوزبانه، Docker اختیاری، نمونه‌های طلایی هم‌گام با تولیدکننده و سناریوی رفتاری مشترک با نتیجه یکسان.
 - **کیفیت:** ۸۷ تست TS، ۳۳ تست Rust، تست‌های واقعی Python و TypeScript تولیدشده و بررسی هم‌ارزی رفتاری؛ همه در CI سبز (به‌روزرسانی لینک‌ها پس از push همین مرحله).
 - **گام بعدی:** مرحله ۰۶ خروجی Rust/teloxide و هم‌ارزی سه‌زبانه؛ سپس مرحله ۰۷ پک تلگرام تا ۱۰ هوش مصنوعی/API در نقطه عطف بعدی.
+
+## مرحله ۰۶ — خروجی Rust (تکمیل شد)
+
+### چه ساخته شد
+- کرات `crates/codegen-rust` با نوع‌های مشترک `crates/export-common`: تولید قطعی پروژه Cargo مستقل از IR معتبر (اعتبارسنجی با `validate_project` قبل از هر تولید) با همان گزینه‌های Python/TS: تک‌فایلی/چندفایلی، ساختار `package`/`flat`، پولینگ/وب‌هوک، Docker، README (`en`/`fa`/`both`) و کامنت (`en`/`fa`).
+- خروجی Rust با **teloxide 0.17.0 + Tokio**: در `single_file` همه منطق ربات در `src/lib.rs` و نقطه ورود Cargo/آداپتور در `src/main.rs` است؛ `package` ماژول‌های `src/<package>/{mod,runtime,logic}.rs` و `flat` ماژول‌های `src/{runtime,logic}.rs` را می‌سازد؛ تست‌ها در `tests/bot.rs` با `FakeTelegramTransport` و `#[tokio::test]`.
+- منطق خوانای `Logic` و قرارداد `Transport` جدا از آداپتور، بدون انبوه ماکرو؛ هر بلوک متد مستقیم `value_*`/`run_*` می‌گیرد. خطاهای تایپ‌دار `BotError { Config, Telegram(RequestError), Webhook }` و `BotResult<T>`؛ آداپتور `Dispatcher`/`dptree` برای پیام و دکمه، `retry_after` با سقف ۳۰ ثانیه و حداکثر ۳ تلاش، فاصله ارسال قابل‌تنظیم، بارگذاری `.env` با کتابخانه استاندارد، لاگ `env_logger` و محافظت از سکرت‌ها. پولینگ با `polling_default` و وب‌هوک با `webhooks::axum` و پشتیبانی از `WEBHOOK_SECRET`/`PORT`.
+- وابستگی‌های قفل‌شده: `teloxide 0.17.0` با `default-features = false` و `rustls` (وب‌هوک: `webhooks-axum` + `url`)، `tokio`, `async-trait`, `thiserror`, `log`, `env_logger`.
+- README ساده دوزبانه با راهنمای قدم‌به‌قدم نصب Rust و اجرا در ویندوز (`rustup-init.exe`، PowerShell/CMD و `run.bat`)، اسکریپت‌های `run.sh`/`run.bat`، `.env.example` فقط با جای‌نگهدار، `.gitignore`، `Dockerfile`/`.dockerignore` اختیاری.
+- فرمان Tauri `generate_rust_export` در `crates/core` و `apps/studio/src-tauri`؛ انتخاب زبان Rust (teloxide) در دیالوگ خروجی فعال شد و جدول سازگاری بلوک‌ها هر ۲۵ بلوک را برای هر سه زبان پشتیبانی می‌کند (بدون ستون «—»).
+- نمونه‌های طلایی `examples/rust/welcome-single` و `examples/rust/welcome-multi` با تست هم‌گامی Rust.
+- هم‌ارزی رفتاری سه‌زبانه: اجراکننده مستقل TypeScript (`scripts/behavior/run_ts_scenario.mjs`)، کریت مستقل `scripts/behavior/rust_runner` با path dependency به نمونه Rust و اسکریپت `scripts/behavior/check_three_lang_parity.mjs` که پاسخ‌ها، دکمه‌ها، متغیرها و جدول‌های هر سه خروجی را روی یک سناریوی مشترک مقایسه می‌کند.
+- جاب جدید CI با نام `rust-export`: clippy و تست هر دو نمونه Rust (بدون توکن/شبکه)، بیلد نمونه TypeScript، بیلد Rust parity runner و اجرای سناریوی مشترک سه‌زبانه. قالب `docs/templates/ci.yml` هم‌گام شد.
+
+### شاهد پذیرش
+- [x] همان پروژه نمونه در هر سه زبان تست مشترک را پاس کرد: `Shared behavior scenario matches across Python, TypeScript and Rust (2 steps).`
+- [x] بنچمارک‌ها (اندازه، سرعت شروع، مصرف حافظه) اندازه‌گیری و در `BENCHMARKS.md` منتشر شدند.
+- [x] خروجی Rust بدون دست‌کاری کامپایل و اجرا شد: `cargo clippy --all-targets -- -D warnings` و `cargo test` روی هر دو نمونه موفق؛ بیلد release نمونه تک‌فایلی ساخته شد و اجرای باینری بدون `.env` خطای تایپ‌دار `configuration error: Missing TELEGRAM_BOT_TOKEN...` با کد خروج ۱ داد (بدون panic و بدون سکرت).
+- [x] تست‌ها اضافه/به‌روز شدند: تست‌های تولیدکننده Rust (تک/چندفایلی package و flat، وب‌هوک/Docker/README/کامنت، رد IR خراب، هم‌گامی نمونه‌ها)، تست‌های Rust خروجی، تست‌های API/UI برای زبان Rust و جدول سازگاری سه‌زبانه.
+- [x] مستندات، README/README.fa، DECISIONS، CHANGELOG، BENCHMARKS و examples/README به‌روز شدند.
+- [x] گزارش پایان مرحله ثبت شد.
+
+### شاهد تست و گیت‌ها (محلی)
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۸۷ تست TS پاس (۷۷ `apps/studio` شامل API خروجی Rust و جدول سازگاری سه‌زبانه، ۶ `@botforge/ui`، ۴ `@botforge/blocks`).
+- `pnpm build` ✅ — بیلد Vite موفق.
+- `cargo fmt --all -- --check` ✅ و `cargo fmt --manifest-path scripts/behavior/rust_runner/Cargo.toml -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` برای کریت‌های هسته ✅ — ۳۹ تست Rust پاس (۵ core، ۱۳ ir/fixture، ۷ Python، ۷ TypeScript، ۷ Rust).
+- نمونه‌های Python ✅ (۲ تست هر کدام + `compileall`).
+- نمونه‌های TypeScript ✅ (`typecheck` و ۲ تست هر کدام).
+- نمونه‌های Rust ✅ (`clippy -D warnings` و ۲ تست هر کدام).
+- `node scripts/behavior/check_three_lang_parity.mjs ...` ✅ و `check_python_ts_parity.mjs` ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ همه `.env.example`ها فقط جای‌نگهدار دارند.
+
+### شاهد بنچمارک (محلی)
+- اندازه خروجی (تک‌فایلی، بدون Docker): Python ۹ فایل / ۹٬۴۳۱ بایت؛ TypeScript ۱۰ فایل / ۱۰٬۶۲۰ بایت با `dist/bot.js` ۶٬۲۲۶ بایت؛ Rust ۱۰ فایل / ۱۴٬۲۵۱ بایت با `src/lib.rs` ۳٬۱۶۹ بایت و باینری release ۱۰٬۳۳۱٬۸۴۸ بایت (~۹٫۸۵ مگابایت).
+- سناریوی مشترک (میانه ۱۰ اجرا پس از warmup): Python ۱۰۵٫۳ms / RSS ۲۰٬۷۶۸KB؛ TypeScript ۱۶۳٫۴ms / RSS ۷۱٬۰۱۲KB؛ Rust ۳٫۴ms / RSS ۲٬۹۲۶KB؛ روش و جزئیات در `BENCHMARKS.md`.
+
+### شاهد CI (commit `...`)
+- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
+- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+
+### عمداً به مرحله بعد ماند
+- پک کامل تلگرام و بلوک‌های پیشرفته/دکمه‌های واقعی، رسانه و گروه → مرحله ۰۷ به بعد.
+- طراح بصری دیتابیس، بازی/اقتصاد/فروشگاه، هوش مصنوعی/API/اتوماسیون → مراحل ۰۸ تا ۱۰.
+- آموزش تعاملی/قالب‌ها و بازارچه، سخت‌گیری کیفیت/شکار باگ، انتشار ویندوز/نصب‌کننده → مراحل ۱۱ تا ۱۵.
+- استقرار واقعی Docker/وب‌هوک، مشاهده‌پذیری و کارایی افراطی → مراحل ۱۴/۱۸/۱۹.

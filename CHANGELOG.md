@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۰۶ — خروجی Rust:**
+  - تولیدکننده Rust `botforge-codegen-rust` با teloxide 0.17.0 و Tokio، خطاهای تایپ‌دار `BotError`، لاگ `env_logger`، تنظیمات `.env`، پولینگ/وب‌هوک axum، تلاش دوباره `retry_after`، Docker، README دوزبانه با راهنمای قدم‌به‌قدم ویندوز و اسکریپت‌های اجرا.
+  - ساختار تک‌فایلی (`src/lib.rs`) و چندفایلی package/flat، منطق خوانای `Logic`/`Transport` بدون ماکرو و تست‌های `cargo test` با ترابری فرضی.
+  - فرمان Tauri `generate_rust_export`، فعال‌شدن Rust در دیالوگ خروجی و پوشش کامل ۲۵ بلوک در جدول سازگاری برای هر سه زبان.
+  - نمونه‌های طلایی `examples/rust/welcome-single` و `welcome-multi` با تست هم‌گامی Rust، جاب CI جدید `rust-export` (clippy/test نمونه‌ها) و بررسی هم‌ارزی سناریوی مشترک سه‌زبانه.
+  - بنچمارک اندازه، سرعت شروع و حافظه هر سه خروجی در `BENCHMARKS.md` و ۳۹ تست Rust پاس.
 - **مرحله ۰۵ — خروجی TypeScript:**
   - کرات مشترک `botforge-export-common` برای گزینه‌ها، نقشه فایل و پاسخ JSON مشترک Python/TypeScript.
   - تولیدکننده Rust `botforge-codegen-typescript` با grammY 1.48.0، TypeScript 5.7.2 سخت‌گیرانه (strict/noUncheckedIndexedAccess/NodeNext)، پولینگ و وب‌هوک `node:http`، Docker، README/کامنت دوزبانه و تست‌های `node:test` با ترابری فرضی.

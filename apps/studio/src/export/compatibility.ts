@@ -7,7 +7,7 @@ export const EXPORT_LANGUAGES: readonly ExportLanguage[] = ["python", "typescrip
 const SUPPORTED: Record<ExportLanguage, ReadonlySet<string>> = {
   python: new Set(CORE_BLOCKS.map((block) => block.type)),
   typescript: new Set(CORE_BLOCKS.map((block) => block.type)),
-  rust: new Set<string>(),
+  rust: new Set(CORE_BLOCKS.map((block) => block.type)),
 };
 
 export function isBlockSupported(language: ExportLanguage, blockType: string): boolean {

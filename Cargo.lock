@@ -152,6 +152,11 @@ dependencies = [
 [[package]]
 name = "botforge-codegen-rust"
 version = "0.1.0"
+dependencies = [
+ "botforge-export-common",
+ "botforge-ir",
+ "serde_json",
+]
 
 [[package]]
 name = "botforge-codegen-typescript"
@@ -167,6 +172,7 @@ name = "botforge-core"
 version = "0.1.0"
 dependencies = [
  "botforge-codegen-python",
+ "botforge-codegen-rust",
  "botforge-codegen-typescript",
  "botforge-ir",
  "serde_json",

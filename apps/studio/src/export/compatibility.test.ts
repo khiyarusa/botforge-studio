@@ -9,10 +9,10 @@ describe("block compatibility matrix", () => {
       const row = blockSupportRow(block.type);
       expect(row.python).toBe(true);
       expect(row.typescript).toBe(true);
-      expect(row.rust).toBe(false);
+      expect(row.rust).toBe(true);
       expect(isBlockSupported("python", block.type)).toBe(true);
       expect(isBlockSupported("typescript", block.type)).toBe(true);
-      expect(isBlockSupported("rust", block.type)).toBe(false);
+      expect(isBlockSupported("rust", block.type)).toBe(true);
     }
     expect(EXPORT_LANGUAGES).toEqual(["python", "typescript", "rust"]);
     expect(isBlockSupported("python", "not_a_block")).toBe(false);

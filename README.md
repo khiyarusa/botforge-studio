@@ -24,7 +24,7 @@ The project is built in numbered stages in [docs/stages](docs/stages). Continuou
 
 The workspace layout is:
 - `apps/studio` — React + TypeScript + Vite frontend and the Tauri 2 shell in `apps/studio/src-tauri`
-- `crates/core`, `crates/ir`, `crates/codegen-python`, `crates/codegen-typescript`, `crates/codegen-rust` — Rust workspace crates
+- `crates/core`, `crates/ir`, `crates/export-common`, `crates/codegen-python`, `crates/codegen-typescript`, `crates/codegen-rust` — Rust workspace crates
 - `packages/ui`, `packages/blocks` — shared frontend packages
 - `examples`, `docs` — examples and documentation
 
@@ -64,12 +64,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - The **Scenario tests** card lets you write "send this, the bot should reply with that" steps, run them in the app and keeps them in the project.
 - `.botforge` version 2 stores the versioned IR, scenarios and editor workspace. Older v1 files open through a migration with an automatic backup and a restore button.
 
-### Exporting your bot (Python & TypeScript)
-- Open **Export** in the editor and choose **Python (aiogram 3)** or **TypeScript (grammY)**. Both share the same options: single-file or multi-file (package or flat folder), polling or webhook, optional Docker files, README language (English, Persian or both) and code comment language.
+### Exporting your bot (Python, TypeScript & Rust)
+- Open **Export** in the editor and choose **Python (aiogram 3)**, **TypeScript (grammY)** or **Rust (teloxide)**. All three share the same options: single-file or multi-file (package or flat folder), polling or webhook, optional Docker files, README language (English, Persian or both) and code comment language.
 - **Preview files** validates the project with the Rust core first — broken projects never reach export — then shows the generated file tree and lets you inspect each file. **Save to folder** writes into a new or empty folder only and never overwrites existing files.
-- The **Block compatibility** table inside the export panel lists every block and which language supports it. Gaps are shown openly (Rust arrives in stage 06), never silently dropped.
-- Generated Python projects use **aiogram 3.34.0**; generated TypeScript projects use **grammY 1.48.0** with **strict** TypeScript, ESM/NodeNext and `node:test`. Both load secrets only from `.env`, include `.env.example` with placeholders, run scripts (`.sh`/`.bat`), a bilingual README and behavior tests with a fake Telegram transport that need no token or network.
-- Golden examples live in [examples/python/welcome-single](examples/python/welcome-single), [examples/python/welcome-multi](examples/python/welcome-multi), [examples/typescript/welcome-single](examples/typescript/welcome-single) and [examples/typescript/welcome-multi](examples/typescript/welcome-multi). The shared scenario check compares Python and TypeScript behavior with `node scripts/behavior/check_python_ts_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json`.
+- The **Block compatibility** table inside the export panel lists every block and which language supports it. All three languages support all 25 core blocks, and any future gap is shown openly, never silently dropped.
+- Generated Python projects use **aiogram 3.34.0**; generated TypeScript projects use **grammY 1.48.0** with **strict** TypeScript, ESM/NodeNext and `node:test`; generated Rust projects use **teloxide 0.17.0** with Tokio, typed errors (`BotError`), logging via `env_logger`, `.env` settings and readable `Logic`/`Transport` code without macro soup. All three load secrets only from `.env`, include `.env.example` with placeholders, run scripts (`.sh`/`.bat`), a bilingual README (with step-by-step Windows setup for Rust) and behavior tests with a fake Telegram transport that need no token or network.
+- Golden examples live in [examples/python/welcome-single](examples/python/welcome-single), [examples/python/welcome-multi](examples/python/welcome-multi), [examples/typescript/welcome-single](examples/typescript/welcome-single), [examples/typescript/welcome-multi](examples/typescript/welcome-multi), [examples/rust/welcome-single](examples/rust/welcome-single) and [examples/rust/welcome-multi](examples/rust/welcome-multi). The shared scenario check compares all three languages with `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
 
 ### Quality gates
 Every stage must pass all of these locally and in CI before the next stage starts:
@@ -87,10 +87,15 @@ python -m unittest discover -s examples/python/welcome-single/tests -v
 python -m unittest discover -s examples/python/welcome-multi/tests -v
 (cd examples/typescript/welcome-single && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 (cd examples/typescript/welcome-multi && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
-node scripts/behavior/check_python_ts_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-single/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml
+node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner
 ```
 
-CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, Rust format/clippy/tests, generated Python export tests/adapter wiring, and generated TypeScript typecheck/tests plus shared Python/TypeScript scenario parity; `.github/workflows/windows-build.yml` builds the Windows executable.
+CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, Rust format/clippy/tests, generated Python export tests/adapter wiring, generated TypeScript typecheck/tests, and generated Rust clippy/tests plus three-language shared scenario parity; `.github/workflows/windows-build.yml` builds the Windows executable.
 
 ## Documentation map
 - [Vision & principles](docs/00-vision-and-principles.md) · [Architecture](docs/01-architecture.md) · [Cute UX](docs/02-ux-cute-menus.md)
@@ -101,7 +106,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 05 is in place: Python/aiogram 3 and TypeScript/grammY exports from the same versioned IR with shared options, strict-mode TypeScript, a transparent in-app block compatibility table, shared Python/TypeScript behavioral scenario parity, committed golden examples and CI checks for both languages. Rust/teloxide export and three-language benchmarks arrive in stage 06. See [PROGRESS.md](PROGRESS.md).
+Stage 06 is in place: Python/aiogram 3, TypeScript/grammY and Rust/teloxide exports from the same versioned IR with shared options, strict-mode TypeScript, typed-error Rust with beginner-friendly Windows README, a transparent in-app block compatibility table where all three languages support every block, shared three-language behavioral scenario parity, committed golden examples, CI checks for all three languages and published size/startup/memory benchmarks. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

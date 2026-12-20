@@ -229,9 +229,7 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
               >
                 <option value="python">{t.export.python}</option>
                 <option value="typescript">{t.export.typescript}</option>
-                <option value="rust" disabled>
-                  {t.export.rust} — {t.export.comingSoon}
-                </option>
+                <option value="rust">{t.export.rust}</option>
               </select>
               <small className="field-hint">{t.export.languageHint}</small>
             </div>

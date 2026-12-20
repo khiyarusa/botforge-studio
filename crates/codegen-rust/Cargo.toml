@@ -3,6 +3,10 @@ name = "botforge-codegen-rust"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Rust (teloxide) generator for BotForge Studio"
 
 [dependencies]
+botforge-export-common = { path = "../export-common" }
+botforge-ir = { path = "../ir" }
+serde_json = "1"

@@ -156,3 +156,41 @@ jobs:
             examples/python/welcome-single \
             examples/typescript/welcome-single/dist/bot.js \
             fixtures/behavior/greeting-scenario.json
+
+  rust-export:
+    name: Generated Rust export checks
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: target/rust-export
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target/rust-export"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint and test generated Rust single-file example (fake Telegram, no token)
+        run: |
+          cargo clippy --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path examples/rust/welcome-single/Cargo.toml
+      - name: Lint and test generated Rust multi-file example (fake Telegram, no token)
+        run: |
+          cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
+      - name: Build compiled TypeScript example for shared scenario
+        working-directory: examples/typescript/welcome-single
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npm run build
+      - name: Shared Python, TypeScript and Rust behavioral scenario
+        run: |
+          cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml
+          node scripts/behavior/check_three_lang_parity.mjs \
+            examples/python/welcome-single \
+            examples/typescript/welcome-single/dist/bot.js \
+            fixtures/behavior/greeting-scenario.json \
+            target/rust-export/debug/botforge-parity-runner

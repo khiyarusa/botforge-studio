@@ -38,6 +38,11 @@ pub fn generate_typescript_export(ir_json: &str, options_json: &str) -> String {
     botforge_codegen_typescript::generate_json(ir_json, options_json)
 }
 
+/// Generates a Rust/teloxide export from IR JSON and option JSON.
+pub fn generate_rust_export(ir_json: &str, options_json: &str) -> String {
+    botforge_codegen_rust::generate_json(ir_json, options_json)
+}
+
 /// Writes generated export files into an empty (or new) folder.
 ///
 /// Refuses path traversal, absolute paths and non-empty folders so a user
@@ -154,6 +159,14 @@ mod tests {
             .unwrap()
             .iter()
             .any(|file| file["path"] == "bot.ts"));
+
+        let rust: Value = serde_json::from_str(&generate_rust_export(VALID_WELCOME, "{}")).unwrap();
+        assert_eq!(rust["ok"], Value::Bool(true));
+        assert!(rust["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file["path"] == "src/lib.rs"));
     }
 
     #[test]

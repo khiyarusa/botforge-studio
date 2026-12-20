@@ -36,3 +36,28 @@ The shared scenario check compares Python and TypeScript behavior:
 
 نمونه‌های TypeScript با همان تولیدکننده قطعی Rust ساخته می‌شوند و تست هم‌گامی Rust دارند.
 بررسی سناریوی مشترک، رفتار Python و TypeScript را مقایسه می‌کند.
+
+
+## Rust examples (stage 06)
+
+- [`rust/welcome-single`](rust/welcome-single) — single-file Rust bot (`src/lib.rs`) with
+  teloxide 0.17.0, Tokio, typed `BotError`, `.env` loader and fake-Telegram tests; run
+  `cargo test` or `cargo build --release`. The README has step-by-step Windows setup.
+- [`rust/welcome-multi`](rust/welcome-multi) — multi-file package with Docker files and both
+  README languages; run `cargo test`.
+
+All three languages are checked against the same shared behavior scenario:
+
+```bash
+node scripts/behavior/check_three_lang_parity.mjs \
+  examples/python/welcome-single \
+  examples/typescript/welcome-single/dist/bot.js \
+  fixtures/behavior/greeting-scenario.json \
+  target/rust-export/debug/botforge-parity-runner
+```
+
+Build the Rust runner first with:
+`CARGO_TARGET_DIR=target/rust-export cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml`
+
+بررسی سه‌زبانه بالا یک سناریو را روی خروجی Python، TypeScript و Rust اجرا می‌کند و نتیجه را
+مقایسه می‌کند. نمونه‌های Rust هم با تولیدکننده قطعی Rust ساخته می‌شوند و تست هم‌گامی Rust دارند.

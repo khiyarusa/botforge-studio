@@ -24,7 +24,7 @@
 
 ساختار ورک‌اسپیس:
 - `apps/studio` — رابط React + TypeScript + Vite و پوسته Tauri 2 در `apps/studio/src-tauri`
-- `crates/core`، `crates/ir`، `crates/codegen-python`، `crates/codegen-typescript`، `crates/codegen-rust` — کریت‌های ورک‌اسپیس Rust
+- `crates/core`، `crates/ir`، `crates/export-common`، `crates/codegen-python`، `crates/codegen-typescript`، `crates/codegen-rust` — کریت‌های ورک‌اسپیس Rust
 - `packages/ui`، `packages/blocks` — پکیج‌های مشترک فرانت‌اند
 - `examples`، `docs` — نمونه‌ها و مستندات
 
@@ -64,12 +64,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - کارت **تست‌های سناریویی** می‌گذارد بنویسی «این را بفرست، ربات باید این را جواب بدهد»، آن را داخل اپ اجرا کنی و سناریوها در پروژه بمانند.
 - `.botforge` نسخه ۲ شامل IR نسخه‌دار، سناریوها و workspace ویرایشگر است. فایل‌های نسخه ۱ با مهاجرت خودکار، پشتیبان‌گیری و دکمه بازگرداندن باز می‌شوند.
 
-### خروجی گرفتن ربات (Python و TypeScript)
-- در ویرایشگر روی **خروجی** بزن و **Python (aiogram 3)** یا **TypeScript (grammY)** را انتخاب کن. هر دو همین گزینه‌ها را دارند: تک‌فایلی یا چندفایلی (پوشه پکیج یا تخت)، پولینگ یا وب‌هوک، فایل‌های اختیاری Docker، زبان README (انگلیسی، فارسی یا هر دو) و زبان کامنت کد.
+### خروجی گرفتن ربات (Python، TypeScript و Rust)
+- در ویرایشگر روی **خروجی** بزن و **Python (aiogram 3)**، **TypeScript (grammY)** یا **Rust (teloxide)** را انتخاب کن. هر سه همین گزینه‌ها را دارند: تک‌فایلی یا چندفایلی (پوشه پکیج یا تخت)، پولینگ یا وب‌هوک، فایل‌های اختیاری Docker، زبان README (انگلیسی، فارسی یا هر دو) و زبان کامنت کد.
 - **پیش‌نمایش فایل‌ها** اول پروژه را با هسته Rust اعتبارسنجی می‌کند — پروژه خراب هرگز به خروجی نمی‌رسد — بعد درخت فایل‌ها را نشان می‌دهد و می‌توانی داخل هر فایل را ببینی. **ذخیره در پوشه** فقط در پوشه تازه یا خالی می‌نویسد و فایل‌های موجود را بازنویسی نمی‌کند.
-- جدول **سازگاری بلوک‌ها** داخل پنل خروجی هر بلوک را با زبان‌های پشتیبانی‌شده نشان می‌دهد. کمبودها شفاف نمایش داده می‌شوند (Rust در مرحله ۰۶) و هیچ قابلیتی بی‌صدا حذف نمی‌شود.
-- پروژه‌های Python از **aiogram 3.34.0** و پروژه‌های TypeScript از **grammY 1.48.0** با TypeScript سخت‌گیرانه، ESM/NodeNext و `node:test` استفاده می‌کنند. هر دو سکرت را فقط از `.env` می‌خوانند، `.env.example` با جای‌نگهدار، اسکریپت اجرا، README دوزبانه و تست رفتاری با ترابری فرضی تلگرام بدون توکن یا اینترنت دارند.
-- نمونه‌های طلایی در [examples/python/welcome-single](examples/python/welcome-single)، [examples/python/welcome-multi](examples/python/welcome-multi)، [examples/typescript/welcome-single](examples/typescript/welcome-single) و [examples/typescript/welcome-multi](examples/typescript/welcome-multi) هستند. بررسی سناریوی مشترک رفتار Python و TypeScript را مقایسه می‌کند: `node scripts/behavior/check_python_ts_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json`.
+- جدول **سازگاری بلوک‌ها** داخل پنل خروجی هر بلوک را با زبان‌های پشتیبانی‌شده نشان می‌دهد. هر سه زبان هر ۲۵ بلوک هسته را پشتیبانی می‌کنند و هر کمبود احتمالی بعدی شفاف نمایش داده می‌شود، نه پنهان.
+- پروژه‌های Python از **aiogram 3.34.0**، پروژه‌های TypeScript از **grammY 1.48.0** با TypeScript سخت‌گیرانه، ESM/NodeNext و `node:test`، و پروژه‌های Rust از **teloxide 0.17.0** با Tokio، خطاهای تایپ‌دار (`BotError`)، لاگ با `env_logger`، تنظیمات `.env` و کد خوانای `Logic`/`Transport` بدون انبوه ماکرو استفاده می‌کنند. هر سه سکرت را فقط از `.env` می‌خوانند، `.env.example` با جای‌نگهدار، اسکریپت اجرا، README دوزبانه (با راهنمای قدم‌به‌قدم ویندوز برای Rust) و تست رفتاری با ترابری فرضی تلگرام بدون توکن یا اینترنت دارند.
+- نمونه‌های طلایی در [examples/python/welcome-single](examples/python/welcome-single)، [examples/python/welcome-multi](examples/python/welcome-multi)، [examples/typescript/welcome-single](examples/typescript/welcome-single)، [examples/typescript/welcome-multi](examples/typescript/welcome-multi)، [examples/rust/welcome-single](examples/rust/welcome-single) و [examples/rust/welcome-multi](examples/rust/welcome-multi) هستند. بررسی سناریوی مشترک هر سه زبان را مقایسه می‌کند: `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
 
 ### گیت‌های کیفیت
 هر مرحله باید همه این‌ها را به‌صورت محلی و در CI سبز کند تا مرحله بعد شروع شود:
@@ -87,10 +87,15 @@ python -m unittest discover -s examples/python/welcome-single/tests -v
 python -m unittest discover -s examples/python/welcome-multi/tests -v
 (cd examples/typescript/welcome-single && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 (cd examples/typescript/welcome-multi && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
-node scripts/behavior/check_python_ts_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-single/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml
+node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner
 ```
 
-CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند، فرمت/clippy/تست Rust، تست‌های خروجی Python و اتصال آداپتور aiogram، و تایپ‌چک/تست TypeScript تولیدشده و هم‌ارزی سناریوی Python/TypeScript را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
+CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند، فرمت/clippy/تست Rust، تست‌های خروجی Python و اتصال آداپتور aiogram، تایپ‌چک/تست TypeScript تولیدشده، و clippy/تست Rust تولیدشده به‌همراه هم‌ارزی سناریوی سه‌زبانه را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
 
 ## نقشه مستندات
 - [چشم‌انداز و اصل‌ها](docs/00-vision-and-principles.md) · [معماری](docs/01-architecture.md) · [تجربه کاربری گوگولی](docs/02-ux-cute-menus.md)
@@ -101,7 +106,7 @@ CI روی هر push و pull request اجرا می‌شود: `.github/workflows/c
 - [افزونه‌ها](docs/15-plugin-system.md) · [زبان و فونت](docs/16-i18n-fonts-rtl.md) · [داده و مقیاس](docs/17-data-and-scale.md) · [ثبت ریسک‌ها](docs/18-risk-register.md)
 
 ## وضعیت
-مرحله ۰۵ آماده است: خروجی Python/aiogram 3 و TypeScript/grammY از یک IR نسخه‌دار با گزینه‌های مشترک، TypeScript سخت‌گیرانه، جدول شفاف سازگاری بلوک‌ها داخل اپ، هم‌ارزی سناریوی رفتاری Python و TypeScript، نمونه‌های طلایی و بررسی‌های CI برای هر دو زبان. خروجی Rust/teloxide و بنچمارک سه‌زبانه در مرحله ۰۶ می‌آیند. گزارش کامل در [PROGRESS.md](PROGRESS.md).
+مرحله ۰۶ آماده است: خروجی Python/aiogram 3، TypeScript/grammY و Rust/teloxide از یک IR نسخه‌دار با گزینه‌های مشترک، TypeScript سخت‌گیرانه، Rust با خطاهای تایپ‌دار و README قدم‌به‌قدم ویندوز، جدول شفاف سازگاری بلوک‌ها داخل اپ که هر سه زبان همه بلوک‌ها را پوشش می‌دهند، هم‌ارزی سناریوی رفتاری سه‌زبانه، نمونه‌های طلایی، بررسی‌های CI برای هر سه زبان و بنچمارک منتشرشده اندازه/شروع/حافظه. گزارش کامل در [PROGRESS.md](PROGRESS.md).
 
 ## مجوز
 MIT OR Apache-2.0

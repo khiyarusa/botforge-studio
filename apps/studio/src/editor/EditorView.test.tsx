@@ -455,8 +455,13 @@ describe("block editor (stage 02)", () => {
     await user.click(dialog.querySelector("summary")!);
     const table = within(dialog).getByRole("table");
     expect(within(table).getByText(en.blocks.send_message.name)).toBeInTheDocument();
-    expect(within(table).getAllByText(en.export.supported)).toHaveLength(25 * 2);
-    expect(within(table).getAllByLabelText(en.export.notSupported)).toHaveLength(25);
+    expect(within(table).getAllByText(en.export.supported)).toHaveLength(25 * 3);
+    expect(within(table).queryAllByLabelText(en.export.notSupported)).toHaveLength(0);
+
+    const rustOption = within(dialog).getByRole("option", {
+      name: en.export.rust,
+    }) as HTMLOptionElement;
+    expect(rustOption.disabled).toBe(false);
 
     await user.selectOptions(
       within(dialog).getByRole("combobox", { name: en.export.language }),

@@ -8,6 +8,7 @@ description = "Shared contracts and services for BotForge Studio"
 
 [dependencies]
 botforge-codegen-python = { path = "../codegen-python" }
+botforge-codegen-rust = { path = "../codegen-rust" }
 botforge-codegen-typescript = { path = "../codegen-typescript" }
 botforge-ir = { path = "../ir" }
 serde_json = "1"

@@ -4,7 +4,7 @@ import { downloadDir } from "@tauri-apps/api/path";
 import type { Diagnostic, ProjectIr } from "../ir/types";
 
 export type OutputMode = "single_file" | "multi_file";
-export type ExportLanguage = "python" | "typescript";
+export type ExportLanguage = "python" | "typescript" | "rust";
 export type FolderStructure = "package" | "flat";
 export type TransportMode = "polling" | "webhook";
 export type ReadmeLanguage = "en" | "fa" | "both";
@@ -43,7 +43,12 @@ export async function generateExport(
     return { ok: false, error: "desktop-only" };
   }
 
-  const command = language === "python" ? "generate_python_export" : "generate_typescript_export";
+  const command =
+    language === "python"
+      ? "generate_python_export"
+      : language === "typescript"
+        ? "generate_typescript_export"
+        : "generate_rust_export";
 
   try {
     const raw = await invoke<string>(command, {
