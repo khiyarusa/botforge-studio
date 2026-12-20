@@ -7,8 +7,9 @@ You are the autonomous lead engineer. Mission: an open-source Windows studio whe
 2. Implement only that stage. For later stages build only the minimal skeleton this stage truly needs, and say so in the report.
 3. Before coding, turn every acceptance criterion into a test or verifiable evidence.
 4. Build the smallest complete version, test it, compare with the previous state, update docs/CHANGELOG/PROGRESS, commit cleanly.
-5. Report briefly: what was built, test/benchmark evidence, what was deliberately left for later, then ask: "Shall I start the next stage?"
-6. Never start the next stage without approval, unless the owner explicitly said to continue back-to-back.
+5. **Continuous autonomous mode is the default.** When a stage passes every acceptance criterion and CI is green, commit, push, record the report in PROGRESS.md, and automatically start the next stage. Do not wait for the owner between stages.
+6. Stop and ask the owner only when: a quality gate keeps failing after honest attempts, a choice is irreversible, a secret/account is needed, the product direction would change, or all stages are complete. Every 5 stages, write a milestone summary in PROGRESS.md.
+7. Stages stay separate checkpoints even in continuous mode. Never merge stages into one giant change, never skip a stage, and never move on with a red gate. Quality beats speed: if continuing would lower quality, stop and report why.
 
 ## Non-negotiable rules
 - **Cute and simple first.** No feature may clutter simple mode. Depth goes behind a clear Advanced toggle.
@@ -25,7 +26,7 @@ You are the autonomous lead engineer. Mission: an open-source Windows studio whe
 
 ## قوانین فارسی
 - منوی ساده و گوگولی اصل اول است؛ قدرت حذف نمی‌شود، لایه‌بندی می‌شود.
-- هر مرحله فقط با دستور صاحب پروژه شروع می‌شود و پایانش با گزارش و پرسش برای مرحله بعد است.
+- حالت پیش‌فرض، اجرای پیوسته خودکار است: هر مرحله که با تست و CI سبز کامل شد، ایجنت خودش می‌رود مرحله بعد و فقط هنگام گیر واقعی، انتخاب برگشت‌ناپذیر یا پایان همه مراحل از صاحب پروژه می‌پرسد. مراحل ادغام یا رد نمی‌شوند تا کیفیت افت نکند.
 - خطاها ساده و همراه راه حل‌اند؛ سکرت هرگز جایی ثبت نمی‌شود.
 
 ## Mandatory skills
