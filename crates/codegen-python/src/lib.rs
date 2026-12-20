@@ -1,7 +1,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
-use botforge_ir::{block_spec, validate_project, IrBlock, ProjectIr, SocketType, IR_VERSION};
+use botforge_export_common::database::{
+    database_enabled, database_plan, migration_preservation_check, SqlEngine,
+};
+use botforge_ir::{
+    block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
+};
 use serde_json::Value;
 
 pub const AIOGRAM_VERSION: &str = "3.34.0";
@@ -57,6 +62,14 @@ pub fn supports_block(block_type: &str) -> bool {
         "user_name",
         "user_sender",
         "warn_user",
+        "db_set",
+        "db_update",
+        "db_get",
+        "db_delete",
+        "db_clear",
+        "db_count",
+        "db_sort",
+        "db_rank",
     ];
     supported.contains(&block_type)
 }
@@ -65,6 +78,24 @@ pub use botforge_export_common::{
     CommentsLanguage, ExportError, ExportFile, ExportOptions, ExportResponse, FolderStructure,
     OutputMode, ReadmeLanguage, TransportMode,
 };
+
+fn quote_sql(identifier: &str) -> String {
+    format!("\"{}\"", identifier.replace('"', "\"\""))
+}
+
+fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -> String {
+    if column.name == key_column {
+        if column.kind == "integer" || column.kind == "real" {
+            key_value.to_string()
+        } else {
+            format!("'{}'", key_value.replace('\'', "''"))
+        }
+    } else if column.kind == "integer" || column.kind == "real" {
+        "7".to_string()
+    } else {
+        format!("'{}'", column.name.replace('\'', "''"))
+    }
+}
 
 struct Generator<'a> {
     ir: &'a ProjectIr,
@@ -338,6 +369,135 @@ impl<'a> Generator<'a> {
         }
     }
 
+    fn database_code(&self, with_imports: bool) -> String {
+        let Some(plan) = database_plan(self.ir) else {
+            return String::new();
+        };
+        let mut out = String::new();
+        if with_imports {
+            out.push_str("import os\nimport sqlite3\n\n");
+        }
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Local database layer generated from the database designer. Migrations are safe and idempotent.",
+                "لایه دیتابیس محلی تولیدشده از طراح دیتابیس. مایگریشن‌ها امن و تکرارپذیرند."
+            )
+        );
+        if plan.engine == SqlEngine::Postgres {
+            out.push_str(
+                "# Migration SQL targets PostgreSQL; see README for DATABASE_URL setup.\n",
+            );
+        }
+        out.push_str("MIGRATIONS = [\n");
+        for migration in &plan.migrations {
+            out.push_str("    {\n");
+            let _ = writeln!(out, "        \"id\": {},", py_string(&migration.id));
+            let _ = writeln!(
+                out,
+                "        \"description\": {},",
+                py_string(&migration.description)
+            );
+            let _ = writeln!(out, "        \"sql\": {},", py_string(&migration.sql));
+            out.push_str("    },\n");
+        }
+        out.push_str("]\n\n\n");
+        out.push_str(r##"class Database:
+    def __init__(self, path: str = "botforge.db", auto_migrate: bool = True) -> None:
+        if path != ":memory:":
+            parent = os.path.dirname(path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+        self.path = path
+        self._connection = sqlite3.connect(path, check_same_thread=False)
+        self._connection.row_factory = sqlite3.Row
+        if auto_migrate:
+            self.migrate()
+
+    def migrate(self) -> None:
+        self.migrate_until(len(MIGRATIONS))
+
+    def migrate_until(self, script_count: int) -> None:
+        cursor = self._connection.cursor()
+        cursor.execute(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
+        )
+        for migration in MIGRATIONS[:script_count]:
+            cursor.execute("SELECT 1 FROM schema_migrations WHERE id = ?", (migration["id"],))
+            if cursor.fetchone() is not None:
+                continue
+            cursor.executescript(migration["sql"])
+            cursor.execute(
+                "INSERT INTO schema_migrations (id, applied_at) VALUES (?, datetime('now'))",
+                (migration["id"],),
+            )
+        self._connection.commit()
+
+    def set(self, key: str, value: str, number: int | float) -> None:
+        self._connection.execute(
+            "INSERT INTO data_items (key, value, number) VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, number = excluded.number",
+            (key, value, float(number)),
+        )
+        self._connection.commit()
+
+    def update(self, key: str, value: str, number: int | float) -> None:
+        self._connection.execute(
+            "UPDATE data_items SET value = ?, number = ? WHERE key = ?",
+            (value, float(number), key),
+        )
+        self._connection.commit()
+
+    def get(self, key: str) -> str:
+        row = self._connection.execute("SELECT value FROM data_items WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row is not None else ""
+
+    def delete(self, key: str) -> None:
+        self._connection.execute("DELETE FROM data_items WHERE key = ?", (key,))
+        self._connection.commit()
+
+    def clear(self) -> None:
+        self._connection.execute("DELETE FROM data_items")
+        self._connection.commit()
+
+    def count(self) -> int:
+        row = self._connection.execute("SELECT COUNT(*) AS total FROM data_items").fetchone()
+        return int(row["total"]) if row is not None else 0
+
+    def sort(self, direction: str = "desc") -> list[str]:
+        order = "ASC" if direction == "asc" else "DESC"
+        rows = self._connection.execute(
+            f"SELECT key FROM data_items ORDER BY number {order}, key ASC"
+        ).fetchall()
+        return [str(row["key"]) for row in rows]
+
+    def rank(self, key: str) -> int:
+        row = self._connection.execute("SELECT number FROM data_items WHERE key = ?", (key,)).fetchone()
+        if row is None:
+            return 0
+        better = self._connection.execute(
+            "SELECT COUNT(*) AS total FROM data_items WHERE number > ?", (row["number"],)
+        ).fetchone()
+        return int(better["total"]) + 1 if better is not None else 1
+
+    def execute_raw(self, sql: str, params: tuple = ()) -> None:
+        self._connection.execute(sql, params)
+        self._connection.commit()
+
+    def fetch_one_raw(self, sql: str, params: tuple = ()) -> dict | None:
+        row = self._connection.execute(sql, params).fetchone()
+        return dict(row) if row is not None else None
+
+    def table_columns(self, table: str) -> list[str]:
+        rows = self._connection.execute(f"PRAGMA table_info('{table}')").fetchall()
+        return [str(row["name"]) for row in rows]
+
+
+"##);
+        out
+    }
+
     fn runtime_code(&self) -> String {
         let mut out = String::new();
         out.push_str("from __future__ import annotations\n\n");
@@ -379,8 +539,22 @@ impl<'a> Generator<'a> {
 
     fn logic_code(&self, runtime_import: Option<&str>) -> String {
         let mut out = String::new();
+        let db_enabled = database_enabled(self.ir);
         if let Some(import) = runtime_import {
-            let _ = writeln!(out, "{import}\n");
+            let _ = writeln!(out, "{import}");
+            if db_enabled {
+                out.push_str("import os\n");
+                match self.options.output_mode {
+                    OutputMode::SingleFile => {}
+                    OutputMode::MultiFile => match self.options.structure {
+                        FolderStructure::Package => {
+                            out.push_str("from .database import Database\n")
+                        }
+                        FolderStructure::Flat => out.push_str("from database import Database\n"),
+                    },
+                }
+            }
+            out.push('\n');
         }
         let _ = writeln!(
             out,
@@ -391,7 +565,12 @@ impl<'a> Generator<'a> {
             )
         );
         out.push_str("class Logic:\n");
-        out.push_str("    def __init__(self) -> None:\n");
+        if db_enabled {
+            out.push_str("    def __init__(self, database_path: str | None = None) -> None:\n");
+            out.push_str("        self._database = Database(database_path or os.environ.get(\"BOTFORGE_DB_PATH\", \"botforge.db\"))\n");
+        } else {
+            out.push_str("    def __init__(self) -> None:\n");
+        }
         out.push_str("        self.variables: dict[str, int | float] = {}\n");
         out.push_str("        self.tables: dict[str, str] = {}\n");
         out.push_str("        self._current_user = User(id=0, name=\"\")\n");
@@ -629,6 +808,25 @@ impl<'a> Generator<'a> {
                 out.push_str("        subscribers = sum(1 for key in self.tables if key.startswith(\"subscriber:\"))\n");
                 out.push_str("        return f\"queued={queued}, scheduled={scheduled}, subscribers={subscribers}\"\n\n");
             }
+            "db_get" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        return self._database.get({key})\n");
+            }
+            "db_count" => {
+                out.push_str("        return self._database.count()\n\n");
+            }
+            "db_sort" => {
+                let direction = field_str(block, "direction");
+                let _ = writeln!(
+                    out,
+                    "        return self._database.sort({})\n",
+                    py_string(direction)
+                );
+            }
+            "db_rank" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        return self._database.rank({key})\n");
+            }
             _ => {
                 out.push_str("        raise NotImplementedError\n\n");
             }
@@ -851,6 +1049,32 @@ impl<'a> Generator<'a> {
                     "        await transport.set_role({user}, {})",
                     py_string(role)
                 );
+                self.tail(block, out, "        ");
+            }
+            "db_set" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "        self._database.set({key}, {value}, {number})");
+                self.tail(block, out, "        ");
+            }
+            "db_update" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.update({key}, {value}, {number})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "db_delete" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        self._database.delete({key})");
+                self.tail(block, out, "        ");
+            }
+            "db_clear" => {
+                out.push_str("        self._database.clear()\n");
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -1174,11 +1398,18 @@ def build_aiogram_app(token: str):
         );
         out.push_str("from __future__ import annotations\n\n");
         out.push_str("import asyncio\nimport logging\nimport os\n");
+        if database_enabled(self.ir) {
+            out.push_str("import sqlite3\n");
+        }
         out.push_str(
             "from dataclasses import dataclass\nfrom typing import Protocol, Sequence\n\n\n",
         );
         out.push_str(&self.runtime_code_without_imports());
         out.push('\n');
+        if database_enabled(self.ir) {
+            out.push_str(&self.database_code(false));
+            out.push('\n');
+        }
         out.push_str(&self.logic_code(None));
         out.push('\n');
         out.push_str(&self.adapter_code());
@@ -1210,9 +1441,17 @@ def build_aiogram_app(token: str):
                 "تست‌های رفتاری تولیدشده از IR پروژه. آن‌ها از ترابری فرضی تلگرام استفاده می‌کنند."
             )
         );
-        out.push_str("import sys\nimport unittest\nfrom pathlib import Path\n\n");
+        let db_enabled = database_enabled(self.ir);
+        out.push_str("import sys\nimport unittest\nfrom pathlib import Path\n");
+        if db_enabled {
+            out.push_str("import os\n");
+        }
+        out.push('\n');
         out.push_str("ROOT = Path(__file__).resolve().parents[1]\n");
         out.push_str("if str(ROOT) not in sys.path:\n    sys.path.insert(0, str(ROOT))\n\n");
+        if db_enabled {
+            out.push_str("os.environ[\"BOTFORGE_DB_PATH\"] = \":memory:\"\n\n");
+        }
         match import_mode {
             TestImport::SingleFile => {
                 out.push_str("import bot as app\n");
@@ -1220,10 +1459,16 @@ def build_aiogram_app(token: str):
             TestImport::Package => {
                 let _ = writeln!(out, "from {}.logic import Logic", self.package);
                 let _ = writeln!(out, "from {}.runtime import User", self.package);
+                if db_enabled {
+                    let _ = writeln!(out, "from {}.database import Database", self.package);
+                }
             }
             TestImport::Flat => {
                 out.push_str("from logic import Logic\n");
                 out.push_str("from runtime import User\n");
+                if db_enabled {
+                    out.push_str("from database import Database\n");
+                }
             }
         }
         out.push_str("\n\nclass FakeTelegramTransport:\n");
@@ -1283,6 +1528,95 @@ def build_aiogram_app(token: str):
         out.push_str("    def test_project_logic_starts(self) -> None:\n");
         let _ = writeln!(out, "        logic = {logic_expr}");
         out.push_str("        self.assertIsNotNone(logic)\n");
+        if db_enabled {
+            let db_expr = match import_mode {
+                TestImport::SingleFile => "app.Database",
+                TestImport::Package | TestImport::Flat => "Database",
+            };
+            let _ = writeln!(out, "\n    def test_database_data_store(self) -> None:");
+            let _ = writeln!(out, "        db = {db_expr}(\":memory:\")");
+            out.push_str("        db.set(\"p1\", \"Mina\", 12)\n");
+            out.push_str("        db.set(\"p2\", \"Ali\", 20)\n");
+            out.push_str("        db.update(\"p1\", \"Mina\", 30)\n");
+            out.push_str("        self.assertEqual(db.get(\"p1\"), \"Mina\")\n");
+            out.push_str("        self.assertEqual(db.count(), 2)\n");
+            out.push_str("        self.assertEqual(db.sort(\"desc\"), [\"p1\", \"p2\"])\n");
+            out.push_str("        self.assertEqual(db.rank(\"p1\"), 1)\n");
+            out.push_str("        self.assertEqual(db.rank(\"p2\"), 2)\n");
+            out.push_str("        db.delete(\"p2\")\n");
+            out.push_str("        self.assertEqual(db.count(), 1)\n");
+            out.push_str("        db.clear()\n");
+            out.push_str("        self.assertEqual(db.count(), 0)\n");
+            if let Some(check) = migration_preservation_check(self.ir) {
+                let table = quote_sql(&check.table_name);
+                let keys = check.key_column.clone();
+                let key_value = check.key_value.clone();
+                let columns_sql = check
+                    .columns
+                    .iter()
+                    .map(|column| quote_sql(&column.name))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let values_sql = check
+                    .columns
+                    .iter()
+                    .map(|column| sql_literal_for(column, &keys, &key_value))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let key_literal = check
+                    .columns
+                    .iter()
+                    .find(|column| column.name == keys)
+                    .map(|column| sql_literal_for(column, &keys, &key_value))
+                    .unwrap_or_else(|| format!("'{}'", key_value));
+                let insert_sql =
+                    format!("INSERT INTO {table} ({columns_sql}) VALUES ({values_sql})");
+                let select_sql = format!(
+                    "SELECT {} FROM {table} WHERE {} = {key_literal}",
+                    quote_sql(&keys),
+                    quote_sql(&keys)
+                );
+                let _ = writeln!(
+                    out,
+                    "\n    def test_database_migration_keeps_old_data(self) -> None:"
+                );
+                out.push_str("        import tempfile\n");
+                out.push_str("        with tempfile.TemporaryDirectory() as tmp:\n");
+                let _ = writeln!(
+                    out,
+                    "            db = {db_expr}(f\"{{tmp}}/migration.db\", auto_migrate=False)"
+                );
+                let _ = writeln!(
+                    out,
+                    "            db.migrate_until({})",
+                    check.before_scripts
+                );
+                let _ = writeln!(
+                    out,
+                    "            db.execute_raw({})",
+                    py_string(&insert_sql)
+                );
+                out.push_str("            db.migrate()\n");
+                let _ = writeln!(
+                    out,
+                    "            row = db.fetch_one_raw({})",
+                    py_string(&select_sql)
+                );
+                out.push_str("            self.assertIsNotNone(row)\n");
+                let _ = writeln!(
+                    out,
+                    "            self.assertEqual(str(row[{}]), {})",
+                    py_string(&keys),
+                    py_string(&key_value)
+                );
+                let _ = writeln!(
+                    out,
+                    "            self.assertIn({}, db.table_columns({}))",
+                    py_string(&check.new_column),
+                    py_string(&check.table_name)
+                );
+            }
+        }
 
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
@@ -1376,7 +1710,8 @@ def build_aiogram_app(token: str):
                 "logic_if" => {
                     has_dynamic = true;
                 }
-                "number_set" | "table_save" => {}
+                "number_set" | "table_save" | "db_set" | "db_update" | "db_delete" | "db_clear" => {
+                }
                 _ => {
                     has_dynamic = true;
                 }
@@ -1410,6 +1745,9 @@ def build_aiogram_app(token: str):
         out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
         out.push_str("LOG_LEVEL=INFO\n");
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        if database_enabled(self.ir) {
+            out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
+        }
         if self.options.transport == TransportMode::Webhook {
             out.push_str("WEBHOOK_BASE_URL=https://example.com\n");
             out.push_str("WEBHOOK_PATH=/telegram\n");
@@ -1529,6 +1867,11 @@ impl Generator<'_> {
             out.push_str(
                 "تست‌ها از ترابری فرضی تلگرام استفاده می‌کنند و هرگز به تلگرام وصل نمی‌شوند.\n\n",
             );
+            if database_enabled(self.ir) {
+                out.push_str("## دیتابیس و مایگریشن‌ها\n");
+                out.push_str("- SQLite بدون تنظیم آماده است و فایل محلی با `BOTFORGE_DB_PATH` (پیش‌فرض `botforge.db`) مشخص می‌شود. اگر PostgreSQL را در طراح انتخاب کنی، فایل‌های SQL مایگریشن در `migrations/` با لهجه PostgreSQL ساخته می‌شوند.\n");
+                out.push_str("- مایگریشن‌ها هنگام شروع خودکار و تکرارپذیر اجرا می‌شوند و تغییر جدول‌ها داده‌های قبلی را پاک نمی‌کند. داده نمونه در طراح دیتابیس دیده می‌شود و می‌توانی از طراحی پشتیبان بگیری.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## داکر\n");
                 let _ = writeln!(
@@ -1581,6 +1924,11 @@ impl Generator<'_> {
             out.push_str("## Run the tests (no token needed)\n");
             out.push_str("```bash\npython -m unittest discover -s tests -v\n```\n");
             out.push_str("The tests use a fake Telegram transport and never contact Telegram.\n\n");
+            if database_enabled(self.ir) {
+                out.push_str("## Database & migrations\n");
+                out.push_str("- SQLite works with no setup and stores its local file at `BOTFORGE_DB_PATH` (default `botforge.db`). If you pick PostgreSQL in the designer, the SQL files in `migrations/` use PostgreSQL syntax.\n");
+                out.push_str("- Migrations run automatically on startup and are idempotent; changing a table keeps existing rows safe. Sample data is visible in the database designer and you can back up the design there.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## Docker\n");
                 let _ = writeln!(
@@ -1644,6 +1992,12 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                         ),
                     );
                     files.insert(format!("{package}/runtime.py"), generator.runtime_code());
+                    if database_enabled(ir) {
+                        files.insert(
+                            format!("{package}/database.py"),
+                            generator.database_code(true),
+                        );
+                    }
                     files.insert(
                     format!("{package}/logic.py"),
                     generator.logic_code(Some(
@@ -1665,6 +2019,9 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 }
                 FolderStructure::Flat => {
                     files.insert("runtime.py".to_string(), generator.runtime_code());
+                    if database_enabled(ir) {
+                        files.insert("database.py".to_string(), generator.database_code(true));
+                    }
                     files.insert(
                     "logic.py".to_string(),
                     generator.logic_code(Some(
@@ -1694,6 +2051,14 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
     if options.docker {
         files.insert("Dockerfile".to_string(), generator.dockerfile());
         files.insert(".dockerignore".to_string(), generator.dockerignore());
+    }
+    if let Some(plan) = database_plan(ir) {
+        for migration in &plan.migrations {
+            files.insert(
+                format!("migrations/{}", migration.file_name),
+                migration.sql.clone(),
+            );
+        }
     }
     generator.main_files(&mut files);
 

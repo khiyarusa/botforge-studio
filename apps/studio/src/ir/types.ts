@@ -13,10 +13,67 @@ export interface IrBlock {
   next?: string;
 }
 
+export type DatabaseEngine = "sqlite" | "postgres";
+export type DatabaseColumnType = "text" | "integer" | "real" | "boolean" | "datetime";
+
+export interface ColumnReference {
+  table: string;
+  column: string;
+}
+
+export interface DatabaseColumn {
+  id: string;
+  name: string;
+  type: DatabaseColumnType;
+  primaryKey?: boolean;
+  unique?: boolean;
+  references?: ColumnReference;
+}
+
+export interface DatabaseTable {
+  id: string;
+  name: string;
+  columns: DatabaseColumn[];
+}
+
+export interface DatabaseRelation {
+  id: string;
+  kind: "one_to_many" | "many_to_many";
+  fromTable: string;
+  toTable: string;
+  junctionTable?: string;
+}
+
+export type MigrationOp =
+  | { kind: "create_table"; table: DatabaseTable }
+  | { kind: "add_column"; table_name: string; column: DatabaseColumn }
+  | { kind: "rename_column"; table_name: string; from: string; to: string }
+  | { kind: "rename_table"; from: string; to: string }
+  | { kind: "drop_column"; table_name: string; column_name: string }
+  | { kind: "drop_table"; table_name: string };
+
+export interface DatabaseMigration {
+  id: string;
+  version: number;
+  createdAt: string;
+  description: string;
+  ops: MigrationOp[];
+}
+
+export interface ProjectDatabase {
+  engine: DatabaseEngine;
+  schemaVersion: number;
+  tables: DatabaseTable[];
+  relations: DatabaseRelation[];
+  migrations: DatabaseMigration[];
+  sampleData: Record<string, Array<Record<string, string>>>;
+}
+
 export interface ProjectIr {
   irVersion: number;
   projectId: string;
   name: string;
+  database?: ProjectDatabase;
   blocks: IrBlock[];
 }
 

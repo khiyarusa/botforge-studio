@@ -212,6 +212,27 @@ mod tests {
     }
 
     #[test]
+    fn postgres_templates_emit_postgres_migrations_in_all_three_languages() {
+        let raw = include_str!("../../../fixtures/templates/score-game.json")
+            .replace("\"engine\": \"sqlite\"", "\"engine\": \"postgres\"");
+        for (language, generator) in [
+            ("python", generate_python_export as fn(&str, &str) -> String),
+            ("typescript", generate_typescript_export),
+            ("rust", generate_rust_export),
+        ] {
+            let response: Value = serde_json::from_str(&generator(&raw, "{}")).unwrap();
+            assert_eq!(response["ok"], Value::Bool(true), "{language}: {response}");
+            let files = response["files"].as_array().unwrap();
+            let first_migration = files
+                .iter()
+                .find(|file| file["path"] == "migrations/0001_mig_1.sql")
+                .unwrap_or_else(|| panic!("missing migration for {language}"));
+            let sql = first_migration["content"].as_str().unwrap();
+            assert!(sql.contains("DOUBLE PRECISION"), "{language}: {sql}");
+        }
+    }
+
+    #[test]
     fn writes_export_to_empty_folder_and_refuses_overwrites() {
         let root = std::env::temp_dir().join(format!(
             "botforge-core-export-{}-{}",

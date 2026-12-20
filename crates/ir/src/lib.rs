@@ -2,9 +2,10 @@ pub mod model;
 pub mod validate;
 
 pub use model::{
-    block_spec, migrate_json, migrate_value_to_latest, BlockSpec, Diagnostic, FieldKind, FieldSpec,
-    IrBlock, MigrationError, ProjectIr, Severity, SocketType, ValidationReport, ALL_BLOCK_TYPES,
-    IR_VERSION,
+    block_spec, migrate_json, migrate_value_to_latest, BlockSpec, ColumnReference, DatabaseColumn,
+    DatabaseMigration, DatabaseRelation, DatabaseTable, Diagnostic, FieldKind, FieldSpec, IrBlock,
+    MigrationError, MigrationOp, ProjectDatabase, ProjectIr, Severity, SocketType,
+    ValidationReport, ALL_BLOCK_TYPES, IR_VERSION,
 };
 pub use validate::{validate_json, validate_project};
 

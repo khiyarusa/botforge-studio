@@ -9,6 +9,7 @@ import {
   runSimulation,
   type ChatButton,
   type ChatMessage,
+  type SavedDataRow,
   type SimulationResult,
 } from "../simulator/engine";
 
@@ -34,12 +35,14 @@ export function SimulatorPanel({
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [variables, setVariables] = useState<Record<string, number>>({});
   const [tables, setTables] = useState<Record<string, string>>({});
+  const [savedData, setSavedData] = useState<Record<string, SavedDataRow>>({});
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingRun | null>(null);
   const nextIdRef = useRef(1);
 
   const variableEntries = Object.entries(variables);
   const tableEntries = Object.entries(tables);
+  const dataEntries = Object.entries(savedData);
 
   function baseState() {
     if (pending) {
@@ -49,6 +52,7 @@ export function SimulatorPanel({
       messages: chat,
       variables,
       tables,
+      data: savedData,
       nextMessageId: nextIdRef.current,
     };
   }
@@ -83,6 +87,7 @@ export function SimulatorPanel({
       setChat([...base.messages, result.userMessage, systemMessage]);
       setVariables({ ...base.variables });
       setTables({ ...base.tables });
+      setSavedData({ ...base.data });
       setPending(null);
       onActiveBlockChange(null);
       return;
@@ -91,6 +96,7 @@ export function SimulatorPanel({
     setChat([...base.messages, result.userMessage]);
     setVariables({ ...base.variables });
     setTables({ ...base.tables });
+    setSavedData({ ...base.data });
     setPending({ result, index: 0 });
     onActiveBlockChange(null);
   }
@@ -126,6 +132,24 @@ export function SimulatorPanel({
         return next;
       });
     }
+    if (step.data) {
+      const row = step.data;
+      setSavedData((current) => ({
+        ...current,
+        [row.key]: { value: row.value, number: row.number },
+      }));
+    }
+    if (step.dataRemoved) {
+      const key = step.dataRemoved;
+      setSavedData((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+    }
+    if (step.dataCleared) {
+      setSavedData({});
+    }
     onActiveBlockChange(step.blockId);
   }
 
@@ -155,6 +179,7 @@ export function SimulatorPanel({
     setChat(result.finalState.messages);
     setVariables({ ...result.finalState.variables });
     setTables({ ...result.finalState.tables });
+    setSavedData({ ...result.finalState.data });
     nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
     const lastStep = result.steps[result.steps.length - 1];
     onActiveBlockChange(lastStep?.blockId ?? null);
@@ -165,6 +190,7 @@ export function SimulatorPanel({
     setChat([]);
     setVariables({});
     setTables({});
+    setSavedData({});
     setPending(null);
     nextIdRef.current = createSimulatorState().nextMessageId;
     onActiveBlockChange(null);
@@ -299,6 +325,21 @@ export function SimulatorPanel({
               <li key={key}>
                 <span>{key}</span>
                 <strong>{value}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3>{t.simulator.data}</h3>
+        {dataEntries.length === 0 ? (
+          <p className="side-empty">{t.simulator.dataEmpty}</p>
+        ) : (
+          <ul className="value-list">
+            {dataEntries.map(([key, row]) => (
+              <li key={key}>
+                <span>{key}</span>
+                <strong>
+                  {row.value} · {number(row.number)}
+                </strong>
               </li>
             ))}
           </ul>

@@ -75,3 +75,15 @@ and Rust.
 نگهبان گروه، برنامه‌ریز کانال، رزرو نوبت و مسابقه. همه با تست‌های TS و Rust بررسی می‌شوند و
 در هر سه زبان خروجی موفق می‌گیرند. کاتالوگ کامل ۴۹ بلوک با مثال در
 [`docs/03-block-catalog.md`](../docs/03-block-catalog.md) است.
+
+
+## Database examples (stage 08)
+
+- [`python/score-game`](python/score-game), [`typescript/score-game`](typescript/score-game) and
+  [`rust/score-game`](rust/score-game) — the "Score game" template with a `players` table,
+  `migrations/0000_data_items.sql`, an initial create-table migration, a safe `ADD COLUMN note`
+  migration and tests proving legacy rows survive plus save/update/find/delete/count/sort/rank.
+  Run each example's own test command (Python `unittest`, TypeScript `npm test`, Rust `cargo test`).
+
+نمونه‌های `score-game` در هر سه زبان از قالب «بازی امتیازی» با جدول `players`، مایگریشن‌های
+`migrations/` و تست‌های داده و حفظ سطر قدیمی هنگام افزودن ستون ساخته شده‌اند.

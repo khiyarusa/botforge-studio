@@ -442,6 +442,76 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     output: "text",
     parts: [],
   },
+  {
+    type: "db_set",
+    category: "database",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "key", socket: "text" },
+      { kind: "input-value", name: "value", socket: "text" },
+      { kind: "input-value", name: "number", socket: "number" },
+    ],
+  },
+  {
+    type: "db_update",
+    category: "database",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "key", socket: "text" },
+      { kind: "input-value", name: "value", socket: "text" },
+      { kind: "input-value", name: "number", socket: "number" },
+    ],
+  },
+  {
+    type: "db_get",
+    category: "database",
+    output: "text",
+    parts: [{ kind: "input-value", name: "key", socket: "text" }],
+  },
+  {
+    type: "db_delete",
+    category: "database",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "key", socket: "text" }],
+  },
+  {
+    type: "db_clear",
+    category: "database",
+    previousStatement: true,
+    nextStatement: true,
+    dangerous: true,
+    parts: [],
+  },
+  {
+    type: "db_count",
+    category: "database",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "db_sort",
+    category: "database",
+    output: "list",
+    parts: [
+      {
+        kind: "field-dropdown",
+        name: "direction",
+        options: [
+          { value: "asc", labelKey: "sortAsc" },
+          { value: "desc", labelKey: "sortDesc" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "db_rank",
+    category: "database",
+    output: "number",
+    parts: [{ kind: "input-value", name: "key", socket: "text" }],
+  },
 ];
 
 export function getBlockDefinition(type: string): BlockDefinition | undefined {

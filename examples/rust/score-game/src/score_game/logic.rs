@@ -1,0 +1,282 @@
+// Bot logic generated from BotForge Studio IR. Edit it freely.
+use std::collections::BTreeMap;
+use crate::score_game::database::Database;
+use crate::score_game::runtime::{BotResult, IncomingMessage, SendOptions, Transport, User};
+
+pub struct Logic {
+    database: Database,
+    pub variables: BTreeMap<String, f64>,
+    pub tables: BTreeMap<String, String>,
+    current_user: User,
+    incoming: IncomingMessage,
+    message_counter: u64,
+}
+
+impl Default for Logic {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Logic {
+    pub fn new() -> Self {
+        let path = std::env::var("BOTFORGE_DB_PATH").unwrap_or_else(|_| "botforge.db".to_string());
+        Self::with_database(&path)
+    }
+
+    pub fn with_database(database_path: &str) -> Self {
+        let database = Database::open(database_path).expect("open database");
+        let current_user = User {
+            id: 0,
+            name: String::new(),
+            username: String::new(),
+            is_admin: false,
+        };
+        let incoming = IncomingMessage {
+            id: String::new(),
+            text: String::new(),
+            sender: current_user.clone(),
+        };
+        Self {
+            database,
+            variables: BTreeMap::new(),
+            tables: BTreeMap::new(),
+            current_user,
+            incoming,
+            message_counter: 0,
+        }
+    }
+
+    pub async fn handle_message(
+        &mut self,
+        text: &str,
+        user: User,
+        transport: &dyn Transport,
+        is_button: bool,
+    ) -> BotResult<()> {
+        self.message_counter += 1;
+        self.current_user = user.clone();
+        self.incoming = IncomingMessage {
+            id: format!("msg-{}", self.message_counter),
+            text: text.to_string(),
+            sender: user,
+        };
+        let stripped = text.trim();
+        let command = stripped.split_whitespace().next().unwrap_or("");
+        if !is_button && command == "/play" {
+            self.run_b_db_set(transport).await?;
+        }
+        if is_button && text.trim().to_lowercase() == "add 5" {
+            self.run_b_db_update(transport).await?;
+        }
+        if is_button && text.trim().to_lowercase() == "show rank" {
+            self.run_b_rank_if(transport).await?;
+        }
+        if !is_button && command == "/status" {
+            self.run_b_status_if(transport).await?;
+        }
+        if !is_button && command == "/leaders" {
+            self.run_b_sort_if(transport).await?;
+        }
+        if !is_button && command == "/remove" {
+            self.run_b_db_delete(transport).await?;
+        }
+        Ok(())
+    }
+
+    async fn run_b_db_set(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let key = self.value_b_play_key();
+        let value = self.value_b_play_name();
+        self.database.set(&key, &value, self.value_b_play_number())?;
+        self.run_b_send_play(transport).await?;
+        Ok(())
+    }
+
+    fn value_b_play_key(&self) -> String {
+        self.current_user.id.to_string()
+    }
+
+    fn value_b_play_name(&self) -> String {
+        (self.value_b_play_user()).name.clone()
+    }
+
+    fn value_b_play_user(&self) -> User {
+        self.current_user.clone()
+    }
+
+    fn value_b_play_number(&self) -> f64 {
+        10.0
+    }
+
+    async fn run_b_send_play(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_play_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_play_text(&self) -> String {
+        "Score saved as 10!".to_string()
+    }
+
+    async fn run_b_db_update(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let key = self.value_b_add_key();
+        let value = self.value_b_add_name();
+        self.database.update(&key, &value, self.value_b_add_number())?;
+        self.run_b_send_add(transport).await?;
+        Ok(())
+    }
+
+    fn value_b_add_key(&self) -> String {
+        self.current_user.id.to_string()
+    }
+
+    fn value_b_add_name(&self) -> String {
+        (self.value_b_add_user()).name.clone()
+    }
+
+    fn value_b_add_user(&self) -> User {
+        self.current_user.clone()
+    }
+
+    fn value_b_add_number(&self) -> f64 {
+        15.0
+    }
+
+    async fn run_b_send_add(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_add_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_add_text(&self) -> String {
+        "Score updated to 15!".to_string()
+    }
+
+    async fn run_b_rank_if(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        if self.value_b_rank_compare() {
+            self.run_b_rank_send(transport).await?;
+        }
+        Ok(())
+    }
+
+    fn value_b_rank_compare(&self) -> bool {
+        (self.value_b_rank_value()) == (self.value_b_rank_one())
+    }
+
+    fn value_b_rank_value(&self) -> f64 {
+        self.database.rank(&self.value_b_rank_key()) as f64
+    }
+
+    fn value_b_rank_key(&self) -> String {
+        self.current_user.id.to_string()
+    }
+
+    fn value_b_rank_one(&self) -> f64 {
+        1.0
+    }
+
+    async fn run_b_rank_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_rank_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_rank_text(&self) -> String {
+        "You are number 1!".to_string()
+    }
+
+    async fn run_b_status_if(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        if self.value_b_status_compare() {
+            self.run_b_status_send(transport).await?;
+        }
+        Ok(())
+    }
+
+    fn value_b_status_compare(&self) -> bool {
+        (self.value_b_status_count()) > (self.value_b_status_zero())
+    }
+
+    fn value_b_status_count(&self) -> f64 {
+        self.database.count() as f64
+    }
+
+    fn value_b_status_zero(&self) -> f64 {
+        0.0
+    }
+
+    async fn run_b_status_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_status_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_status_text(&self) -> String {
+        "Scores are saved.".to_string()
+    }
+
+    async fn run_b_sort_if(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        if self.value_b_sort_compare() {
+            self.run_b_sort_send(transport).await?;
+        }
+        Ok(())
+    }
+
+    fn value_b_sort_compare(&self) -> bool {
+        (self.value_b_sort_length()) > (self.value_b_sort_zero())
+    }
+
+    fn value_b_sort_length(&self) -> f64 {
+        (self.value_b_sort_keys()).len() as f64
+    }
+
+    fn value_b_sort_keys(&self) -> Vec<String> {
+        self.database.sort("desc")
+    }
+
+    fn value_b_sort_zero(&self) -> f64 {
+        0.0
+    }
+
+    async fn run_b_sort_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_sort_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_sort_text(&self) -> String {
+        "Leaderboard is ready.".to_string()
+    }
+
+    async fn run_b_db_delete(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        self.database.delete(&self.value_b_remove_key())?;
+        self.run_b_send_remove(transport).await?;
+        Ok(())
+    }
+
+    fn value_b_remove_key(&self) -> String {
+        self.current_user.id.to_string()
+    }
+
+    async fn run_b_send_remove(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_remove_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_remove_text(&self) -> String {
+        "Score removed.".to_string()
+    }
+
+}

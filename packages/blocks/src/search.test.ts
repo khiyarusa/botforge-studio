@@ -88,6 +88,14 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   set_role: { name: "Set member role", description: "Changes a member role" },
   text_contains: { name: "Text contains", description: "Checks for a word in text" },
   user_id: { name: "User id", description: "Shows the current user id" },
+  db_set: { name: "Save data", description: "Saves a key with value and number" },
+  db_update: { name: "Update data", description: "Updates saved data" },
+  db_get: { name: "Find saved value", description: "Reads saved text" },
+  db_delete: { name: "Delete saved data", description: "Removes one saved key" },
+  db_clear: { name: "Delete all saved data", description: "Clears saved data" },
+  db_count: { name: "Count saved items", description: "Counts saved rows" },
+  db_sort: { name: "Sort saved keys", description: "Sorts saved keys" },
+  db_rank: { name: "Saved rank", description: "Finds rank of a saved key" },
 };
 
 describe("@botforge/blocks catalog", () => {

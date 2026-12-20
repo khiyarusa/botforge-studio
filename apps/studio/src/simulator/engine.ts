@@ -22,10 +22,16 @@ export interface ChatMessage {
   replyTo?: string;
 }
 
+export interface SavedDataRow {
+  value: string;
+  number: number;
+}
+
 export interface SimulatorState {
   messages: ChatMessage[];
   variables: Record<string, number>;
   tables: Record<string, string>;
+  data: Record<string, SavedDataRow>;
   nextMessageId: number;
 }
 
@@ -47,6 +53,9 @@ export interface SimulationStep {
   variable?: { name: string; value: number };
   table?: { key: string; value: string };
   tableRemoved?: string;
+  data?: { key: string; value: string; number: number };
+  dataRemoved?: string;
+  dataCleared?: boolean;
 }
 
 export interface SimulationResult {
@@ -58,7 +67,7 @@ export interface SimulationResult {
 }
 
 export function createSimulatorState(): SimulatorState {
-  return { messages: [], variables: {}, tables: {}, nextMessageId: 1 };
+  return { messages: [], variables: {}, tables: {}, data: {}, nextMessageId: 1 };
 }
 
 export function cloneSimulatorState(state: SimulatorState): SimulatorState {
@@ -66,6 +75,7 @@ export function cloneSimulatorState(state: SimulatorState): SimulatorState {
     messages: [...state.messages],
     variables: { ...state.variables },
     tables: { ...state.tables },
+    data: JSON.parse(JSON.stringify(state.data)) as Record<string, SavedDataRow>,
     nextMessageId: state.nextMessageId,
   };
 }
@@ -320,6 +330,38 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
         value: `queued=${queued}, scheduled=${scheduled}, subscribers=${subscribers}`,
       };
     }
+    case "db_get": {
+      const key = asText(evaluateInput(block, "key", context));
+      recordStep();
+      return { kind: "text", value: context.state.data[key]?.value ?? "" };
+    }
+    case "db_count": {
+      recordStep();
+      return { kind: "number", value: Object.keys(context.state.data).length };
+    }
+    case "db_sort": {
+      const direction = fieldText(block, "direction") === "asc" ? 1 : -1;
+      const keys = Object.keys(context.state.data).sort((first, second) => {
+        const left = context.state.data[first]?.number ?? 0;
+        const right = context.state.data[second]?.number ?? 0;
+        return (left - right) * direction || first.localeCompare(second);
+      });
+      recordStep();
+      return { kind: "list", value: keys };
+    }
+    case "db_rank": {
+      const key = asText(evaluateInput(block, "key", context));
+      const row = context.state.data[key];
+      if (!row) {
+        recordStep();
+        return { kind: "number", value: 0 };
+      }
+      const better = Object.entries(context.state.data).filter(
+        ([otherKey, other]) => otherKey !== key && other.number > row.number,
+      ).length;
+      recordStep();
+      return { kind: "number", value: better + 1 };
+    }
     default:
       return undefined;
   }
@@ -393,6 +435,37 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
       } else {
         context.steps.push({ blockId: block.id });
       }
+      break;
+    }
+    case "db_set": {
+      const key = asText(evaluateInput(block, "key", context));
+      const value = asText(evaluateInput(block, "value", context));
+      const number = asNumber(evaluateInput(block, "number", context));
+      context.state.data[key] = { value, number };
+      context.steps.push({ blockId: block.id, data: { key, value, number } });
+      break;
+    }
+    case "db_update": {
+      const key = asText(evaluateInput(block, "key", context));
+      if (key in context.state.data) {
+        const value = asText(evaluateInput(block, "value", context));
+        const number = asNumber(evaluateInput(block, "number", context));
+        context.state.data[key] = { value, number };
+        context.steps.push({ blockId: block.id, data: { key, value, number } });
+      } else {
+        context.steps.push({ blockId: block.id });
+      }
+      break;
+    }
+    case "db_delete": {
+      const key = asText(evaluateInput(block, "key", context));
+      delete context.state.data[key];
+      context.steps.push({ blockId: block.id, dataRemoved: key });
+      break;
+    }
+    case "db_clear": {
+      context.state.data = {};
+      context.steps.push({ blockId: block.id, dataCleared: true });
       break;
     }
     case "send_media": {

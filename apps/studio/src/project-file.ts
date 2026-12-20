@@ -1,11 +1,11 @@
 import { blocklyStateToIr } from "./ir/from-blockly";
 import { IrError, migrateIrObject } from "./ir/migrate";
-import type { ProjectIr } from "./ir/types";
+import type { ProjectIr, ProjectDatabase } from "./ir/types";
 import type { ProjectSourceKind, ProjectSummary } from "./projects";
 import type { ProjectScenario, ScenarioStep } from "./simulator/scenario";
 
 export const PROJECT_FILE_FORMAT = "botforge-project";
-export const PROJECT_FILE_VERSION = 2;
+export const PROJECT_FILE_VERSION = 3;
 export const PROJECT_DOCUMENT_PREFIX = "botforge.project.v1.";
 export const MIGRATION_BACKUP_PREFIX = "botforge.migration-backup.v1.";
 
@@ -68,8 +68,12 @@ export function createProjectFile(
   workspace: Record<string, unknown>,
   scenarios: readonly ProjectScenario[] = [],
   updatedAt = project.updatedAt,
+  database?: ProjectDatabase,
 ): BotForgeProjectFile {
   const ir = blocklyStateToIr(workspace, { id: project.id, name: project.name });
+  if (database) {
+    ir.database = JSON.parse(JSON.stringify(database)) as ProjectDatabase;
+  }
   return {
     format: PROJECT_FILE_FORMAT,
     formatVersion: PROJECT_FILE_VERSION,
@@ -180,7 +184,7 @@ function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile 
   if (version > PROJECT_FILE_VERSION) {
     throw new ProjectFileError("unsupported-version", "Project was made with a newer app version");
   }
-  if (version !== 1 && version !== PROJECT_FILE_VERSION) {
+  if (version !== 1 && version !== 2 && version !== PROJECT_FILE_VERSION) {
     throw new ProjectFileError("invalid-fields", "Unknown project format version");
   }
 
@@ -217,6 +221,7 @@ function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile 
       tests: { scenarios },
       editor,
     },
+    ...(version === 2 ? { migratedFrom: 2 } : {}),
   };
 }
 

@@ -11,7 +11,8 @@ import type * as BlocklyTypes from "blockly/core";
 
 import { interpolate, useI18n, type Messages } from "../i18n";
 import { blocklyStateToIr } from "../ir/from-blockly";
-import type { ProjectIr, ValidationReport } from "../ir/types";
+import type { ProjectIr, ProjectDatabase, ValidationReport } from "../ir/types";
+import { DatabaseDesigner } from "../database/DatabaseDesigner";
 import { validateIr, validateIrWithCore } from "../ir/validate";
 import {
   ProjectFileError,
@@ -122,6 +123,8 @@ export function EditorView({
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [migrationNotice, setMigrationNotice] = useState<{ backupKey: string } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [databaseOpen, setDatabaseOpen] = useState(false);
+  const [database, setDatabase] = useState<ProjectDatabase | undefined>(undefined);
   const [dangerousPrompt, setDangerousPrompt] = useState<{
     blockId: string;
     type: string;
@@ -149,6 +152,7 @@ export function EditorView({
   const refreshAnalysisRef = useRef<() => void>(() => undefined);
   const schedulePersistRef = useRef<() => void>(() => undefined);
   const allowedBlockIdsRef = useRef<Set<string>>(new Set());
+  const databaseRef = useRef<ProjectDatabase | undefined>(undefined);
 
   projectRef.current = project;
   settingsRef.current = settings;
@@ -157,6 +161,7 @@ export function EditorView({
   onImportRef.current = onImportProject;
   scenariosRef.current = scenarios;
   irRef.current = ir;
+  databaseRef.current = database;
 
   persistRef.current = (notify: boolean) => {
     const workspace = workspaceRef.current;
@@ -174,7 +179,13 @@ export function EditorView({
 
     const now = new Date().toISOString();
     const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
-    const file = createProjectFile(updatedProject, state, scenariosRef.current, now);
+    const file = createProjectFile(
+      updatedProject,
+      state,
+      scenariosRef.current,
+      now,
+      databaseRef.current,
+    );
     const saved = saveProjectDocument(file);
 
     if (!saved) {
@@ -193,16 +204,17 @@ export function EditorView({
 
   function resolveCurrentIr(): ProjectIr {
     const workspace = workspaceRef.current;
+    let nextIr = irRef.current;
     if (workspace) {
       const state = persistableState(workspace);
       if (state) {
-        return blocklyStateToIr(state, {
+        nextIr = blocklyStateToIr(state, {
           id: projectRef.current.id,
           name: projectRef.current.name,
         });
       }
     }
-    return irRef.current;
+    return databaseRef.current ? { ...nextIr, database: databaseRef.current } : nextIr;
   }
 
   refreshAnalysisRef.current = () => {
@@ -255,6 +267,9 @@ export function EditorView({
 
     if (loadResult.status === "ok") {
       initialState = loadResult.file.editor.workspace;
+      const loadedDatabase = loadResult.file.ir.database;
+      setDatabase(loadedDatabase);
+      databaseRef.current = loadedDatabase;
       const loadedScenarios = loadResult.file.tests.scenarios;
       setScenarios(loadedScenarios);
       scenariosRef.current = loadedScenarios;
@@ -265,12 +280,16 @@ export function EditorView({
       );
       setFileError(null);
     } else if (loadResult.status === "invalid") {
+      setDatabase(undefined);
+      databaseRef.current = undefined;
       setScenarios([]);
       scenariosRef.current = [];
       setMigrationNotice(null);
       setFileError({ code: loadResult.code });
       setSaveStatus("unsaved");
     } else {
+      setDatabase(undefined);
+      databaseRef.current = undefined;
       setScenarios([]);
       scenariosRef.current = [];
       setMigrationNotice(null);
@@ -542,7 +561,13 @@ export function EditorView({
     }
     const now = new Date().toISOString();
     const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
-    const file = createProjectFile(updatedProject, state, scenariosRef.current, now);
+    const file = createProjectFile(
+      updatedProject,
+      state,
+      scenariosRef.current,
+      now,
+      databaseRef.current,
+    );
     saveProjectDocument(file);
     projectRef.current = updatedProject;
     onSavedRef.current(updatedProject);
@@ -590,6 +615,13 @@ export function EditorView({
     schedulePersistRef.current();
   }
 
+  function handleDatabaseChange(nextDatabase: ProjectDatabase) {
+    setDatabase(nextDatabase);
+    databaseRef.current = nextDatabase;
+    setIr((current) => ({ ...current, database: nextDatabase }));
+    schedulePersistRef.current();
+  }
+
   function handleFocusBlock(blockId: string) {
     const workspace = workspaceRef.current;
     if (!workspace) {
@@ -615,7 +647,9 @@ export function EditorView({
       if (state) {
         const now = new Date().toISOString();
         const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
-        saveProjectDocument(createProjectFile(updatedProject, state, scenariosRef.current, now));
+        saveProjectDocument(
+          createProjectFile(updatedProject, state, scenariosRef.current, now, databaseRef.current),
+        );
         projectRef.current = updatedProject;
         onSavedRef.current(updatedProject);
       }
@@ -722,6 +756,10 @@ export function EditorView({
           <button type="button" className="secondary-button" onClick={handleSaveFile}>
             <Icon name="save" size={19} />
             <span>{t.editor.saveFile}</span>
+          </button>
+          <button type="button" className="secondary-button" onClick={() => setDatabaseOpen(true)}>
+            <Icon name="template" size={19} />
+            <span>{t.editor.databaseButton}</span>
           </button>
           <button
             type="button"
@@ -1048,6 +1086,15 @@ export function EditorView({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {databaseOpen ? (
+        <DatabaseDesigner
+          projectId={project.id}
+          database={databaseRef.current}
+          onChange={handleDatabaseChange}
+          onClose={() => setDatabaseOpen(false)}
+        />
       ) : null}
 
       {exportOpen ? (

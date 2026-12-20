@@ -268,6 +268,7 @@ describe("simulator engine", () => {
       messages: [],
       variables: { score: 7 },
       tables: {},
+      data: {},
       nextMessageId: 1,
     };
     const result = runSimulation(welcomeBot, { text: "/start" }, { previousState: state });
@@ -481,5 +482,112 @@ describe("scenario runner", () => {
     expect(results[7]?.matchedEvent).toBe(true);
     expect(results[8]?.finalState.tables["schedule:09:00"]).toBe("@channel\nDaily post");
     expect(results[8]?.matchedEvent).toBe(true);
+  });
+
+  it("simulates database blocks with save, update, count, sort, rank, delete and clear", () => {
+    const bot = project([
+      { id: "evt-set", type: "event_command", fields: { command: "/set" }, next: "set" },
+      {
+        id: "set",
+        type: "db_set",
+        inputs: { key: "p1", value: "mina", number: "ten" },
+      },
+      { id: "p1", type: "text_literal", fields: { value: "p1" } },
+      { id: "mina", type: "text_literal", fields: { value: "Mina" } },
+      { id: "ten", type: "number_literal", fields: { value: 10 } },
+      { id: "evt-set2", type: "event_command", fields: { command: "/set2" }, next: "set2" },
+      {
+        id: "set2",
+        type: "db_set",
+        inputs: { key: "p2", value: "ali", number: "twenty" },
+      },
+      { id: "p2", type: "text_literal", fields: { value: "p2" } },
+      { id: "ali", type: "text_literal", fields: { value: "Ali" } },
+      { id: "twenty", type: "number_literal", fields: { value: 20 } },
+      { id: "evt-update", type: "event_command", fields: { command: "/update" }, next: "update" },
+      {
+        id: "update",
+        type: "db_update",
+        inputs: { key: "p1", value: "mina2", number: "thirty" },
+      },
+      { id: "mina2", type: "text_literal", fields: { value: "Mina 2" } },
+      { id: "thirty", type: "number_literal", fields: { value: 30 } },
+      { id: "evt-get", type: "event_command", fields: { command: "/get" }, next: "get" },
+      { id: "get", type: "send_message", inputs: { text: "get-text" } },
+      { id: "get-text", type: "db_get", inputs: { key: "p1" } },
+      { id: "evt-rank", type: "event_command", fields: { command: "/rank" }, next: "rank" },
+      { id: "rank", type: "send_message", inputs: { text: "rank-text" } },
+      { id: "rank-text", type: "text_literal", fields: { value: "ranked" } },
+      { id: "evt-delete", type: "event_command", fields: { command: "/delete" }, next: "delete" },
+      { id: "delete", type: "db_delete", inputs: { key: "p2" } },
+      { id: "evt-clear", type: "event_command", fields: { command: "/clear" }, next: "clear" },
+      { id: "clear", type: "db_clear" },
+    ]);
+    let state: SimulatorState | undefined;
+    let result = runSimulation(bot, { text: "/set" });
+    expect(result.finalState.data.p1).toEqual({ value: "Mina", number: 10 });
+    state = result.finalState;
+    result = runSimulation(bot, { text: "/set2" }, { previousState: state });
+    state = result.finalState;
+    expect(Object.keys(result.finalState.data)).toEqual(["p1", "p2"]);
+    result = runSimulation(bot, { text: "/update" }, { previousState: state });
+    state = result.finalState;
+    expect(result.finalState.data.p1).toEqual({ value: "Mina 2", number: 30 });
+    result = runSimulation(bot, { text: "/get" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Mina 2");
+    const query = project([
+      { id: "evt-count", type: "event_command", fields: { command: "/count" }, next: "count-if" },
+      {
+        id: "count-if",
+        type: "logic_if",
+        inputs: { condition: "count-check" },
+        statements: { do: "count-send" },
+      },
+      {
+        id: "count-check",
+        type: "logic_compare_number",
+        fields: { operator: "=" },
+        inputs: { a: "count-value", b: "two" },
+      },
+      { id: "count-value", type: "db_count" },
+      { id: "two", type: "number_literal", fields: { value: 2 } },
+      { id: "count-send", type: "send_message", inputs: { text: "count-text" } },
+      { id: "count-text", type: "text_literal", fields: { value: "Two rows" } },
+      { id: "evt-sort", type: "event_command", fields: { command: "/sort" }, next: "sort-if" },
+      {
+        id: "sort-if",
+        type: "logic_if",
+        inputs: { condition: "sort-check" },
+        statements: { do: "sort-send" },
+      },
+      {
+        id: "sort-check",
+        type: "logic_compare_number",
+        fields: { operator: "=" },
+        inputs: { a: "rank-value", b: "one" },
+      },
+      { id: "rank-value", type: "db_rank", inputs: { key: "rank-key" } },
+      { id: "rank-key", type: "text_literal", fields: { value: "p1" } },
+      { id: "one", type: "number_literal", fields: { value: 1 } },
+      { id: "sort-send", type: "send_message", inputs: { text: "sort-text" } },
+      { id: "sort-text", type: "text_literal", fields: { value: "Top rank" } },
+    ]);
+    const countResult = runSimulation(
+      query,
+      { text: "/count" },
+      { previousState: result.finalState },
+    );
+    expect(countResult.newMessages[0]?.text).toBe("Two rows");
+    const rankResult = runSimulation(
+      query,
+      { text: "/sort" },
+      { previousState: countResult.finalState },
+    );
+    expect(rankResult.newMessages[0]?.text).toBe("Top rank");
+    state = rankResult.finalState;
+    result = runSimulation(bot, { text: "/delete" }, { previousState: state });
+    expect(result.finalState.data.p2).toBeUndefined();
+    result = runSimulation(bot, { text: "/clear" }, { previousState: result.finalState });
+    expect(result.finalState.data).toEqual({});
   });
 });

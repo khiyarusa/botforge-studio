@@ -381,3 +381,49 @@
 - هوش مصنوعی، API و اتوماسیون → مرحله ۱۰.
 - آموزش تعاملی/قالب‌های بیشتر و بازارچه، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.
 - اتصال واقعی به Telegram (توکن/شبکه) در تست‌ها هرگز انجام نمی‌شود؛ آداپتورها فقط با ساخت/کامپایل و ترابری فرضی بررسی می‌شوند.
+
+## مرحله ۰۸ — طراح بصری دیتابیس (تکمیل شد)
+
+### چه ساخته شد
+- **مدل دیتابیس در IR و فایل پروژه:** `ProjectIr.database` اختیاری با موتور (`sqlite`/`postgres`)، `schemaVersion`، جدول‌ها/ستون‌ها (نوع، کلید اصلی، یکتا، ارجاع)، رابطه‌ها (`one_to_many`/`many_to_many` + جدول واسط)، مایگریشن‌های ساختاری و `sampleData`؛ هم‌شکل در Rust (`crates/ir`) و TypeScript (`apps/studio/src/database/model.ts`). `.botforge` به نسخه ۳ ارتقا یافت؛ فایل‌های v1 و v2 با پشتیبان مهاجرت می‌کنند و تست‌های v1/v2/v3 و رفت‌وبرگشت دیتابیس اضافه شدند.
+- **دیالوگ طراح دیتابیس (ERD):** دکمه **دیتابیس** در هدر ویرایشگر `DatabaseDesigner` را باز می‌کند: انتخاب SQLite (پیش‌فرض) یا PostgreSQL، افزودن/تغییرنام/حذف جدول، افزودن/حذف ستون با انتخاب نوع و کلید اصلی/یکتا، نمایش ارجاع‌ها، ساخت رابطه یک‌به‌چند (ستون `<parent>_id` با REFERENCES) و چندبه‌چند (جدول واسط `<first>_<second>` با کلید اصلی و دو ارجاع)، ویرایش داده نمونه، نمایش نسخه اسکیما و لیست مایگریشن‌ها، اعتبارسنجی ساده محلی با پیام‌های دوزبانه، پشتیبان‌گیری/برگرداندن طراحی در localStorage (`botforge.database-backup.v1.<projectId>`) و دیالوگ هشدار قبل از حذف جدول/ستون که فقط با تأیید ops حذف را در مایگریشن می‌سازد.
+- **مایگریشن افزایشی امن:** `applySchemaChange`/`diffSchema` ops `create_table`, `add_column`, `rename_column`, `rename_table`, `drop_column`, `drop_table` را تولید و نسخه‌دار ذخیره می‌کند؛ افزودن/تغییرنام جدول و ستون داده قبلی را حفظ می‌کند. `crates/export-common/src/database.rs` برای هر موتور SQL تولید می‌کند (SQLite و PostgreSQL با `DOUBLE PRECISION`, `TIMESTAMP`, `BOOLEAN`) و برای پروژه‌های دیتابیسی `migrations/0000_data_items.sql` + `migrations/NNNN_*.sql` می‌سازد.
+- **لایه دیتابیس در هر سه خروجی:** Python با `sqlite3`، TypeScript با `node:sqlite` (Node 22) و Rust با `rusqlite` ویژگی `bundled`. کلاس/ساختار `Database` جدول `schema_migrations` را نگه می‌دارد، مایگریشن‌ها را خودکار و idempotently اجرا می‌کند و `set/update/get/delete/clear/count/sort/rank` دارد. در تک‌فایلی داخل همان فایل و در چندفایلی در ماژول `database` قرار می‌گیرد؛ مسیر با `BOTFORGE_DB_PATH` (پیش‌فرض `botforge.db`) کنترل می‌شود و README خروجی بخش دیتابیس/مایگریشن دوزبانه دارد.
+- **۸ بلوک داده (مجموع ۵۷ بلوک):** `db_set`, `db_update`, `db_get`, `db_delete`, `db_clear` (خطرناک با تأیید)، `db_count`, `db_sort` (صعودی/نزولی) و `db_rank` در کاتالوگ، IR، locale، شبیه‌ساز (حالت `data` با نمایش زنده)، هر سه تولیدکننده و مستندات. `fixtures/ir/block-types.json` و `docs/03-block-catalog.md` هم‌گام شدند.
+- **قالب و نمونه‌های طلایی بازی امتیازی:** `fixtures/templates/score-game.json` با جدول `players`، مایگریشن ۱ (ساخت جدول) و مایگریشن ۲ (`ADD COLUMN note`)، دو سطر نمونه و بلوک‌های `db_*`؛ در UI قالب «بازی امتیازی» اضافه شد. نمونه‌های طلایی `examples/python/score-game`، `examples/typescript/score-game` و `examples/rust/score-game` با تست هم‌گامی Rust ساخته و در CI تست می‌شوند.
+- **تست حفظ داده در مایگریشن:** `migration_preservation_check` از ops واقعی، سناریو می‌سازد؛ تست تولیدشده در هر سه زبان مایگریشن‌ها را تا قبل از `ADD COLUMN` اجرا می‌کند، سطر قدیمی را در `players` درج می‌کند، بقیه مایگریشن‌ها را اجرا می‌کند و وجود همان سطر و ستون `note` را می‌سنجد. تست داده هم `set/update/get/count/sort/rank/delete/clear` را در هر سه زبان می‌آزماید. تست Rust SQL موتور PostgreSQL (`DOUBLE PRECISION`) و تولید موفق همه قالب‌ها در هر سه زبان را بررسی می‌کند.
+- **README/README.fa/DECISIONS/CHANGELOG/docs/05/examples README** به‌روز شدند.
+
+### شاهد پذیرش
+- [x] بازی امتیازی کامل بدون SQL ساخته شد: قالب `score-game` فقط از بلوک‌های `db_*` و رویدادها ساخته شده، جدول و مایگریشن‌ها از طراح آمده‌اند و تست‌های داده/رویداد/مایگریشن آن در هر سه زبان پاس می‌شوند.
+- [x] تغییر جدول داده قبلی را خراب نکرد: تست‌های مایگریشن هر سه خروجی سطر قدیمی را پس از `ADD COLUMN note` حفظ می‌کنند؛ `diffSchema` برای تغییرنام/افزودن ops افزایشی می‌سازد و حذف فقط بعد از هشدار/تأیید ops حذف می‌سازد.
+- [x] مایگریشن‌ها در هر سه خروجی تست شدند: ۹ تست در هر نمونه score-game (۲ تست داده/مایگریشن + رویدادها) در Python/TypeScript/Rust محلی و جاب‌های CI.
+- [x] تست‌های مرتبط اضافه/به‌روز شدند: مدل دیتابیس (۴ تست)، UI طراح (۲ تست شامل هشدار حذف/پشتیبان/قالب)، شبیه‌ساز بلوک‌های داده، پروژه نسخه ۳/مهاجرت‌ها، تولیدکننده‌های سه زبان، هم‌گامی نمونه‌ها و PostgreSQL.
+- [x] مستندات و CHANGELOG به‌روز شدند.
+- [x] گزارش پایان مرحله ثبت شد.
+
+### شاهد تست و گیت‌ها (محلی)
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۰۳ تست TS پاس (۹۳ `apps/studio` شامل ۴ مدل دیتابیس، ۲ رابط طراح و ۱ شبیه‌ساز جدید؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۳ تست Rust پاس (۷ core، ۱ export-common، ۱۳ ir/fixture، ۸ Python، 7 TypeScript، 7 Rust).
+- نمونه‌های طلایی Python (welcome-single/multi ۲+۲ و score-game ۹ تست، `compileall`، ساخت آداپتور aiogram score-game) ✅؛ TypeScript (typecheck و ۲+۲+۹ تست) ✅؛ Rust (clippy `-D warnings` و ۲+۲+۹ تست) ✅.
+- هم‌ارزی سه‌زبانه روی نمونه‌های welcome: `Shared behavior scenario matches across Python, TypeScript and Rust (2 steps).` ✅
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد بنچمارک (محلی)
+- بنچمارک عملکردی جدیدی لازم نبود؛ بنچمارک‌های مراحل ۰۲ تا ۰۶ پابرجا هستند. اولین بیلد `rusqlite` با SQLite داخلی روی سرور محلی حدود ۲۰ ثانیه اضافه کرد (فقط وابستگی دیتابیس؛ در پروژه‌های بدون دیتابیس اضافه نمی‌شود).
+
+### شاهد CI (commit `...`)
+- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
+- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+
+### عمداً به مرحله بعد ماند
+- اجرای زنده بلوک‌های داده روی سرور PostgreSQL (درگاه/درایور زنده) و استقرار واقعی → مرحله ۱۸؛ در این مرحله SQL مایگریشن/اسکیما با تایپ‌های PostgreSQL تولید و تست می‌شود و لایه محلی بدون تنظیم SQLite است.
+- بازی/اقتصاد/فروشگاه کامل و پرداخت واقعی → مرحله ۰۹.
+- هوش مصنوعی، API و اتوماسیون → مرحله ۱۰.
+- آموزش تعاملی/قالب‌های بیشتر، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.

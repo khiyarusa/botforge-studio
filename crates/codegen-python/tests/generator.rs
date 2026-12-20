@@ -315,6 +315,20 @@ fn committed_examples_match_generator() {
     };
     let multi_expected = file_map(&generate(&ir, &multi_options).unwrap());
     assert_eq!(read_tree(&root.join("welcome-multi")), multi_expected);
+
+    let score_ir =
+        migrate_json(include_str!("../../../fixtures/templates/score-game.json")).unwrap();
+    let score_options = ExportOptions {
+        output_mode: OutputMode::MultiFile,
+        structure: FolderStructure::Package,
+        docker: false,
+        readme_language: ReadmeLanguage::Both,
+        ..ExportOptions::default()
+    };
+    assert_eq!(
+        read_tree(&root.join("score-game")),
+        file_map(&generate(&score_ir, &score_options).unwrap())
+    );
 }
 
 #[test]
@@ -518,6 +532,7 @@ fn generated_logic_handles_buttons_variables_tables_and_conditions() {
         ir_version: 1,
         project_id: "behavior".into(),
         name: "Behavior bot".into(),
+        database: None,
         blocks,
     };
     assert!(

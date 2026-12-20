@@ -2,6 +2,7 @@ import appointmentTemplate from "../../../fixtures/templates/appointment.json";
 import channelTemplate from "../../../fixtures/templates/channel.json";
 import contestTemplate from "../../../fixtures/templates/contest.json";
 import groupTemplate from "../../../fixtures/templates/group.json";
+import scoreGameTemplate from "../../../fixtures/templates/score-game.json";
 import shopTemplate from "../../../fixtures/templates/shop.json";
 import supportTemplate from "../../../fixtures/templates/support.json";
 import welcomeTemplate from "../../../fixtures/templates/welcome.json";
@@ -16,6 +17,7 @@ export const TEMPLATE_IDS = [
   "channel",
   "appointment",
   "contest",
+  "score-game",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -28,10 +30,16 @@ const TEMPLATE_IR: Record<TemplateId, ProjectIr> = {
   channel: channelTemplate as ProjectIr,
   appointment: appointmentTemplate as ProjectIr,
   contest: contestTemplate as ProjectIr,
+  "score-game": scoreGameTemplate as ProjectIr,
 };
 
 export function isTemplateId(value: string): value is TemplateId {
   return (TEMPLATE_IDS as readonly string[]).includes(value);
+}
+
+export function templateDatabase(templateId: string): ProjectIr["database"] {
+  const ir = templateIr(templateId);
+  return ir?.database;
 }
 
 export function templateIr(templateId: string): ProjectIr | null {

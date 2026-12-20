@@ -204,4 +204,18 @@ fn committed_examples_match_generator() {
         read_tree(&root.join("welcome-multi")),
         file_map(&generate(&ir, &multi_options).unwrap())
     );
+
+    let score_ir =
+        migrate_json(include_str!("../../../fixtures/templates/score-game.json")).unwrap();
+    let score_options = ExportOptions {
+        output_mode: OutputMode::MultiFile,
+        structure: FolderStructure::Package,
+        docker: false,
+        readme_language: ReadmeLanguage::Both,
+        ..ExportOptions::default()
+    };
+    assert_eq!(
+        read_tree(&root.join("score-game")),
+        file_map(&generate(&score_ir, &score_options).unwrap())
+    );
 }

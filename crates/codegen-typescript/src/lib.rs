@@ -1,8 +1,13 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
+use botforge_export_common::database::{
+    database_enabled, database_plan, migration_preservation_check, SqlEngine,
+};
 use botforge_export_common::generate_response;
-use botforge_ir::{block_spec, validate_project, IrBlock, ProjectIr, SocketType, IR_VERSION};
+use botforge_ir::{
+    block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
+};
 use serde_json::{json, Value};
 
 pub use botforge_export_common::{
@@ -66,7 +71,33 @@ pub fn supports_block(block_type: &str) -> bool {
             | "set_role"
             | "text_contains"
             | "user_id"
+            | "db_set"
+            | "db_update"
+            | "db_get"
+            | "db_delete"
+            | "db_clear"
+            | "db_count"
+            | "db_sort"
+            | "db_rank"
     )
+}
+
+fn quote_sql(identifier: &str) -> String {
+    format!("\"{}\"", identifier.replace('"', "\"\""))
+}
+
+fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -> String {
+    if column.name == key_column {
+        if column.kind == "integer" || column.kind == "real" {
+            key_value.to_string()
+        } else {
+            format!("'{}'", key_value.replace('\'', "''"))
+        }
+    } else if column.kind == "integer" || column.kind == "real" {
+        "7".to_string()
+    } else {
+        format!("'{}'", column.name.replace('\'', "''"))
+    }
 }
 
 struct Generator<'a> {
@@ -338,6 +369,139 @@ impl<'a> Generator<'a> {
         }
     }
 
+    fn database_code(&self) -> String {
+        let Some(plan) = database_plan(self.ir) else {
+            return String::new();
+        };
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Local database layer generated from the database designer. Migrations are safe and idempotent.",
+                "لایه دیتابیس محلی تولیدشده از طراح دیتابیس. مایگریشن‌ها امن و تکرارپذیرند."
+            )
+        );
+        if plan.engine == SqlEngine::Postgres {
+            out.push_str(
+                "// Migration SQL targets PostgreSQL; see README for DATABASE_URL setup.\n",
+            );
+        }
+        out.push_str("export interface Migration {\n  id: string;\n  description: string;\n  sql: string;\n}\n\n");
+        out.push_str("export const MIGRATIONS: Migration[] = [\n");
+        for migration in &plan.migrations {
+            let _ = writeln!(
+                out,
+                "  {{ id: {}, description: {}, sql: {} }},",
+                js_string(&migration.id),
+                js_string(&migration.description),
+                js_string(&migration.sql)
+            );
+        }
+        out.push_str("];\n\n");
+        out.push_str(r##"export class Database {
+  private readonly connection: DatabaseSync;
+
+  constructor(path = process.env["BOTFORGE_DB_PATH"] ?? "botforge.db", autoMigrate = true) {
+    this.connection = new DatabaseSync(path);
+    if (autoMigrate) this.migrate();
+  }
+
+  migrate(): void {
+    this.migrateUntil(MIGRATIONS.length);
+  }
+
+  migrateUntil(scriptCount: number): void {
+    this.connection.exec(
+      "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)",
+    );
+    for (const migration of MIGRATIONS.slice(0, scriptCount)) {
+      const applied = this.connection
+        .prepare("SELECT 1 AS found FROM schema_migrations WHERE id = ?")
+        .get(migration.id);
+      if (applied) continue;
+      this.connection.exec(migration.sql);
+      this.connection
+        .prepare("INSERT INTO schema_migrations (id, applied_at) VALUES (?, datetime('now'))")
+        .run(migration.id);
+    }
+  }
+
+  set(key: string, value: string, number: number): void {
+    this.connection
+      .prepare(
+        "INSERT INTO data_items (key, value, number) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, number = excluded.number",
+      )
+      .run(key, value, number);
+  }
+
+  update(key: string, value: string, number: number): void {
+    this.connection
+      .prepare("UPDATE data_items SET value = ?, number = ? WHERE key = ?")
+      .run(value, number, key);
+  }
+
+  get(key: string): string {
+    const row = this.connection
+      .prepare("SELECT value FROM data_items WHERE key = ?")
+      .get(key) as { value?: string } | undefined;
+    return row?.value ?? "";
+  }
+
+  delete(key: string): void {
+    this.connection.prepare("DELETE FROM data_items WHERE key = ?").run(key);
+  }
+
+  clear(): void {
+    this.connection.exec("DELETE FROM data_items");
+  }
+
+  count(): number {
+    const row = this.connection
+      .prepare("SELECT COUNT(*) AS total FROM data_items")
+      .get() as { total?: number } | undefined;
+    return Number(row?.total ?? 0);
+  }
+
+  sort(direction = "desc"): string[] {
+    const order = direction === "asc" ? "ASC" : "DESC";
+    const rows = this.connection
+      .prepare(`SELECT key FROM data_items ORDER BY number ${order}, key ASC`)
+      .all() as Array<{ key: string }>;
+    return rows.map((row) => row.key);
+  }
+
+  rank(key: string): number {
+    const row = this.connection
+      .prepare("SELECT number FROM data_items WHERE key = ?")
+      .get(key) as { number?: number } | undefined;
+    if (!row) return 0;
+    const better = this.connection
+      .prepare("SELECT COUNT(*) AS total FROM data_items WHERE number > ?")
+      .get(row.number ?? 0) as { total?: number } | undefined;
+    return Number(better?.total ?? 0) + 1;
+  }
+
+  executeRaw(sql: string): void {
+    this.connection.exec(sql);
+  }
+
+  fetchOneRaw(sql: string): Record<string, unknown> | undefined {
+    return this.connection.prepare(sql).get() as Record<string, unknown> | undefined;
+  }
+
+  tableColumns(table: string): string[] {
+    const rows = this.connection
+      .prepare(`PRAGMA table_info('${table.replaceAll("'", "''")}')`)
+      .all() as Array<{ name: string }>;
+    return rows.map((row) => row.name);
+  }
+}
+
+"##);
+        out
+    }
+
     fn runtime_code(&self) -> String {
         let mut out = String::new();
         let _ = writeln!(
@@ -400,9 +564,13 @@ impl<'a> Generator<'a> {
 
     fn logic_code(&self, runtime_path: Option<&str>) -> String {
         let mut out = String::new();
+        let db_enabled = database_enabled(self.ir);
         if let Some(path) = runtime_path {
             let names = self.logic_type_names().join(", ");
             let _ = writeln!(out, "import type {{ {names} }} from {}\n", js_string(path));
+        }
+        if db_enabled && self.options.output_mode == OutputMode::MultiFile {
+            out.push_str("import { Database } from \"./database.js\";\n");
         }
         let _ = writeln!(
             out,
@@ -413,8 +581,20 @@ impl<'a> Generator<'a> {
             )
         );
         out.push_str("export class Logic {\n");
+        if db_enabled {
+            out.push_str("  private database: Database;\n");
+        }
         out.push_str("  variables: Record<string, number> = {};\n");
         out.push_str("  tables: Record<string, string> = {};\n");
+        if db_enabled {
+            out.push_str("\n  constructor(databasePath?: string) {\n");
+            out.push_str("    this.database = new Database(\n");
+            out.push_str(
+                "      databasePath ?? process.env[\"BOTFORGE_DB_PATH\"] ?? \"botforge.db\",\n",
+            );
+            out.push_str("    );\n");
+            out.push_str("  }\n");
+        }
         out.push_str("  private currentUser: User = { id: 0, name: \"\", username: \"\", isAdmin: false };\n");
         out.push_str("  private incoming: IncomingMessage = { id: \"\", text: \"\", sender: this.currentUser };\n");
         out.push_str("  private messageCounter = 0;\n\n");
@@ -629,6 +809,25 @@ impl<'a> Generator<'a> {
                 out.push_str("    const subscribers = keys.filter((key) => key.startsWith(\"subscriber:\")).length;\n");
                 out.push_str("    return `queued=${queued}, scheduled=${scheduled}, subscribers=${subscribers}`;\n");
             }
+            "db_get" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "    return this.database.get({key});");
+            }
+            "db_count" => {
+                out.push_str("    return this.database.count();\n");
+            }
+            "db_sort" => {
+                let direction = field_str(block, "direction");
+                let _ = writeln!(
+                    out,
+                    "    return this.database.sort({});",
+                    js_string(direction)
+                );
+            }
+            "db_rank" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "    return this.database.rank({key});");
+            }
             _ => {
                 out.push_str("    throw new Error(\"Unsupported block\");\n");
             }
@@ -841,6 +1040,29 @@ impl<'a> Generator<'a> {
                     "    await transport.setRole({user}, {});",
                     js_string(role)
                 );
+                self.tail(block, out, "    ");
+            }
+            "db_set" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "    this.database.set({key}, {value}, {number});");
+                self.tail(block, out, "    ");
+            }
+            "db_update" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "    this.database.update({key}, {value}, {number});");
+                self.tail(block, out, "    ");
+            }
+            "db_delete" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "    this.database.delete({key});");
+                self.tail(block, out, "    ");
+            }
+            "db_clear" => {
+                out.push_str("    this.database.clear();\n");
                 self.tail(block, out, "    ");
             }
             _ => {
@@ -1230,11 +1452,18 @@ export function buildBot(token: string): Bot {
         );
         out.push_str("import { readFileSync } from \"node:fs\";\n");
         out.push_str(self.http_import());
+        if database_enabled(self.ir) {
+            out.push_str("import { DatabaseSync } from \"node:sqlite\";\n");
+        }
         out.push_str("import { pathToFileURL } from \"node:url\";\n");
         out.push_str(self.grammy_import());
         out.push('\n');
         out.push_str(&self.runtime_code());
         out.push('\n');
+        if database_enabled(self.ir) {
+            out.push_str(&self.database_code());
+            out.push('\n');
+        }
         out.push_str(&self.logic_code(None));
         out.push('\n');
         out.push_str(&self.adapter_code());
@@ -1251,11 +1480,21 @@ export function buildBot(token: string): Bot {
                 "تست‌های رفتاری تولیدشده از IR پروژه. آن‌ها از ترابری فرضی تلگرام استفاده می‌کنند."
             )
         );
+        let db_enabled = database_enabled(self.ir);
         out.push_str("import assert from \"node:assert/strict\";\n");
         out.push_str("import { test } from \"node:test\";\n");
+        if db_enabled {
+            out.push_str("import { mkdtempSync, rmSync } from \"node:fs\";\n");
+            out.push_str("import { tmpdir } from \"node:os\";\n");
+            out.push_str("import { join } from \"node:path\";\n");
+        }
         match import_mode {
             TestImport::SingleFile => {
-                out.push_str("import { Logic } from \"../bot.js\";\n");
+                if db_enabled {
+                    out.push_str("import { Database, Logic } from \"../bot.js\";\n");
+                } else {
+                    out.push_str("import { Logic } from \"../bot.js\";\n");
+                }
                 out.push_str("import type { SendOptions, Transport, User } from \"../bot.js\";\n");
             }
             TestImport::Package => {
@@ -1264,6 +1503,13 @@ export function buildBot(token: string): Bot {
                     "import {{ Logic }} from \"../{}/logic.js\";",
                     self.package
                 );
+                if db_enabled {
+                    let _ = writeln!(
+                        out,
+                        "import {{ Database }} from \"../{}/database.js\";",
+                        self.package
+                    );
+                }
                 let _ = writeln!(
                     out,
                     "import type {{ SendOptions, Transport, User }} from \"../{}/runtime.js\";",
@@ -1272,10 +1518,16 @@ export function buildBot(token: string): Bot {
             }
             TestImport::Flat => {
                 out.push_str("import { Logic } from \"../logic.js\";\n");
+                if db_enabled {
+                    out.push_str("import { Database } from \"../database.js\";\n");
+                }
                 out.push_str(
                     "import type { SendOptions, Transport, User } from \"../runtime.js\";\n",
                 );
             }
+        }
+        if db_enabled {
+            out.push_str("\nprocess.env[\"BOTFORGE_DB_PATH\"] = \":memory:\";\n");
         }
         out.push_str("\ninterface SentMessage {\n  text: string;\n  buttons: string[];\n  replyTo: string | undefined;\n}\n\n");
         out.push_str("class FakeTelegramTransport implements Transport {\n");
@@ -1337,6 +1589,76 @@ export function buildBot(token: string): Bot {
 "#,
         );
         out.push_str("test(\"project logic starts\", () => {\n  const logic = new Logic();\n  assert.ok(logic);\n});\n");
+        if db_enabled {
+            out.push_str("\ntest(\"database data store\", () => {\n  const db = new Database(\":memory:\");\n");
+            out.push_str("  db.set(\"p1\", \"Mina\", 12);\n  db.set(\"p2\", \"Ali\", 20);\n");
+            out.push_str("  db.update(\"p1\", \"Mina\", 30);\n");
+            out.push_str("  assert.equal(db.get(\"p1\"), \"Mina\");\n");
+            out.push_str("  assert.equal(db.count(), 2);\n");
+            out.push_str("  assert.deepEqual(db.sort(\"desc\"), [\"p1\", \"p2\"]);\n");
+            out.push_str("  assert.equal(db.rank(\"p1\"), 1);\n");
+            out.push_str("  assert.equal(db.rank(\"p2\"), 2);\n");
+            out.push_str("  db.delete(\"p2\");\n  assert.equal(db.count(), 1);\n");
+            out.push_str("  db.clear();\n  assert.equal(db.count(), 0);\n});\n");
+            if let Some(check) = migration_preservation_check(self.ir) {
+                let table = quote_sql(&check.table_name);
+                let keys = check.key_column.clone();
+                let key_value = check.key_value.clone();
+                let columns_sql = check
+                    .columns
+                    .iter()
+                    .map(|column| quote_sql(&column.name))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let values_sql = check
+                    .columns
+                    .iter()
+                    .map(|column| sql_literal_for(column, &keys, &key_value))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let key_literal = check
+                    .columns
+                    .iter()
+                    .find(|column| column.name == keys)
+                    .map(|column| sql_literal_for(column, &keys, &key_value))
+                    .unwrap_or_else(|| format!("'{}'", key_value));
+                let insert_sql =
+                    format!("INSERT INTO {table} ({columns_sql}) VALUES ({values_sql})");
+                let select_sql = format!(
+                    "SELECT {} FROM {table} WHERE {} = {key_literal}",
+                    quote_sql(&keys),
+                    quote_sql(&keys)
+                );
+                out.push_str("\ntest(\"database migration keeps old data\", () => {\n");
+                out.push_str("  const tempDir = mkdtempSync(join(tmpdir(), \"botforge-db-\"));\n");
+                out.push_str("  try {\n");
+                out.push_str(
+                    "    const db = new Database(join(tempDir, \"migration.db\"), false);\n",
+                );
+                let _ = writeln!(out, "    db.migrateUntil({});", check.before_scripts);
+                let _ = writeln!(out, "    db.executeRaw({});", js_string(&insert_sql));
+                out.push_str("    db.migrate();\n");
+                let _ = writeln!(
+                    out,
+                    "    const row = db.fetchOneRaw({});",
+                    js_string(&select_sql)
+                );
+                out.push_str("    assert.ok(row);\n");
+                let _ = writeln!(
+                    out,
+                    "    assert.equal(String(row[{}]), {});",
+                    js_string(&keys),
+                    js_string(&key_value)
+                );
+                let _ = writeln!(
+                    out,
+                    "    assert.ok(db.tableColumns({}).includes({}));",
+                    js_string(&check.table_name),
+                    js_string(&check.new_column)
+                );
+                out.push_str("  } finally {\n    rmSync(tempDir, { recursive: true, force: true });\n  }\n});\n");
+            }
+        }
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => (field_str(event, "command").to_string(), false),
@@ -1421,7 +1743,8 @@ export function buildBot(token: string): Bot {
                 "logic_if" => {
                     has_dynamic = true;
                 }
-                "number_set" | "table_save" => {}
+                "number_set" | "table_save" | "db_set" | "db_update" | "db_delete" | "db_clear" => {
+                }
                 _ => {
                     has_dynamic = true;
                 }
@@ -1456,12 +1779,17 @@ export function buildBot(token: string): Bot {
                 FolderStructure::Flat => "node dist/main.js".to_string(),
             },
         };
+        let engine_version = if database_enabled(self.ir) {
+            ">=22"
+        } else {
+            ">=20"
+        };
         serde_json::to_string_pretty(&json!({
             "name": self.slug,
             "version": "0.1.0",
             "private": true,
             "type": "module",
-            "engines": { "node": ">=20" },
+            "engines": { "node": engine_version },
             "scripts": {
                 "build": "tsc -p tsconfig.json",
                 "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -1507,6 +1835,9 @@ export function buildBot(token: string): Bot {
         out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
         out.push_str("LOG_LEVEL=INFO\n");
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        if database_enabled(self.ir) {
+            out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
+        }
         if self.options.transport == TransportMode::Webhook {
             out.push_str("WEBHOOK_BASE_URL=https://example.com\n");
             out.push_str("WEBHOOK_PATH=/telegram\n");
@@ -1582,6 +1913,11 @@ export function buildBot(token: string): Bot {
             out.push_str(
                 "تست‌ها با ترابری فرضی تلگرام اجرا می‌شوند و هرگز به تلگرام وصل نمی‌شوند.\n\n",
             );
+            if database_enabled(self.ir) {
+                out.push_str("## دیتابیس و مایگریشن‌ها\n");
+                out.push_str("- SQLite بدون تنظیم آماده است و فایل محلی با `BOTFORGE_DB_PATH` (پیش‌فرض `botforge.db`) مشخص می‌شود. اگر PostgreSQL را در طراح انتخاب کنی، فایل‌های SQL مایگریشن در `migrations/` با لهجه PostgreSQL ساخته می‌شوند.\n");
+                out.push_str("- مایگریشن‌ها هنگام شروع خودکار و تکرارپذیر اجرا می‌شوند و تغییر جدول‌ها داده‌های قبلی را پاک نمی‌کند. داده نمونه در طراح دیتابیس دیده می‌شود و می‌توانی از طراحی پشتیبان بگیری.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## داکر\n");
                 let _ = writeln!(
@@ -1615,6 +1951,11 @@ export function buildBot(token: string): Bot {
             out.push_str(
                 "Tests run with a fake Telegram transport and never contact Telegram.\n\n",
             );
+            if database_enabled(self.ir) {
+                out.push_str("## Database & migrations\n");
+                out.push_str("- SQLite works with no setup and stores its local file at `BOTFORGE_DB_PATH` (default `botforge.db`). If you pick PostgreSQL in the designer, the SQL files in `migrations/` use PostgreSQL syntax.\n");
+                out.push_str("- Migrations run automatically on startup and are idempotent; changing a table keeps existing rows safe. Sample data is visible in the database designer and you can back up the design there.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## Docker\n");
                 let _ = writeln!(
@@ -1679,6 +2020,15 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                     ),
                 );
                 files.insert(format!("{package}/runtime.ts"), generator.runtime_code());
+                if database_enabled(ir) {
+                    files.insert(
+                        format!("{package}/database.ts"),
+                        format!(
+                            "import {{ DatabaseSync }} from \"node:sqlite\";\n\n{}",
+                            generator.database_code()
+                        ),
+                    );
+                }
                 files.insert(
                     format!("{package}/logic.ts"),
                     generator.logic_code(Some("./runtime.js")),
@@ -1698,6 +2048,15 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
             }
             FolderStructure::Flat => {
                 files.insert("runtime.ts".to_string(), generator.runtime_code());
+                if database_enabled(ir) {
+                    files.insert(
+                        "database.ts".to_string(),
+                        format!(
+                            "import {{ DatabaseSync }} from \"node:sqlite\";\n\n{}",
+                            generator.database_code()
+                        ),
+                    );
+                }
                 files.insert(
                     "logic.ts".to_string(),
                     generator.logic_code(Some("./runtime.js")),
@@ -1725,6 +2084,14 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
             FolderStructure::Flat => TestImport::Flat,
         },
     };
+    if let Some(plan) = database_plan(ir) {
+        for migration in &plan.migrations {
+            files.insert(
+                format!("migrations/{}", migration.file_name),
+                migration.sql.clone(),
+            );
+        }
+    }
     files.insert(
         "tests/bot.test.ts".to_string(),
         generator.test_code(test_import),

@@ -354,7 +354,7 @@ describe("block editor (stage 02)", () => {
     const stored = JSON.parse(
       window.localStorage.getItem(projectDocumentStorageKey("legacy-project")) ?? "{}",
     ) as { formatVersion?: number; ir?: { blocks?: unknown[] } };
-    expect(stored.formatVersion).toBe(2);
+    expect(stored.formatVersion).toBe(3);
     expect(stored.ir?.blocks).toHaveLength(3);
   });
 

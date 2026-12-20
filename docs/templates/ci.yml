@@ -93,6 +93,7 @@ jobs:
         run: |
           python -m unittest discover -s examples/python/welcome-single/tests -v
           python -m unittest discover -s examples/python/welcome-multi/tests -v
+          python -m unittest discover -s examples/python/score-game/tests -v
       - name: Compile generated Python examples
         run: python -m compileall -q examples/python
       - name: Install generated bot runtime and check aiogram adapter
@@ -150,6 +151,12 @@ jobs:
             if (typeof bot.start !== "function") throw new Error("missing grammY start");
             console.log("grammY adapter builds");
           '
+      - name: Install, typecheck and test database score-game TS example
+        working-directory: examples/typescript/score-game
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npm run typecheck
+          npm test
       - name: Shared Python/TypeScript behavioral scenario
         run: |
           node scripts/behavior/check_python_ts_parity.mjs \
@@ -181,6 +188,10 @@ jobs:
         run: |
           cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
+      - name: Lint and test generated Rust database example and migrations
+        run: |
+          cargo clippy --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path examples/rust/score-game/Cargo.toml
       - name: Build compiled TypeScript example for shared scenario
         working-directory: examples/typescript/welcome-single
         run: |

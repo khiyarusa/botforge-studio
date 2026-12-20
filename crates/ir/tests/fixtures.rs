@@ -115,6 +115,7 @@ fn detects_duplicate_ids_unknown_types_and_multiple_parents() {
         ir_version: 1,
         project_id: "p".to_string(),
         name: "Broken".to_string(),
+        database: None,
         blocks: vec![
             IrBlock {
                 id: "evt".to_string(),
@@ -170,6 +171,7 @@ fn reports_cycles_and_invalid_fields() {
         ir_version: 1,
         project_id: "p".to_string(),
         name: "Cycle".to_string(),
+        database: None,
         blocks: vec![
             IrBlock {
                 id: "evt".to_string(),
@@ -211,6 +213,7 @@ fn emits_friendly_warnings_for_missing_event_and_disconnected_stack() {
         ir_version: 1,
         project_id: "p".to_string(),
         name: "Warnings".to_string(),
+        database: None,
         blocks: vec![
             IrBlock {
                 id: "send".to_string(),
@@ -248,6 +251,7 @@ fn validates_statement_inputs_and_next_targets() {
         ir_version: 1,
         project_id: "p".to_string(),
         name: "Statements".to_string(),
+        database: None,
         blocks: vec![
             IrBlock {
                 id: "evt".to_string(),

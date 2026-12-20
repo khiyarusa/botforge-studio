@@ -1,5 +1,7 @@
 //! Shared export options, file map and request/response bridge for generators.
 
+pub mod database;
+
 use botforge_ir::{migrate_json, validate_project, Diagnostic, ProjectIr};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

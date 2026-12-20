@@ -57,7 +57,9 @@
     "appointmentName": "Booking helper",
     "appointmentDescription": "Offers time slots with buttons and confirms the booking.",
     "contestName": "Contest host",
-    "contestDescription": "Registers players and lets admins announce results."
+    "contestDescription": "Registers players and lets admins announce results.",
+    "scoreName": "Score game",
+    "scoreDescription": "Saves player scores in the database without SQL and shows ranks."
   },
   "examples": {
     "eyebrow": "Play and learn",
@@ -468,6 +470,53 @@
       "name": "User id",
       "description": "Gets the current user id as text.",
       "sentence": "user id"
+    },
+    "db_set": {
+      "name": "Save data",
+      "description": "Saves a key with text and a number in the bot database.",
+      "sentence": "save %1 with value %2 and number %3"
+    },
+    "db_update": {
+      "name": "Update data",
+      "description": "Updates an existing saved key if it is already there.",
+      "sentence": "update %1 to value %2 and number %3"
+    },
+    "db_get": {
+      "name": "Find saved value",
+      "description": "Reads the text saved under a key.",
+      "sentence": "saved value of %1"
+    },
+    "db_delete": {
+      "name": "Delete saved data",
+      "description": "Removes one saved key from the database.",
+      "sentence": "delete saved %1"
+    },
+    "db_clear": {
+      "name": "Delete all saved data",
+      "description": "Dangerous: removes every saved data row. Asks for confirmation first.",
+      "sentence": "delete all saved data"
+    },
+    "db_count": {
+      "name": "Count saved items",
+      "description": "Counts how many rows are saved in the data store.",
+      "sentence": "count saved items"
+    },
+    "db_sort": {
+      "name": "Sort saved keys",
+      "description": "Lists keys sorted by their number, ascending or descending.",
+      "sentence": "sort saved keys %1",
+      "defaults": {
+        "direction": "desc"
+      },
+      "options": {
+        "sortAsc": "ascending",
+        "sortDesc": "descending"
+      }
+    },
+    "db_rank": {
+      "name": "Saved rank",
+      "description": "Finds the 1-based rank of a key by its number, highest first.",
+      "sentence": "rank of %1"
     }
   },
   "editor": {
@@ -520,7 +569,8 @@
     "dangerText": "“{{name}}” can ban, promote or message many people. Only add it if you understand what it does.",
     "dangerConfirm": "Add it anyway",
     "dangerCancel": "Cancel",
-    "dangerProjectWarning": "This project includes dangerous blocks (ban, broadcast or role change). They ask for confirmation and need admin rights."
+    "dangerProjectWarning": "This project includes dangerous blocks (ban, broadcast or role change). They ask for confirmation and need admin rights.",
+    "databaseButton": "Database"
   },
   "validation": {
     "errorTitle": "Oops, something needs fixing",
@@ -713,7 +763,9 @@
     "activeBlock": "Running block: {{name}}",
     "activeBlockNone": "Step or run to see which block lights up.",
     "buttonsLabel": "Bot buttons",
-    "stepDone": "All done!"
+    "stepDone": "All done!",
+    "data": "Saved data",
+    "dataEmpty": "No saved data yet."
   },
   "scenarios": {
     "title": "Scenario tests",
@@ -802,6 +854,68 @@
       "python": "Python",
       "typescript": "TypeScript",
       "rust": "Rust"
+    }
+  },
+  "database": {
+    "title": "Database designer",
+    "subtitle": "Draw tables and simple relations without SQL. Changes create safe migrations.",
+    "engine": "Database engine",
+    "sqlite": "SQLite (default, no setup)",
+    "postgres": "PostgreSQL (optional server)",
+    "addTable": "Add table",
+    "tableName": "Table name",
+    "columns": "Columns",
+    "addColumn": "Add column",
+    "columnName": "Column name",
+    "columnType": "Type",
+    "primaryKey": "Primary key",
+    "unique": "Unique",
+    "references": "References",
+    "remove": "Remove",
+    "removeTable": "Remove table",
+    "removeColumn": "Remove column",
+    "deleteWarningTitle": "Delete data structure?",
+    "deleteWarningText": "Removing {{name}} creates a migration that can delete real data. Existing rows may be lost. Continue?",
+    "deleteConfirm": "Delete with migration",
+    "cancel": "Cancel",
+    "relations": "Relationships",
+    "relationsHint": "One-to-many adds a parent link column to the child table. Many-to-many creates a small junction table.",
+    "oneSide": "One side",
+    "manySide": "Many side",
+    "addOneToMany": "Add one-to-many",
+    "firstSide": "First table",
+    "secondSide": "Second table",
+    "addManyToMany": "Add many-to-many",
+    "oneToMany": "one → many",
+    "manyToMany": "many ↔ many",
+    "noTables": "No tables yet. Add your first table to start.",
+    "sampleData": "Sample data",
+    "addSampleRow": "Add sample row",
+    "clearSample": "Clear sample data",
+    "migrations": "Migrations",
+    "noMigrations": "Changes you apply will appear here as safe migrations.",
+    "schemaVersion": "Schema version",
+    "apply": "Apply schema changes",
+    "applied": "Database changes applied.",
+    "backup": "Backup database",
+    "restore": "Restore backup",
+    "backupSaved": "Database backup saved on this device.",
+    "restoreMissing": "No database backup was found for this project.",
+    "restored": "Database design restored from backup.",
+    "invalidBackup": "That backup file is not valid.",
+    "close": "Close",
+    "issuesTitle": "Check the database",
+    "issuesClean": "Looks good. Tables and relations are ready.",
+    "issueCodes": {
+      "db.invalid_engine": "Pick SQLite or PostgreSQL.",
+      "db.invalid_identifier": "Use simple lowercase letters, numbers and _ for names, starting with a letter.",
+      "db.duplicate_table": "Two tables have the same name.",
+      "db.duplicate_column": "A table has two columns with the same name.",
+      "db.empty_columns": "Every table needs at least one column.",
+      "db.invalid_type": "Choose a supported column type.",
+      "db.invalid_reference": "A reference points to a missing table or column.",
+      "db.multiple_primary_keys": "A table can have only one primary key column.",
+      "db.invalid_relation": "A relationship points to a missing table."
     }
   }
 }

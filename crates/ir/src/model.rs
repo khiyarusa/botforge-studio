@@ -4,12 +4,120 @@ use std::collections::BTreeMap;
 
 pub const IR_VERSION: u32 = 1;
 
+fn default_database_engine() -> String {
+    "sqlite".to_string()
+}
+
+fn default_schema_version() -> u32 {
+    1
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectDatabase {
+    #[serde(default = "default_database_engine")]
+    pub engine: String,
+    #[serde(default = "default_schema_version")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub tables: Vec<DatabaseTable>,
+    #[serde(default)]
+    pub relations: Vec<DatabaseRelation>,
+    #[serde(default)]
+    pub migrations: Vec<DatabaseMigration>,
+    #[serde(default)]
+    pub sample_data: BTreeMap<String, Vec<BTreeMap<String, String>>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseTable {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub columns: Vec<DatabaseColumn>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseColumn {
+    pub id: String,
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub primary_key: bool,
+    #[serde(default)]
+    pub unique: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub references: Option<ColumnReference>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ColumnReference {
+    pub table: String,
+    pub column: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseRelation {
+    pub id: String,
+    pub kind: String,
+    pub from_table: String,
+    pub to_table: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub junction_table: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseMigration {
+    pub id: String,
+    pub version: u32,
+    pub created_at: String,
+    pub description: String,
+    #[serde(default)]
+    pub ops: Vec<MigrationOp>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MigrationOp {
+    CreateTable {
+        table: DatabaseTable,
+    },
+    AddColumn {
+        table_name: String,
+        column: DatabaseColumn,
+    },
+    RenameColumn {
+        table_name: String,
+        from: String,
+        to: String,
+    },
+    RenameTable {
+        from: String,
+        to: String,
+    },
+    DropColumn {
+        table_name: String,
+        column_name: String,
+    },
+    DropTable {
+        table_name: String,
+    },
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectIr {
     pub ir_version: u32,
     pub project_id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub database: Option<ProjectDatabase>,
     pub blocks: Vec<IrBlock>,
 }
 
@@ -171,6 +279,14 @@ pub const ALL_BLOCK_TYPES: &[&str] = &[
     "boolean_literal",
     "broadcast_message",
     "content_stats",
+    "db_clear",
+    "db_count",
+    "db_delete",
+    "db_get",
+    "db_rank",
+    "db_set",
+    "db_sort",
+    "db_update",
     "delete_message",
     "edit_message",
     "event_button",
@@ -222,6 +338,7 @@ const BOOLEAN_OPTIONS: &[&str] = &["true", "false"];
 const MEDIA_KIND_OPTIONS: &[&str] = &["photo", "video", "document"];
 const SCHEDULE_OPTIONS: &[&str] = &["minute", "hour", "day"];
 const ROLE_OPTIONS: &[&str] = &["member", "admin"];
+const SORT_OPTIONS: &[&str] = &["asc", "desc"];
 
 pub fn block_spec(block_type: &str) -> Option<BlockSpec> {
     let spec = match block_type {
@@ -775,6 +892,97 @@ pub fn block_spec(block_type: &str) -> Option<BlockSpec> {
             previous_statement: false,
             next_statement: false,
             inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_set" => BlockSpec {
+            type_name: "db_set",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[
+                ("key", SocketType::Text),
+                ("value", SocketType::Text),
+                ("number", SocketType::Number),
+            ],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_update" => BlockSpec {
+            type_name: "db_update",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[
+                ("key", SocketType::Text),
+                ("value", SocketType::Text),
+                ("number", SocketType::Number),
+            ],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_get" => BlockSpec {
+            type_name: "db_get",
+            output: Some(SocketType::Text),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("key", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_delete" => BlockSpec {
+            type_name: "db_delete",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("key", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_clear" => BlockSpec {
+            type_name: "db_clear",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_count" => BlockSpec {
+            type_name: "db_count",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "db_sort" => BlockSpec {
+            type_name: "db_sort",
+            output: Some(SocketType::List),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "direction",
+                kind: FieldKind::Dropdown(SORT_OPTIONS),
+            }],
+            is_event: false,
+        },
+        "db_rank" => BlockSpec {
+            type_name: "db_rank",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("key", SocketType::Text)],
             statements: &[],
             fields: &[],
             is_event: false,

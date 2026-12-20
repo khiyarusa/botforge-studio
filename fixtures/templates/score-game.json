@@ -1,0 +1,430 @@
+{
+  "irVersion": 1,
+  "projectId": "template-score-game",
+  "name": "Score game",
+  "blocks": [
+    {
+      "id": "evt-play",
+      "type": "event_command",
+      "fields": {
+        "command": "/play"
+      },
+      "next": "db-set"
+    },
+    {
+      "id": "db-set",
+      "type": "db_set",
+      "inputs": {
+        "key": "play-key",
+        "value": "play-name",
+        "number": "play-number"
+      },
+      "next": "send-play"
+    },
+    {
+      "id": "play-key",
+      "type": "user_id"
+    },
+    {
+      "id": "play-name",
+      "type": "user_name",
+      "inputs": {
+        "user": "play-user"
+      }
+    },
+    {
+      "id": "play-user",
+      "type": "user_sender"
+    },
+    {
+      "id": "play-number",
+      "type": "number_literal",
+      "fields": {
+        "value": 10
+      }
+    },
+    {
+      "id": "send-play",
+      "type": "send_message",
+      "inputs": {
+        "text": "play-text"
+      }
+    },
+    {
+      "id": "play-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Score saved as 10!"
+      }
+    },
+    {
+      "id": "evt-add",
+      "type": "event_button",
+      "fields": {
+        "payload": "Add 5"
+      },
+      "next": "db-update"
+    },
+    {
+      "id": "db-update",
+      "type": "db_update",
+      "inputs": {
+        "key": "add-key",
+        "value": "add-name",
+        "number": "add-number"
+      },
+      "next": "send-add"
+    },
+    {
+      "id": "add-key",
+      "type": "user_id"
+    },
+    {
+      "id": "add-name",
+      "type": "user_name",
+      "inputs": {
+        "user": "add-user"
+      }
+    },
+    {
+      "id": "add-user",
+      "type": "user_sender"
+    },
+    {
+      "id": "add-number",
+      "type": "number_literal",
+      "fields": {
+        "value": 15
+      }
+    },
+    {
+      "id": "send-add",
+      "type": "send_message",
+      "inputs": {
+        "text": "add-text"
+      }
+    },
+    {
+      "id": "add-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Score updated to 15!"
+      }
+    },
+    {
+      "id": "evt-rank",
+      "type": "event_button",
+      "fields": {
+        "payload": "Show rank"
+      },
+      "next": "rank-if"
+    },
+    {
+      "id": "rank-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "rank-compare"
+      },
+      "statements": {
+        "do": "rank-send"
+      }
+    },
+    {
+      "id": "rank-compare",
+      "type": "logic_compare_number",
+      "fields": {
+        "operator": "="
+      },
+      "inputs": {
+        "a": "rank-value",
+        "b": "rank-one"
+      }
+    },
+    {
+      "id": "rank-value",
+      "type": "db_rank",
+      "inputs": {
+        "key": "rank-key"
+      }
+    },
+    {
+      "id": "rank-key",
+      "type": "user_id"
+    },
+    {
+      "id": "rank-one",
+      "type": "number_literal",
+      "fields": {
+        "value": 1
+      }
+    },
+    {
+      "id": "rank-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "rank-text"
+      }
+    },
+    {
+      "id": "rank-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "You are number 1!"
+      }
+    },
+    {
+      "id": "evt-status",
+      "type": "event_command",
+      "fields": {
+        "command": "/status"
+      },
+      "next": "status-if"
+    },
+    {
+      "id": "status-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "status-compare"
+      },
+      "statements": {
+        "do": "status-send"
+      }
+    },
+    {
+      "id": "status-compare",
+      "type": "logic_compare_number",
+      "fields": {
+        "operator": ">"
+      },
+      "inputs": {
+        "a": "status-count",
+        "b": "status-zero"
+      }
+    },
+    {
+      "id": "status-count",
+      "type": "db_count"
+    },
+    {
+      "id": "status-zero",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "status-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "status-text"
+      }
+    },
+    {
+      "id": "status-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Scores are saved."
+      }
+    },
+    {
+      "id": "evt-sort",
+      "type": "event_command",
+      "fields": {
+        "command": "/leaders"
+      },
+      "next": "sort-if"
+    },
+    {
+      "id": "sort-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "sort-compare"
+      },
+      "statements": {
+        "do": "sort-send"
+      }
+    },
+    {
+      "id": "sort-compare",
+      "type": "logic_compare_number",
+      "fields": {
+        "operator": ">"
+      },
+      "inputs": {
+        "a": "sort-length",
+        "b": "sort-zero"
+      }
+    },
+    {
+      "id": "sort-length",
+      "type": "list_length",
+      "inputs": {
+        "list": "sort-keys"
+      }
+    },
+    {
+      "id": "sort-keys",
+      "type": "db_sort",
+      "fields": {
+        "direction": "desc"
+      }
+    },
+    {
+      "id": "sort-zero",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "sort-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "sort-text"
+      }
+    },
+    {
+      "id": "sort-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Leaderboard is ready."
+      }
+    },
+    {
+      "id": "evt-remove",
+      "type": "event_command",
+      "fields": {
+        "command": "/remove"
+      },
+      "next": "db-delete"
+    },
+    {
+      "id": "db-delete",
+      "type": "db_delete",
+      "inputs": {
+        "key": "remove-key"
+      },
+      "next": "send-remove"
+    },
+    {
+      "id": "remove-key",
+      "type": "user_id"
+    },
+    {
+      "id": "send-remove",
+      "type": "send_message",
+      "inputs": {
+        "text": "remove-text"
+      }
+    },
+    {
+      "id": "remove-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Score removed."
+      }
+    }
+  ],
+  "database": {
+    "engine": "sqlite",
+    "schemaVersion": 2,
+    "tables": [
+      {
+        "id": "tbl-players",
+        "name": "players",
+        "columns": [
+          {
+            "id": "col-id",
+            "name": "id",
+            "type": "text",
+            "primaryKey": true
+          },
+          {
+            "id": "col-name",
+            "name": "name",
+            "type": "text"
+          },
+          {
+            "id": "col-score",
+            "name": "score",
+            "type": "real"
+          },
+          {
+            "id": "col-note",
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "relations": [],
+    "migrations": [
+      {
+        "id": "mig-1",
+        "version": 1,
+        "createdAt": "2026-12-20T00:00:00.000Z",
+        "description": "Create players table",
+        "ops": [
+          {
+            "kind": "create_table",
+            "table": {
+              "id": "tbl-players",
+              "name": "players",
+              "columns": [
+                {
+                  "id": "col-id",
+                  "name": "id",
+                  "type": "text",
+                  "primaryKey": true
+                },
+                {
+                  "id": "col-name",
+                  "name": "name",
+                  "type": "text"
+                },
+                {
+                  "id": "col-score",
+                  "name": "score",
+                  "type": "real"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "mig-2",
+        "version": 2,
+        "createdAt": "2026-12-20T00:00:00.000Z",
+        "description": "Add player note column",
+        "ops": [
+          {
+            "kind": "add_column",
+            "table_name": "players",
+            "column": {
+              "id": "col-note",
+              "name": "note",
+              "type": "text"
+            }
+          }
+        ]
+      }
+    ],
+    "sampleData": {
+      "players": [
+        {
+          "id": "p1",
+          "name": "Mina",
+          "score": "12",
+          "note": "captain"
+        },
+        {
+          "id": "p2",
+          "name": "Ali",
+          "score": "20",
+          "note": "challenger"
+        }
+      ]
+    }
+  }
+}

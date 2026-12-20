@@ -8,8 +8,13 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
+use botforge_export_common::database::{
+    database_enabled, database_plan, migration_preservation_check, SqlEngine,
+};
 use botforge_export_common::generate_response;
-use botforge_ir::{block_spec, validate_project, IrBlock, ProjectIr, SocketType, IR_VERSION};
+use botforge_ir::{
+    block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
+};
 use serde_json::Value;
 
 pub use botforge_export_common::{
@@ -71,7 +76,33 @@ pub fn supports_block(block_type: &str) -> bool {
             | "set_role"
             | "text_contains"
             | "user_id"
+            | "db_set"
+            | "db_update"
+            | "db_get"
+            | "db_delete"
+            | "db_clear"
+            | "db_count"
+            | "db_sort"
+            | "db_rank"
     )
+}
+
+fn quote_sql(identifier: &str) -> String {
+    format!("\"{}\"", identifier.replace('"', "\"\""))
+}
+
+fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -> String {
+    if column.name == key_column {
+        if column.kind == "integer" || column.kind == "real" {
+            key_value.to_string()
+        } else {
+            format!("'{}'", key_value.replace('\'', "''"))
+        }
+    } else if column.kind == "integer" || column.kind == "real" {
+        "7".to_string()
+    } else {
+        format!("'{}'", column.name.replace('\'', "''"))
+    }
 }
 
 struct Generator<'a> {
@@ -442,6 +473,8 @@ pub trait Transport: Send + Sync {
         out.push_str("    Telegram(#[from] teloxide::RequestError),\n");
         out.push_str("    #[error(\"webhook setup failed: {0}\")]\n");
         out.push_str("    Webhook(String),\n");
+        out.push_str("    #[error(\"database error: {0}\")]\n");
+        out.push_str("    Database(String),\n");
         out.push_str("}\n\n");
         out.push_str("pub type BotResult<T> = Result<T, BotError>;\n");
         out
@@ -465,6 +498,229 @@ pub trait Transport: Send + Sync {
         names
     }
 
+    fn database_code(&self, with_crate_imports: bool) -> String {
+        let Some(plan) = database_plan(self.ir) else {
+            return String::new();
+        };
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Local SQLite database layer generated from the database designer. Migrations are safe and idempotent.",
+                "لایه دیتابیس SQLite محلی تولیدشده از طراح دیتابیس. مایگریشن‌ها امن و تکرارپذیرند."
+            )
+        );
+        if with_crate_imports {
+            out.push_str("use rusqlite::{params, Connection, OptionalExtension};\n");
+            out.push_str("use crate::{BotError, BotResult};\n\n");
+        } else {
+            out.push_str("use rusqlite::{params, Connection, OptionalExtension};\n\n");
+        }
+        if plan.engine == SqlEngine::Postgres {
+            out.push_str(
+                "// Migration SQL targets PostgreSQL; see README for DATABASE_URL setup.\n",
+            );
+        }
+        out.push_str("pub const MIGRATIONS: &[(&str, &str, &str)] = &[\n");
+        for migration in &plan.migrations {
+            out.push_str("    (");
+            out.push_str(&rust_string(&migration.id));
+            out.push_str(", ");
+            out.push_str(&rust_string(&migration.description));
+            out.push_str(", r##\"");
+            out.push_str(&migration.sql.replace("\"##", "\"# #"));
+            out.push_str("\"##),\n");
+        }
+        out.push_str("];\n\n");
+        out.push_str(r##"pub struct Database {
+    connection: Connection,
+}
+
+impl Database {
+    pub fn open(path: &str) -> BotResult<Self> {
+        let connection = if path == ":memory:" {
+            Connection::open_in_memory()
+        } else {
+            if let Some(parent) = std::path::Path::new(path).parent() {
+                if !parent.as_os_str().is_empty() {
+                    std::fs::create_dir_all(parent)
+                        .map_err(|error| BotError::Database(error.to_string()))?;
+                }
+            }
+            Connection::open(path)
+        }
+        .map_err(|error| BotError::Database(error.to_string()))?;
+        let database = Self { connection };
+        database.migrate()?;
+        Ok(database)
+    }
+
+    pub fn open_unmigrated(path: &str) -> BotResult<Self> {
+        let connection = if path == ":memory:" {
+            Connection::open_in_memory()
+        } else {
+            Connection::open(path)
+        }
+        .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(Self { connection })
+    }
+
+    pub fn migrate(&self) -> BotResult<()> {
+        self.migrate_until(MIGRATIONS.len())
+    }
+
+    pub fn migrate_until(&self, script_count: usize) -> BotResult<()> {
+        self.connection
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)",
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        for (id, _description, sql) in MIGRATIONS.iter().take(script_count) {
+            let exists: i64 = self
+                .connection
+                .query_row(
+                    "SELECT COUNT(*) FROM schema_migrations WHERE id = ?1",
+                    params![id],
+                    |row| row.get(0),
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            if exists > 0 {
+                continue;
+            }
+            self.connection
+                .execute_batch(sql)
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute(
+                    "INSERT INTO schema_migrations (id, applied_at) VALUES (?1, datetime('now'))",
+                    params![id],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+        }
+        Ok(())
+    }
+
+    pub fn set(&self, key: &str, value: &str, number: f64) -> BotResult<()> {
+        self.connection
+            .execute(
+                "INSERT INTO data_items (key, value, number) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = excluded.value, number = excluded.number",
+                params![key, value, number],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn update(&self, key: &str, value: &str, number: f64) -> BotResult<()> {
+        self.connection
+            .execute(
+                "UPDATE data_items SET value = ?1, number = ?2 WHERE key = ?3",
+                params![value, number, key],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn get(&self, key: &str) -> String {
+        self.connection
+            .query_row(
+                "SELECT value FROM data_items WHERE key = ?1",
+                params![key],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+    }
+
+    pub fn delete(&self, key: &str) -> BotResult<()> {
+        self.connection
+            .execute("DELETE FROM data_items WHERE key = ?1", params![key])
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn clear(&self) -> BotResult<()> {
+        self.connection
+            .execute("DELETE FROM data_items", [])
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn count(&self) -> i64 {
+        self.connection
+            .query_row("SELECT COUNT(*) FROM data_items", [], |row| row.get(0))
+            .unwrap_or(0)
+    }
+
+    pub fn sort(&self, direction: &str) -> Vec<String> {
+        let order = if direction == "asc" { "ASC" } else { "DESC" };
+        let sql = format!("SELECT key FROM data_items ORDER BY number {order}, key ASC");
+        let Ok(mut statement) = self.connection.prepare(&sql) else {
+            return Vec::new();
+        };
+        let Ok(rows) = statement.query_map([], |row| row.get::<_, String>(0)) else {
+            return Vec::new();
+        };
+        rows.filter_map(Result::ok).collect()
+    }
+
+    pub fn rank(&self, key: &str) -> i64 {
+        let number: Option<f64> = self
+            .connection
+            .query_row(
+                "SELECT number FROM data_items WHERE key = ?1",
+                params![key],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten();
+        let Some(number) = number else {
+            return 0;
+        };
+        let better: i64 = self
+            .connection
+            .query_row(
+                "SELECT COUNT(*) FROM data_items WHERE number > ?1",
+                params![number],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+        better + 1
+    }
+
+    pub fn execute_batch(&self, sql: &str) -> BotResult<()> {
+        self.connection
+            .execute_batch(sql)
+            .map_err(|error| BotError::Database(error.to_string()))
+    }
+
+    pub fn fetch_text(&self, sql: &str) -> Option<String> {
+        self.connection
+            .query_row(sql, [], |row| row.get::<_, String>(0))
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    pub fn column_names(&self, table: &str) -> Vec<String> {
+        let sql = format!("PRAGMA table_info('{}')", table.replace('\'', "''"));
+        let Ok(mut statement) = self.connection.prepare(&sql) else {
+            return Vec::new();
+        };
+        let Ok(rows) = statement.query_map([], |row| row.get::<_, String>(1)) else {
+            return Vec::new();
+        };
+        rows.filter_map(Result::ok).collect()
+    }
+}
+
+"##);
+        out
+    }
+
     fn logic_code(&self, runtime_import: Option<&str>) -> String {
         let mut out = String::new();
         let _ = writeln!(
@@ -475,13 +731,28 @@ pub trait Transport: Send + Sync {
                 "منطق ربات تولیدشده از IR استودیو BotForge. آزادانه ویرایشش کن."
             )
         );
+        let db_enabled = database_enabled(self.ir);
         out.push_str("use std::collections::BTreeMap;\n");
+        if db_enabled {
+            match self.options.output_mode {
+                OutputMode::SingleFile => {}
+                OutputMode::MultiFile => match self.options.structure {
+                    FolderStructure::Package => {
+                        let _ = writeln!(out, "use crate::{}::database::Database;", self.package);
+                    }
+                    FolderStructure::Flat => out.push_str("use crate::database::Database;\n"),
+                },
+            }
+        }
         if let Some(path) = runtime_import {
             let names = self.logic_import_names().join(", ");
             let _ = writeln!(out, "use {path}::{{{names}}};");
         }
         out.push('\n');
         out.push_str("pub struct Logic {\n");
+        if db_enabled {
+            out.push_str("    database: Database,\n");
+        }
         out.push_str("    pub variables: BTreeMap<String, f64>,\n");
         out.push_str("    pub tables: BTreeMap<String, String>,\n");
         out.push_str("    current_user: User,\n");
@@ -490,7 +761,18 @@ pub trait Transport: Send + Sync {
         out.push_str("}\n\n");
         out.push_str("impl Default for Logic {\n    fn default() -> Self {\n        Self::new()\n    }\n}\n\n");
         out.push_str("impl Logic {\n");
-        out.push_str("    pub fn new() -> Self {\n");
+        if db_enabled {
+            out.push_str("    pub fn new() -> Self {\n");
+            out.push_str("        let path = std::env::var(\"BOTFORGE_DB_PATH\").unwrap_or_else(|_| \"botforge.db\".to_string());\n");
+            out.push_str("        Self::with_database(&path)\n");
+            out.push_str("    }\n\n");
+            out.push_str("    pub fn with_database(database_path: &str) -> Self {\n");
+            out.push_str(
+                "        let database = Database::open(database_path).expect(\"open database\");\n",
+            );
+        } else {
+            out.push_str("    pub fn new() -> Self {\n");
+        }
         out.push_str("        let current_user = User {\n");
         out.push_str("            id: 0,\n");
         out.push_str("            name: String::new(),\n");
@@ -503,6 +785,9 @@ pub trait Transport: Send + Sync {
         out.push_str("            sender: current_user.clone(),\n");
         out.push_str("        };\n");
         out.push_str("        Self {\n");
+        if db_enabled {
+            out.push_str("            database,\n");
+        }
         out.push_str("            variables: BTreeMap::new(),\n");
         out.push_str("            tables: BTreeMap::new(),\n");
         out.push_str("            current_user,\n");
@@ -729,6 +1014,25 @@ pub trait Transport: Send + Sync {
                 out.push_str("        let scheduled = self.tables.keys().filter(|key| key.starts_with(\"schedule:\")).count();\n");
                 out.push_str("        let subscribers = self.tables.keys().filter(|key| key.starts_with(\"subscriber:\")).count();\n");
                 out.push_str("        format!(\"queued={queued}, scheduled={scheduled}, subscribers={subscribers}\")\n");
+            }
+            "db_get" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        self.database.get(&{key})");
+            }
+            "db_count" => {
+                out.push_str("        self.database.count() as f64\n");
+            }
+            "db_sort" => {
+                let direction = field_str(block, "direction");
+                let _ = writeln!(
+                    out,
+                    "        self.database.sort({})",
+                    rust_string(direction)
+                );
+            }
+            "db_rank" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        self.database.rank(&{key}) as f64");
             }
             _ => {
                 out.push_str("        unreachable!(\"Unsupported block\")\n");
@@ -979,6 +1283,36 @@ pub trait Transport: Send + Sync {
                     "        transport.set_role(&user, {}).await?;",
                     rust_string(role)
                 );
+                self.tail(block, out, "        ");
+            }
+            "db_set" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "        let key = {key};");
+                let _ = writeln!(out, "        let value = {value};");
+                let _ = writeln!(out, "        self.database.set(&key, &value, {number})?;");
+                self.tail(block, out, "        ");
+            }
+            "db_update" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "        let key = {key};");
+                let _ = writeln!(out, "        let value = {value};");
+                let _ = writeln!(
+                    out,
+                    "        self.database.update(&key, &value, {number})?;"
+                );
+                self.tail(block, out, "        ");
+            }
+            "db_delete" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        self.database.delete(&{key})?;");
+                self.tail(block, out, "        ");
+            }
+            "db_clear" => {
+                out.push_str("        self.database.clear()?;\n");
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -1579,10 +1913,18 @@ async fn run() -> BotResult<()> {
                 "تست‌های رفتاری تولیدشده از IR پروژه. آن‌ها از ترابری فرضی تلگرام استفاده می‌کنند."
             )
         );
-        let _ = writeln!(
-            out,
-            "use {crate_name}::{{BotResult, Logic, SendOptions, Transport, User}};"
-        );
+        let db_enabled = database_enabled(self.ir);
+        if db_enabled {
+            let _ = writeln!(
+                out,
+                "use {crate_name}::{{BotResult, Database, Logic, SendOptions, Transport, User}};"
+            );
+        } else {
+            let _ = writeln!(
+                out,
+                "use {crate_name}::{{BotResult, Logic, SendOptions, Transport, User}};"
+            );
+        }
         out.push_str("use async_trait::async_trait;\n");
         out.push_str("use std::sync::Mutex;\n\n");
         out.push_str("#[derive(Debug, Clone, PartialEq, Eq)]\n");
@@ -1615,11 +1957,94 @@ async fn run() -> BotResult<()> {
         out.push_str("        Ok(())\n");
         out.push_str("    }\n");
         out.push_str("}\n\n");
+        let logic_expr = if db_enabled {
+            "Logic::with_database(\":memory:\")"
+        } else {
+            "Logic::new()"
+        };
         out.push_str("#[tokio::test]\n");
         out.push_str("async fn project_logic_starts() {\n");
-        out.push_str("    let logic = Logic::new();\n");
+        let _ = writeln!(out, "    let logic = {logic_expr};");
         out.push_str("    assert_eq!(logic.variables.len(), 0);\n");
         out.push_str("}\n");
+        if db_enabled {
+            out.push_str(
+                r#"
+#[test]
+fn database_data_store() {
+    let db = Database::open(":memory:").expect("open database");
+    db.set("p1", "Mina", 12.0).expect("set p1");
+    db.set("p2", "Ali", 20.0).expect("set p2");
+    db.update("p1", "Mina", 30.0).expect("update p1");
+    assert_eq!(db.get("p1"), "Mina");
+    assert_eq!(db.count(), 2);
+    assert_eq!(db.sort("desc"), vec!["p1".to_string(), "p2".to_string()]);
+    assert_eq!(db.rank("p1"), 1);
+    assert_eq!(db.rank("p2"), 2);
+    db.delete("p2").expect("delete p2");
+    assert_eq!(db.count(), 1);
+    db.clear().expect("clear");
+    assert_eq!(db.count(), 0);
+}
+"#,
+            );
+            if let Some(check) = migration_preservation_check(self.ir) {
+                let table = quote_sql(&check.table_name);
+                let keys = check.key_column.clone();
+                let key_value = check.key_value.clone();
+                let columns_sql = check
+                    .columns
+                    .iter()
+                    .map(|column| quote_sql(&column.name))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let values_sql = check
+                    .columns
+                    .iter()
+                    .map(|column| sql_literal_for(column, &keys, &key_value))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let key_literal = check
+                    .columns
+                    .iter()
+                    .find(|column| column.name == keys)
+                    .map(|column| sql_literal_for(column, &keys, &key_value))
+                    .unwrap_or_else(|| format!("'{}'", key_value));
+                let insert_sql =
+                    format!("INSERT INTO {table} ({columns_sql}) VALUES ({values_sql})");
+                let select_sql = format!(
+                    "SELECT CAST({} AS TEXT) FROM {table} WHERE {} = {key_literal}",
+                    quote_sql(&keys),
+                    quote_sql(&keys)
+                );
+                out.push_str("\n#[test]\nfn database_migration_keeps_old_data() {\n");
+                out.push_str("    let db = Database::open_unmigrated(\":memory:\").expect(\"open database\");\n");
+                let _ = writeln!(
+                    out,
+                    "    db.migrate_until({}).expect(\"early migrations\");",
+                    check.before_scripts
+                );
+                let _ = writeln!(
+                    out,
+                    "    db.execute_batch({}).expect(\"insert legacy row\");",
+                    rust_string(&insert_sql)
+                );
+                out.push_str("    db.migrate().expect(\"finish migrations\");\n");
+                let _ = writeln!(
+                    out,
+                    "    let value = db.fetch_text({}).expect(\"legacy row\");",
+                    rust_string(&select_sql)
+                );
+                let _ = writeln!(out, "    assert_eq!(value, {});", rust_string(&key_value));
+                let _ = writeln!(
+                    out,
+                    "    assert!(db.column_names({}).iter().any(|name| name == {}));",
+                    rust_string(&check.table_name),
+                    rust_string(&check.new_column)
+                );
+                out.push_str("}\n");
+            }
+        }
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => (field_str(event, "command").to_string(), false),
@@ -1640,7 +2065,7 @@ async fn run() -> BotResult<()> {
                 index + 1,
                 sanitize_identifier(&event.id, "")
             );
-            out.push_str("    let mut logic = Logic::new();\n");
+            let _ = writeln!(out, "    let mut logic = {logic_expr};");
             out.push_str("    let transport = FakeTelegramTransport::new();\n");
             out.push_str("    let user = User {\n");
             out.push_str("        id: 1,\n");
@@ -1703,7 +2128,8 @@ async fn run() -> BotResult<()> {
                 "logic_if" => {
                     has_dynamic = true;
                 }
-                "number_set" | "table_save" => {}
+                "number_set" | "table_save" | "db_set" | "db_update" | "db_delete" | "db_clear" => {
+                }
                 _ => {
                     has_dynamic = true;
                 }
@@ -1752,6 +2178,9 @@ async fn run() -> BotResult<()> {
             "teloxide = {{ version = \"{TELOXIDE_VERSION}\", default-features = false, features = [{features}] }}"
         );
         out.push_str("url = \"2\"\n");
+        if database_enabled(self.ir) {
+            out.push_str("rusqlite = { version = \"0.32\", features = [\"bundled\"] }\n");
+        }
         out
     }
 
@@ -1762,6 +2191,9 @@ async fn run() -> BotResult<()> {
         out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
         out.push_str("LOG_LEVEL=INFO\n");
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        if database_enabled(self.ir) {
+            out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
+        }
         if self.options.transport == TransportMode::Webhook {
             out.push_str("WEBHOOK_BASE_URL=https://example.com\n");
             out.push_str("WEBHOOK_PATH=/telegram\n");
@@ -1846,6 +2278,11 @@ async fn run() -> BotResult<()> {
             out.push_str(
                 "تست‌ها از ترابری فرضی تلگرام استفاده می‌کنند و هرگز به تلگرام وصل نمی‌شوند.\n\n",
             );
+            if database_enabled(self.ir) {
+                out.push_str("## دیتابیس و مایگریشن‌ها\n");
+                out.push_str("- SQLite بدون تنظیم آماده است و فایل محلی با `BOTFORGE_DB_PATH` (پیش‌فرض `botforge.db`) مشخص می‌شود. اگر PostgreSQL را در طراح انتخاب کنی، فایل‌های SQL مایگریشن در `migrations/` با لهجه PostgreSQL ساخته می‌شوند.\n");
+                out.push_str("- مایگریشن‌ها هنگام شروع خودکار و تکرارپذیر اجرا می‌شوند و تغییر جدول‌ها داده‌های قبلی را پاک نمی‌کند. داده نمونه در طراح دیتابیس دیده می‌شود و می‌توانی از طراحی پشتیبان بگیری.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## داکر\n");
                 let _ = writeln!(
@@ -1885,6 +2322,11 @@ async fn run() -> BotResult<()> {
             out.push_str("## Run the tests (no token needed)\n");
             out.push_str("```bash\ncargo test\n```\n");
             out.push_str("The tests use a fake Telegram transport and never contact Telegram.\n\n");
+            if database_enabled(self.ir) {
+                out.push_str("## Database & migrations\n");
+                out.push_str("- SQLite works with no setup and stores its local file at `BOTFORGE_DB_PATH` (default `botforge.db`). If you pick PostgreSQL in the designer, the SQL files in `migrations/` use PostgreSQL syntax.\n");
+                out.push_str("- Migrations run automatically on startup and are idempotent; changing a table keeps existing rows safe. Sample data is visible in the database designer and you can back up the design there.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## Docker\n");
                 let _ = writeln!(
@@ -1946,6 +2388,10 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
             lib.push('\n');
             lib.push_str(&generator.runtime_code());
             lib.push('\n');
+            if database_enabled(ir) {
+                lib.push_str(&generator.database_code(false));
+                lib.push('\n');
+            }
             lib.push_str(&generator.logic_code(None));
             files.insert("src/lib.rs".to_string(), lib);
         }
@@ -1960,15 +2406,23 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 );
                 let _ = writeln!(root, "pub mod {package};\n");
                 let _ = writeln!(root, "pub use {package}::logic::Logic;");
+                if database_enabled(ir) {
+                    let _ = writeln!(root, "pub use {package}::database::Database;");
+                }
                 let _ = writeln!(
                     root,
                     "pub use {package}::runtime::{{\n    BotError, BotResult, Button, IncomingMessage, SendOptions, TableRow, Transport, User,\n}};"
                 );
                 files.insert("src/lib.rs".to_string(), root);
+                let modules = if database_enabled(ir) {
+                    "pub mod database;\npub mod logic;\npub mod runtime;\n"
+                } else {
+                    "pub mod logic;\npub mod runtime;\n"
+                };
                 files.insert(
                     format!("src/{package}/mod.rs"),
                     format!(
-                        "{}pub mod logic;\npub mod runtime;\n",
+                        "{}{modules}",
                         generator.comment("Generated package modules.", "ماژول‌های پکیج تولیدشده.")
                             + "\n"
                     ),
@@ -1977,6 +2431,12 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                     format!("src/{package}/runtime.rs"),
                     generator.runtime_code(),
                 );
+                if database_enabled(ir) {
+                    files.insert(
+                        format!("src/{package}/database.rs"),
+                        generator.database_code(true),
+                    );
+                }
                 files.insert(
                     format!("src/{package}/logic.rs"),
                     generator.logic_code(Some(&format!("crate::{package}::runtime"))),
@@ -1989,10 +2449,20 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                     "{}",
                     generator.comment("Library entry point.", "نقطه ورود کتابخانه.")
                 );
-                root.push_str("pub mod logic;\npub mod runtime;\n\n");
+                root.push_str("pub mod logic;\npub mod runtime;\n");
+                if database_enabled(ir) {
+                    root.push_str("pub mod database;\n");
+                }
+                root.push('\n');
                 root.push_str(reexports);
+                if database_enabled(ir) {
+                    root.push_str("pub use database::Database;\n");
+                }
                 files.insert("src/lib.rs".to_string(), root);
                 files.insert("src/runtime.rs".to_string(), generator.runtime_code());
+                if database_enabled(ir) {
+                    files.insert("src/database.rs".to_string(), generator.database_code(true));
+                }
                 files.insert(
                     "src/logic.rs".to_string(),
                     generator.logic_code(Some("crate::runtime")),
@@ -2001,6 +2471,14 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
         },
     }
 
+    if let Some(plan) = database_plan(ir) {
+        for migration in &plan.migrations {
+            files.insert(
+                format!("migrations/{}", migration.file_name),
+                migration.sql.clone(),
+            );
+        }
+    }
     files.insert("src/main.rs".to_string(), generator.main_code());
     files.insert("tests/bot.rs".to_string(), generator.test_code());
     files.insert("Cargo.toml".to_string(), generator.cargo_toml());

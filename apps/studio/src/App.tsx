@@ -27,7 +27,7 @@ import {
 } from "./projects";
 import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
 import type { StarterSource } from "./starters";
-import { templateWorkspaceState } from "./templates";
+import { templateDatabase, templateWorkspaceState } from "./templates";
 
 type View =
   | { name: "home" }
@@ -226,7 +226,8 @@ export function App() {
 
     const workspace =
       source?.kind === "template" ? templateWorkspaceState(source.id) : emptyWorkspaceState();
-    saveProjectDocument(createProjectFile(project, workspace, [], now));
+    const database = source?.kind === "template" ? templateDatabase(source.id) : undefined;
+    saveProjectDocument(createProjectFile(project, workspace, [], now, database));
     commitProjects((current) => upsertProject(current, project));
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }

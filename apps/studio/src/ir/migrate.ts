@@ -1,3 +1,4 @@
+import { normalizeProjectDatabase } from "../database/model";
 import { IR_VERSION, type IrBlock, type IrFieldValue, type ProjectIr } from "./types";
 
 export class IrError extends Error {
@@ -164,12 +165,22 @@ export function migrateIrObject(value: unknown): ProjectIr {
     throw new IrError("ir.invalid_format", { message: "projectId, name and blocks are required" });
   }
 
-  return {
+  const project: ProjectIr = {
     irVersion: IR_VERSION,
     projectId,
     name,
     blocks: blocks.map((block) => normalizeBlock(block)),
   };
+  if (record.database !== undefined) {
+    try {
+      project.database = normalizeProjectDatabase(record.database);
+    } catch (error) {
+      throw new IrError("ir.invalid_format", {
+        message: error instanceof Error ? error.message : "Invalid database",
+      });
+    }
+  }
+  return project;
 }
 
 export function migrateIrJson(raw: string): ProjectIr {

@@ -75,7 +75,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("BotForge project file v2", () => {
+describe("BotForge project file v3", () => {
   it("round-trips the versioned envelope, IR, scenarios and workspace", () => {
     const file = createProjectFile(
       summary,
@@ -101,7 +101,7 @@ describe("BotForge project file v2", () => {
     expect(parsed.tests.scenarios[0]?.steps[0]?.expect).toBe("Hi");
     expect(JSON.parse(raw)).toMatchObject({
       format: "botforge-project",
-      formatVersion: 2,
+      formatVersion: 3,
       id: "project-1",
       name: "My bot",
       editor: { kind: "blockly", workspace },
@@ -109,10 +109,10 @@ describe("BotForge project file v2", () => {
     expect(fileToProjectSummary(parsed)).toMatchObject({ id: "project-1", name: "My bot" });
   });
 
-  it("migrates old v1 editor-only projects to v2 with IR and keeps a backup", () => {
+  it("migrates old v1 editor-only projects to v3 with IR and keeps a backup", () => {
     const detailed = parseProjectFileDetailed(legacyBotforge);
     expect(detailed.migratedFrom).toBe(1);
-    expect(detailed.file.formatVersion).toBe(2);
+    expect(detailed.file.formatVersion).toBe(3);
     expect(detailed.file.ir.blocks.map((block) => block.type)).toEqual([
       "event_command",
       "send_message",
@@ -149,7 +149,7 @@ describe("BotForge project file v2", () => {
         parseProjectFile(
           JSON.stringify({
             format: "botforge-project",
-            formatVersion: 3,
+            formatVersion: 4,
             id: "x",
             name: "x",
             createdAt: "now",
@@ -191,6 +191,82 @@ describe("BotForge project file v2", () => {
         ),
       "invalid-fields",
     );
+  });
+
+  it("migrates v2 project files to v3 and round-trips database designs", () => {
+    const v2File = {
+      format: "botforge-project",
+      formatVersion: 2,
+      id: "v2-project",
+      name: "Version two",
+      createdAt: "2026-12-20T10:00:00.000Z",
+      updatedAt: "2026-12-20T10:00:00.000Z",
+      sourceKind: "blank",
+      sourceId: null,
+      ir: {
+        irVersion: 1,
+        projectId: "v2-project",
+        name: "Version two",
+        blocks: [{ id: "evt", type: "event_command", fields: { command: "/start" } }],
+      },
+      tests: { scenarios: [] },
+      editor: { kind: "blockly", workspace: { blocks: { languageVersion: 0, blocks: [] } } },
+    };
+    const migrated = parseProjectFileDetailed(JSON.stringify(v2File));
+    expect(migrated.migratedFrom).toBe(2);
+    expect(migrated.file.formatVersion).toBe(3);
+    expect(migrated.file.ir.blocks[0]?.id).toBe("evt");
+
+    const database = {
+      engine: "sqlite" as const,
+      schemaVersion: 1,
+      tables: [
+        {
+          id: "table-1",
+          name: "players",
+          columns: [
+            { id: "col-1", name: "id", type: "text" as const, primaryKey: true },
+            { id: "col-2", name: "name", type: "text" as const },
+          ],
+        },
+      ],
+      relations: [],
+      migrations: [
+        {
+          id: "mig-1",
+          version: 1,
+          createdAt: "2026-12-20T10:00:00.000Z",
+          description: "Create players",
+          ops: [
+            {
+              kind: "create_table" as const,
+              table: {
+                id: "table-1",
+                name: "players",
+                columns: [
+                  { id: "col-1", name: "id", type: "text" as const, primaryKey: true },
+                  { id: "col-2", name: "name", type: "text" as const },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+      sampleData: { players: [{ id: "p1", name: "Mina" }] },
+    };
+    const withDatabase = createProjectFile(
+      summary,
+      workspace,
+      [],
+      "2026-12-20T11:00:00.000Z",
+      database,
+    );
+    const parsed = parseProjectFile(serializeProjectFile(withDatabase));
+    expect(parsed.ir.database).toEqual(database);
+    expect(JSON.parse(serializeProjectFile(withDatabase))).toMatchObject({
+      formatVersion: 3,
+      ir: { database: { engine: "sqlite", tables: [{ name: "players" }] } },
+    });
   });
 
   it("saves and loads project documents from local storage with recovery states", () => {

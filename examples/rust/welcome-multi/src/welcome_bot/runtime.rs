@@ -78,6 +78,8 @@ pub enum BotError {
     Telegram(#[from] teloxide::RequestError),
     #[error("webhook setup failed: {0}")]
     Webhook(String),
+    #[error("database error: {0}")]
+    Database(String),
 }
 
 pub type BotResult<T> = Result<T, BotError>;
