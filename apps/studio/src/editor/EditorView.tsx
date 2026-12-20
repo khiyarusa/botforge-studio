@@ -30,6 +30,9 @@ import {
 } from "../project-file";
 import type { ProjectScenario } from "../simulator/scenario";
 import { ExportDialog } from "../export/ExportDialog";
+import { ExplainDialog } from "../components/ExplainDialog";
+import { LessonCoach } from "../components/LessonCoach";
+import { getLesson } from "../learning/lessons";
 import type { ProjectSummary } from "../projects";
 import type { AppSettings } from "../settings";
 import { Blockly, setBlocklyLocale } from "./blockly-runtime";
@@ -79,9 +82,18 @@ const PERSISTABLE_EVENT_TYPES = new Set<string>([
 
 type SaveStatus = "saved" | "saving" | "unsaved";
 
+export interface TutorialController {
+  lessonId: string;
+  stepIndex: number;
+  onStep: (stepIndex: number) => void;
+  onComplete: () => void;
+  onPause: () => void;
+}
+
 interface EditorViewProps {
   project: ProjectSummary;
   settings: AppSettings;
+  tutorial?: TutorialController;
   onBackHome: () => void;
   onProjectSaved: (project: ProjectSummary) => void;
   onImportProject: (file: BotForgeProjectFile) => void;
@@ -103,6 +115,7 @@ function persistableState(workspace: BlocklyTypes.Workspace): Record<string, unk
 export function EditorView({
   project,
   settings,
+  tutorial,
   onBackHome,
   onProjectSaved,
   onImportProject,
@@ -129,6 +142,8 @@ export function EditorView({
     blockId: string;
     type: string;
   } | null>(null);
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [explainedBlock, setExplainedBlock] = useState<string | null>(null);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -382,6 +397,15 @@ export function EditorView({
         return;
       }
 
+      if (typedEvent.type === Blockly.Events.SELECTED) {
+        const selected = Blockly.common.getSelected();
+        const selectedId =
+          selected && typeof selected === "object" && "id" in selected
+            ? String((selected as { id?: unknown }).id ?? "")
+            : "";
+        setSelectedBlockId(selectedId && workspace.getBlockById(selectedId) ? selectedId : null);
+      }
+
       if (typedEvent.type === Blockly.Events.BLOCK_CREATE) {
         const createdBlock = typedEvent.blockId ? workspace.getBlockById(typedEvent.blockId) : null;
         if (createdBlock) {
@@ -465,6 +489,34 @@ export function EditorView({
       }
     }
   }, [activeBlockId, locale, settings.showEditorTools]);
+
+  const tutorialLesson = tutorial ? getLesson(tutorial.lessonId) : null;
+  const tutorialStep = tutorialLesson
+    ? tutorialLesson.steps[
+        Math.min(Math.max(0, tutorial?.stepIndex ?? 0), tutorialLesson.steps.length - 1)
+      ]
+    : undefined;
+  const tutorialFocusBlock = tutorialStep?.focusBlock;
+
+  // Highlight the block the active lesson is pointing at.
+  useEffect(() => {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    for (const block of workspace.getAllBlocks(false)) {
+      if (block instanceof Blockly.BlockSvg) {
+        block.getSvgRoot().classList.remove("botforge-tutorial-block");
+      }
+    }
+    if (tutorialFocusBlock) {
+      for (const block of workspace.getBlocksByType(tutorialFocusBlock, false)) {
+        if (block instanceof Blockly.BlockSvg) {
+          block.getSvgRoot().classList.add("botforge-tutorial-block");
+        }
+      }
+    }
+  }, [tutorialFocusBlock, locale, settings.showEditorTools]);
 
   // Flush pending edits before sudden closes and tab switches.
   useEffect(() => {
@@ -636,6 +688,7 @@ export function EditorView({
     if (target instanceof Blockly.BlockSvg) {
       workspace.centerOnBlock(blockId, true);
       Blockly.common.setSelected(target);
+      setSelectedBlockId(blockId);
       target.getSvgRoot().classList.add("botforge-error-focus");
     }
   }
@@ -705,6 +758,13 @@ export function EditorView({
     ? ((t.blocks as unknown as Record<string, BlockSearchLocale>)[activeBlock.type]?.name ??
       activeBlock.type)
     : activeBlockId;
+  const selectedBlock = selectedBlockId
+    ? ir.blocks.find((block) => block.id === selectedBlockId)
+    : undefined;
+  const selectedBlockType = selectedBlock?.type;
+  const selectedBlockName = selectedBlockType
+    ? (blockLocale[selectedBlockType]?.name ?? selectedBlockType)
+    : null;
 
   const errorText = fileError
     ? ((t.editor.projectErrors as unknown as Record<string, string>)[fileError.code] ??
@@ -876,6 +936,15 @@ export function EditorView({
         >
           <Icon name="fit" size={21} />
         </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setExplainedBlock(selectedBlockType ?? "event_command")}
+          aria-label={t.learning.explainBlock}
+          title={t.learning.explainBlock}
+        >
+          <Icon name="learn" size={21} />
+        </button>
 
         {settings.showEditorTools ? (
           <>
@@ -928,6 +997,17 @@ export function EditorView({
         </span>
       </div>
 
+      {tutorial && tutorialLesson ? (
+        <LessonCoach
+          lessonId={tutorial.lessonId}
+          stepIndex={tutorial.stepIndex}
+          onStep={tutorial.onStep}
+          onComplete={tutorial.onComplete}
+          onPause={tutorial.onPause}
+          onExplainBlock={(type) => setExplainedBlock(type)}
+        />
+      ) : null}
+
       <div className="editor-workspace-grid">
         <div className="editor-main-column">
           <div className="editor-search-row">
@@ -953,8 +1033,9 @@ export function EditorView({
                     <ul aria-label={t.editor.searchResults}>
                       {searchResults.map((block) => {
                         const text = blockLocale[block.type];
+                        const name = text?.name ?? block.type;
                         return (
-                          <li key={block.type}>
+                          <li key={block.type} className="search-result-row">
                             <button
                               type="button"
                               className="search-result"
@@ -962,9 +1043,18 @@ export function EditorView({
                             >
                               <span className={`search-result-dot tone-${block.category}`} />
                               <span>
-                                <strong>{text?.name ?? block.type}</strong>
+                                <strong>{name}</strong>
                                 <small>{text?.description ?? ""}</small>
                               </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-button search-explain-button"
+                              onClick={() => setExplainedBlock(block.type)}
+                              aria-label={interpolate(t.learning.explainBlockLabel, { name })}
+                              title={t.learning.explainBlock}
+                            >
+                              <Icon name="learn" size={17} />
                             </button>
                           </li>
                         );
@@ -980,6 +1070,20 @@ export function EditorView({
             </div>
             <p className="search-hint">{t.editor.searchHint}</p>
           </div>
+
+          {selectedBlockType && selectedBlockName ? (
+            <div className="selected-block-bar">
+              <span>{interpolate(t.editor.selectedBlock, { name: selectedBlockName })}</span>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setExplainedBlock(selectedBlockType)}
+              >
+                <Icon name="learn" size={17} />
+                <span>{t.learning.explainBlock}</span>
+              </button>
+            </div>
+          ) : null}
 
           <div className="workspace-stage">
             <div
@@ -1102,6 +1206,14 @@ export function EditorView({
           projectName={project.name}
           getIr={resolveCurrentIr}
           onClose={() => setExportOpen(false)}
+        />
+      ) : null}
+
+      {explainedBlock ? (
+        <ExplainDialog
+          blockType={explainedBlock}
+          onSelectBlock={setExplainedBlock}
+          onClose={() => setExplainedBlock(null)}
         />
       ) : null}
     </div>

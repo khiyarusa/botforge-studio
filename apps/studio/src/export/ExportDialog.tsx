@@ -49,6 +49,7 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [explainedHelp, setExplainedHelp] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -164,6 +165,29 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
     }
   }
 
+  type ExportHelpKey = keyof typeof t.export.help;
+  function helpButton(key: ExportHelpKey, settingLabel: string) {
+    const open = explainedHelp === key;
+    return (
+      <button
+        type="button"
+        className="text-button setting-explain"
+        aria-expanded={open}
+        aria-label={interpolate(t.learning.explainSettingLabel, { setting: settingLabel })}
+        onClick={() => setExplainedHelp(open ? null : key)}
+      >
+        {open ? t.learning.hideExplain : t.learning.explain}
+      </button>
+    );
+  }
+  function helpText(key: ExportHelpKey) {
+    return explainedHelp === key ? (
+      <p className="setting-help" role="note">
+        {t.export.help[key]}
+      </p>
+    ) : null;
+  }
+
   const blockNames = t.blocks as unknown as Record<string, { name: string }>;
   const selectedFile = files?.find((file) => file.path === selectedPath) ?? files?.[0];
   const desktopHint = !isTauriRuntime() ? t.export.desktopOnly : null;
@@ -215,7 +239,10 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
           <section className="settings-group" aria-labelledby="export-language">
             <h3 id="export-language">{t.export.language}</h3>
             <div className="settings-field">
-              <label htmlFor="export-language-select">{t.export.language}</label>
+              <div className="settings-label-row">
+                <label htmlFor="export-language-select">{t.export.language}</label>
+                {helpButton("language", t.export.language)}
+              </div>
               <select
                 id="export-language-select"
                 value={language}
@@ -232,11 +259,15 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 <option value="rust">{t.export.rust}</option>
               </select>
               <small className="field-hint">{t.export.languageHint}</small>
+              {helpText("language")}
             </div>
           </section>
 
           <section className="settings-group" aria-labelledby="export-layout">
-            <h3 id="export-layout">{t.export.layout}</h3>
+            <div className="settings-label-row">
+              <h3 id="export-layout">{t.export.layout}</h3>
+              {helpButton("outputMode", t.export.layout)}
+            </div>
             <fieldset className="settings-field">
               <legend className="visually-hidden">{t.export.layout}</legend>
               <div className="segmented">
@@ -254,9 +285,13 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 ))}
               </div>
             </fieldset>
+            {helpText("outputMode")}
 
             <div className="settings-field">
-              <label htmlFor="export-structure">{t.export.structure}</label>
+              <div className="settings-label-row">
+                <label htmlFor="export-structure">{t.export.structure}</label>
+                {helpButton("structure", t.export.structure)}
+              </div>
               <select
                 id="export-structure"
                 value={options.structure}
@@ -268,11 +303,15 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 <option value="package">{t.export.package}</option>
                 <option value="flat">{t.export.flat}</option>
               </select>
+              {helpText("structure")}
             </div>
           </section>
 
           <section className="settings-group" aria-labelledby="export-runtime">
-            <h3 id="export-runtime">{t.export.transport}</h3>
+            <div className="settings-label-row">
+              <h3 id="export-runtime">{t.export.transport}</h3>
+              {helpButton("transport", t.export.transport)}
+            </div>
             <fieldset className="settings-field">
               <legend className="visually-hidden">{t.export.transport}</legend>
               <div className="segmented">
@@ -290,9 +329,13 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 ))}
               </div>
             </fieldset>
+            {helpText("transport")}
 
             <div className="settings-field">
-              <label htmlFor="export-readme">{t.export.readmeLanguage}</label>
+              <div className="settings-label-row">
+                <label htmlFor="export-readme">{t.export.readmeLanguage}</label>
+                {helpButton("readmeLanguage", t.export.readmeLanguage)}
+              </div>
               <select
                 id="export-readme"
                 value={options.readmeLanguage}
@@ -304,10 +347,14 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 <option value="en">{t.export.langEn}</option>
                 <option value="fa">{t.export.langFa}</option>
               </select>
+              {helpText("readmeLanguage")}
             </div>
 
             <div className="settings-field">
-              <label htmlFor="export-comments">{t.export.commentsLanguage}</label>
+              <div className="settings-label-row">
+                <label htmlFor="export-comments">{t.export.commentsLanguage}</label>
+                {helpButton("commentsLanguage", t.export.commentsLanguage)}
+              </div>
               <select
                 id="export-comments"
                 value={options.commentsLanguage}
@@ -318,8 +365,13 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 <option value="en">{t.export.langEn}</option>
                 <option value="fa">{t.export.langFa}</option>
               </select>
+              {helpText("commentsLanguage")}
             </div>
 
+            <div className="settings-label-row">
+              <span className="toggle-label">{t.export.docker}</span>
+              {helpButton("docker", t.export.docker)}
+            </div>
             <label className="toggle-row">
               <input
                 type="checkbox"
@@ -330,6 +382,7 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 <strong>{t.export.docker}</strong>
               </span>
             </label>
+            {helpText("docker")}
           </section>
         </div>
 
@@ -428,7 +481,10 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
 
             <div className="export-save-row">
               <div className="settings-field">
-                <label htmlFor="export-destination">{t.export.destination}</label>
+                <div className="settings-label-row">
+                  <label htmlFor="export-destination">{t.export.destination}</label>
+                  {helpButton("destination", t.export.destination)}
+                </div>
                 <input
                   id="export-destination"
                   type="text"
@@ -437,6 +493,7 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                   dir="ltr"
                 />
                 <small className="field-hint">{t.export.destinationHint}</small>
+                {helpText("destination")}
               </div>
               <button
                 type="button"

@@ -1,22 +1,26 @@
 import { Icon } from "@botforge/ui";
 
-import { useI18n } from "../i18n";
+import { interpolate, useI18n } from "../i18n";
+import { LESSONS, getLesson, getLessonText, nextIncompleteLesson } from "../learning/lessons";
+import type { LearningProgress } from "../learning/progress";
 import { PageHeader } from "./PageHeader";
 
 interface LearnViewProps {
   onBack: () => void;
-  onStart: () => void;
+  progress: LearningProgress;
+  onStartLesson: (lessonId: string, projectName: string) => void;
+  onContinueLesson: () => void;
 }
 
-export function LearnView({ onBack, onStart }: LearnViewProps) {
+export function LearnView({ onBack, progress, onStartLesson, onContinueLesson }: LearnViewProps) {
   const { t, number } = useI18n();
-
-  const steps = [
-    { title: t.learn.step1Title, text: t.learn.step1Text },
-    { title: t.learn.step2Title, text: t.learn.step2Text },
-    { title: t.learn.step3Title, text: t.learn.step3Text },
-    { title: t.learn.step4Title, text: t.learn.step4Text },
-  ];
+  const activeLesson = getLesson(progress.activeLessonId);
+  const activeText = activeLesson ? getLessonText(t, activeLesson.id) : null;
+  const nextLesson = nextIncompleteLesson(progress.completedLessons);
+  const nextText = nextLesson ? getLessonText(t, nextLesson.id) : null;
+  const completedCount = progress.completedLessons.length;
+  const total = LESSONS.length;
+  const allDone = completedCount >= total;
 
   return (
     <div className="view">
@@ -27,31 +31,146 @@ export function LearnView({ onBack, onStart }: LearnViewProps) {
         subtitle={t.learn.subtitle}
       />
 
-      <div className="learn-layout">
-        <div className="learn-mascot" aria-hidden="true">
-          <Icon name="mascot" size={76} />
+      <section className="panel learning-summary" aria-labelledby="learning-path-title">
+        <div className="learning-summary-head">
+          <div>
+            <p className="eyebrow">{t.learning.pathTitle}</p>
+            <h2 id="learning-path-title">{t.learning.pathSubtitle}</h2>
+          </div>
+          <span className="status-pill status-ok">
+            {interpolate(t.learning.progressLabel, {
+              done: number(completedCount),
+              total: number(total),
+            })}
+          </span>
         </div>
-        <ol className="step-list">
-          {steps.map((step, index) => (
-            <li key={step.title} className="step-card">
-              <span className="step-number" aria-hidden="true">
-                {number(index + 1)}
-              </span>
-              <div>
-                <h2>{step.title}</h2>
-                <p>{step.text}</p>
+        <div
+          className="progress-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={completedCount}
+          aria-label={t.learning.pathTitle}
+        >
+          <span
+            className="progress-fill"
+            style={{ width: `${Math.round((completedCount / total) * 100)}%` }}
+          />
+        </div>
+
+        {activeLesson && activeText ? (
+          <div className="resume-card">
+            <div>
+              <strong>{t.learning.resumeTitle}</strong>
+              <p>
+                {interpolate(t.learning.resumeText, {
+                  lesson: activeText.title,
+                  step: number(progress.activeStepIndex + 1),
+                  total: number(activeLesson.steps.length),
+                })}
+              </p>
+            </div>
+            <button type="button" className="primary-button" onClick={onContinueLesson}>
+              <Icon name="continue" size={18} />
+              <span>{t.learning.continueLesson}</span>
+            </button>
+          </div>
+        ) : nextLesson && nextText ? (
+          <div className="resume-card next-up-card">
+            <div>
+              <strong>{t.learning.nextUp}</strong>
+              <p>{nextText.title}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="resume-card all-done-card">
+            <div>
+              <strong>{t.learning.allDoneTitle}</strong>
+              <p>{t.learning.allDoneText}</p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <ol className="lesson-path">
+        {LESSONS.map((lesson, index) => {
+          const text = getLessonText(t, lesson.id);
+          const done = progress.completedLessons.includes(lesson.id);
+          const isActive = progress.activeLessonId === lesson.id;
+          const isNext = nextLesson?.id === lesson.id;
+          return (
+            <li
+              key={lesson.id}
+              className={`lesson-card${done ? " lesson-done" : ""}${isNext ? " lesson-next" : ""}${isActive ? " lesson-active" : ""}`}
+            >
+              <div className="lesson-card-head">
+                <span className="step-number" aria-hidden="true">
+                  {done ? <Icon name="check" size={18} /> : number(index + 1)}
+                </span>
+                <div>
+                  <h2>{text.title}</h2>
+                  <p>{text.summary}</p>
+                </div>
+              </div>
+              <div className="lesson-card-meta">
+                <span
+                  className={`status-pill ${done ? "status-ok" : isActive ? "status-warning" : "status-neutral"}`}
+                >
+                  {done
+                    ? t.learning.completed
+                    : isActive
+                      ? interpolate(t.learning.stepLabel, {
+                          current: number(progress.activeStepIndex + 1),
+                          total: number(lesson.steps.length),
+                        })
+                      : interpolate(t.learning.stepsCount, { count: number(lesson.steps.length) })}
+                </span>
+                <small className="lesson-badge">
+                  <Icon name="sparkles" size={14} />
+                  <span>{done ? t.learning.badgeEarned : text.badge}</span>
+                </small>
+              </div>
+              <div className="lesson-card-actions">
+                {isActive ? (
+                  <button type="button" className="primary-button" onClick={onContinueLesson}>
+                    <span>{t.learning.continueLesson}</span>
+                    <Icon name="arrow" size={18} className="icon-forward" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={isNext ? "primary-button" : "secondary-button"}
+                    onClick={() => onStartLesson(lesson.id, text.title)}
+                  >
+                    <span>{done ? t.learning.practiceLesson : t.learning.startLesson}</span>
+                    <Icon name="arrow" size={18} className="icon-forward" />
+                  </button>
+                )}
               </div>
             </li>
-          ))}
-        </ol>
-      </div>
+          );
+        })}
+      </ol>
 
-      <div className="view-actions">
-        <button type="button" className="primary-button big-button" onClick={onStart}>
-          <Icon name="sparkles" size={22} />
-          <span>{t.learn.start}</span>
-        </button>
-      </div>
+      {!allDone ? (
+        <div className="view-actions">
+          <button
+            type="button"
+            className="primary-button big-button"
+            onClick={() => {
+              const lesson = nextLesson ?? LESSONS[0]!;
+              onStartLesson(lesson.id, getLessonText(t, lesson.id).title);
+            }}
+          >
+            <Icon name="sparkles" size={22} />
+            <span>{t.learn.start}</span>
+          </button>
+        </div>
+      ) : null}
+      <p className="field-hint learning-saved-note">
+        <Icon name="check" size={16} />
+        <span>{t.learning.progressSaved}</span>
+      </p>
     </div>
   );
 }

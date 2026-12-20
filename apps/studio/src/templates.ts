@@ -1,6 +1,9 @@
 import appointmentTemplate from "../../../fixtures/templates/appointment.json";
 import channelTemplate from "../../../fixtures/templates/channel.json";
 import aiAssistantTemplate from "../../../fixtures/templates/ai-assistant.json";
+import echoTemplate from "../../../fixtures/templates/echo.json";
+import miniShopTemplate from "../../../fixtures/templates/mini-shop.json";
+import reminderTemplate from "../../../fixtures/templates/reminder.json";
 import apiHubTemplate from "../../../fixtures/templates/api-hub.json";
 import contestTemplate from "../../../fixtures/templates/contest.json";
 import groupTemplate from "../../../fixtures/templates/group.json";
@@ -26,6 +29,9 @@ export const TEMPLATE_IDS = [
   "shop-store",
   "ai-assistant",
   "api-hub",
+  "echo",
+  "reminder",
+  "mini-shop",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -43,6 +49,9 @@ const TEMPLATE_IR: Record<TemplateId, ProjectIr> = {
   "shop-store": shopStoreTemplate as ProjectIr,
   "ai-assistant": aiAssistantTemplate as ProjectIr,
   "api-hub": apiHubTemplate as ProjectIr,
+  echo: echoTemplate as ProjectIr,
+  reminder: reminderTemplate as ProjectIr,
+  "mini-shop": miniShopTemplate as ProjectIr,
 };
 
 export function isTemplateId(value: string): value is TemplateId {

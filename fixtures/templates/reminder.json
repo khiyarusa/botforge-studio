@@ -1,0 +1,73 @@
+{
+  "irVersion": 1,
+  "projectId": "example-reminder",
+  "name": "Daily reminder",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "start-send"
+    },
+    {
+      "id": "start-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "start-text"
+      }
+    },
+    {
+      "id": "start-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Daily reminder is ready. Type /remind to see a greeting."
+      }
+    },
+    {
+      "id": "evt-remind",
+      "type": "event_command",
+      "fields": {
+        "command": "/remind"
+      },
+      "next": "remind-send"
+    },
+    {
+      "id": "remind-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "remind-text"
+      }
+    },
+    {
+      "id": "remind-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Good morning! Remember to drink water and smile."
+      }
+    },
+    {
+      "id": "evt-morning",
+      "type": "event_schedule",
+      "fields": {
+        "every": "day"
+      },
+      "next": "morning-send"
+    },
+    {
+      "id": "morning-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "morning-text"
+      }
+    },
+    {
+      "id": "morning-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Morning nudge: a fresh day begins! (Run [schedule:day] in the simulator.)"
+      }
+    }
+  ]
+}

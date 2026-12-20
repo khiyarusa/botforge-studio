@@ -1,8 +1,11 @@
+import { useState } from "react";
+
 import { Icon } from "@botforge/ui";
 
 import { useI18n, interpolate } from "../i18n";
 import { describeDiagnostic } from "../ir/diagnostics";
 import type { ProjectIr, ValidationReport } from "../ir/types";
+import { explainBlock } from "../learning/block-explain";
 
 interface ValidationPanelProps {
   report: ValidationReport | null;
@@ -13,6 +16,7 @@ interface ValidationPanelProps {
 
 export function ValidationPanel({ report, checking, ir, onFocusBlock }: ValidationPanelProps) {
   const { t, number } = useI18n();
+  const [explainedKey, setExplainedKey] = useState<string | null>(null);
   const diagnostics = report?.diagnostics ?? [];
   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error");
   const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === "warning");
@@ -45,6 +49,12 @@ export function ValidationPanel({ report, checking, ir, onFocusBlock }: Validati
         <ul className="diagnostic-list">
           {diagnostics.map((diagnostic, index) => {
             const described = describeDiagnostic(diagnostic, ir, t);
+            const key = `${diagnostic.code}-${diagnostic.blockId ?? index}-${index}`;
+            const block = diagnostic.blockId
+              ? ir.blocks.find((candidate) => candidate.id === diagnostic.blockId)
+              : undefined;
+            const blockExplanation = block ? explainBlock(block.type, t) : null;
+            const expanded = explainedKey === key;
             const content = (
               <>
                 <span
@@ -62,7 +72,7 @@ export function ValidationPanel({ report, checking, ir, onFocusBlock }: Validati
               </>
             );
             return (
-              <li key={`${diagnostic.code}-${diagnostic.blockId ?? index}-${index}`}>
+              <li key={key} className="diagnostic-row">
                 {diagnostic.blockId ? (
                   <button
                     type="button"
@@ -76,6 +86,34 @@ export function ValidationPanel({ report, checking, ir, onFocusBlock }: Validati
                     {content}
                   </div>
                 )}
+                <div className="diagnostic-actions">
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-expanded={expanded}
+                    onClick={() => setExplainedKey(expanded ? null : key)}
+                  >
+                    {expanded ? t.learning.hideExplain : t.learning.explain}
+                  </button>
+                </div>
+                {expanded ? (
+                  <div className="diagnostic-explain">
+                    <strong>{t.learning.whyItHappens}</strong>
+                    <p>{described.message}</p>
+                    <strong>{t.learning.howToFix}</strong>
+                    <p>{described.fix}</p>
+                    {blockExplanation ? (
+                      <>
+                        <strong>{t.learning.example}</strong>
+                        <p>
+                          <code>{blockExplanation.example}</code>
+                        </p>
+                        <strong>{t.learning.miniLesson}</strong>
+                        <p>{blockExplanation.lesson}</p>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
               </li>
             );
           })}

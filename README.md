@@ -52,7 +52,10 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 ```
 
 ### Using the block editor
-- Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest, Score game, Quiz game, Shop store). Templates are built from real blocks and validate before you edit them.
+- Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest, Score game, Quiz game, Shop store, AI assistant, API hub). Templates are built from real blocks and validate before you edit them.
+- **Learn** opens a six-lesson interactive path: first bot in 15 minutes, group guardian, database, games, shop and publishing. Starting a lesson creates a real project from its template and shows a guided coach with step-by-step instructions, focused-block highlighting, tips, progress dots and a badge at the end. Progress is saved locally (`botforge.learning-progress.v1`) so **Continue lesson** resumes the exact step and project after closing the app. Every lesson has a clear next step and the final badge celebrates finishing the whole path.
+- **Examples** (Echo bot, Daily reminder, Mini shop) are real block projects stored in `fixtures/templates/`; one click turns any example into an editable project in the editor.
+- **Explain** buttons sit on blocks (toolbar, selected-block bar, search results and lesson focus cards), on every **Project check** error and on every export setting. Each block explanation includes what it does, a real example sentence, a common mistake, clickable related blocks and a category mini lesson, all in English and Persian.
 - Drag blocks from the colored toolbox or search with plain words in English or Persian. The toolbox now has 90 blocks: the core blocks, the Telegram mega pack, database blocks, game economy blocks, shop blocks, API/internet blocks (GET/POST, advanced headers and .env key names, RSS, email) and AI blocks (OpenAI-compatible chat, summarize, translate, classify). Search results are added at the center of the canvas.
 - Round value sockets are typed (text, number, true/false, user, message, list, table). Wrong pieces refuse to connect and show a plain-language explanation with the right fix.
 - Dangerous blocks (`ban_user`, `broadcast_message`, `set_role`, `db_clear`) ask for a clear confirmation before they are kept, and projects containing them show a friendly caution banner.
@@ -127,13 +130,13 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 ## Documentation map
 - [Vision & principles](docs/00-vision-and-principles.md) · [Architecture](docs/01-architecture.md) · [Cute UX](docs/02-ux-cute-menus.md)
 - [Block catalog](docs/03-block-catalog.md) · [Export engine](docs/04-export-engine.md) · [Database designer](docs/05-database-designer.md)
-- [Games & everything](docs/06-games-and-everything.md) · [Tutorials](docs/07-tutorials.md) · [Quality](docs/08-quality-no-bugs.md)
+- [Games & everything](docs/06-games-and-everything.md) · [Tutorials](docs/07-tutorials.md) · [Quality](docs/08-quality-no-bugs.md) · [AI & API automation](docs/23-ai-api-automation.md)
 - [Security](docs/09-security-privacy.md) · [Roadmap](docs/10-roadmap.md) · [Advanced Telegram](docs/11-advanced-telegram.md)
 - [Performance](docs/12-performance-and-ci.md) · [AI copilot](docs/13-ai-copilot.md) · [Deployment & observability](docs/14-deployment-observability.md)
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 10 is in place: 90 blocks including safe API requests, OpenAI-compatible AI chat/summary/translation/classification, RSS, outgoing webhooks and email; keys exist only as .env variable names with validation blocking secret-like headers; every external call has a 10s timeout, retry, rate pacing, safe fallback and plain-language errors so outages never crash the bot; the simulator shows the last API result; ai-assistant and api-hub templates built only from blocks; and generated offline tests in Python, TypeScript and Rust. See [PROGRESS.md](PROGRESS.md).
+Stage 11 is in place: a six-lesson interactive learning path (first bot in 15 minutes, group, database, games, shop, publish) with a guided LessonCoach, focused-block highlighting on the canvas, progress dots, badges, resumable progress in localStorage, one-click playable examples (echo, reminder, mini-shop) and Explain buttons on every block, every Project check error and every export setting in English and Persian. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

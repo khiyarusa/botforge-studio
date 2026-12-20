@@ -25,6 +25,15 @@ import {
   upsertProject,
   type ProjectSummary,
 } from "./projects";
+import {
+  completeLessonProgress,
+  loadLearningProgress,
+  saveLearningProgress,
+  setLessonStepProgress,
+  startLessonProgress,
+  type LearningProgress,
+} from "./learning/progress";
+import { getLesson } from "./learning/lessons";
 import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
 import type { StarterSource } from "./starters";
 import { templateDatabase, templateWorkspaceState } from "./templates";
@@ -44,6 +53,12 @@ interface StudioFrameProps {
   projects: readonly ProjectSummary[];
   advancedOpen: boolean;
   advancedButtonRef: RefObject<HTMLButtonElement>;
+  learningProgress: LearningProgress;
+  onStartLesson: (lessonId: string, projectName: string) => void;
+  onContinueLesson: () => void;
+  onTutorialStep: (stepIndex: number) => void;
+  onTutorialComplete: () => void;
+  onTutorialPause: () => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onOpenAdvanced: () => void;
   onCloseAdvanced: () => void;
@@ -67,6 +82,12 @@ function StudioFrame({
   projects,
   advancedOpen,
   advancedButtonRef,
+  learningProgress,
+  onStartLesson,
+  onContinueLesson,
+  onTutorialStep,
+  onTutorialComplete,
+  onTutorialPause,
   onUpdateSettings,
   onOpenAdvanced,
   onCloseAdvanced,
@@ -87,6 +108,18 @@ function StudioFrame({
   const activeProject =
     view.name === "workspace"
       ? projects.find((project) => project.id === view.projectId)
+      : undefined;
+  const activeTutorial =
+    activeProject &&
+    learningProgress.activeLessonId &&
+    learningProgress.activeProjectId === activeProject.id
+      ? {
+          lessonId: learningProgress.activeLessonId,
+          stepIndex: learningProgress.activeStepIndex,
+          onStep: onTutorialStep,
+          onComplete: onTutorialComplete,
+          onPause: onTutorialPause,
+        }
       : undefined;
 
   return (
@@ -130,9 +163,21 @@ function StudioFrame({
 
         {view.name === "templates" ? <TemplatesView onBack={onHome} onUse={onUseStarter} /> : null}
 
-        {view.name === "examples" ? <ExamplesView onBack={onHome} onUse={onUseStarter} /> : null}
+        {view.name === "examples" ? (
+          <ExamplesView
+            onBack={onHome}
+            onUse={(source) => onUseStarter({ ...source, kind: "example" })}
+          />
+        ) : null}
 
-        {view.name === "learn" ? <LearnView onBack={onHome} onStart={onNewProject} /> : null}
+        {view.name === "learn" ? (
+          <LearnView
+            onBack={onHome}
+            progress={learningProgress}
+            onStartLesson={onStartLesson}
+            onContinueLesson={onContinueLesson}
+          />
+        ) : null}
 
         {view.name === "recent" ? (
           <RecentView
@@ -148,6 +193,7 @@ function StudioFrame({
             key={`${activeProject.id}:${view.session}`}
             project={activeProject}
             settings={settings}
+            tutorial={activeTutorial}
             onBackHome={onHome}
             onProjectSaved={onProjectSaved}
             onImportProject={onImportProject}
@@ -172,6 +218,9 @@ export function App() {
   const [projects, setProjects] = useState<ProjectSummary[]>(() => loadProjects());
   const [view, setView] = useState<View>({ name: "home" });
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [learningProgress, setLearningProgress] = useState<LearningProgress>(() =>
+    loadLearningProgress(),
+  );
   const advancedButtonRef = useRef<HTMLButtonElement>(null);
   const wasAdvancedOpen = useRef(false);
 
@@ -213,7 +262,12 @@ export function App() {
     });
   }
 
-  function handleCreateProject(name: string, source?: StarterSource) {
+  function updateLearningProgress(next: LearningProgress) {
+    setLearningProgress(next);
+    saveLearningProgress(next);
+  }
+
+  function buildProject(name: string, source?: StarterSource): ProjectSummary {
     const now = new Date().toISOString();
     const project: ProjectSummary = {
       id: createProjectId(),
@@ -224,12 +278,63 @@ export function App() {
       updatedAt: now,
     };
 
-    const workspace =
-      source?.kind === "template" ? templateWorkspaceState(source.id) : emptyWorkspaceState();
-    const database = source?.kind === "template" ? templateDatabase(source.id) : undefined;
+    const fromLibrary = source?.kind === "template" || source?.kind === "example";
+    const workspace = fromLibrary ? templateWorkspaceState(source.id) : emptyWorkspaceState();
+    const database = fromLibrary ? templateDatabase(source.id) : undefined;
     saveProjectDocument(createProjectFile(project, workspace, [], now, database));
     commitProjects((current) => upsertProject(current, project));
+    return project;
+  }
+
+  function handleCreateProject(name: string, source?: StarterSource) {
+    const project = buildProject(name, source);
     setView({ name: "workspace", projectId: project.id, session: 0 });
+  }
+
+  function handleUseStarter(source: StarterSource) {
+    if (source.kind === "example") {
+      const project = buildProject(source.name, source);
+      setView({ name: "workspace", projectId: project.id, session: 0 });
+      return;
+    }
+    setView({ name: "new", source });
+  }
+
+  function handleStartLesson(lessonId: string, projectName: string) {
+    const lesson = getLesson(lessonId);
+    if (!lesson) {
+      return;
+    }
+    const source: StarterSource = {
+      kind: "template",
+      id: lesson.templateId,
+      name: projectName,
+    };
+    const project = buildProject(projectName, source);
+    updateLearningProgress(startLessonProgress(learningProgress, lessonId, project.id, 0));
+    setView({ name: "workspace", projectId: project.id, session: 0 });
+  }
+
+  function handleContinueLesson() {
+    const activeId = learningProgress.activeProjectId;
+    if (activeId && projects.some((project) => project.id === activeId)) {
+      handleOpenProject(activeId);
+      return;
+    }
+    setView({ name: "learn" });
+  }
+
+  function handleTutorialStep(stepIndex: number) {
+    updateLearningProgress(setLessonStepProgress(learningProgress, stepIndex));
+  }
+
+  function handleTutorialComplete() {
+    updateLearningProgress(completeLessonProgress(learningProgress));
+    setView({ name: "learn" });
+  }
+
+  function handleTutorialPause() {
+    setView({ name: "learn" });
   }
 
   function handleOpenProject(projectId: string) {
@@ -281,6 +386,12 @@ export function App() {
         projects={projects}
         advancedOpen={advancedOpen}
         advancedButtonRef={advancedButtonRef}
+        learningProgress={learningProgress}
+        onStartLesson={handleStartLesson}
+        onContinueLesson={handleContinueLesson}
+        onTutorialStep={handleTutorialStep}
+        onTutorialComplete={handleTutorialComplete}
+        onTutorialPause={handleTutorialPause}
         onUpdateSettings={updateSettings}
         onOpenAdvanced={() => setAdvancedOpen(true)}
         onCloseAdvanced={() => setAdvancedOpen(false)}
@@ -291,7 +402,7 @@ export function App() {
         onExamples={() => setView({ name: "examples" })}
         onLearn={() => setView({ name: "learn" })}
         onContinue={handleContinue}
-        onUseStarter={(source) => setView({ name: "new", source })}
+        onUseStarter={handleUseStarter}
         onCreateProject={handleCreateProject}
         onOpenProject={handleOpenProject}
         onProjectSaved={handleProjectSaved}

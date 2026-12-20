@@ -788,7 +788,10 @@
     "dangerConfirm": "Add it anyway",
     "dangerCancel": "Cancel",
     "dangerProjectWarning": "This project includes dangerous blocks (ban, broadcast or role change). They ask for confirmation and need admin rights.",
-    "databaseButton": "Database"
+    "databaseButton": "Database",
+    "selectedBlock": "Selected block: {{name}}",
+    "blockLibraryTitle": "Explain blocks",
+    "blockLibraryHint": "Pick any block to see what it does, an example and a mini lesson."
   },
   "validation": {
     "errorTitle": "Oops, something needs fixing",
@@ -1094,6 +1097,16 @@
       "python": "Python",
       "typescript": "TypeScript",
       "rust": "Rust"
+    },
+    "help": {
+      "language": "Choose the language of the exported bot. All three languages support every block with the same behavior.",
+      "outputMode": "Single file keeps everything in one readable file. Multi-file splits logic, runtime and tests for bigger projects.",
+      "structure": "Package puts files inside a named folder with a main entry point. Flat puts them directly in the output folder.",
+      "transport": "Polling asks Telegram for new messages. Webhook needs a public HTTPS address and gives faster replies.",
+      "readmeLanguage": "Pick English, Persian or both for the generated README instructions.",
+      "commentsLanguage": "Pick the language used in code comments. Code and block names stay readable either way.",
+      "docker": "Adds a Dockerfile and .dockerignore so you can run the bot in a container. Secrets still live in .env.",
+      "destination": "The folder where files will be written. It must be new or empty so nothing is overwritten."
     }
   },
   "database": {
@@ -1157,5 +1170,218 @@
       "db.multiple_primary_keys": "A table can have only one primary key column.",
       "db.invalid_relation": "A relationship points to a missing table."
     }
+  },
+  "learning": {
+    "pathTitle": "Your learning path",
+    "pathSubtitle": "Short, playful lessons. Each one ends with a badge and a clear next step.",
+    "progressLabel": "{{done}} of {{total}} lessons complete",
+    "resumeTitle": "Pick up where you left off",
+    "resumeText": "{{lesson}} — step {{step}} of {{total}}",
+    "continueLesson": "Continue lesson",
+    "startLesson": "Start lesson",
+    "practiceLesson": "Practice again",
+    "completed": "Completed",
+    "badgeEarned": "Badge earned",
+    "stepLabel": "Step {{current}} of {{total}}",
+    "nextStep": "Next step",
+    "backStep": "Back",
+    "finishLesson": "Finish lesson and collect badge",
+    "pauseLesson": "Save & back to lessons",
+    "coachTitle": "Guided lesson",
+    "focusBlock": "Look for this block",
+    "focusHint": "It glows on your canvas. Tap Explain block to learn more.",
+    "explain": "Explain",
+    "hideExplain": "Hide",
+    "explainBlock": "Explain block",
+    "explainBlockLabel": "Explain {{name}}",
+    "explainSettingLabel": "Explain {{setting}}",
+    "closeExplain": "Close explanation",
+    "whatItDoes": "What it does",
+    "example": "Example",
+    "commonMistake": "Common mistake",
+    "related": "Related blocks",
+    "miniLesson": "Mini lesson",
+    "whyItHappens": "Why it happens",
+    "howToFix": "How to fix it",
+    "chooseBlock": "Choose a block to explain",
+    "allDoneTitle": "You finished the whole path!",
+    "allDoneText": "You can replay any lesson or start a fresh project. You are ready to build.",
+    "nextUp": "Next up",
+    "progressSaved": "Progress saved on this device.",
+    "blockCommonMistake": "Check that every socket has the right shape and every field is filled. Run Project check and Try your bot before exporting.",
+    "dangerousHint": "This block can affect real people, so it asks for confirmation first.",
+    "sample": {
+      "text": "Hello",
+      "number": "10",
+      "boolean": "true",
+      "user": "Mina",
+      "message": "incoming message",
+      "list": "first, second",
+      "table": "row"
+    },
+    "categoryHelp": {
+      "events": "Events are the doors of your bot. Pick the one that matches when your bot should wake up, then stack actions below it.",
+      "messages": "Message blocks shape what people read and what buttons they can tap. Keep replies short and friendly.",
+      "logic": "Logic blocks ask a yes or no question and choose what happens next. Connect round value blocks into their sockets.",
+      "text-numbers": "Text and number blocks hold pieces of information. Use Join text to build friendly sentences from smaller parts.",
+      "variables-lists": "Variables remember numbers between messages, and lists hold a few text items together.",
+      "users-groups": "User blocks describe who sent the message and whether they are an admin. Use them for safe group moderation.",
+      "database": "Database blocks save and read rows without SQL. Records survive restarts, and migrations keep old data safe.",
+      "games-economy": "Game blocks store coins, XP, levels and lives safely. One-time and daily rewards cannot be claimed twice.",
+      "shop-payments": "Shop blocks handle atomic purchases, bags, receipts and payment status so coins never go negative.",
+      "internet-api": "Internet blocks call web services, RSS feeds and email. Real keys stay in .env and failures never crash the bot.",
+      "ai": "AI blocks ask an OpenAI-compatible model to chat, summarize, translate or classify. Offline fallbacks keep the bot calm."
+    },
+    "lessons": {
+      "first-bot": {
+        "title": "First bot in 15 minutes",
+        "summary": "Build and run a friendly welcome bot with blocks, the simulator and export.",
+        "badge": "First Bot badge",
+        "steps": {
+          "meet-blocks": {
+            "title": "Meet the event block",
+            "body": "The yellow When command block is the door to your bot. It listens for /start.",
+            "tip": "Blocks light up on the canvas to show where to look."
+          },
+          "send-hello": {
+            "title": "Say hello",
+            "body": "Send message puts a friendly reply into the chat. It sits right under the event block.",
+            "tip": "Use the Search box anytime to add another block."
+          },
+          "try-simulator": {
+            "title": "Run your first bot",
+            "body": "Find Try your bot on the right, type /start and press Send. You will see the welcome message without any token.",
+            "tip": "Press Run to end (or Next step) to see the reply appear one block at a time."
+          },
+          "finish": {
+            "title": "Ready to share",
+            "body": "Project check is green and the simulator works. Open Export to preview clean Python, TypeScript or Rust code.",
+            "tip": "You can keep editing; autosave keeps your project safe."
+          }
+        }
+      },
+      "group": {
+        "title": "Group guardian",
+        "summary": "Welcome new members, catch links and keep a friendly group safe.",
+        "badge": "Group Guardian badge",
+        "steps": {
+          "meet-join": {
+            "title": "Greet new members",
+            "body": "The When someone joins event wakes up whenever a new member enters the group.",
+            "tip": "Give your group guardian admin rights before it removes messages."
+          },
+          "guard-links": {
+            "title": "Remove links kindly",
+            "body": "Text contains plus Delete message removes spam links when the sender is not an admin.",
+            "tip": "Admins are never blocked by the check."
+          },
+          "try-group": {
+            "title": "Try it in group mode",
+            "body": "Turn on Test in a group in the simulator, then send a link and an ordinary message to see both paths.",
+            "tip": "Use the admin switch to test the safe path too."
+          }
+        }
+      },
+      "database": {
+        "title": "Remember data safely",
+        "summary": "Save scores without SQL, show a leaderboard and keep old rows during migrations.",
+        "badge": "Data Keeper badge",
+        "steps": {
+          "save-data": {
+            "title": "Save a row",
+            "body": "Save data stores a key, text and a number in one friendly block.",
+            "tip": "The Database button shows tables, relations and sample rows."
+          },
+          "leaderboard": {
+            "title": "Show the rank",
+            "body": "Sort saved keys or use Saved rank to show who is on top.",
+            "tip": "Run /play and Show rank in the simulator to see live changes."
+          },
+          "safe-migrations": {
+            "title": "Change without losing rows",
+            "body": "Adding a column creates a new migration and keeps existing rows safe.",
+            "tip": "Back up the design before removing a table or column."
+          }
+        }
+      },
+      "games": {
+        "title": "Make a quiz game",
+        "summary": "Ask questions with buttons, reward once, grant daily coins and track lives and rank.",
+        "badge": "Game Maker badge",
+        "steps": {
+          "question-buttons": {
+            "title": "Ask a question",
+            "body": "Send with buttons shows two answers and waits for a tap.",
+            "tip": "Short button labels are easier on phones."
+          },
+          "safe-reward": {
+            "title": "Reward only once",
+            "body": "One-time coin reward makes replaying the same claim safe — tapping again cannot double coins.",
+            "tip": "Give each mission its own claim name."
+          },
+          "daily-lives": {
+            "title": "Daily coins and lives",
+            "body": "Daily reward gives coins once per day, and Lives blocks track second chances.",
+            "tip": "Try /daily twice in the simulator to see the second one do nothing."
+          },
+          "rank-board": {
+            "title": "Climb the leaderboard",
+            "body": "Experience builds levels, and Saved rank shows the player position.",
+            "tip": "Run /rank after earning experience."
+          }
+        }
+      },
+      "shop": {
+        "title": "Open a complete shop",
+        "summary": "Daily coins, safe purchases, a bag, receipts, payment status and a sales report.",
+        "badge": "Shop Owner badge",
+        "steps": {
+          "daily-coins": {
+            "title": "Start with daily coins",
+            "body": "Daily coin reward gives starting money without allowing repeated claims.",
+            "tip": "Try /daily twice; the balance changes only once."
+          },
+          "safe-buy": {
+            "title": "Buy atomically",
+            "body": "Buy item takes coins and adds the item in one safe step. If coins are short, nothing changes.",
+            "tip": "Last purchase succeeded branches to a receipt or a friendly error."
+          },
+          "bag-receipt": {
+            "title": "Use the bag and show a receipt",
+            "body": "Bag blocks count and remove items only when enough exist; Receipt prints the latest order.",
+            "tip": "Try /use then /bag to watch the count drop."
+          },
+          "sales-report": {
+            "title": "Check payment and sales",
+            "body": "Payment status and Sales report show the latest order and total revenue.",
+            "tip": "Try /pay then /status and /sales."
+          }
+        }
+      },
+      "publish": {
+        "title": "Publish your bot",
+        "summary": "Check the project, preview clean code in three languages and save it to a safe folder.",
+        "badge": "Publisher badge",
+        "steps": {
+          "check-project": {
+            "title": "Make Project check green",
+            "body": "Every error explains what happened, where it is and how to fix it. Click an issue to jump to its block.",
+            "tip": "Warnings are gentle heads-ups, not blockers."
+          },
+          "preview-export": {
+            "title": "Preview your code",
+            "body": "Open Export and choose Python, TypeScript or Rust. Preview files shows the generated tree before saving.",
+            "tip": "Use Explain on any setting if you are unsure."
+          },
+          "save-folder": {
+            "title": "Save and run",
+            "body": "Save to folder writes into a new or empty folder only. Copy .env.example to .env, add your token and run with the project scripts.",
+            "tip": "Secrets live only in .env and are never in the export."
+          }
+        }
+      }
+    },
+    "tryCommand": "Try this in the simulator:",
+    "stepsCount": "{{count}} steps"
   }
 }

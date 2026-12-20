@@ -1,0 +1,45 @@
+{
+  "irVersion": 1,
+  "projectId": "example-echo",
+  "name": "Echo bot",
+  "blocks": [
+    {
+      "id": "evt-echo",
+      "type": "event_message",
+      "next": "echo-send"
+    },
+    {
+      "id": "echo-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "echo-join"
+      }
+    },
+    {
+      "id": "echo-join",
+      "type": "text_join",
+      "inputs": {
+        "a": "echo-prefix",
+        "b": "echo-text"
+      }
+    },
+    {
+      "id": "echo-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "You said: "
+      }
+    },
+    {
+      "id": "echo-text",
+      "type": "message_text",
+      "inputs": {
+        "message": "echo-in"
+      }
+    },
+    {
+      "id": "echo-in",
+      "type": "received_message"
+    }
+  ]
+}

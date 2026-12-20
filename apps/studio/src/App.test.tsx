@@ -97,10 +97,15 @@ describe("BotForge Studio stage 01 shell", () => {
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }));
     expect(screen.getByRole("heading", { name: en.examples.title })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try Echo bot" }));
-    expect(screen.getByLabelText(en.newProject.nameLabel)).toHaveValue(en.examples.echoName);
-    expect(
-      screen.getByText(en.newProject.exampleNote.replace("{{name}}", "Echo bot")),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Echo bot" })).toBeInTheDocument();
+    const savedProjects = JSON.parse(
+      window.localStorage.getItem(RECENT_PROJECTS_STORAGE_KEY) ?? "[]",
+    ) as Array<{ name: string; sourceKind: string; sourceId: string }>;
+    expect(savedProjects[0]).toMatchObject({
+      name: "Echo bot",
+      sourceKind: "example",
+      sourceId: "echo",
+    });
   });
 
   it("shows a friendly empty state for continue and starts from learn", async () => {
@@ -117,7 +122,10 @@ describe("BotForge Studio stage 01 shell", () => {
     expect(screen.getByRole("heading", { name: en.learn.title })).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: en.learn.start }));
-    expect(screen.getByRole("heading", { name: en.newProject.title })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("heading", { name: en.learning.lessons["first-bot"].title }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText(en.learning.coachTitle)).toBeInTheDocument();
   });
 
   it("switches to Persian with right-to-left layout and full translations", async () => {

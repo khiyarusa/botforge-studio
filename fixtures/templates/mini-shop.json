@@ -1,0 +1,77 @@
+{
+  "irVersion": 1,
+  "projectId": "example-mini-shop",
+  "name": "Mini shop",
+  "blocks": [
+    {
+      "id": "evt-shop",
+      "type": "event_command",
+      "fields": {
+        "command": "/shop"
+      },
+      "next": "shop-send"
+    },
+    {
+      "id": "shop-send",
+      "type": "send_buttons",
+      "inputs": {
+        "text": "shop-text"
+      },
+      "fields": {
+        "button1": "Tea (5)",
+        "button2": "Cake (15)"
+      }
+    },
+    {
+      "id": "shop-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Pick a treat:"
+      }
+    },
+    {
+      "id": "evt-tea",
+      "type": "event_button",
+      "fields": {
+        "payload": "Tea (5)"
+      },
+      "next": "tea-send"
+    },
+    {
+      "id": "tea-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "tea-text"
+      }
+    },
+    {
+      "id": "tea-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Tea ordered! That is 5 coins, enjoy."
+      }
+    },
+    {
+      "id": "evt-cake",
+      "type": "event_button",
+      "fields": {
+        "payload": "Cake (15)"
+      },
+      "next": "cake-send"
+    },
+    {
+      "id": "cake-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "cake-text"
+      }
+    },
+    {
+      "id": "cake-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Cake ordered! That is 15 coins, enjoy."
+      }
+    }
+  ]
+}

@@ -93,7 +93,7 @@ describe("block editor (stage 02)", () => {
 
     const search = screen.getByRole("searchbox", { name: en.editor.searchLabel });
     await user.type(search, "send");
-    await user.click(screen.getByRole("button", { name: /Send message/ }));
+    await user.click(screen.getAllByRole("button", { name: /Send message/ })[0]!);
     await waitFor(() => expect(screen.getByText("Blocks: 2")).toBeInTheDocument());
 
     const projectId = storedProjectId();
@@ -501,9 +501,11 @@ describe("block editor (stage 02)", () => {
 
     const search = screen.getByRole("searchbox", { name: en.editor.searchLabel });
     await user.type(search, "ban");
-    const banResult = await screen.findByRole("button", {
-      name: new RegExp(en.blocks.ban_user.name),
-    });
+    const banResult = (
+      await screen.findAllByRole("button", {
+        name: new RegExp(en.blocks.ban_user.name),
+      })
+    )[0]!;
     await user.click(banResult);
 
     const firstDialog = await screen.findByRole("dialog", { name: en.editor.dangerTitle });
@@ -519,7 +521,7 @@ describe("block editor (stage 02)", () => {
 
     await user.type(search, "ban");
     await user.click(
-      await screen.findByRole("button", { name: new RegExp(en.blocks.ban_user.name) }),
+      (await screen.findAllByRole("button", { name: new RegExp(en.blocks.ban_user.name) }))[0]!,
     );
     const secondDialog = await screen.findByRole("dialog", { name: en.editor.dangerTitle });
     await user.click(within(secondDialog).getByRole("button", { name: en.editor.dangerConfirm }));
