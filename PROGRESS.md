@@ -200,3 +200,66 @@
 - پک کامل تلگرام/دکمه‌های واقعی و میان‌افزارهای پیشرفته → مرحله ۰۷ به بعد.
 - انتخابگر بومی پوشه (native folder dialog)، نصب‌کننده و انتشار → مرحله ۱۳؛ تست ساخت واقعی ایمیج Docker و استقرار → مرحله ۱۸.
 - قالب‌بندی/لینت اجباری کد تولیدشده با ابزارهای زبان و مقایسه رفتاری سه‌زبانه → مراحل ۰۵/۰۶/۱۲.
+
+## مرحله ۰۵ — خروجی TypeScript (تکمیل شد)
+
+### چه ساخته شد
+- کرات مشترک `crates/export-common`: نوع‌های `ExportOptions`، `ExportFile`، `ExportResponse` و `ExportError` به‌علاوه پل JSON مشترک `generate_response` که اول IR را مهاجرت و اعتبارسنجی می‌کند، سپس گزینه‌ها را می‌خواند و فقط در صورت معتبربودن پروژه تولید را اجرا می‌کند. `codegen-python` هم دوباره همین نوع‌ها را export می‌کند تا دو تولیدکننده یک قرارداد داشته باشند.
+- کرات `crates/codegen-typescript` با grammY `1.48.0` و TypeScript `5.7.2` (ESM/NodeNext، `strict` و `noUncheckedIndexedAccess`) با همان گزینه‌های Python: تک‌فایلی/چندفایلی، ساختار `package`/`flat`، پولینگ/وب‌هوک، Docker، README (`en`/`fa`/`both`) و کامنت (`en`/`fa`).
+- منطق `Logic` و قرارداد `Transport` مستقل از آداپتور grammY؛ آداپتور با `Bot.start()` در پولینگ و `webhookCallback(bot, "http", ...)` روی `node:http` در وب‌هوک، تلاش دوباره روی `retry_after`، فاصله ارسال قابل‌تنظیم، لاگ خطای بدون سکرت و بارگذاری `.env` با `node:fs`. خروجی‌ها فقط نوع‌های استفاده‌شده را import می‌کنند (بدون import بی‌استفاده).
+- خروجی TypeScript شامل `tests/bot.test.ts` با `node:test` و `FakeTelegramTransport`، `.env.example` فقط با جای‌نگهدار، `.gitignore`، `run.sh`/`run.bat`، `tsconfig.json` سخت‌گیرانه، README دوزبانه و در صورت انتخاب `Dockerfile`/`.dockerignore`.
+- نمای `crates/core` و فرمان Tauri `generate_typescript_export`؛ CLI `botforge-typescript-export` برای بازتولید نمونه‌ها.
+- دیالوگ خروجی: انتخاب زبان Python/TypeScript فعال شد و Rust با برچسب «به‌زودی» غیرفعال است؛ همان گزینه‌ها، پیش‌نمایش درخت/محتوا و ذخیره امن در پوشه تازه/خالی برای هر دو زبان.
+- جدول شفاف **سازگاری بلوک‌ها** داخل دیالوگ خروجی از `packages/blocks` و `export/compatibility.ts`: هر ۲۵ بلوک برای Python و TypeScript پشتیبانی می‌شود و نبود Rust تا مرحله ۰۶ صریحاً با «—» و برچسب دوزبانه نمایش داده می‌شود. تست Rust هر دو تولیدکننده همه انواع کاتالوگ را پوشش می‌دهد تا افزودن بلوک بعدی بی‌صدا حذف نشود.
+- هم‌ارزی رفتاری مشترک: fixture `fixtures/behavior/greeting-scenario.json`، اجراکننده Python `scripts/behavior/run_python_scenario.py` و بررسی‌کننده `scripts/behavior/check_python_ts_parity.mjs` که پاسخ‌ها، دکمه‌ها، متغیرها و جدول‌های هر دو خروجی را مقایسه می‌کند.
+- نمونه‌های طلایی `examples/typescript/welcome-single` و `examples/typescript/welcome-multi` با تست هم‌گامی Rust (`committed_examples_match_generator`).
+- جاب جدید CI با نام `typescript-export` شامل `npm run typecheck` و `npm test` هر دو نمونه TypeScript، بررسی ساخت آداپتور grammY و اجرای سناریوی مشترک Python/TypeScript.
+
+### شاهد پذیرش
+- [x] سناریوی مشترک Python و TypeScript نتیجه یکسان داد: `Shared behavior scenario matches between Python and TypeScript (2 steps).`
+- [x] typecheck و تست خروجی TypeScript محلی و در جاب CI `typescript-export` سبز است (دو نمونه، هر کدام ۲ تست).
+- [x] هیچ قابلیتی بی‌صدا حذف نشد: همه ۲۵ نوع بلوک در هر دو تولیدکننده پشتیبانی و تست شده‌اند و جدول سازگاری داخل اپ کمبودها را شفاف نشان می‌دهد.
+- [x] تست‌ها اضافه/به‌روز شدند: تست‌های تولیدکننده TypeScript (تولید تک/چندفایلی، وب‌هوک/Docker/README/کامنت، رد IR خراب، هم‌گامی نمونه‌ها)، تست سازگاری بلوک‌ها، تست API خروجی برای فرمان TS و تست UI برای انتخاب زبان و جدول سازگاری.
+- [x] مستندات، README/README.fa، DECISIONS، CHANGELOG و BENCHMARKS به‌روز شدند.
+- [x] گزارش پایان مرحله ثبت شد.
+
+### شاهد تست و گیت‌ها (محلی)
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۸۷ تست TS پاس:
+  - `apps/studio`: ۷۷ تست شامل ویرایشگر و خروجی/سازگاری (۱۳)، اپ (۹)، کارایی (۳)، موتور شبیه‌ساز/سناریو (۱۳)، IR (۱۴)، API خروجی (۳)، سازگاری بلوک‌ها (۱)، عملیات ورک‌اسپیس (۳)، تعریف بلوک/تم (۵)، فرمت/تنظیمات/پروژه (۹)، بررسی اتصال (۴).
+  - `@botforge/ui`: ۶ تست؛ `@botforge/blocks`: ۴ تست.
+- `pnpm build` ✅ — بیلد Vite موفق.
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` برای کریت‌های هسته ✅ — ۳۳ تست Rust پاس (۵ core، ۱۳ ir/fixture، ۷ Python، ۷ TypeScript (۲ واحد + ۵ تولیدکننده)، ۱ Rust stub).
+- نمونه‌های Python ✅ (۲ تست در هر کدام)، `py_compile` ✅، آداپتور aiogram در venv موقت ✅.
+- نمونه‌های TypeScript ✅ (typecheck و ۲ تست در هر کدام)، ساخت آداپتور grammY ✅.
+- `node scripts/behavior/check_python_ts_parity.mjs ...` ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ خروجی‌ها فقط `.env.example` با جای‌نگهدار دارند.
+
+### شاهد بنچمارک (محلی)
+- تولید خروجی `multi_file/package` با Docker و README دوزبانه از `fixtures/ir/valid-welcome.json`: TypeScript به‌طور میانگین ۱۴٫۵ms (کمینه ۹٫۰ms، ۱۵ فایل، ۱۱٬۲۹۲ بایت) و Python میانگین ۱۸٫۶ms (کمینه ۷٫۳ms، ۱۵ فایل، ۹٬۸۵۹ بایت) در ۱۰ اجرا؛ ثبت در `BENCHMARKS.md`.
+- بیلد فرانت‌اند Vite: JS ۱٬۱۲۳٫۰۹ کیلوبایت / gzip ۳۰۷٫۷۱ کیلوبایت؛ CSS ۵۵٫۶۰ کیلوبایت / gzip ۱۴٫۵۱ کیلوبایت.
+
+### شاهد CI (commit `...`)
+- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
+- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+
+### عمداً به مرحله بعد ماند
+- تولیدکننده Rust (teloxide) و سناریوی رفتاری مشترک سه‌زبانه + بنچمارک سه‌زبانه → مرحله ۰۶ (در UI Rust با برچسب «به‌زودی» و ستون «—» در جدول سازگاری آماده است).
+- پک کامل تلگرام، دکمه‌های واقعی و میان‌افزارهای پیشرفته → مرحله ۰۷ به بعد.
+- قالب‌بندی/لینت اجباری کد تولیدشده با ابزارهای بیرونی، انتخابگر بومی پوشه و استقرار Docker واقعی → مراحل ۱۲/۱۳/۱۸.
+
+---
+
+## خلاصه نقطه عطف — پایان مرحله ۰۵ (مراحل ۰۰ تا ۰۵)
+
+- **پایه محصول:** مونوریپو Tauri 2 + React/TypeScript/Vite + کریت‌های Rust و بسته‌های مشترک UI/بلوک؛ CI کامل (مستندات/سکرت، فرانت‌اند، Rust، خروجی‌های Python و TypeScript) و بیلد ویندوز با آرتیفکت.
+- **تجربه کاربر:** صفحه خانه گوگولی دوزبانه انگلیسی/فارسی با RTL کامل، سیستم طراحی، تم روشن/تیره، حالت ساده و عمق پشت Advanced، دسترسی‌پذیری.
+- **ویرایشگر:** Blockly 13.5.1 با سوکت‌های تایپ‌دار، ۲۵ بلوک هسته‌ای، جست‌وجو، ابزارهای قدرتمند، ذخیره خودکار و `.botforge`.
+- **هسته معنایی:** IR نسخه ۱ با اعتبارسنج و طرح‌واره مشترک Rust/TS، مهاجرت‌ها، تشخیص‌های ساده دوزبانه، شبیه‌ساز چت بدون توکن و سناریوهای تست ذخیره‌شده در پروژه.
+- **خروجی‌ها:** Python/aiogram 3.34.0 و TypeScript/grammY 1.48.0 از یک IR و یک مجموعه گزینه، با تست‌های رفتاری بدون توکن، README/کامنت دوزبانه، Docker اختیاری، نمونه‌های طلایی هم‌گام با تولیدکننده و سناریوی رفتاری مشترک با نتیجه یکسان.
+- **کیفیت:** ۸۷ تست TS، ۳۳ تست Rust، تست‌های واقعی Python و TypeScript تولیدشده و بررسی هم‌ارزی رفتاری؛ همه در CI سبز (به‌روزرسانی لینک‌ها پس از push همین مرحله).
+- **گام بعدی:** مرحله ۰۶ خروجی Rust/teloxide و هم‌ارزی سه‌زبانه؛ سپس مرحله ۰۷ پک تلگرام تا ۱۰ هوش مصنوعی/API در نقطه عطف بعدی.

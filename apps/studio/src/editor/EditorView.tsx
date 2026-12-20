@@ -308,7 +308,6 @@ export function EditorView({
     }
 
     workspaceRef.current = workspace;
-    console.log("EDITOR inject", projectRef.current.id, workspace.getAllBlocks(false).length);
     const checker = new BotForgeConnectionChecker();
     workspace.connectionChecker = checker;
 
@@ -377,7 +376,6 @@ export function EditorView({
     refreshAnalysisRef.current();
 
     return () => {
-      console.log("EDITOR cleanup", projectRef.current.id);
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;

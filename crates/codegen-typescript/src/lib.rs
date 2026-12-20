@@ -1,19 +1,1325 @@
-//! TypeScript (grammY) generator for BotForge Studio.
-//!
-//! Stage 00 only establishes the crate boundary. Code generation is
-//! implemented in stage 05.
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fmt::Write as _;
 
-/// Returns the crate contract version.
-pub const fn contract_version() -> &'static str {
+use botforge_export_common::generate_response;
+use botforge_ir::{block_spec, validate_project, IrBlock, ProjectIr, SocketType, IR_VERSION};
+use serde_json::{json, Value};
+
+pub use botforge_export_common::{
+    CommentsLanguage, ExportError, ExportFile, ExportOptions, FolderStructure, OutputMode,
+    ReadmeLanguage, TransportMode,
+};
+
+pub const GRAMMY_VERSION: &str = "1.48.0";
+pub const TYPESCRIPT_VERSION: &str = "5.7.2";
+pub const NODE_TYPES_VERSION: &str = "22.20.8";
+
+pub fn supports_block(block_type: &str) -> bool {
+    matches!(
+        block_type,
+        "event_command"
+            | "event_message"
+            | "event_button"
+            | "send_message"
+            | "send_buttons"
+            | "reply_to_message"
+            | "received_message"
+            | "message_text"
+            | "logic_if"
+            | "logic_compare_number"
+            | "logic_not"
+            | "boolean_literal"
+            | "text_literal"
+            | "number_literal"
+            | "text_join"
+            | "math_add"
+            | "number_set"
+            | "number_get"
+            | "list_create"
+            | "list_length"
+            | "user_sender"
+            | "user_name"
+            | "user_is_admin"
+            | "table_row"
+            | "table_save"
+    )
+}
+
+struct Generator<'a> {
+    ir: &'a ProjectIr,
+    options: &'a ExportOptions,
+    by_id: HashMap<&'a str, &'a IrBlock>,
+    names: HashMap<&'a str, String>,
+    reachable: HashSet<&'a str>,
+    events: Vec<&'a IrBlock>,
+    package: String,
+    slug: String,
+}
+
+fn js_string(value: &str) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
+}
+
+fn field_str<'a>(block: &'a IrBlock, name: &str) -> &'a str {
+    block.fields.get(name).and_then(Value::as_str).unwrap_or("")
+}
+
+fn field_number(block: &IrBlock, name: &str) -> f64 {
+    match block.fields.get(name) {
+        Some(Value::Number(number)) => number.as_f64().unwrap_or(0.0),
+        Some(Value::String(text)) => text.trim().parse::<f64>().unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
+fn format_number(value: f64) -> String {
+    if !value.is_finite() {
+        return "0".to_string();
+    }
+    if value.fract() == 0.0 && value.abs() < 1_000_000_000_000_000.0 {
+        format!("{}", value as i64)
+    } else {
+        format!("{value}")
+    }
+}
+
+fn sanitize_identifier(value: &str, prefix: &str) -> String {
+    let mut result = String::from(prefix);
+    for character in value.chars() {
+        if character.is_ascii_alphanumeric() {
+            result.push(character.to_ascii_lowercase());
+        } else if character == '_' || character == '-' || character == ' ' {
+            result.push('_');
+        }
+    }
+    while result.ends_with('_') {
+        result.pop();
+    }
+    if result.len() <= prefix.len() {
+        format!("{prefix}bot")
+    } else {
+        result
+    }
+}
+
+fn is_reserved(value: &str) -> bool {
+    matches!(
+        value,
+        "break"
+            | "case"
+            | "catch"
+            | "class"
+            | "const"
+            | "continue"
+            | "debugger"
+            | "default"
+            | "delete"
+            | "do"
+            | "else"
+            | "enum"
+            | "export"
+            | "extends"
+            | "false"
+            | "finally"
+            | "for"
+            | "function"
+            | "if"
+            | "import"
+            | "in"
+            | "instanceof"
+            | "new"
+            | "null"
+            | "return"
+            | "super"
+            | "switch"
+            | "this"
+            | "throw"
+            | "true"
+            | "try"
+            | "typeof"
+            | "var"
+            | "void"
+            | "while"
+            | "with"
+            | "yield"
+            | "let"
+            | "static"
+            | "await"
+    )
+}
+
+fn package_name(name: &str) -> String {
+    let mut slug = sanitize_identifier(name, "");
+    if slug.starts_with(|character: char| character.is_ascii_digit()) {
+        slug = format!("bot-{slug}");
+    }
+    if is_reserved(&slug) {
+        slug = format!("{slug}-bot");
+    }
+    if slug.len() <= 5 {
+        format!("botforge-{slug}")
+    } else {
+        slug
+    }
+}
+
+fn ts_type(socket: SocketType) -> &'static str {
+    match socket {
+        SocketType::Text => "string",
+        SocketType::Number => "number",
+        SocketType::Boolean => "boolean",
+        SocketType::User => "User",
+        SocketType::Message => "IncomingMessage",
+        SocketType::List => "string[]",
+        SocketType::Table => "TableRow",
+    }
+}
+
+impl<'a> Generator<'a> {
+    fn new(ir: &'a ProjectIr, options: &'a ExportOptions) -> Self {
+        let by_id: HashMap<&str, &IrBlock> = ir
+            .blocks
+            .iter()
+            .map(|block| (block.id.as_str(), block))
+            .collect();
+
+        let mut used: HashSet<String> = HashSet::new();
+        let mut names = HashMap::new();
+        for block in &ir.blocks {
+            let base = sanitize_identifier(&block.id, "b_");
+            let mut candidate = base.clone();
+            let mut counter = 2;
+            while !used.insert(candidate.clone()) {
+                candidate = format!("{base}_{counter}");
+                counter += 1;
+            }
+            names.insert(block.id.as_str(), candidate);
+        }
+
+        let mut referenced: HashSet<&str> = HashSet::new();
+        for block in &ir.blocks {
+            for target in block.inputs.values() {
+                referenced.insert(target.as_str());
+            }
+            for target in block.statements.values() {
+                referenced.insert(target.as_str());
+            }
+            if let Some(next) = &block.next {
+                referenced.insert(next.as_str());
+            }
+        }
+        let events: Vec<&IrBlock> = ir
+            .blocks
+            .iter()
+            .filter(|block| {
+                !referenced.contains(block.id.as_str())
+                    && block_spec(&block.block_type)
+                        .map(|spec| spec.is_event)
+                        .unwrap_or(false)
+            })
+            .collect();
+
+        let mut reachable: HashSet<&str> = HashSet::new();
+        let mut stack: Vec<&str> = events.iter().map(|block| block.id.as_str()).collect();
+        while let Some(id) = stack.pop() {
+            if !reachable.insert(id) {
+                continue;
+            }
+            if let Some(block) = by_id.get(id) {
+                for target in block.inputs.values() {
+                    stack.push(target.as_str());
+                }
+                for target in block.statements.values() {
+                    stack.push(target.as_str());
+                }
+                if let Some(next) = &block.next {
+                    stack.push(next.as_str());
+                }
+            }
+        }
+
+        let slug = package_name(&ir.name);
+        Self {
+            ir,
+            options,
+            by_id,
+            names,
+            reachable,
+            events,
+            package: slug.clone(),
+            slug,
+        }
+    }
+
+    fn comment(&self, english: &str, persian: &str) -> String {
+        match self.options.comments_language {
+            CommentsLanguage::En => format!("// {english}"),
+            CommentsLanguage::Fa => format!("// {persian}"),
+        }
+    }
+
+    fn runtime_text(&self, english: &str, persian: &str) -> String {
+        match self.options.comments_language {
+            CommentsLanguage::En => english.to_string(),
+            CommentsLanguage::Fa => persian.to_string(),
+        }
+    }
+
+    fn name(&self, id: &str) -> &str {
+        self.names
+            .get(id)
+            .map(String::as_str)
+            .unwrap_or("b_missing")
+    }
+
+    fn input_target(&self, block: &IrBlock, input: &str) -> Option<&'a IrBlock> {
+        let target_id = block.inputs.get(input)?;
+        let target = self.by_id.get(target_id.as_str())?;
+        if !self.reachable.contains(target.id.as_str())
+            || block_spec(&target.block_type)
+                .and_then(|spec| spec.output)
+                .is_none()
+        {
+            return None;
+        }
+        Some(*target)
+    }
+
+    fn value_call_or(&self, block: &IrBlock, input: &str, socket: SocketType) -> String {
+        if let Some(target) = self.input_target(block, input) {
+            return format!("this.value_{}()", self.name(&target.id));
+        }
+        match socket {
+            SocketType::Text => "\"\"".to_string(),
+            SocketType::Number => "0".to_string(),
+            SocketType::Boolean => "false".to_string(),
+            SocketType::User => "this.currentUser".to_string(),
+            SocketType::Message => "this.incoming".to_string(),
+            SocketType::List => "[]".to_string(),
+            SocketType::Table => "{ key: \"\", value: \"\" }".to_string(),
+        }
+    }
+
+    fn tail(&self, block: &IrBlock, out: &mut String, indent: &str) {
+        if let Some(next_id) = &block.next {
+            if self.reachable.contains(next_id.as_str())
+                && self.by_id.contains_key(next_id.as_str())
+            {
+                let _ = writeln!(
+                    out,
+                    "{indent}await this.run_{}(transport);",
+                    self.name(next_id)
+                );
+            }
+        }
+    }
+
+    fn runtime_code(&self) -> String {
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Shared data types and transport contract for the generated bot.",
+                "تایپ‌های داده مشترک و قرارداد ترابری برای ربات تولیدشده."
+            )
+        );
+        out.push_str("export interface User {\n  id: number;\n  name: string;\n  username: string;\n  isAdmin: boolean;\n}\n\n");
+        out.push_str("export interface Button {\n  text: string;\n  payload: string;\n}\n\n");
+        out.push_str("export interface TableRow {\n  key: string;\n  value: string;\n}\n\n");
+        out.push_str("export interface IncomingMessage {\n  id: string;\n  text: string;\n  sender: User;\n}\n\n");
+        out.push_str(
+            "export interface SendOptions {\n  buttons?: Button[];\n  replyTo?: string;\n}\n\n",
+        );
+        out.push_str("export interface Transport {\n  sendMessage(text: string, options?: SendOptions): Promise<void>;\n}\n");
+        out
+    }
+
+    fn reachable_has(&self, block_type: &str) -> bool {
+        self.ir.blocks.iter().any(|block| {
+            block.block_type == block_type && self.reachable.contains(block.id.as_str())
+        })
+    }
+
+    fn logic_type_names(&self) -> Vec<&'static str> {
+        let mut names = vec!["IncomingMessage", "Transport", "User"];
+        if self.reachable_has("send_buttons") {
+            names.push("Button");
+        }
+        if self.reachable_has("table_row") {
+            names.push("TableRow");
+        }
+        names.sort_unstable();
+        names
+    }
+
+    fn main_type_names(&self) -> Vec<&'static str> {
+        let mut names = vec!["SendOptions", "Transport", "User"];
+        if self.reachable_has("send_buttons") {
+            names.push("Button");
+        }
+        names.sort_unstable();
+        names
+    }
+
+    fn logic_code(&self, runtime_path: Option<&str>) -> String {
+        let mut out = String::new();
+        if let Some(path) = runtime_path {
+            let names = self.logic_type_names().join(", ");
+            let _ = writeln!(out, "import type {{ {names} }} from {}\n", js_string(path));
+        }
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Bot logic generated from BotForge Studio IR. Edit it freely.",
+                "منطق ربات تولیدشده از IR استودیو BotForge. آزادانه ویرایشش کن."
+            )
+        );
+        out.push_str("export class Logic {\n");
+        out.push_str("  variables: Record<string, number> = {};\n");
+        out.push_str("  tables: Record<string, string> = {};\n");
+        out.push_str("  private currentUser: User = { id: 0, name: \"\", username: \"\", isAdmin: false };\n");
+        out.push_str("  private incoming: IncomingMessage = { id: \"\", text: \"\", sender: this.currentUser };\n");
+        out.push_str("  private messageCounter = 0;\n\n");
+        out.push_str("  async handleMessage(\n    text: string,\n    user: User,\n    transport: Transport,\n    options: { isButton?: boolean } = {},\n  ): Promise<void> {\n");
+        out.push_str("    const isButton = options.isButton === true;\n");
+        out.push_str("    this.messageCounter += 1;\n");
+        out.push_str("    this.currentUser = user;\n");
+        out.push_str("    this.incoming = {\n      id: `msg-${this.messageCounter}`,\n      text,\n      sender: user,\n    };\n");
+        let uses_command = self
+            .events
+            .iter()
+            .any(|event| event.block_type == "event_command");
+        if uses_command {
+            out.push_str("    const stripped = text.trim();\n");
+            out.push_str("    const command = stripped.length > 0 ? (stripped.split(/\\s+/)[0] ?? \"\") : \"\";\n");
+        }
+        for event in &self.events {
+            let next_call = event.next.as_deref().and_then(|next_id| {
+                if self.reachable.contains(next_id) && self.by_id.contains_key(next_id) {
+                    Some(format!("this.run_{}", self.name(next_id)))
+                } else {
+                    None
+                }
+            });
+            match event.block_type.as_str() {
+                "event_command" => {
+                    let _ = writeln!(
+                        out,
+                        "    if (!isButton && command === {}) {{",
+                        js_string(field_str(event, "command"))
+                    );
+                }
+                "event_message" => {
+                    out.push_str("    if (!isButton) {\n");
+                }
+                "event_button" => {
+                    let payload = field_str(event, "payload").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "    if (isButton && text.trim().toLowerCase() === {}) {{",
+                        js_string(&payload)
+                    );
+                }
+                _ => {
+                    out.push_str("    if (false) {\n");
+                }
+            }
+            if let Some(call) = next_call {
+                let _ = writeln!(out, "      await {call}(transport);");
+            } else {
+                out.push_str("      // No blocks below this event yet.\n");
+            }
+            out.push_str("    }\n");
+        }
+        out.push_str("  }\n\n");
+
+        for block in &self.ir.blocks {
+            if !self.reachable.contains(block.id.as_str()) {
+                continue;
+            }
+            let Some(spec) = block_spec(&block.block_type) else {
+                continue;
+            };
+            if spec.is_event {
+                continue;
+            }
+            if let Some(output) = spec.output {
+                self.write_value_method(block, output, &mut out);
+            } else {
+                self.write_run_method(block, &mut out);
+            }
+        }
+        out.push_str("}\n");
+        out
+    }
+
+    fn write_value_method(&self, block: &IrBlock, output: SocketType, out: &mut String) {
+        let _ = writeln!(
+            out,
+            "  private value_{}(): {} {{",
+            self.name(&block.id),
+            ts_type(output)
+        );
+        match block.block_type.as_str() {
+            "received_message" => {
+                out.push_str("    return this.incoming;\n");
+            }
+            "message_text" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "    const message = {message};");
+                out.push_str("    return message.text;\n");
+            }
+            "text_literal" => {
+                let _ = writeln!(out, "    return {};", js_string(field_str(block, "value")));
+            }
+            "number_literal" => {
+                let _ = writeln!(
+                    out,
+                    "    return {};",
+                    format_number(field_number(block, "value"))
+                );
+            }
+            "boolean_literal" => {
+                let value = if field_str(block, "value") == "true" {
+                    "true"
+                } else {
+                    "false"
+                };
+                let _ = writeln!(out, "    return {value};");
+            }
+            "text_join" => {
+                let first = self.value_call_or(block, "a", SocketType::Text);
+                let second = self.value_call_or(block, "b", SocketType::Text);
+                let _ = writeln!(out, "    return String({first}) + String({second});");
+            }
+            "math_add" => {
+                let first = self.value_call_or(block, "a", SocketType::Number);
+                let second = self.value_call_or(block, "b", SocketType::Number);
+                let _ = writeln!(out, "    return ({first}) + ({second});");
+            }
+            "logic_compare_number" => {
+                let first = self.value_call_or(block, "a", SocketType::Number);
+                let second = self.value_call_or(block, "b", SocketType::Number);
+                let operator = match field_str(block, "operator") {
+                    ">" => ">",
+                    "<" => "<",
+                    _ => "===",
+                };
+                let _ = writeln!(out, "    return ({first}) {operator} ({second});");
+            }
+            "logic_not" => {
+                let value = self.value_call_or(block, "value", SocketType::Boolean);
+                let _ = writeln!(out, "    return !({value});");
+            }
+            "number_get" => {
+                let _ = writeln!(
+                    out,
+                    "    return this.variables[{}] ?? 0;",
+                    js_string(field_str(block, "name"))
+                );
+            }
+            "list_create" => {
+                let first = self.value_call_or(block, "first", SocketType::Text);
+                let second = self.value_call_or(block, "second", SocketType::Text);
+                let _ = writeln!(out, "    return [{first}, {second}];");
+            }
+            "list_length" => {
+                let list = self.value_call_or(block, "list", SocketType::List);
+                let _ = writeln!(out, "    return ({list}).length;");
+            }
+            "user_sender" => {
+                out.push_str("    return this.currentUser;\n");
+            }
+            "user_name" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let _ = writeln!(out, "    return ({user}).name;");
+            }
+            "user_is_admin" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let _ = writeln!(out, "    return ({user}).isAdmin;");
+            }
+            "table_row" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "    return {{ key: {key}, value: {value} }};");
+            }
+            _ => {
+                out.push_str("    throw new Error(\"Unsupported block\");\n");
+            }
+        }
+        out.push_str("  }\n\n");
+    }
+
+    fn write_run_method(&self, block: &IrBlock, out: &mut String) {
+        let _ = writeln!(
+            out,
+            "  private async run_{}(transport: Transport): Promise<void> {{",
+            self.name(&block.id)
+        );
+        match block.block_type.as_str() {
+            "send_message" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    await transport.sendMessage({text});");
+                self.tail(block, out, "    ");
+            }
+            "send_buttons" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("    const buttons: Button[] = [\n");
+                for field in ["button1", "button2"] {
+                    let label = field_str(block, field).trim();
+                    if !label.is_empty() {
+                        let escaped = js_string(label);
+                        let _ = writeln!(out, "      {{ text: {escaped}, payload: {escaped} }},");
+                    }
+                }
+                out.push_str("    ];\n");
+                let _ = writeln!(
+                    out,
+                    "    await transport.sendMessage({text}, {{ buttons }});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "reply_to_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    const message = {message};");
+                let _ = writeln!(
+                    out,
+                    "    await transport.sendMessage({text}, {{ replyTo: message.id }});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "logic_if" => {
+                let condition = self.value_call_or(block, "condition", SocketType::Boolean);
+                let _ = writeln!(out, "    if ({condition}) {{");
+                if let Some(body_id) = block.statements.get("do") {
+                    if self.reachable.contains(body_id.as_str())
+                        && self.by_id.contains_key(body_id.as_str())
+                    {
+                        let _ = writeln!(
+                            out,
+                            "      await this.run_{}(transport);",
+                            self.name(body_id)
+                        );
+                    } else {
+                        out.push_str("      // No blocks inside this If yet.\n");
+                    }
+                } else {
+                    out.push_str("      // No blocks inside this If yet.\n");
+                }
+                out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "number_set" => {
+                let value = self.value_call_or(block, "value", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.variables[{}] = {value};",
+                    js_string(field_str(block, "name"))
+                );
+                self.tail(block, out, "    ");
+            }
+            "table_save" => {
+                let row = self.value_call_or(block, "row", SocketType::Table);
+                let _ = writeln!(out, "    const row = {row};");
+                out.push_str("    this.tables[row.key] = row.value;\n");
+                self.tail(block, out, "    ");
+            }
+            _ => {
+                self.tail(block, out, "    ");
+                if block.next.is_none() {
+                    out.push_str("    // Nothing to run for this block.\n");
+                }
+            }
+        }
+        out.push_str("  }\n\n");
+    }
+
+    fn adapter_code(&self) -> String {
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "grammY adapter with environment settings, retries and send pacing.",
+                "آداپتور grammY با تنظیمات محیطی، تلاش دوباره و فاصله ارسال."
+            )
+        );
+        out.push_str("const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));\n\n");
+        out.push_str("function loadEnvFile(path = \".env\"): void {\n");
+        out.push_str("  try {\n    const content = readFileSync(path, \"utf8\");\n");
+        out.push_str("    for (const rawLine of content.split(/\\r?\\n/)) {\n");
+        out.push_str("      const line = rawLine.trim();\n");
+        out.push_str(
+            "      if (!line || line.startsWith(\"#\") || !line.includes(\"=\")) continue;\n",
+        );
+        out.push_str("      const index = line.indexOf(\"=\");\n");
+        out.push_str("      const key = line.slice(0, index).trim();\n");
+        out.push_str(
+            "      const value = line.slice(index + 1).trim().replace(/^[\"']|[\"']$/g, \"\");\n",
+        );
+        out.push_str("      if (key && !(key in process.env)) process.env[key] = value;\n");
+        out.push_str("    }\n  } catch {\n    // .env is optional; environment variables still work.\n  }\n}\n\n");
+        out.push_str(
+            "function requireEnv(name: string, placeholder: string, message: string): string {\n",
+        );
+        out.push_str("  const value = (process.env[name] ?? \"\").trim();\n");
+        out.push_str("  if (!value || value === placeholder) {\n    throw new Error(message);\n  }\n  return value;\n}\n\n");
+        out.push_str("function buildUser(from: { id: number; first_name: string; last_name?: string; username?: string }): User {\n");
+        out.push_str("  const fullName = [from.first_name, from.last_name].filter(Boolean).join(\" \") || from.first_name;\n");
+        out.push_str("  return {\n    id: from.id,\n    name: fullName,\n    username: from.username ?? \"\",\n    isAdmin: false,\n  };\n}\n\n");
+        out.push_str("export function buildBot(token: string): Bot {\n");
+        out.push_str("  const bot = new Bot(token);\n");
+        out.push_str("  const logic = new Logic();\n");
+        out.push_str("  const minInterval = Number(process.env[\"BOTFORGE_MIN_SEND_INTERVAL\"] ?? \"0.05\");\n\n");
+        out.push_str("  const createTransport = (chatId: number): Transport => {\n");
+        out.push_str("    let lastSent = 0;\n");
+        out.push_str("    let lock: Promise<void> = Promise.resolve();\n");
+        out.push_str("    return {\n");
+        out.push_str(
+            "      async sendMessage(text: string, options?: SendOptions): Promise<void> {\n",
+        );
+        out.push_str("        const run = async (): Promise<void> => {\n");
+        out.push_str("          for (let attempt = 0; attempt < 3; attempt += 1) {\n");
+        out.push_str("            const delay = minInterval - (Date.now() - lastSent) / 1000;\n");
+        out.push_str("            if (delay > 0) await sleep(delay * 1000);\n");
+        out.push_str("            try {\n");
+        out.push_str("              const keyboard = new InlineKeyboard();\n");
+        out.push_str("              for (const button of options?.buttons ?? []) {\n");
+        out.push_str("                keyboard.text(button.text, button.payload);\n");
+        out.push_str("              }\n");
+        out.push_str("              const replyMarkup = (options?.buttons ?? []).length > 0 ? keyboard : undefined;\n");
+        out.push_str("              await bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {});\n");
+        out.push_str("              lastSent = Date.now();\n");
+        out.push_str("              return;\n");
+        out.push_str("            } catch (error) {\n");
+        out.push_str("              const retryAfter =\n");
+        out.push_str("                typeof error === \"object\" && error !== null && \"parameters\" in error\n");
+        out.push_str("                  ? (error as { parameters?: { retry_after?: number } }).parameters?.retry_after\n");
+        out.push_str("                  : undefined;\n");
+        out.push_str("              if (typeof retryAfter === \"number\") {\n");
+        out.push_str("                await sleep(Math.min(retryAfter, 30) * 1000);\n");
+        out.push_str("                continue;\n");
+        out.push_str("              }\n");
+        out.push_str("              console.error(\"Telegram could not send a message:\", error instanceof Error ? error.message : \"unknown error\");\n");
+        out.push_str("              return;\n");
+        out.push_str("            }\n");
+        out.push_str("          }\n");
+        out.push_str("        };\n");
+        out.push_str("        const next = lock.then(run, run);\n");
+        out.push_str("        lock = next;\n");
+        out.push_str("        await next;\n");
+        out.push_str("      },\n");
+        out.push_str("    };\n");
+        out.push_str("  };\n\n");
+        out.push_str("  bot.on(\"message:text\", async (ctx): Promise<void> => {\n");
+        out.push_str("    const message = ctx.message;\n");
+        out.push_str("    const from = ctx.from;\n");
+        out.push_str("    if (!message || !from) return;\n");
+        out.push_str("    try {\n");
+        out.push_str("      await logic.handleMessage(message.text, buildUser(from), createTransport(message.chat.id));\n");
+        out.push_str("    } catch (error) {\n");
+        out.push_str("      console.error(\"Bot handler failed:\", error instanceof Error ? error.message : \"unknown error\");\n");
+        out.push_str("    }\n");
+        out.push_str("  });\n\n");
+        out.push_str("  bot.on(\"callback_query:data\", async (ctx): Promise<void> => {\n");
+        out.push_str("    const query = ctx.callbackQuery;\n");
+        out.push_str("    const from = ctx.from;\n");
+        out.push_str("    const message = query?.message;\n");
+        out.push_str(
+            "    const chatId = message && \"chat\" in message ? message.chat.id : ctx.chat?.id;\n",
+        );
+        out.push_str("    const data = query?.data;\n");
+        out.push_str("    if (!query || !from || !data || chatId === undefined) return;\n");
+        out.push_str("    await ctx.answerCallbackQuery();\n");
+        out.push_str("    try {\n");
+        out.push_str("      await logic.handleMessage(data, buildUser(from), createTransport(chatId), { isButton: true });\n");
+        out.push_str("    } catch (error) {\n");
+        out.push_str("      console.error(\"Bot handler failed:\", error instanceof Error ? error.message : \"unknown error\");\n");
+        out.push_str("    }\n");
+        out.push_str("  });\n\n");
+        out.push_str("  return bot;\n");
+        out.push_str("}\n\n");
+        out.push_str("export async function main(): Promise<void> {\n");
+        out.push_str("  loadEnvFile();\n");
+        out.push_str("  const token = requireEnv(\n");
+        out.push_str("    \"TELEGRAM_BOT_TOKEN\",\n");
+        out.push_str("    \"replace-me-with-your-bot-token\",\n");
+        let missing_token = self.runtime_text(
+            "Missing TELEGRAM_BOT_TOKEN. Copy .env.example to .env and set your bot token.",
+            "توکن TELEGRAM_BOT_TOKEN پیدا نشد. فایل .env.example را به .env کپی کن و توکن رباتت را بگذار.",
+        );
+        let _ = writeln!(out, "    {},", js_string(&missing_token));
+        out.push_str("  );\n");
+        out.push_str("  const bot = buildBot(token);\n");
+        match self.options.transport {
+            TransportMode::Polling => {
+                out.push_str("  await bot.start();\n");
+            }
+            TransportMode::Webhook => {
+                out.push_str("  const baseUrl = requireEnv(\n");
+                out.push_str("    \"WEBHOOK_BASE_URL\",\n");
+                out.push_str("    \"https://example.com\",\n");
+                let missing_webhook = self.runtime_text(
+                    "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
+                    "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
+                );
+                let _ = writeln!(out, "    {},", js_string(&missing_webhook));
+                out.push_str("  );\n");
+                out.push_str("  const path = (process.env[\"WEBHOOK_PATH\"] ?? \"/telegram\").trim() || \"/telegram\";\n");
+                out.push_str(
+                    "  const secret = (process.env[\"WEBHOOK_SECRET\"] ?? \"\").trim();\n",
+                );
+                out.push_str("  const port = Number(process.env[\"PORT\"] ?? \"8080\");\n");
+                out.push_str("  const callback = webhookCallback(bot, \"http\", secret ? { secretToken: secret } : undefined);\n");
+                out.push_str("  const server = createServer((request, response) => {\n");
+                out.push_str("    void callback(request, response);\n");
+                out.push_str("  });\n");
+                out.push_str("  await new Promise<void>((resolve) => server.listen(port, \"0.0.0.0\", resolve));\n");
+                out.push_str("  await bot.api.setWebhook(`${baseUrl.replace(/\\/+$/, \"\")}${path}`, secret ? { secret_token: secret } : undefined);\n");
+                out.push_str("  console.log(`Webhook listening on port ${port}`);\n");
+                out.push_str("  await new Promise<void>(() => undefined);\n");
+            }
+        }
+        out.push_str("}\n\n");
+        out.push_str(
+            "if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {\n",
+        );
+        out.push_str("  void main().catch((error: unknown) => {\n");
+        out.push_str("    console.error(error instanceof Error ? error.message : error);\n");
+        out.push_str("    process.exitCode = 1;\n");
+        out.push_str("  });\n");
+        out.push_str("}\n");
+        out
+    }
+
+    fn grammy_import(&self) -> &'static str {
+        match self.options.transport {
+            TransportMode::Polling => "import { Bot, InlineKeyboard } from \"grammy\";\n",
+            TransportMode::Webhook => {
+                "import { Bot, InlineKeyboard, webhookCallback } from \"grammy\";\n"
+            }
+        }
+    }
+
+    fn http_import(&self) -> &'static str {
+        match self.options.transport {
+            TransportMode::Polling => "",
+            TransportMode::Webhook => "import { createServer } from \"node:http\";\n",
+        }
+    }
+
+    fn single_bot_code(&self) -> String {
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Generated by BotForge Studio. This single-file bot needs no coding to run.",
+                "تولیدشده با استودیو BotForge. این ربات تک‌فایلی برای اجرا به کدنویسی نیاز ندارد."
+            )
+        );
+        out.push_str("import { readFileSync } from \"node:fs\";\n");
+        out.push_str(self.http_import());
+        out.push_str("import { pathToFileURL } from \"node:url\";\n");
+        out.push_str(self.grammy_import());
+        out.push('\n');
+        out.push_str(&self.runtime_code());
+        out.push('\n');
+        out.push_str(&self.logic_code(None));
+        out.push('\n');
+        out.push_str(&self.adapter_code());
+        out
+    }
+
+    fn test_code(&self, import_mode: TestImport) -> String {
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}",
+            self.comment(
+                "Behavior tests generated from the project IR. They use a fake Telegram transport.",
+                "تست‌های رفتاری تولیدشده از IR پروژه. آن‌ها از ترابری فرضی تلگرام استفاده می‌کنند."
+            )
+        );
+        out.push_str("import assert from \"node:assert/strict\";\n");
+        out.push_str("import { test } from \"node:test\";\n");
+        match import_mode {
+            TestImport::SingleFile => {
+                out.push_str("import { Logic } from \"../bot.js\";\n");
+                out.push_str("import type { SendOptions, Transport, User } from \"../bot.js\";\n");
+            }
+            TestImport::Package => {
+                let _ = writeln!(
+                    out,
+                    "import {{ Logic }} from \"../{}/logic.js\";",
+                    self.package
+                );
+                let _ = writeln!(
+                    out,
+                    "import type {{ SendOptions, Transport, User }} from \"../{}/runtime.js\";",
+                    self.package
+                );
+            }
+            TestImport::Flat => {
+                out.push_str("import { Logic } from \"../logic.js\";\n");
+                out.push_str(
+                    "import type { SendOptions, Transport, User } from \"../runtime.js\";\n",
+                );
+            }
+        }
+        out.push_str("\ninterface SentMessage {\n  text: string;\n  buttons: string[];\n  replyTo: string | undefined;\n}\n\n");
+        out.push_str("class FakeTelegramTransport implements Transport {\n");
+        out.push_str("  messages: SentMessage[] = [];\n\n");
+        out.push_str("  async sendMessage(text: string, options?: SendOptions): Promise<void> {\n");
+        out.push_str("    this.messages.push({\n      text,\n      buttons: (options?.buttons ?? []).map((button) => button.text),\n      replyTo: options?.replyTo,\n    });\n  }\n}\n\n");
+        out.push_str("test(\"project logic starts\", () => {\n  const logic = new Logic();\n  assert.ok(logic);\n});\n");
+        for (index, event) in self.events.iter().enumerate() {
+            let (input_text, is_button) = match event.block_type.as_str() {
+                "event_command" => (field_str(event, "command").to_string(), false),
+                "event_message" => ("hello".to_string(), false),
+                "event_button" => (field_str(event, "payload").to_string(), true),
+                _ => ("hello".to_string(), false),
+            };
+            let (expected_literals, has_dynamic) = self.expected_messages(event);
+            let _ = writeln!(
+                out,
+                "\ntest(\"event {}_{}\", async () => {{",
+                index + 1,
+                sanitize_identifier(&event.id, "")
+            );
+            out.push_str("  const logic = new Logic();\n");
+            out.push_str("  const transport = new FakeTelegramTransport();\n");
+            out.push_str("  const user: User = { id: 1, name: \"Mina\", username: \"mina_test\", isAdmin: false };\n");
+            let call = if is_button {
+                format!(
+                    "await logic.handleMessage({}, user, transport, {{ isButton: true }});",
+                    js_string(&input_text)
+                )
+            } else {
+                format!(
+                    "await logic.handleMessage({}, user, transport);",
+                    js_string(&input_text)
+                )
+            };
+            let _ = writeln!(out, "  {call}");
+            if !has_dynamic {
+                let expected = expected_literals
+                    .iter()
+                    .map(|text| js_string(text))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let _ = writeln!(
+                    out,
+                    "  assert.deepEqual(transport.messages.map((message) => message.text), [{expected}]);"
+                );
+            } else {
+                out.push_str("  assert.ok(Array.isArray(transport.messages));\n");
+            }
+            out.push_str("});\n");
+        }
+        out
+    }
+
+    fn expected_messages(&self, event: &IrBlock) -> (Vec<String>, bool) {
+        let mut messages = Vec::new();
+        let mut has_dynamic = false;
+        let mut visited = HashSet::new();
+        let mut current = event.next.as_deref();
+        while let Some(current_id) = current {
+            if !visited.insert(current_id) {
+                has_dynamic = true;
+                break;
+            }
+            let Some(block) = self.by_id.get(current_id).copied() else {
+                break;
+            };
+            match block.block_type.as_str() {
+                "send_message" | "send_buttons" => {
+                    if let Some(text) = self.literal_text(block, "text") {
+                        messages.push(text);
+                    } else {
+                        has_dynamic = true;
+                    }
+                }
+                "reply_to_message" => {
+                    if let Some(text) = self.literal_text(block, "text") {
+                        messages.push(text);
+                    } else {
+                        has_dynamic = true;
+                    }
+                }
+                "logic_if" => {
+                    has_dynamic = true;
+                }
+                "number_set" | "table_save" => {}
+                _ => {
+                    has_dynamic = true;
+                }
+            }
+            current = block.next.as_deref();
+        }
+        (messages, has_dynamic)
+    }
+
+    fn literal_text(&self, block: &IrBlock, input: &str) -> Option<String> {
+        let target = self.input_target(block, input)?;
+        self.literal_text_value(target)
+    }
+
+    fn literal_text_value(&self, block: &IrBlock) -> Option<String> {
+        match block.block_type.as_str() {
+            "text_literal" => Some(field_str(block, "value").to_string()),
+            "text_join" => {
+                let first = self.literal_text_value(self.input_target(block, "a")?)?;
+                let second = self.literal_text_value(self.input_target(block, "b")?)?;
+                Some(format!("{first}{second}"))
+            }
+            _ => None,
+        }
+    }
+
+    fn package_json(&self) -> String {
+        let start_script = match self.options.output_mode {
+            OutputMode::SingleFile => "node dist/bot.js".to_string(),
+            OutputMode::MultiFile => match self.options.structure {
+                FolderStructure::Package => format!("node dist/{}/main.js", self.package),
+                FolderStructure::Flat => "node dist/main.js".to_string(),
+            },
+        };
+        serde_json::to_string_pretty(&json!({
+            "name": self.slug,
+            "version": "0.1.0",
+            "private": true,
+            "type": "module",
+            "engines": { "node": ">=20" },
+            "scripts": {
+                "build": "tsc -p tsconfig.json",
+                "typecheck": "tsc --noEmit -p tsconfig.json",
+                "start": start_script,
+                "test": "npm run build && node --test dist/tests/bot.test.js"
+            },
+            "dependencies": { "grammy": GRAMMY_VERSION },
+            "devDependencies": {
+                "typescript": TYPESCRIPT_VERSION,
+                "@types/node": NODE_TYPES_VERSION
+            }
+        }))
+        .unwrap_or_else(|_| "{}".to_string())
+            + "\n"
+    }
+
+    fn tsconfig(&self) -> String {
+        serde_json::to_string_pretty(&json!({
+            "compilerOptions": {
+                "target": "ES2022",
+                "module": "NodeNext",
+                "moduleResolution": "NodeNext",
+                "strict": true,
+                "noUncheckedIndexedAccess": true,
+                "esModuleInterop": true,
+                "forceConsistentCasingInFileNames": true,
+                "skipLibCheck": true,
+                "rootDir": ".",
+                "outDir": "dist",
+                "types": ["node"]
+            },
+            "include": ["**/*.ts"],
+            "exclude": ["node_modules", "dist"]
+        }))
+        .unwrap_or_else(|_| "{}".to_string())
+            + "\n"
+    }
+
+    fn env_example(&self) -> String {
+        let mut out = String::new();
+        out.push_str("# Copy this file to .env and fill in your own values.\n");
+        out.push_str("# Never commit .env or real tokens.\n");
+        out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
+        out.push_str("LOG_LEVEL=INFO\n");
+        out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        if self.options.transport == TransportMode::Webhook {
+            out.push_str("WEBHOOK_BASE_URL=https://example.com\n");
+            out.push_str("WEBHOOK_PATH=/telegram\n");
+            out.push_str("WEBHOOK_SECRET=replace-me-with-a-random-secret\n");
+            out.push_str("PORT=8080\n");
+        }
+        out
+    }
+
+    fn gitignore(&self) -> String {
+        "node_modules/\ndist/\n.env\n*.botforge\n".to_string()
+    }
+
+    fn run_sh(&self) -> String {
+        "#!/usr/bin/env sh\nset -eu\nnpm run build\nnpm start\n".to_string()
+    }
+
+    fn run_bat(&self) -> String {
+        "@echo off\r\nnpm run build\r\nnpm start\r\n".to_string()
+    }
+
+    fn dockerfile(&self) -> String {
+        let mut out = String::new();
+        out.push_str("FROM node:22-slim AS build\n\n");
+        out.push_str("WORKDIR /app\n");
+        out.push_str("COPY package.json ./\n");
+        out.push_str("RUN npm install --no-audit --no-fund\n\n");
+        out.push_str("COPY . .\n");
+        out.push_str("RUN npm run build\n\n");
+        out.push_str("FROM node:22-slim\n\n");
+        out.push_str("WORKDIR /app\n");
+        out.push_str("ENV NODE_ENV=production\n");
+        out.push_str("COPY package.json ./\n");
+        out.push_str("RUN npm install --omit=dev --no-audit --no-fund\n");
+        out.push_str("COPY --from=build /app/dist ./dist\n");
+        out.push_str("COPY .env.example ./.env.example\n\n");
+        if self.options.transport == TransportMode::Webhook {
+            out.push_str("EXPOSE 8080\n\n");
+        }
+        let command = match self.options.output_mode {
+            OutputMode::SingleFile => "\"node\", \"dist/bot.js\"".to_string(),
+            OutputMode::MultiFile => match self.options.structure {
+                FolderStructure::Package => {
+                    format!("\"node\", \"dist/{}/main.js\"", self.package)
+                }
+                FolderStructure::Flat => "\"node\", \"dist/main.js\"".to_string(),
+            },
+        };
+        let _ = writeln!(out, "CMD [{command}]");
+        out
+    }
+
+    fn dockerignore(&self) -> String {
+        ".env\nnode_modules\ndist\n.git\ntests\n*.botforge\n".to_string()
+    }
+
+    fn readme(&self, persian: bool) -> String {
+        let mut out = String::new();
+        let name = &self.ir.name;
+        if persian {
+            let _ = writeln!(out, "# {name}\n");
+            out.push_str("تولیدشده با **BotForge Studio** برای TypeScript و grammY.\n\n");
+            out.push_str("## شروع سریع\n");
+            out.push_str("۱. فایل `.env.example` را به `.env` کپی کن و `TELEGRAM_BOT_TOKEN` را از @BotFather بگذار.\n");
+            out.push_str("۲. نصب و بیلد:\n\n```bash\nnpm install\nnpm run build\n```\n\n");
+            out.push_str("۳. اجرای ربات:\n- لینوکس/مک: `npm start` یا `./run.sh`\n- ویندوز: `npm start` یا `run.bat`\n\n");
+            if self.options.transport == TransportMode::Webhook {
+                out.push_str("\n### حالت وب‌هوک\n");
+                out.push_str("در `.env` مقدارهای `WEBHOOK_BASE_URL` (آدرس HTTPS عمومی)، `WEBHOOK_PATH`، `WEBHOOK_SECRET` و `PORT` را تنظیم کن.\n\n");
+            }
+            out.push_str("## بررسی نوع و تست‌ها (بدون توکن)\n");
+            out.push_str("```bash\nnpm run typecheck\nnpm test\n```\n");
+            out.push_str(
+                "تست‌ها با ترابری فرضی تلگرام اجرا می‌شوند و هرگز به تلگرام وصل نمی‌شوند.\n\n",
+            );
+            if self.options.docker {
+                out.push_str("## داکر\n");
+                let _ = writeln!(
+                    out,
+                    "```bash\ndocker build -t {} .\ndocker run --env-file .env {}",
+                    self.slug, self.slug
+                );
+                if self.options.transport == TransportMode::Webhook {
+                    out.push_str(" -p 8080:8080");
+                }
+                out.push_str("```\n\n");
+            }
+            out.push_str("## فایل‌های پروژه\n- `tests/` تست‌های رفتاری با تلگرام فرضی\n- `.env.example` نمونه بدون سکرت\n- `run.sh` و `run.bat`\n- `tsconfig.json` با حالت strict\n");
+            if self.options.docker {
+                out.push_str("- `Dockerfile` و `.dockerignore`\n");
+            }
+            out.push_str("\nتوکن فقط در `.env` خودت می‌ماند و هیچ‌وقت داخل پروژه ذخیره نمی‌شود.\n");
+        } else {
+            let _ = writeln!(out, "# {name}\n");
+            out.push_str("Generated by **BotForge Studio** for TypeScript and grammY.\n\n");
+            out.push_str("## Quick start\n");
+            out.push_str("1. Copy `.env.example` to `.env` and set `TELEGRAM_BOT_TOKEN` to your bot token from @BotFather.\n");
+            out.push_str("2. Install and build:\n\n```bash\nnpm install\nnpm run build\n```\n\n");
+            out.push_str("3. Run the bot:\n- Linux/macOS: `npm start` or `./run.sh`\n- Windows: `npm start` or `run.bat`\n\n");
+            if self.options.transport == TransportMode::Webhook {
+                out.push_str("\n### Webhook mode\n");
+                out.push_str("Set `WEBHOOK_BASE_URL` (a public HTTPS URL), `WEBHOOK_PATH`, `WEBHOOK_SECRET` and `PORT` in `.env`.\n\n");
+            }
+            out.push_str("## Typecheck and tests (no token needed)\n");
+            out.push_str("```bash\nnpm run typecheck\nnpm test\n```\n");
+            out.push_str(
+                "Tests run with a fake Telegram transport and never contact Telegram.\n\n",
+            );
+            if self.options.docker {
+                out.push_str("## Docker\n");
+                let _ = writeln!(
+                    out,
+                    "```bash\ndocker build -t {} .\ndocker run --env-file .env {}",
+                    self.slug, self.slug
+                );
+                if self.options.transport == TransportMode::Webhook {
+                    out.push_str(" -p 8080:8080");
+                }
+                out.push_str("```\n\n");
+            }
+            out.push_str("## Project files\n- `tests/` behavior tests with a fake Telegram transport\n- `.env.example` placeholder settings with no secrets\n- `run.sh` and `run.bat` run scripts\n- `tsconfig.json` with strict mode\n");
+            if self.options.docker {
+                out.push_str("- `Dockerfile` and `.dockerignore`\n");
+            }
+            out.push_str(
+                "\nSecrets stay only in your own `.env` and are never written into the project.\n",
+            );
+        }
+        out
+    }
+}
+
+#[derive(Clone, Copy)]
+enum TestImport {
+    SingleFile,
+    Package,
+    Flat,
+}
+
+fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportFile>, ExportError> {
+    let report = validate_project(ir);
+    if !report.valid {
+        return Err(ExportError::InvalidIr(report));
+    }
+    for block in &ir.blocks {
+        if !supports_block(&block.block_type) {
+            return Err(ExportError::InvalidOptions(format!(
+                "unsupported-block:{}",
+                block.block_type
+            )));
+        }
+    }
+
+    let generator = Generator::new(ir, options);
+    let mut files: BTreeMap<String, String> = BTreeMap::new();
+
+    match options.output_mode {
+        OutputMode::SingleFile => {
+            files.insert("bot.ts".to_string(), generator.single_bot_code());
+        }
+        OutputMode::MultiFile => match options.structure {
+            FolderStructure::Package => {
+                let package = &generator.package;
+                files.insert(
+                    format!("{package}/index.ts"),
+                    format!(
+                        "{}export {{ Logic }} from \"./logic.js\";\nexport type {{ Button, IncomingMessage, SendOptions, TableRow, Transport, User }} from \"./runtime.js\";\n",
+                        generator.comment("Package entry point.", "نقطه ورود پکیج.")
+                            + "\n"
+                    ),
+                );
+                files.insert(format!("{package}/runtime.ts"), generator.runtime_code());
+                files.insert(
+                    format!("{package}/logic.ts"),
+                    generator.logic_code(Some("./runtime.js")),
+                );
+                let mut main = String::new();
+                main.push_str("import { readFileSync } from \"node:fs\";\n");
+                main.push_str(generator.http_import());
+                main.push_str("import { pathToFileURL } from \"node:url\";\n");
+                main.push_str(generator.grammy_import());
+                main.push_str("import { Logic } from \"./logic.js\";\n");
+                main.push_str(&format!(
+                    "import type {{ {} }} from \"./runtime.js\";\n\n",
+                    generator.main_type_names().join(", ")
+                ));
+                main.push_str(&generator.adapter_code());
+                files.insert(format!("{package}/main.ts"), main);
+            }
+            FolderStructure::Flat => {
+                files.insert("runtime.ts".to_string(), generator.runtime_code());
+                files.insert(
+                    "logic.ts".to_string(),
+                    generator.logic_code(Some("./runtime.js")),
+                );
+                let mut main = String::new();
+                main.push_str("import { readFileSync } from \"node:fs\";\n");
+                main.push_str(generator.http_import());
+                main.push_str("import { pathToFileURL } from \"node:url\";\n");
+                main.push_str(generator.grammy_import());
+                main.push_str("import { Logic } from \"./logic.js\";\n");
+                main.push_str(&format!(
+                    "import type {{ {} }} from \"./runtime.js\";\n\n",
+                    generator.main_type_names().join(", ")
+                ));
+                main.push_str(&generator.adapter_code());
+                files.insert("main.ts".to_string(), main);
+            }
+        },
+    }
+
+    let test_import = match options.output_mode {
+        OutputMode::SingleFile => TestImport::SingleFile,
+        OutputMode::MultiFile => match options.structure {
+            FolderStructure::Package => TestImport::Package,
+            FolderStructure::Flat => TestImport::Flat,
+        },
+    };
+    files.insert(
+        "tests/bot.test.ts".to_string(),
+        generator.test_code(test_import),
+    );
+    files.insert("package.json".to_string(), generator.package_json());
+    files.insert("tsconfig.json".to_string(), generator.tsconfig());
+    files.insert(".env.example".to_string(), generator.env_example());
+    files.insert(".gitignore".to_string(), generator.gitignore());
+    files.insert("run.sh".to_string(), generator.run_sh());
+    files.insert("run.bat".to_string(), generator.run_bat());
+    if options.docker {
+        files.insert("Dockerfile".to_string(), generator.dockerfile());
+        files.insert(".dockerignore".to_string(), generator.dockerignore());
+    }
+    match options.readme_language {
+        ReadmeLanguage::En => {
+            files.insert("README.md".to_string(), generator.readme(false));
+        }
+        ReadmeLanguage::Fa => {
+            files.insert("README.md".to_string(), generator.readme(true));
+        }
+        ReadmeLanguage::Both => {
+            files.insert("README.md".to_string(), generator.readme(false));
+            files.insert("README.fa.md".to_string(), generator.readme(true));
+        }
+    }
+
+    Ok(files
+        .into_iter()
+        .map(|(path, content)| ExportFile { path, content })
+        .collect())
+}
+
+pub fn generate(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportFile>, ExportError> {
+    if ir.ir_version != IR_VERSION {
+        return Err(ExportError::InvalidIr(validate_project(ir)));
+    }
+    export_project(ir, options)
+}
+
+pub fn generate_json(ir_json: &str, options_json: &str) -> String {
+    generate_response(ir_json, options_json, generate)
+}
+
+pub fn contract_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use botforge_ir::ALL_BLOCK_TYPES;
 
     #[test]
     fn exposes_package_version() {
         assert_eq!(contract_version(), "0.1.0");
+    }
+
+    #[test]
+    fn supports_every_catalog_block_type() {
+        for block_type in ALL_BLOCK_TYPES {
+            assert!(supports_block(block_type), "missing {block_type}");
+        }
     }
 }

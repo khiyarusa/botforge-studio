@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "apps/studio/src-tauri",
   "crates/core",
+  "crates/export-common",
   "crates/ir",
   "crates/codegen-python",
   "crates/codegen-typescript",

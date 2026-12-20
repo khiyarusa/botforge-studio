@@ -4,6 +4,7 @@ import type { ProjectIr } from "../ir/types";
 import {
   defaultExportDestination,
   exportErrorMessage,
+  generateExport,
   generatePythonExport,
   isTauriRuntime,
   writeExportFiles,
@@ -53,6 +54,9 @@ describe("export API bridge", () => {
       if (cmd === "generate_python_export") {
         return JSON.stringify({ ok: true, files: [{ path: "bot.py", content: "print(1)" }] });
       }
+      if (cmd === "generate_typescript_export") {
+        return JSON.stringify({ ok: true, files: [{ path: "bot.ts", content: "export {};" }] });
+      }
       if (cmd === "write_export_files") {
         return JSON.stringify({ ok: true, count: 1, folder: "/tmp/out" });
       }
@@ -76,6 +80,17 @@ describe("export API bridge", () => {
     expect(generated).toEqual({ ok: true, files: [{ path: "bot.py", content: "print(1)" }] });
     const generateCall = invoke.mock.calls.find(([cmd]) => cmd === "generate_python_export");
     expect(generateCall?.[1]).toEqual({
+      irJson: JSON.stringify(ir),
+      optionsJson: JSON.stringify(options),
+    });
+
+    const tsGenerated = await generateExport("typescript", ir, options);
+    expect(tsGenerated).toEqual({
+      ok: true,
+      files: [{ path: "bot.ts", content: "export {};" }],
+    });
+    const tsCall = invoke.mock.calls.find(([cmd]) => cmd === "generate_typescript_export");
+    expect(tsCall?.[1]).toEqual({
       irJson: JSON.stringify(ir),
       optionsJson: JSON.stringify(options),
     });

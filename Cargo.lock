@@ -143,6 +143,7 @@ dependencies = [
 name = "botforge-codegen-python"
 version = "0.1.0"
 dependencies = [
+ "botforge-export-common",
  "botforge-ir",
  "serde",
  "serde_json",
@@ -155,13 +156,28 @@ version = "0.1.0"
 [[package]]
 name = "botforge-codegen-typescript"
 version = "0.1.0"
+dependencies = [
+ "botforge-export-common",
+ "botforge-ir",
+ "serde_json",
+]
 
 [[package]]
 name = "botforge-core"
 version = "0.1.0"
 dependencies = [
  "botforge-codegen-python",
+ "botforge-codegen-typescript",
  "botforge-ir",
+ "serde_json",
+]
+
+[[package]]
+name = "botforge-export-common"
+version = "0.1.0"
+dependencies = [
+ "botforge-ir",
+ "serde",
  "serde_json",
 ]
 

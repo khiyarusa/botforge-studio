@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CORE_BLOCKS } from "@botforge/blocks";
 import { Icon } from "@botforge/ui";
 
 import { interpolate, useI18n } from "../i18n";
@@ -8,17 +9,19 @@ import { validateIr } from "../ir/validate";
 import {
   defaultExportDestination,
   exportErrorMessage,
-  generatePythonExport,
+  generateExport,
   isTauriRuntime,
   writeExportFiles,
   type CommentsLanguage,
   type ExportFile,
+  type ExportLanguage,
   type ExportOptions,
   type FolderStructure,
   type OutputMode,
   type ReadmeLanguage,
   type TransportMode,
 } from "../export/api";
+import { EXPORT_LANGUAGES, blockSupportRow } from "./compatibility";
 
 interface ExportDialogProps {
   projectName: string;
@@ -37,6 +40,7 @@ const defaultOptions: ExportOptions = {
 
 export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps) {
   const { t, number } = useI18n();
+  const [language, setLanguage] = useState<ExportLanguage>("python");
   const [options, setOptions] = useState<ExportOptions>(defaultOptions);
   const [files, setFiles] = useState<ExportFile[] | null>(null);
   const [selectedPath, setSelectedPath] = useState<string>("");
@@ -117,12 +121,10 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
     }
     setBusy(true);
     try {
-      const response = await generatePythonExport(ir, options);
+      const response = await generateExport(language, ir, options);
       if (!response.ok) {
-        setMessage(
-          t.export[exportErrorMessage(response.error) as keyof typeof t.export] ??
-            t.export.invokeFailed,
-        );
+        const errorText = t.export[exportErrorMessage(response.error) as keyof typeof t.export];
+        setMessage(typeof errorText === "string" ? errorText : t.export.invokeFailed);
         setFiles(null);
         return;
       }
@@ -147,10 +149,8 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
     try {
       const response = await writeExportFiles(destination.trim(), files);
       if (!response.ok) {
-        setMessage(
-          t.export[exportErrorMessage(response.error) as keyof typeof t.export] ??
-            t.export.invokeFailed,
-        );
+        const errorText = t.export[exportErrorMessage(response.error) as keyof typeof t.export];
+        setMessage(typeof errorText === "string" ? errorText : t.export.invokeFailed);
         return;
       }
       setSavedMessage(
@@ -164,6 +164,7 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
     }
   }
 
+  const blockNames = t.blocks as unknown as Record<string, { name: string }>;
   const selectedFile = files?.find((file) => file.path === selectedPath) ?? files?.[0];
   const desktopHint = !isTauriRuntime() ? t.export.desktopOnly : null;
 
@@ -215,8 +216,22 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
             <h3 id="export-language">{t.export.language}</h3>
             <div className="settings-field">
               <label htmlFor="export-language-select">{t.export.language}</label>
-              <select id="export-language-select" value="python" disabled>
+              <select
+                id="export-language-select"
+                value={language}
+                onChange={(event) => {
+                  setLanguage(event.target.value as ExportLanguage);
+                  setFiles(null);
+                  setSelectedPath("");
+                  setMessage(null);
+                  setSavedMessage(null);
+                }}
+              >
                 <option value="python">{t.export.python}</option>
+                <option value="typescript">{t.export.typescript}</option>
+                <option value="rust" disabled>
+                  {t.export.rust} — {t.export.comingSoon}
+                </option>
               </select>
               <small className="field-hint">{t.export.languageHint}</small>
             </div>
@@ -319,6 +334,47 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
             </label>
           </section>
         </div>
+
+        <details className="compatibility-details">
+          <summary>{t.export.compatibility}</summary>
+          <p className="field-hint">{t.export.compatibilityNote}</p>
+          <div className="compatibility-table-wrap">
+            <table className="compatibility-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t.export.compatibility}</th>
+                  {EXPORT_LANGUAGES.map((item) => (
+                    <th key={item} scope="col">
+                      {t.export.langNames[item]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {CORE_BLOCKS.map((block) => {
+                  const support = blockSupportRow(block.type);
+                  return (
+                    <tr key={block.type}>
+                      <th scope="row">{blockNames[block.type]?.name ?? block.type}</th>
+                      {EXPORT_LANGUAGES.map((item) =>
+                        support[item] ? (
+                          <td key={item} className="compat-yes">
+                            <Icon name="check" size={16} />
+                            <span className="visually-hidden">{t.export.supported}</span>
+                          </td>
+                        ) : (
+                          <td key={item} className="compat-no">
+                            <span aria-label={t.export.notSupported}>—</span>
+                          </td>
+                        ),
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </details>
 
         <p className="field-hint export-engine-notice">{t.export.engineNotice}</p>
 

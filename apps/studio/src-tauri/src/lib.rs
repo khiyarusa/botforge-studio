@@ -9,6 +9,11 @@ fn generate_python_export(ir_json: String, options_json: String) -> String {
 }
 
 #[tauri::command]
+fn generate_typescript_export(ir_json: String, options_json: String) -> String {
+    botforge_core::generate_typescript_export(&ir_json, &options_json)
+}
+
+#[tauri::command]
 fn write_export_files(destination: String, files_json: String) -> String {
     botforge_core::write_export_files(&destination, &files_json)
 }
@@ -19,6 +24,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             validate_ir,
             generate_python_export,
+            generate_typescript_export,
             write_export_files
         ])
         .run(tauri::generate_context!())

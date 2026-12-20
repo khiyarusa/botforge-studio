@@ -1,0 +1,7 @@
+{
+  "name": "Shared greeting scenario",
+  "steps": [
+    { "input": "/start", "expect": "Hello!" },
+    { "input": "/hello", "expect": null }
+  ]
+}

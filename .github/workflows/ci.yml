@@ -120,3 +120,39 @@ jobs:
           setup_application(app, dispatcher, bot=bot)
           print("aiogram adapter imports and wiring are valid")
           PY
+
+  typescript-export:
+    name: Generated TypeScript export checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install, typecheck and test single-file TS example
+        working-directory: examples/typescript/welcome-single
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npm run typecheck
+          npm test
+      - name: Install, typecheck and test multi-file TS example
+        working-directory: examples/typescript/welcome-multi
+        run: |
+          npm install --no-audit --no-fund --no-package-lock
+          npm run typecheck
+          npm test
+      - name: Verify grammY adapter builds
+        working-directory: examples/typescript/welcome-single
+        run: |
+          node --input-type=module -e '
+            import { buildBot } from "./dist/bot.js";
+            const bot = buildBot("123456:TEST_TOKEN_ABCDEFGHIJKLMNOPQRSTUV");
+            if (typeof bot.start !== "function") throw new Error("missing grammY start");
+            console.log("grammY adapter builds");
+          '
+      - name: Shared Python/TypeScript behavioral scenario
+        run: |
+          node scripts/behavior/check_python_ts_parity.mjs \
+            examples/python/welcome-single \
+            examples/typescript/welcome-single/dist/bot.js \
+            fixtures/behavior/greeting-scenario.json

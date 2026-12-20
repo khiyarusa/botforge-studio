@@ -4,6 +4,7 @@ import { downloadDir } from "@tauri-apps/api/path";
 import type { Diagnostic, ProjectIr } from "../ir/types";
 
 export type OutputMode = "single_file" | "multi_file";
+export type ExportLanguage = "python" | "typescript";
 export type FolderStructure = "package" | "flat";
 export type TransportMode = "polling" | "webhook";
 export type ReadmeLanguage = "en" | "fa" | "both";
@@ -33,7 +34,8 @@ export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-export async function generatePythonExport(
+export async function generateExport(
+  language: ExportLanguage,
   ir: ProjectIr,
   options: ExportOptions,
 ): Promise<GenerateExportResponse> {
@@ -41,8 +43,10 @@ export async function generatePythonExport(
     return { ok: false, error: "desktop-only" };
   }
 
+  const command = language === "python" ? "generate_python_export" : "generate_typescript_export";
+
   try {
-    const raw = await invoke<string>("generate_python_export", {
+    const raw = await invoke<string>(command, {
       irJson: JSON.stringify(ir),
       optionsJson: JSON.stringify(options),
     });
@@ -50,6 +54,13 @@ export async function generatePythonExport(
   } catch {
     return { ok: false, error: "invoke-failed" };
   }
+}
+
+export async function generatePythonExport(
+  ir: ProjectIr,
+  options: ExportOptions,
+): Promise<GenerateExportResponse> {
+  return generateExport("python", ir, options);
 }
 
 export async function writeExportFiles(

@@ -33,6 +33,11 @@ pub fn generate_python_export(ir_json: &str, options_json: &str) -> String {
     botforge_codegen_python::generate_json(ir_json, options_json)
 }
 
+/// Generates a TypeScript/grammY export from IR JSON and option JSON.
+pub fn generate_typescript_export(ir_json: &str, options_json: &str) -> String {
+    botforge_codegen_typescript::generate_json(ir_json, options_json)
+}
+
 /// Writes generated export files into an empty (or new) folder.
 ///
 /// Refuses path traversal, absolute paths and non-empty folders so a user
@@ -140,6 +145,15 @@ mod tests {
         assert_eq!(invalid["ok"], Value::Bool(false));
         assert_eq!(invalid["error"], "invalid-ir");
         assert!(!invalid["diagnostics"].as_array().unwrap().is_empty());
+
+        let ts: Value =
+            serde_json::from_str(&generate_typescript_export(VALID_WELCOME, "{}")).unwrap();
+        assert_eq!(ts["ok"], Value::Bool(true));
+        assert!(ts["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file["path"] == "bot.ts"));
     }
 
     #[test]

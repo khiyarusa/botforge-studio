@@ -64,11 +64,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - The **Scenario tests** card lets you write "send this, the bot should reply with that" steps, run them in the app and keeps them in the project.
 - `.botforge` version 2 stores the versioned IR, scenarios and editor workspace. Older v1 files open through a migration with an automatic backup and a restore button.
 
-### Exporting your bot (Python)
-- Open **Export** in the editor. Choose single-file or multi-file (package or flat folder), polling or webhook, optional Docker files, README language (English, Persian or both) and code comment language.
+### Exporting your bot (Python & TypeScript)
+- Open **Export** in the editor and choose **Python (aiogram 3)** or **TypeScript (grammY)**. Both share the same options: single-file or multi-file (package or flat folder), polling or webhook, optional Docker files, README language (English, Persian or both) and code comment language.
 - **Preview files** validates the project with the Rust core first — broken projects never reach export — then shows the generated file tree and lets you inspect each file. **Save to folder** writes into a new or empty folder only and never overwrites existing files.
-- Generated Python projects use **aiogram 3.34.0**, load secrets only from `.env`, include `.env.example` with placeholders, run scripts, a bilingual README and behavior tests with a fake Telegram transport that need no token or network.
-- Golden examples live in [examples/python/welcome-single](examples/python/welcome-single) and [examples/python/welcome-multi](examples/python/welcome-multi). Run their tests with the commands in their READMEs, for example `python -m unittest discover -s examples/python/welcome-single/tests -v`.
+- The **Block compatibility** table inside the export panel lists every block and which language supports it. Gaps are shown openly (Rust arrives in stage 06), never silently dropped.
+- Generated Python projects use **aiogram 3.34.0**; generated TypeScript projects use **grammY 1.48.0** with **strict** TypeScript, ESM/NodeNext and `node:test`. Both load secrets only from `.env`, include `.env.example` with placeholders, run scripts (`.sh`/`.bat`), a bilingual README and behavior tests with a fake Telegram transport that need no token or network.
+- Golden examples live in [examples/python/welcome-single](examples/python/welcome-single), [examples/python/welcome-multi](examples/python/welcome-multi), [examples/typescript/welcome-single](examples/typescript/welcome-single) and [examples/typescript/welcome-multi](examples/typescript/welcome-multi). The shared scenario check compares Python and TypeScript behavior with `node scripts/behavior/check_python_ts_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json`.
 
 ### Quality gates
 Every stage must pass all of these locally and in CI before the next stage starts:
@@ -84,9 +85,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python -m unittest discover -s examples/python/welcome-single/tests -v
 python -m unittest discover -s examples/python/welcome-multi/tests -v
+(cd examples/typescript/welcome-single && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+(cd examples/typescript/welcome-multi && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+node scripts/behavior/check_python_ts_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json
 ```
 
-CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, Rust format/clippy/tests, and generated Python export tests/adapter wiring; `.github/workflows/windows-build.yml` builds the Windows executable.
+CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, Rust format/clippy/tests, generated Python export tests/adapter wiring, and generated TypeScript typecheck/tests plus shared Python/TypeScript scenario parity; `.github/workflows/windows-build.yml` builds the Windows executable.
 
 ## Documentation map
 - [Vision & principles](docs/00-vision-and-principles.md) · [Architecture](docs/01-architecture.md) · [Cute UX](docs/02-ux-cute-menus.md)
@@ -97,7 +101,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 04 is in place: Python/aiogram 3 export from the versioned IR (single-file and multi-file package/flat layouts, polling/webhook, Docker, bilingual README/comments), a Rust export gate that validates IR first, an export dialog with file preview and safe folder writing, and committed golden examples with fake-Telegram behavior tests in CI. TypeScript and Rust generators arrive in stages 05 and 06. See [PROGRESS.md](PROGRESS.md).
+Stage 05 is in place: Python/aiogram 3 and TypeScript/grammY exports from the same versioned IR with shared options, strict-mode TypeScript, a transparent in-app block compatibility table, shared Python/TypeScript behavioral scenario parity, committed golden examples and CI checks for both languages. Rust/teloxide export and three-language benchmarks arrive in stage 06. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

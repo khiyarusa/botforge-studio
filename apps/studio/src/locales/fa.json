@@ -585,7 +585,7 @@
     "subtitle": "کد تمیز Python با aiogram 3، تست، README و اسکریپت‌های اجرا.",
     "language": "زبان",
     "python": "Python (aiogram 3)",
-    "languageHint": "TypeScript و Rust در مراحل بعد اضافه می‌شوند.",
+    "languageHint": "Python و TypeScript آماده‌اند. Rust در مرحله بعد اضافه می‌شود.",
     "layout": "ساختار پروژه",
     "singleFile": "تک‌فایلی",
     "multiFile": "چندفایلی",
@@ -623,6 +623,19 @@
     "invalidPath": "مسیر مقصد بخش ناامن دارد.",
     "close": "بستن پنل خروجی",
     "done": "تمام",
-    "engineNotice": "فایل‌ها قبل از نوشته‌شدن توسط هسته Rust ساخته می‌شوند."
+    "engineNotice": "فایل‌ها قبل از نوشته‌شدن توسط هسته Rust ساخته می‌شوند.",
+    "typescript": "TypeScript (grammY)",
+    "rust": "Rust (teloxide)",
+    "comingSoon": "به‌زودی",
+    "compatibility": "سازگاری بلوک‌ها",
+    "compatibilityNote": "هر بلوک زیر در زبان‌های پشتیبانی‌شده یک رفتار دارد. کمبودها شفاف نشان داده می‌شوند، نه پنهان.",
+    "supported": "پشتیبانی می‌شود",
+    "notSupported": "هنوز پشتیبانی نمی‌شود",
+    "langNames": {
+      "python": "پایتون",
+      "typescript": "تایپ‌اسکریپت",
+      "rust": "راست"
+    },
+    "generateTypescript": "Preview files"
   }
 }

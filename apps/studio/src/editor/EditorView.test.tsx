@@ -427,6 +427,46 @@ describe("block editor (stage 02)", () => {
     expect(exportButton).toHaveFocus();
   });
 
+  it("switches export language to TypeScript and shows the block compatibility table", async () => {
+    const user = userEvent.setup();
+    const invoke = vi.fn(async (cmd: string, _args: Record<string, unknown>) => {
+      void _args;
+      if (cmd === "plugin:path|resolve_directory") {
+        return "/tmp/downloads";
+      }
+      if (cmd === "generate_typescript_export") {
+        return JSON.stringify({
+          ok: true,
+          files: [{ path: "bot.ts", content: "export const ready = true;" }],
+        });
+      }
+      throw new Error(`unexpected ${cmd}`);
+    });
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: { invoke },
+    });
+
+    render(<App />);
+    await openFreshProject(user);
+    await user.click(screen.getByRole("button", { name: en.export.button }));
+    const dialog = screen.getByRole("dialog", { name: en.export.title });
+
+    await user.click(dialog.querySelector("summary")!);
+    const table = within(dialog).getByRole("table");
+    expect(within(table).getByText(en.blocks.send_message.name)).toBeInTheDocument();
+    expect(within(table).getAllByText(en.export.supported)).toHaveLength(25 * 2);
+    expect(within(table).getAllByLabelText(en.export.notSupported)).toHaveLength(25);
+
+    await user.selectOptions(
+      within(dialog).getByRole("combobox", { name: en.export.language }),
+      "typescript",
+    );
+    await user.click(within(dialog).getByRole("button", { name: en.export.generate }));
+    expect(await within(dialog).findByRole("button", { name: "bot.ts" })).toBeInTheDocument();
+    expect(within(dialog).getByText("export const ready = true;")).toBeInTheDocument();
+  });
+
   it("blocks export with a friendly message when the project has errors", async () => {
     const user = userEvent.setup();
     render(<App />);

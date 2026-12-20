@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۰۵ — خروجی TypeScript:**
+  - کرات مشترک `botforge-export-common` برای گزینه‌ها، نقشه فایل و پاسخ JSON مشترک Python/TypeScript.
+  - تولیدکننده Rust `botforge-codegen-typescript` با grammY 1.48.0، TypeScript 5.7.2 سخت‌گیرانه (strict/noUncheckedIndexedAccess/NodeNext)، پولینگ و وب‌هوک `node:http`، Docker، README/کامنت دوزبانه و تست‌های `node:test` با ترابری فرضی.
+  - جدول سازگاری بلوک‌ها داخل دیالوگ خروجی (Python و TypeScript کامل، Rust شفاف به مرحله ۰۶ موکول) و فعال‌شدن انتخاب زبان TypeScript در UI.
+  - نمونه‌های طلایی `examples/typescript/welcome-single` و `welcome-multi` با تست هم‌گامی Rust، جاب CI جدید `typescript-export` (typecheck/test/build) و بررسی هم‌ارزی سناریوی مشترک Python/TypeScript.
+  - ۸۷ تست TS و ۳۳ تست Rust پاس.
 - **مرحله ۰۴ — خروجی Python:**
   - تولیدکننده Rust `botforge-codegen-python` با گزینه‌های تک‌فایلی/چندفایلی (پوشه پکیج یا تخت)، پولینگ/وب‌هوک، Docker، زبان README و کامنت؛ اعتبارسنجی IR قبل از تولید.
   - کد تمیز aiogram 3.34.0 با `Logic`/`Transport` جدا از آداپتور، مدیریت `TelegramRetryAfter` و فاصله ارسال، بارگذاری `.env` بدون سکرت، اسکریپت اجرا، README دوزبانه و تست‌های `unittest` با تلگرام فرضی.

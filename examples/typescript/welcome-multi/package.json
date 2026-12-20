@@ -1,0 +1,22 @@
+{
+  "dependencies": {
+    "grammy": "1.48.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "welcome_bot",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/welcome_bot/main.js",
+    "test": "npm run build && node --test dist/tests/bot.test.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

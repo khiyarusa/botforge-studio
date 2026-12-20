@@ -2045,3 +2045,67 @@ button.diagnostic-item:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Stage 05: block compatibility table */
+.compatibility-details {
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  padding: 0.6rem 0.75rem;
+}
+
+.compatibility-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.compatibility-details[open] summary {
+  margin-bottom: 0.35rem;
+}
+
+.compatibility-table-wrap {
+  max-height: 16rem;
+  overflow: auto;
+  margin-top: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.compatibility-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.compatibility-table th,
+.compatibility-table td {
+  padding: 0.35rem 0.55rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: start;
+}
+
+.compatibility-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-soft);
+  z-index: 1;
+}
+
+.compatibility-table tbody th {
+  font-weight: 600;
+}
+
+.compatibility-table td {
+  text-align: center;
+}
+
+.compat-yes {
+  color: var(--color-success);
+}
+
+.compat-no {
+  color: var(--color-muted);
+}
