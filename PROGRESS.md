@@ -243,9 +243,14 @@
 - تولید خروجی `multi_file/package` با Docker و README دوزبانه از `fixtures/ir/valid-welcome.json`: TypeScript به‌طور میانگین ۱۴٫۵ms (کمینه ۹٫۰ms، ۱۵ فایل، ۱۱٬۲۹۲ بایت) و Python میانگین ۱۸٫۶ms (کمینه ۷٫۳ms، ۱۵ فایل، ۹٬۸۵۹ بایت) در ۱۰ اجرا؛ ثبت در `BENCHMARKS.md`.
 - بیلد فرانت‌اند Vite: JS ۱٬۱۲۳٫۰۹ کیلوبایت / gzip ۳۰۷٫۷۱ کیلوبایت؛ CSS ۵۵٫۶۰ کیلوبایت / gzip ۱۴٫۵۱ کیلوبایت.
 
-### شاهد CI (commit `...`)
-- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
-- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+### شاهد CI (commit `e35e5c4`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50636078217](https://github.com/khiyarusa/botforge-studio/actions/runs/50636078217)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks ✅
+  - Generated TypeScript export checks (typecheck, tests, grammY adapter, shared Python/TypeScript scenario) ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50636078268](https://github.com/khiyarusa/botforge-studio/actions/runs/50636078268)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - تولیدکننده Rust (teloxide) و سناریوی رفتاری مشترک سه‌زبانه + بنچمارک سه‌زبانه → مرحله ۰۶ (در UI Rust با برچسب «به‌زودی» و ستون «—» در جدول سازگاری آماده است).
