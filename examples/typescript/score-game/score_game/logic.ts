@@ -4,6 +4,7 @@ import { Database } from "./database.js";
 // Bot logic generated from BotForge Studio IR. Edit it freely.
 export class Logic {
   private database: Database;
+  private lastPurchaseOk = false;
   variables: Record<string, number> = {};
   tables: Record<string, string> = {};
 
@@ -53,6 +54,7 @@ export class Logic {
   }
 
   private async run_b_db_set(transport: Transport): Promise<void> {
+    void transport;
     this.database.set(this.value_b_play_key(), this.value_b_play_name(), this.value_b_play_number());
     await this.run_b_send_play(transport);
   }
@@ -74,6 +76,7 @@ export class Logic {
   }
 
   private async run_b_send_play(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_play_text());
   }
 
@@ -82,6 +85,7 @@ export class Logic {
   }
 
   private async run_b_db_update(transport: Transport): Promise<void> {
+    void transport;
     this.database.update(this.value_b_add_key(), this.value_b_add_name(), this.value_b_add_number());
     await this.run_b_send_add(transport);
   }
@@ -103,6 +107,7 @@ export class Logic {
   }
 
   private async run_b_send_add(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_add_text());
   }
 
@@ -111,6 +116,7 @@ export class Logic {
   }
 
   private async run_b_rank_if(transport: Transport): Promise<void> {
+    void transport;
     if (this.value_b_rank_compare()) {
       await this.run_b_rank_send(transport);
     }
@@ -133,6 +139,7 @@ export class Logic {
   }
 
   private async run_b_rank_send(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_rank_text());
   }
 
@@ -141,6 +148,7 @@ export class Logic {
   }
 
   private async run_b_status_if(transport: Transport): Promise<void> {
+    void transport;
     if (this.value_b_status_compare()) {
       await this.run_b_status_send(transport);
     }
@@ -159,6 +167,7 @@ export class Logic {
   }
 
   private async run_b_status_send(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_status_text());
   }
 
@@ -167,6 +176,7 @@ export class Logic {
   }
 
   private async run_b_sort_if(transport: Transport): Promise<void> {
+    void transport;
     if (this.value_b_sort_compare()) {
       await this.run_b_sort_send(transport);
     }
@@ -189,6 +199,7 @@ export class Logic {
   }
 
   private async run_b_sort_send(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_sort_text());
   }
 
@@ -197,6 +208,7 @@ export class Logic {
   }
 
   private async run_b_db_delete(transport: Transport): Promise<void> {
+    void transport;
     this.database.delete(this.value_b_remove_key());
     await this.run_b_send_remove(transport);
   }
@@ -206,6 +218,7 @@ export class Logic {
   }
 
   private async run_b_send_remove(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_remove_text());
   }
 

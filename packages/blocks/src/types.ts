@@ -18,6 +18,8 @@ export const BLOCK_CATEGORY_IDS = [
   "variables-lists",
   "users-groups",
   "database",
+  "games-economy",
+  "shop-payments",
 ] as const;
 
 export type BlockCategoryId = (typeof BLOCK_CATEGORY_IDS)[number];

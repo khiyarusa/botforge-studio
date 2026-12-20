@@ -59,7 +59,11 @@
     "contestName": "Contest host",
     "contestDescription": "Registers players and lets admins announce results.",
     "scoreName": "Score game",
-    "scoreDescription": "Saves player scores in the database without SQL and shows ranks."
+    "scoreDescription": "Saves player scores in the database without SQL and shows ranks.",
+    "quizGameName": "Quiz game",
+    "quizGameDescription": "Answer quizzes, earn coins and XP, claim daily rewards and climb the rank.",
+    "storeName": "Shop store",
+    "storeDescription": "Daily coins, safe purchases, bag, receipts, payment status and sales report."
   },
   "examples": {
     "eyebrow": "Play and learn",
@@ -139,7 +143,9 @@
     "text-numbers": "Text & numbers",
     "variables-lists": "Variables & lists",
     "users-groups": "Users & groups",
-    "database": "Database"
+    "database": "Database",
+    "games-economy": "Games & economy",
+    "shop-payments": "Shop & payments"
   },
   "sockets": {
     "text": "text",
@@ -517,6 +523,115 @@
       "name": "Saved rank",
       "description": "Finds the 1-based rank of a key by its number, highest first.",
       "sentence": "rank of %1"
+    },
+    "text_equals": {
+      "name": "Text equals",
+      "description": "Checks whether two texts are exactly the same.",
+      "sentence": "%1 equals %2"
+    },
+    "number_to_text": {
+      "name": "Number to text",
+      "description": "Turns a number into text for messages and receipts.",
+      "sentence": "text of %1"
+    },
+    "game_coins": {
+      "name": "Coins",
+      "description": "Current player's coin balance.",
+      "sentence": "coins"
+    },
+    "game_xp": {
+      "name": "Experience",
+      "description": "Current player's experience points.",
+      "sentence": "experience"
+    },
+    "game_level": {
+      "name": "Level",
+      "description": "Current player's level from experience (every 100 xp is a level).",
+      "sentence": "level"
+    },
+    "game_lives": {
+      "name": "Lives",
+      "description": "Current player's remaining lives.",
+      "sentence": "lives"
+    },
+    "game_set_lives": {
+      "name": "Set lives",
+      "description": "Sets how many lives the current player has.",
+      "sentence": "set lives to %1"
+    },
+    "game_add_xp": {
+      "name": "Add experience",
+      "description": "Adds experience to the current player and updates level.",
+      "sentence": "add %1 experience"
+    },
+    "game_reward_once": {
+      "name": "One-time coin reward",
+      "description": "Gives coins only the first time this claim name is used by the player; replaying is safe.",
+      "sentence": "reward %1 once with %2 coins",
+      "defaults": {
+        "claim": "mission1"
+      }
+    },
+    "game_daily_reward": {
+      "name": "Daily coin reward",
+      "description": "Gives coins once per day for the current player; claiming again does nothing.",
+      "sentence": "daily reward %1 coins"
+    },
+    "shop_buy": {
+      "name": "Buy item",
+      "description": "Atomically takes coins and adds the item to the bag. Never goes negative or double-spends.",
+      "sentence": "buy %1 for %2 coins",
+      "defaults": {
+        "item": "apple"
+      }
+    },
+    "shop_purchase_ok": {
+      "name": "Last purchase succeeded",
+      "description": "True when the last Buy item block completed safely.",
+      "sentence": "last purchase succeeded"
+    },
+    "shop_inventory_count": {
+      "name": "Bag count",
+      "description": "Counts how many of an item the current player owns.",
+      "sentence": "count of %1 in bag"
+    },
+    "shop_inventory_add": {
+      "name": "Add to bag",
+      "description": "Adds a quantity of an item to the current player's bag.",
+      "sentence": "add %1 with quantity %2 to bag"
+    },
+    "shop_inventory_remove": {
+      "name": "Use from bag",
+      "description": "Removes a quantity only when enough exists in the bag.",
+      "sentence": "use %1 with quantity %2 from bag"
+    },
+    "shop_sales_report": {
+      "name": "Sales report",
+      "description": "Shows total orders, revenue and paid orders.",
+      "sentence": "sales report"
+    },
+    "shop_receipt": {
+      "name": "Last receipt",
+      "description": "Shows the receipt text of the player's latest order.",
+      "sentence": "last receipt"
+    },
+    "shop_payment_status": {
+      "name": "Payment status",
+      "description": "Shows the payment status of the player's latest order.",
+      "sentence": "payment status"
+    },
+    "shop_set_payment_status": {
+      "name": "Set payment status",
+      "description": "Updates the payment status of the latest order.",
+      "sentence": "set payment status to %1",
+      "defaults": {
+        "status": "pending"
+      },
+      "options": {
+        "statusPending": "pending",
+        "statusPaid": "paid",
+        "statusFailed": "failed"
+      }
     }
   },
   "editor": {
@@ -765,7 +880,14 @@
     "buttonsLabel": "Bot buttons",
     "stepDone": "All done!",
     "data": "Saved data",
-    "dataEmpty": "No saved data yet."
+    "dataEmpty": "No saved data yet.",
+    "economy": "Economy",
+    "coins": "Coins",
+    "experience": "Experience",
+    "level": "Level",
+    "lives": "Lives",
+    "inventory": "Bag",
+    "inventoryEmpty": "Bag is empty."
   },
   "scenarios": {
     "title": "Scenario tests",

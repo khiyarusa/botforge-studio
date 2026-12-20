@@ -52,8 +52,8 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 ```
 
 ### کار با ویرایشگر بلوک
-- از صفحه خانه روی **پروژه جدید** بزنید یا یک قالب آماده انتخاب کنید (خوش‌آمد، فروشگاه، پشتیبانی، نگهبان گروه، برنامه‌ریز کانال، رزرو نوبت، مسابقه، بازی امتیازی). قالب‌ها از بلوک‌های واقعی ساخته شده‌اند و قبل از ویرایش اعتبارسنجی می‌شوند.
-- بلوک‌ها را از جعبه‌ابزار رنگی بکشید یا با کلمه ساده فارسی/انگلیسی جست‌وجو کنید. جعبه‌ابزار حالا ۵۷ بلوک دارد: بلوک‌های هسته، پک تلگرام (دستورها، پیام‌ها، دکمه‌ها، عکس، فایل، عضویت، واکنش، نظرسنجی، زمان‌بندی، رسانه، کیبوردها، ویرایش/حذف/سنجاق، صف انتشار کانال، مدیریت گروه) و بلوک‌های دیتابیس (ذخیره، به‌روزرسانی، پیدا کردن، حذف، شمارش، مرتب‌سازی، رتبه و پاک‌کردن). نتیجه جست‌وجو در مرکز بوم اضافه می‌شود.
+- از صفحه خانه روی **پروژه جدید** بزنید یا یک قالب آماده انتخاب کنید (خوش‌آمد، فروشگاه، پشتیبانی، نگهبان گروه، برنامه‌ریز کانال، رزرو نوبت، مسابقه، بازی امتیازی، بازی مسابقه‌ای، فروشگاه کامل). قالب‌ها از بلوک‌های واقعی ساخته شده‌اند و قبل از ویرایش اعتبارسنجی می‌شوند.
+- بلوک‌ها را از جعبه‌ابزار رنگی بکشید یا با کلمه ساده فارسی/انگلیسی جست‌وجو کنید. جعبه‌ابزار حالا ۷۶ بلوک دارد: بلوک‌های هسته، پک تلگرام، بلوک‌های دیتابیس، بلوک‌های اقتصاد بازی (سکه، تجربه، سطح، جان، جایزه روزانه و یک‌بار) و بلوک‌های فروشگاه (خرید اتمی، کوله، رسید، وضعیت پرداخت و گزارش فروش). نتیجه جست‌وجو در مرکز بوم اضافه می‌شود.
 - سوکت‌های مقدار گرد تایپ‌دارند (متن، عدد، درست/نادرست، کاربر، پیام، لیست، جدول). قطعه اشتباه وصل نمی‌شود و دلیل ساده همراه راه‌حل نشان می‌دهد.
 - بلوک‌های خطرناک (`ban_user`، `broadcast_message`، `set_role`، `db_clear`) قبل از ماندن در بوم تأیید صریح می‌خواهند و پروژه‌های دارای این بلوک‌ها بنر هشدار ساده نشان می‌دهند.
 - نوار ابزار واگرد، از نو، بزرگ‌نمایی، کوچک‌نمایی و جای‌دادن بلوک‌ها دارد. با **حرفه‌ای ← نمایش ابزارهای حرفه‌ای** کپی/تکرار، گروه‌بندی و جمع‌کردن، بازکردن، مرتب‌کردن و نقشه کوچک بوم ظاهر می‌شود.
@@ -69,11 +69,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 ### خروجی گرفتن ربات (Python، TypeScript و Rust)
 - در ویرایشگر روی **خروجی** بزن و **Python (aiogram 3)**، **TypeScript (grammY)** یا **Rust (teloxide)** را انتخاب کن. هر سه همین گزینه‌ها را دارند: تک‌فایلی یا چندفایلی (پوشه پکیج یا تخت)، پولینگ یا وب‌هوک، فایل‌های اختیاری Docker، زبان README (انگلیسی، فارسی یا هر دو) و زبان کامنت کد.
 - **پیش‌نمایش فایل‌ها** اول پروژه را با هسته Rust اعتبارسنجی می‌کند — پروژه خراب هرگز به خروجی نمی‌رسد — بعد درخت فایل‌ها را نشان می‌دهد و می‌توانی داخل هر فایل را ببینی. **ذخیره در پوشه** فقط در پوشه تازه یا خالی می‌نویسد و فایل‌های موجود را بازنویسی نمی‌کند.
-- جدول **سازگاری بلوک‌ها** داخل پنل خروجی هر بلوک را با زبان‌های پشتیبانی‌شده نشان می‌دهد. هر سه زبان هر ۵۷ بلوک را پشتیبانی می‌کنند و هر کمبود احتمالی بعدی شفاف نمایش داده می‌شود، نه پنهان.
+- جدول **سازگاری بلوک‌ها** داخل پنل خروجی هر بلوک را با زبان‌های پشتیبانی‌شده نشان می‌دهد. هر سه زبان هر ۷۶ بلوک را پشتیبانی می‌کنند و هر کمبود احتمالی بعدی شفاف نمایش داده می‌شود، نه پنهان.
 - پروژه‌های Python از **aiogram 3.34.0**، پروژه‌های TypeScript از **grammY 1.48.0** با TypeScript سخت‌گیرانه، ESM/NodeNext و `node:test`، و پروژه‌های Rust از **teloxide 0.17.0** با Tokio، خطاهای تایپ‌دار (`BotError`)، لاگ با `env_logger`، تنظیمات `.env` و کد خوانای `Logic`/`Transport` بدون انبوه ماکرو استفاده می‌کنند. هر سه سکرت را فقط از `.env` می‌خوانند، `.env.example` با جای‌نگهدار، اسکریپت اجرا، README دوزبانه (با راهنمای قدم‌به‌قدم ویندوز برای Rust) و تست رفتاری با ترابری فرضی تلگرام بدون توکن یا اینترنت دارند.
 - بلوک‌های مرحله ۰۷ در هر سه آداپتور هم پیاده شده‌اند: رسانه، کیبورد معمولی، ویرایش/حذف/سنجاق، پست کانال، صف/تأیید/زمان‌بندی محتوا، پیام همگانی به مشترک‌ها و مدیریت گروه. رویداد زمان‌بندی (`event_schedule`) وقتی `BOTFORGE_ADMIN_CHAT_ID` عددی در `.env` باشد در پس‌زمینه اجرا می‌شود؛ اجراکننده‌های مشترک شبیه‌ساز هم `[photo]`، `[file]`، `[join]`، `[reaction] <emoji>`، `[poll]` و `[schedule:<every>]` هستند. کاتالوگ کامل بلوک‌ها با مثال واقعی برای هر بلوک در [docs/03-block-catalog.md](docs/03-block-catalog.md) است.
 - پروژه‌های دارای دیتابیس در هر سه زبان `migrations/*.sql`، اجراکننده مایگریشن و لایه دیتابیس را تولید می‌کنند (SQLite با `sqlite3`، `node:sqlite` و `rusqlite`؛ `BOTFORGE_DB_PATH` پیش‌فرض `botforge.db`). تست‌های تولیدی ثابت می‌کنند افزودن ستون پس از درج سطر قدیمی، سطر را نگه می‌دارد و ستون جدید را اضافه می‌کند؛ ذخیره/به‌روزرسانی/پیدا/حذف/شمارش/مرتب‌سازی/رتبه/پاک‌کردن هم تست می‌شوند. برای PostgreSQL فایل‌های مایگریشن با تایپ‌های PostgreSQL (`DOUBLE PRECISION`، `TIMESTAMP`، `BOOLEAN`) ساخته می‌شوند.
-- نمونه‌های طلایی در [examples/python/welcome-single](examples/python/welcome-single)، [examples/python/welcome-multi](examples/python/welcome-multi)، [examples/typescript/welcome-single](examples/typescript/welcome-single)، [examples/typescript/welcome-multi](examples/typescript/welcome-multi)، [examples/rust/welcome-single](examples/rust/welcome-single) و [examples/rust/welcome-multi](examples/rust/welcome-multi) به‌همراه نمونه‌های دیتابیسی [examples/python/score-game](examples/python/score-game)، [examples/typescript/score-game](examples/typescript/score-game) و [examples/rust/score-game](examples/rust/score-game) هستند. بررسی سناریوی مشترک هر سه زبان را مقایسه می‌کند: `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
+- پروژه‌های دارای بازی/فروشگاه مایگریشن اقتصاد (`wallets`, `inventory`, `reward_claims`, `orders`) را خودکار می‌سازند؛ جایزه‌ها با کلید یکتا/روزانه اتمی‌اند و خرید با تراکنش فوری انجام می‌شود تا سکه منفی یا دوباره‌خرج‌کردن ممکن نباشد. تست‌های تولیدی در هر سه زبان این رفتارها را مستقیم بررسی می‌کنند.
+- نمونه‌های طلایی در [examples/python/welcome-single](examples/python/welcome-single)، [examples/python/welcome-multi](examples/python/welcome-multi)، [examples/typescript/welcome-single](examples/typescript/welcome-single)، [examples/typescript/welcome-multi](examples/typescript/welcome-multi)، [examples/rust/welcome-single](examples/rust/welcome-single) و [examples/rust/welcome-multi](examples/rust/welcome-multi) به‌همراه نمونه‌های دیتابیسی/بازی/فروشگاه [examples/python/score-game](examples/python/score-game)، [examples/typescript/score-game](examples/typescript/score-game)، [examples/rust/score-game](examples/rust/score-game)، [examples/python/quiz-game](examples/python/quiz-game)، [examples/python/shop-store](examples/python/shop-store)، [examples/typescript/quiz-game](examples/typescript/quiz-game)، [examples/typescript/shop-store](examples/typescript/shop-store)، [examples/rust/quiz-game](examples/rust/quiz-game) و [examples/rust/shop-store](examples/rust/shop-store) هستند. بررسی سناریوی مشترک هر سه زبان را مقایسه می‌کند: `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
 
 ### گیت‌های کیفیت
 هر مرحله باید همه این‌ها را به‌صورت محلی و در CI سبز کند تا مرحله بعد شروع شود:
@@ -90,20 +91,28 @@ cargo test --workspace
 python -m unittest discover -s examples/python/welcome-single/tests -v
 python -m unittest discover -s examples/python/welcome-multi/tests -v
 python -m unittest discover -s examples/python/score-game/tests -v
+python -m unittest discover -s examples/python/quiz-game/tests -v
+python -m unittest discover -s examples/python/shop-store/tests -v
 (cd examples/typescript/welcome-single && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 (cd examples/typescript/welcome-multi && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 (cd examples/typescript/score-game && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+(cd examples/typescript/quiz-game && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+(cd examples/typescript/shop-store && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
 CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-single/Cargo.toml
 CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
 CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
 CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
 CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/score-game/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/quiz-game/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/quiz-game/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/shop-store/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/shop-store/Cargo.toml
 CARGO_TARGET_DIR=target/rust-export cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml
 node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner
 ```
 
-CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند، فرمت/clippy/تست Rust (شامل تولید مایگریشن PostgreSQL و همه قالب‌های آماده)، تست‌های خروجی Python/TypeScript/Rust شامل تست داده و حفظ داده در مایگریشن بازی امتیازی، و هم‌ارزی سناریوی سه‌زبانه را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
+CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند، فرمت/clippy/تست Rust (شامل تولید مایگریشن PostgreSQL و همه قالب‌های آماده)، تست‌های خروجی Python/TypeScript/Rust شامل تست داده/مایگریشن بازی امتیازی و تست‌های اقتصاد امن و فروشگاه بازی مسابقه‌ای و فروشگاه کامل، و هم‌ارزی سناریوی سه‌زبانه را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
 
 ## نقشه مستندات
 - [چشم‌انداز و اصل‌ها](docs/00-vision-and-principles.md) · [معماری](docs/01-architecture.md) · [تجربه کاربری گوگولی](docs/02-ux-cute-menus.md)
@@ -114,7 +123,7 @@ CI روی هر push و pull request اجرا می‌شود: `.github/workflows/c
 - [افزونه‌ها](docs/15-plugin-system.md) · [زبان و فونت](docs/16-i18n-fonts-rtl.md) · [داده و مقیاس](docs/17-data-and-scale.md) · [ثبت ریسک‌ها](docs/18-risk-register.md)
 
 ## وضعیت
-مرحله ۰۸ آماده است: طراح بصری دیتابیس با جدول، ستون، کلید، رابطه یک‌به‌چند و چندبه‌چند، داده نمونه، پشتیبان‌گیری/برگرداندن و هشدار حذف؛ مایگریشن‌های افزایشی نسخه‌دار برای SQLite و PostgreSQL؛ هشت بلوک دیتابیس در Python، TypeScript و Rust با تست داده و مایگریشن؛ `.botforge` نسخه ۳ با اسکیما و مایگریشن؛ و قالب بازی امتیازی کاملاً بدون SQL. گزارش کامل در [PROGRESS.md](PROGRESS.md).
+مرحله ۰۹ آماده است: ۷۶ بلوک شامل اقتصاد بازی (سکه، تجربه، سطح، جان، جایزه امن ضد تکرار و روزانه) و فروشگاه (خرید اتمی، کوله، رسید، وضعیت پرداخت و گزارش فروش) در Python، TypeScript و Rust؛ شبیه‌ساز با اقتصاد/کوله/لیدربورد زنده؛ قالب‌های کامل بازی مسابقه‌ای و فروشگاه کامل فقط با بلوک؛ تست‌های تولیدی ضد تقلب و دوباره‌خرج‌کردن در هر سه خروجی؛ به‌همراه طراح بصری دیتابیس و مایگریشن‌های مرحله ۰۸. گزارش کامل در [PROGRESS.md](PROGRESS.md).
 
 ## مجوز
 MIT OR Apache-2.0

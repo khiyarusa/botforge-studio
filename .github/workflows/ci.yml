@@ -94,6 +94,8 @@ jobs:
           python -m unittest discover -s examples/python/welcome-single/tests -v
           python -m unittest discover -s examples/python/welcome-multi/tests -v
           python -m unittest discover -s examples/python/score-game/tests -v
+          python -m unittest discover -s examples/python/quiz-game/tests -v
+          python -m unittest discover -s examples/python/shop-store/tests -v
       - name: Compile generated Python examples
         run: python -m compileall -q examples/python
       - name: Install generated bot runtime and check aiogram adapter
@@ -157,6 +159,11 @@ jobs:
           npm install --no-audit --no-fund --no-package-lock
           npm run typecheck
           npm test
+      - name: Install, typecheck and test quiz-game and shop-store TS examples
+        run: |
+          for example in quiz-game shop-store; do
+            (cd "examples/typescript/$example" && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+          done
       - name: Shared Python/TypeScript behavioral scenario
         run: |
           node scripts/behavior/check_python_ts_parity.mjs \
@@ -192,6 +199,12 @@ jobs:
         run: |
           cargo clippy --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path examples/rust/score-game/Cargo.toml
+      - name: Lint and test generated Rust quiz-game and shop-store examples
+        run: |
+          for example in quiz-game shop-store; do
+            cargo clippy --manifest-path "examples/rust/$example/Cargo.toml" --all-targets -- -D warnings
+            cargo test --manifest-path "examples/rust/$example/Cargo.toml"
+          done
       - name: Build compiled TypeScript example for shared scenario
         working-directory: examples/typescript/welcome-single
         run: |

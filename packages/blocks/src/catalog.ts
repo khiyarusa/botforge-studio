@@ -8,6 +8,8 @@ export const BLOCK_CATEGORIES: readonly BlockCategoryId[] = [
   "variables-lists",
   "users-groups",
   "database",
+  "games-economy",
+  "shop-payments",
 ];
 
 /**
@@ -511,6 +513,153 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     category: "database",
     output: "number",
     parts: [{ kind: "input-value", name: "key", socket: "text" }],
+  },
+  {
+    type: "text_equals",
+    category: "logic",
+    output: "boolean",
+    parts: [
+      { kind: "input-value", name: "a", socket: "text" },
+      { kind: "input-value", name: "b", socket: "text" },
+    ],
+  },
+  {
+    type: "number_to_text",
+    category: "text-numbers",
+    output: "text",
+    parts: [{ kind: "input-value", name: "number", socket: "number" }],
+  },
+  {
+    type: "game_coins",
+    category: "games-economy",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "game_xp",
+    category: "games-economy",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "game_level",
+    category: "games-economy",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "game_lives",
+    category: "games-economy",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "game_set_lives",
+    category: "games-economy",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "lives", socket: "number" }],
+  },
+  {
+    type: "game_add_xp",
+    category: "games-economy",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "amount", socket: "number" }],
+  },
+  {
+    type: "game_reward_once",
+    category: "games-economy",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "claim", maxLength: 40 },
+      { kind: "input-value", name: "amount", socket: "number" },
+    ],
+  },
+  {
+    type: "game_daily_reward",
+    category: "games-economy",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "amount", socket: "number" }],
+  },
+  {
+    type: "shop_buy",
+    category: "shop-payments",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "item", maxLength: 40 },
+      { kind: "input-value", name: "price", socket: "number" },
+    ],
+  },
+  {
+    type: "shop_purchase_ok",
+    category: "shop-payments",
+    output: "boolean",
+    parts: [],
+  },
+  {
+    type: "shop_inventory_count",
+    category: "shop-payments",
+    output: "number",
+    parts: [{ kind: "input-value", name: "item", socket: "text" }],
+  },
+  {
+    type: "shop_inventory_add",
+    category: "shop-payments",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "item", socket: "text" },
+      { kind: "input-value", name: "quantity", socket: "number" },
+    ],
+  },
+  {
+    type: "shop_inventory_remove",
+    category: "shop-payments",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "item", socket: "text" },
+      { kind: "input-value", name: "quantity", socket: "number" },
+    ],
+  },
+  {
+    type: "shop_sales_report",
+    category: "shop-payments",
+    output: "text",
+    parts: [],
+  },
+  {
+    type: "shop_receipt",
+    category: "shop-payments",
+    output: "text",
+    parts: [],
+  },
+  {
+    type: "shop_payment_status",
+    category: "shop-payments",
+    output: "text",
+    parts: [],
+  },
+  {
+    type: "shop_set_payment_status",
+    category: "shop-payments",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      {
+        kind: "field-dropdown",
+        name: "status",
+        options: [
+          { value: "pending", labelKey: "statusPending" },
+          { value: "paid", labelKey: "statusPaid" },
+          { value: "failed", labelKey: "statusFailed" },
+        ],
+      },
+    ],
   },
 ];
 

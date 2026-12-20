@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use botforge_export_common::database::{
-    database_enabled, database_plan, migration_preservation_check, SqlEngine,
+    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::generate_response;
 use botforge_ir::{
@@ -79,6 +79,25 @@ pub fn supports_block(block_type: &str) -> bool {
             | "db_count"
             | "db_sort"
             | "db_rank"
+            | "text_equals"
+            | "number_to_text"
+            | "game_coins"
+            | "game_xp"
+            | "game_level"
+            | "game_lives"
+            | "game_set_lives"
+            | "game_add_xp"
+            | "game_reward_once"
+            | "game_daily_reward"
+            | "shop_buy"
+            | "shop_purchase_ok"
+            | "shop_inventory_count"
+            | "shop_inventory_add"
+            | "shop_inventory_remove"
+            | "shop_sales_report"
+            | "shop_receipt"
+            | "shop_payment_status"
+            | "shop_set_payment_status"
     )
 }
 
@@ -496,6 +515,181 @@ impl<'a> Generator<'a> {
       .all() as Array<{ name: string }>;
     return rows.map((row) => row.name);
   }
+
+  private formatNumber(value: number): string {
+    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
+  }
+
+  private ensureWallet(userId: string): void {
+    this.connection
+      .prepare("INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)")
+      .run(userId);
+  }
+
+  coins(userId: string): number {
+    this.ensureWallet(userId);
+    const row = this.connection
+      .prepare("SELECT coins FROM wallets WHERE user_id = ?")
+      .get(userId) as { coins?: number } | undefined;
+    return Number(row?.coins ?? 0);
+  }
+
+  xp(userId: string): number {
+    this.ensureWallet(userId);
+    const row = this.connection
+      .prepare("SELECT xp FROM wallets WHERE user_id = ?")
+      .get(userId) as { xp?: number } | undefined;
+    return Number(row?.xp ?? 0);
+  }
+
+  level(userId: string): number {
+    return 1 + Math.floor(this.xp(userId) / 100);
+  }
+
+  lives(userId: string): number {
+    this.ensureWallet(userId);
+    const row = this.connection
+      .prepare("SELECT lives FROM wallets WHERE user_id = ?")
+      .get(userId) as { lives?: number } | undefined;
+    return Number(row?.lives ?? 3);
+  }
+
+  setLives(userId: string, lives: number): void {
+    this.ensureWallet(userId);
+    this.connection
+      .prepare("UPDATE wallets SET lives = ? WHERE user_id = ?")
+      .run(lives, userId);
+  }
+
+  addXp(userId: string, amount: number): void {
+    this.ensureWallet(userId);
+    this.connection
+      .prepare("UPDATE wallets SET xp = xp + ? WHERE user_id = ?")
+      .run(amount, userId);
+  }
+
+  rewardOnce(userId: string, claim: string, amount: number): boolean {
+    this.connection.exec("BEGIN IMMEDIATE");
+    try {
+      const result = this.connection
+        .prepare(
+          "INSERT OR IGNORE INTO reward_claims (user_id, claim, claimed_at) VALUES (?, ?, datetime('now'))",
+        )
+        .run(userId, claim);
+      if (Number(result.changes) === 0) {
+        this.connection.exec("ROLLBACK");
+        return false;
+      }
+      this.ensureWallet(userId);
+      this.connection
+        .prepare("UPDATE wallets SET coins = coins + ? WHERE user_id = ?")
+        .run(amount, userId);
+      this.connection.exec("COMMIT");
+      return true;
+    } catch (error) {
+      this.connection.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  dailyReward(userId: string, amount: number): boolean {
+    const row = this.connection
+      .prepare("SELECT date('now') AS today")
+      .get() as { today?: string } | undefined;
+    return this.rewardOnce(userId, `daily:${row?.today ?? ""}`, amount);
+  }
+
+  buy(userId: string, item: string, price: number): boolean {
+    this.connection.exec("BEGIN IMMEDIATE");
+    try {
+      this.ensureWallet(userId);
+      const result = this.connection
+        .prepare(
+          "UPDATE wallets SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
+        )
+        .run(price, userId, price);
+      if (price < 0 || Number(result.changes) === 0) {
+        this.connection.exec("ROLLBACK");
+        return false;
+      }
+      this.connection
+        .prepare(
+          "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, 1) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + 1",
+        )
+        .run(userId, item);
+      this.connection
+        .prepare(
+          "INSERT INTO orders (user_id, item, price, status, created_at) VALUES (?, ?, ?, 'paid', datetime('now'))",
+        )
+        .run(userId, item, price);
+      this.connection.exec("COMMIT");
+      return true;
+    } catch (error) {
+      this.connection.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  inventoryAdd(userId: string, item: string, quantity: number): void {
+    if (quantity <= 0) return;
+    this.connection
+      .prepare(
+        "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, ?) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + excluded.quantity",
+      )
+      .run(userId, item, quantity);
+  }
+
+  inventoryRemove(userId: string, item: string, quantity: number): boolean {
+    if (quantity <= 0) return false;
+    const result = this.connection
+      .prepare(
+        "UPDATE inventory SET quantity = quantity - ? WHERE user_id = ? AND item = ? AND quantity >= ?",
+      )
+      .run(quantity, userId, item, quantity);
+    return Number(result.changes) > 0;
+  }
+
+  inventoryCount(userId: string, item: string): number {
+    const row = this.connection
+      .prepare("SELECT quantity FROM inventory WHERE user_id = ? AND item = ?")
+      .get(userId, item) as { quantity?: number } | undefined;
+    return Number(row?.quantity ?? 0);
+  }
+
+  salesReport(): string {
+    const row = this.connection
+      .prepare(
+        "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders",
+      )
+      .get() as { orders?: number; revenue?: number; paid?: number } | undefined;
+    const orders = Number(row?.orders ?? 0);
+    const revenue = Number(row?.revenue ?? 0);
+    const paid = Number(row?.paid ?? 0);
+    return `orders=${orders}, revenue=${this.formatNumber(revenue)}, paid=${paid}`;
+  }
+
+  lastReceipt(userId: string): string {
+    const row = this.connection
+      .prepare("SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1")
+      .get(userId) as { id?: number; item?: string; price?: number } | undefined;
+    if (!row) return "";
+    return `Order #${Number(row.id ?? 0)}: ${row.item ?? ""} x1 = ${this.formatNumber(Number(row.price ?? 0))} coins`;
+  }
+
+  lastPaymentStatus(userId: string): string {
+    const row = this.connection
+      .prepare("SELECT status FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1")
+      .get(userId) as { status?: string } | undefined;
+    return row?.status ?? "none";
+  }
+
+  setPaymentStatus(userId: string, status: string): void {
+    this.connection
+      .prepare(
+        "UPDATE orders SET status = ? WHERE id = (SELECT MAX(id) FROM orders WHERE user_id = ?)",
+      )
+      .run(status, userId);
+  }
 }
 
 "##);
@@ -554,12 +748,7 @@ impl<'a> Generator<'a> {
     }
 
     fn main_type_names(&self) -> Vec<&'static str> {
-        let mut names = vec!["SendOptions", "Transport", "User"];
-        if self.reachable_has("send_buttons") {
-            names.push("Button");
-        }
-        names.sort_unstable();
-        names
+        vec!["SendOptions", "Transport", "User"]
     }
 
     fn logic_code(&self, runtime_path: Option<&str>) -> String {
@@ -583,6 +772,7 @@ impl<'a> Generator<'a> {
         out.push_str("export class Logic {\n");
         if db_enabled {
             out.push_str("  private database: Database;\n");
+            out.push_str("  private lastPurchaseOk = false;\n");
         }
         out.push_str("  variables: Record<string, number> = {};\n");
         out.push_str("  tables: Record<string, string> = {};\n");
@@ -828,6 +1018,50 @@ impl<'a> Generator<'a> {
                 let key = self.value_call_or(block, "key", SocketType::Text);
                 let _ = writeln!(out, "    return this.database.rank({key});");
             }
+            "text_equals" => {
+                let first = self.value_call_or(block, "a", SocketType::Text);
+                let second = self.value_call_or(block, "b", SocketType::Text);
+                let _ = writeln!(out, "    return String({first}) === String({second});");
+            }
+            "number_to_text" => {
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "    return String({number});");
+            }
+            "game_coins" => {
+                out.push_str("    return this.database.coins(String(this.currentUser.id));\n");
+            }
+            "game_xp" => {
+                out.push_str("    return this.database.xp(String(this.currentUser.id));\n");
+            }
+            "game_level" => {
+                out.push_str("    return this.database.level(String(this.currentUser.id));\n");
+            }
+            "game_lives" => {
+                out.push_str("    return this.database.lives(String(this.currentUser.id));\n");
+            }
+            "shop_purchase_ok" => {
+                out.push_str("    return this.lastPurchaseOk;\n");
+            }
+            "shop_inventory_count" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    return this.database.inventoryCount(String(this.currentUser.id), {item});"
+                );
+            }
+            "shop_sales_report" => {
+                out.push_str("    return this.database.salesReport();\n");
+            }
+            "shop_receipt" => {
+                out.push_str(
+                    "    return this.database.lastReceipt(String(this.currentUser.id));\n",
+                );
+            }
+            "shop_payment_status" => {
+                out.push_str(
+                    "    return this.database.lastPaymentStatus(String(this.currentUser.id));\n",
+                );
+            }
             _ => {
                 out.push_str("    throw new Error(\"Unsupported block\");\n");
             }
@@ -841,6 +1075,7 @@ impl<'a> Generator<'a> {
             "  private async run_{}(transport: Transport): Promise<void> {{",
             self.name(&block.id)
         );
+        out.push_str("    void transport;\n");
         match block.block_type.as_str() {
             "send_message" => {
                 let text = self.value_call_or(block, "text", SocketType::Text);
@@ -1063,6 +1298,77 @@ impl<'a> Generator<'a> {
             }
             "db_clear" => {
                 out.push_str("    this.database.clear();\n");
+                self.tail(block, out, "    ");
+            }
+            "game_set_lives" => {
+                let lives = self.value_call_or(block, "lives", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.database.setLives(String(this.currentUser.id), {lives});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "game_add_xp" => {
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.database.addXp(String(this.currentUser.id), {amount});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "game_reward_once" => {
+                let claim = field_str(block, "claim");
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.database.rewardOnce(String(this.currentUser.id), {}, {amount});",
+                    js_string(claim)
+                );
+                self.tail(block, out, "    ");
+            }
+            "game_daily_reward" => {
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.database.dailyReward(String(this.currentUser.id), {amount});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "shop_buy" => {
+                let item = field_str(block, "item");
+                let price = self.value_call_or(block, "price", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.lastPurchaseOk = this.database.buy(String(this.currentUser.id), {}, {price});",
+                    js_string(item)
+                );
+                self.tail(block, out, "    ");
+            }
+            "shop_inventory_add" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let quantity = self.value_call_or(block, "quantity", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.database.inventoryAdd(String(this.currentUser.id), {item}, {quantity});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "shop_inventory_remove" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let quantity = self.value_call_or(block, "quantity", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.database.inventoryRemove(String(this.currentUser.id), {item}, {quantity});"
+                );
+                self.tail(block, out, "    ");
+            }
+            "shop_set_payment_status" => {
+                let status = field_str(block, "status");
+                let _ = writeln!(
+                    out,
+                    "    this.database.setPaymentStatus(String(this.currentUser.id), {});",
+                    js_string(status)
+                );
                 self.tail(block, out, "    ");
             }
             _ => {
@@ -1481,9 +1787,10 @@ export function buildBot(token: string): Bot {
             )
         );
         let db_enabled = database_enabled(self.ir);
+        let has_migration_check = migration_preservation_check(self.ir).is_some();
         out.push_str("import assert from \"node:assert/strict\";\n");
         out.push_str("import { test } from \"node:test\";\n");
-        if db_enabled {
+        if db_enabled && has_migration_check {
             out.push_str("import { mkdtempSync, rmSync } from \"node:fs\";\n");
             out.push_str("import { tmpdir } from \"node:os\";\n");
             out.push_str("import { join } from \"node:path\";\n");
@@ -1659,6 +1966,29 @@ export function buildBot(token: string): Bot {
                 out.push_str("  } finally {\n    rmSync(tempDir, { recursive: true, force: true });\n  }\n});\n");
             }
         }
+        if has_economy_blocks(self.ir) {
+            out.push_str("\ntest(\"economy is atomic and replay safe\", () => {\n  const db = new Database(\":memory:\");\n");
+            out.push_str("  assert.equal(db.rewardOnce(\"u1\", \"mission\", 10), true);\n");
+            out.push_str("  assert.equal(db.rewardOnce(\"u1\", \"mission\", 10), false);\n");
+            out.push_str("  assert.equal(db.dailyReward(\"u1\", 5), true);\n");
+            out.push_str("  assert.equal(db.dailyReward(\"u1\", 5), false);\n");
+            out.push_str("  assert.equal(db.coins(\"u1\"), 15);\n");
+            out.push_str("  assert.equal(db.buy(\"u1\", \"apple\", 10), true);\n");
+            out.push_str("  assert.equal(db.buy(\"u1\", \"apple\", 10), false);\n");
+            out.push_str("  assert.equal(db.coins(\"u1\"), 5);\n");
+            out.push_str("  assert.equal(db.inventoryCount(\"u1\", \"apple\"), 1);\n");
+            out.push_str("  db.inventoryAdd(\"u1\", \"key\", 2);\n");
+            out.push_str("  assert.equal(db.inventoryCount(\"u1\", \"key\"), 2);\n");
+            out.push_str("  assert.equal(db.inventoryRemove(\"u1\", \"key\", 1), true);\n");
+            out.push_str("  assert.equal(db.inventoryRemove(\"u1\", \"key\", 5), false);\n");
+            out.push_str("  assert.equal(db.inventoryCount(\"u1\", \"key\"), 1);\n");
+            out.push_str("  db.addXp(\"u1\", 150);\n  assert.equal(db.level(\"u1\"), 2);\n");
+            out.push_str("  db.setLives(\"u1\", 2);\n  assert.equal(db.lives(\"u1\"), 2);\n");
+            out.push_str("  assert.equal(db.salesReport(), \"orders=1, revenue=10, paid=1\");\n");
+            out.push_str("  assert.ok(db.lastReceipt(\"u1\").includes(\"apple\"));\n");
+            out.push_str("  db.setPaymentStatus(\"u1\", \"pending\");\n  assert.equal(db.lastPaymentStatus(\"u1\"), \"pending\");\n});\n");
+        }
+
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => (field_str(event, "command").to_string(), false),
@@ -1743,8 +2073,20 @@ export function buildBot(token: string): Bot {
                 "logic_if" => {
                     has_dynamic = true;
                 }
-                "number_set" | "table_save" | "db_set" | "db_update" | "db_delete" | "db_clear" => {
-                }
+                "number_set"
+                | "table_save"
+                | "db_set"
+                | "db_update"
+                | "db_delete"
+                | "db_clear"
+                | "game_set_lives"
+                | "game_add_xp"
+                | "game_reward_once"
+                | "game_daily_reward"
+                | "shop_buy"
+                | "shop_inventory_add"
+                | "shop_inventory_remove"
+                | "shop_set_payment_status" => {}
                 _ => {
                     has_dynamic = true;
                 }

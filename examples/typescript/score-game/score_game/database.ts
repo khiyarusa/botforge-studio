@@ -110,5 +110,180 @@ export class Database {
       .all() as Array<{ name: string }>;
     return rows.map((row) => row.name);
   }
+
+  private formatNumber(value: number): string {
+    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
+  }
+
+  private ensureWallet(userId: string): void {
+    this.connection
+      .prepare("INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)")
+      .run(userId);
+  }
+
+  coins(userId: string): number {
+    this.ensureWallet(userId);
+    const row = this.connection
+      .prepare("SELECT coins FROM wallets WHERE user_id = ?")
+      .get(userId) as { coins?: number } | undefined;
+    return Number(row?.coins ?? 0);
+  }
+
+  xp(userId: string): number {
+    this.ensureWallet(userId);
+    const row = this.connection
+      .prepare("SELECT xp FROM wallets WHERE user_id = ?")
+      .get(userId) as { xp?: number } | undefined;
+    return Number(row?.xp ?? 0);
+  }
+
+  level(userId: string): number {
+    return 1 + Math.floor(this.xp(userId) / 100);
+  }
+
+  lives(userId: string): number {
+    this.ensureWallet(userId);
+    const row = this.connection
+      .prepare("SELECT lives FROM wallets WHERE user_id = ?")
+      .get(userId) as { lives?: number } | undefined;
+    return Number(row?.lives ?? 3);
+  }
+
+  setLives(userId: string, lives: number): void {
+    this.ensureWallet(userId);
+    this.connection
+      .prepare("UPDATE wallets SET lives = ? WHERE user_id = ?")
+      .run(lives, userId);
+  }
+
+  addXp(userId: string, amount: number): void {
+    this.ensureWallet(userId);
+    this.connection
+      .prepare("UPDATE wallets SET xp = xp + ? WHERE user_id = ?")
+      .run(amount, userId);
+  }
+
+  rewardOnce(userId: string, claim: string, amount: number): boolean {
+    this.connection.exec("BEGIN IMMEDIATE");
+    try {
+      const result = this.connection
+        .prepare(
+          "INSERT OR IGNORE INTO reward_claims (user_id, claim, claimed_at) VALUES (?, ?, datetime('now'))",
+        )
+        .run(userId, claim);
+      if (Number(result.changes) === 0) {
+        this.connection.exec("ROLLBACK");
+        return false;
+      }
+      this.ensureWallet(userId);
+      this.connection
+        .prepare("UPDATE wallets SET coins = coins + ? WHERE user_id = ?")
+        .run(amount, userId);
+      this.connection.exec("COMMIT");
+      return true;
+    } catch (error) {
+      this.connection.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  dailyReward(userId: string, amount: number): boolean {
+    const row = this.connection
+      .prepare("SELECT date('now') AS today")
+      .get() as { today?: string } | undefined;
+    return this.rewardOnce(userId, `daily:${row?.today ?? ""}`, amount);
+  }
+
+  buy(userId: string, item: string, price: number): boolean {
+    this.connection.exec("BEGIN IMMEDIATE");
+    try {
+      this.ensureWallet(userId);
+      const result = this.connection
+        .prepare(
+          "UPDATE wallets SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
+        )
+        .run(price, userId, price);
+      if (price < 0 || Number(result.changes) === 0) {
+        this.connection.exec("ROLLBACK");
+        return false;
+      }
+      this.connection
+        .prepare(
+          "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, 1) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + 1",
+        )
+        .run(userId, item);
+      this.connection
+        .prepare(
+          "INSERT INTO orders (user_id, item, price, status, created_at) VALUES (?, ?, ?, 'paid', datetime('now'))",
+        )
+        .run(userId, item, price);
+      this.connection.exec("COMMIT");
+      return true;
+    } catch (error) {
+      this.connection.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  inventoryAdd(userId: string, item: string, quantity: number): void {
+    if (quantity <= 0) return;
+    this.connection
+      .prepare(
+        "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, ?) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + excluded.quantity",
+      )
+      .run(userId, item, quantity);
+  }
+
+  inventoryRemove(userId: string, item: string, quantity: number): boolean {
+    if (quantity <= 0) return false;
+    const result = this.connection
+      .prepare(
+        "UPDATE inventory SET quantity = quantity - ? WHERE user_id = ? AND item = ? AND quantity >= ?",
+      )
+      .run(quantity, userId, item, quantity);
+    return Number(result.changes) > 0;
+  }
+
+  inventoryCount(userId: string, item: string): number {
+    const row = this.connection
+      .prepare("SELECT quantity FROM inventory WHERE user_id = ? AND item = ?")
+      .get(userId, item) as { quantity?: number } | undefined;
+    return Number(row?.quantity ?? 0);
+  }
+
+  salesReport(): string {
+    const row = this.connection
+      .prepare(
+        "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders",
+      )
+      .get() as { orders?: number; revenue?: number; paid?: number } | undefined;
+    const orders = Number(row?.orders ?? 0);
+    const revenue = Number(row?.revenue ?? 0);
+    const paid = Number(row?.paid ?? 0);
+    return `orders=${orders}, revenue=${this.formatNumber(revenue)}, paid=${paid}`;
+  }
+
+  lastReceipt(userId: string): string {
+    const row = this.connection
+      .prepare("SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1")
+      .get(userId) as { id?: number; item?: string; price?: number } | undefined;
+    if (!row) return "";
+    return `Order #${Number(row.id ?? 0)}: ${row.item ?? ""} x1 = ${this.formatNumber(Number(row.price ?? 0))} coins`;
+  }
+
+  lastPaymentStatus(userId: string): string {
+    const row = this.connection
+      .prepare("SELECT status FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1")
+      .get(userId) as { status?: string } | undefined;
+    return row?.status ?? "none";
+  }
+
+  setPaymentStatus(userId: string, status: string): void {
+    this.connection
+      .prepare(
+        "UPDATE orders SET status = ? WHERE id = (SELECT MAX(id) FROM orders WHERE user_id = ?)",
+      )
+      .run(status, userId);
+  }
 }
 

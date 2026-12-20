@@ -1,0 +1,246 @@
+// Behavior tests generated from the project IR. They use a fake Telegram transport.
+use quiz_game::{BotResult, Database, Logic, SendOptions, Transport, User};
+use async_trait::async_trait;
+use std::sync::Mutex;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SentMessage {
+    text: String,
+    buttons: Vec<String>,
+    reply_to: Option<String>,
+}
+
+struct FakeTelegramTransport {
+    messages: Mutex<Vec<SentMessage>>,
+}
+
+impl FakeTelegramTransport {
+    fn new() -> Self {
+        Self { messages: Mutex::new(Vec::new()) }
+    }
+
+    fn messages(&self) -> Vec<SentMessage> {
+        self.messages.lock().expect("transport lock").clone()
+    }
+}
+
+#[async_trait]
+impl Transport for FakeTelegramTransport {
+    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()> {
+        self.messages.lock().expect("transport lock").push(SentMessage {
+            text: text.to_string(),
+            buttons: options.buttons.iter().map(|button| button.text.clone()).collect(),
+            reply_to: options.reply_to.clone(),
+        });
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn project_logic_starts() {
+    let logic = Logic::with_database(":memory:");
+    assert_eq!(logic.variables.len(), 0);
+}
+
+#[test]
+fn database_data_store() {
+    let db = Database::open(":memory:").expect("open database");
+    db.set("p1", "Mina", 12.0).expect("set p1");
+    db.set("p2", "Ali", 20.0).expect("set p2");
+    db.update("p1", "Mina", 30.0).expect("update p1");
+    assert_eq!(db.get("p1"), "Mina");
+    assert_eq!(db.count(), 2);
+    assert_eq!(db.sort("desc"), vec!["p1".to_string(), "p2".to_string()]);
+    assert_eq!(db.rank("p1"), 1);
+    assert_eq!(db.rank("p2"), 2);
+    db.delete("p2").expect("delete p2");
+    assert_eq!(db.count(), 1);
+    db.clear().expect("clear");
+    assert_eq!(db.count(), 0);
+}
+
+#[test]
+fn economy_is_atomic_and_replay_safe() {
+    let db = Database::open(":memory:").expect("open database");
+    assert!(db.reward_once("u1", "mission", 10.0).expect("reward"));
+    assert!(!db.reward_once("u1", "mission", 10.0).expect("replay"));
+    assert!(db.daily_reward("u1", 5.0).expect("daily"));
+    assert!(!db.daily_reward("u1", 5.0).expect("daily replay"));
+    assert_eq!(db.coins("u1"), 15.0);
+    assert!(db.buy("u1", "apple", 10.0).expect("buy"));
+    assert!(!db.buy("u1", "apple", 10.0).expect("double spend"));
+    assert_eq!(db.coins("u1"), 5.0);
+    assert_eq!(db.inventory_count("u1", "apple"), 1.0);
+    db.inventory_add("u1", "key", 2.0).expect("add item");
+    assert_eq!(db.inventory_count("u1", "key"), 2.0);
+    assert!(db.inventory_remove("u1", "key", 1.0).expect("remove item"));
+    assert!(!db.inventory_remove("u1", "key", 5.0).expect("remove too many"));
+    assert_eq!(db.inventory_count("u1", "key"), 1.0);
+    db.add_xp("u1", 150.0).expect("add xp");
+    assert_eq!(db.level("u1"), 2.0);
+    db.set_lives("u1", 2.0).expect("set lives");
+    assert_eq!(db.lives("u1"), 2.0);
+    assert_eq!(db.sales_report(), "orders=1, revenue=10, paid=1");
+    assert!(db.last_receipt("u1").contains("apple"));
+    db.set_payment_status("u1", "pending").expect("status");
+    assert_eq!(db.last_payment_status("u1"), "pending");
+}
+
+#[tokio::test]
+async fn event_1_evt_start() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/start", user, &transport, false)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert_eq!(texts, vec!["Quick quiz: What is 2 + 2?".to_string()]);
+}
+
+#[tokio::test]
+async fn event_2_evt_quiz() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/quiz", user, &transport, false)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert_eq!(texts, vec!["Another quiz: 2 + 2 = ?".to_string()]);
+}
+
+#[tokio::test]
+async fn event_3_evt_right() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("4", user, &transport, true)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert_eq!(texts, vec!["Correct! You earned 10 coins and 50 XP.".to_string()]);
+}
+
+#[tokio::test]
+async fn event_4_evt_wrong() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("5", user, &transport, true)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert_eq!(texts, vec!["Not quite. Try /quiz again!".to_string()]);
+}
+
+#[tokio::test]
+async fn event_5_evt_daily() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/daily", user, &transport, false)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert_eq!(texts, vec!["Daily 20 coins added (once per day).".to_string()]);
+}
+
+#[tokio::test]
+async fn event_6_evt_hit() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/hit", user, &transport, false)
+        .await
+        .expect("handler");
+    let _messages = transport.messages();
+}
+
+#[tokio::test]
+async fn event_7_evt_restore() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/restore", user, &transport, false)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert!(texts.is_empty());
+}
+
+#[tokio::test]
+async fn event_8_evt_status() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/status", user, &transport, false)
+        .await
+        .expect("handler");
+    let _messages = transport.messages();
+}
+
+#[tokio::test]
+async fn event_9_evt_rank() {
+    let mut logic = Logic::with_database(":memory:");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/rank", user, &transport, false)
+        .await
+        .expect("handler");
+    let _messages = transport.messages();
+}

@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use botforge_export_common::database::{
-    database_enabled, database_plan, migration_preservation_check, SqlEngine,
+    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::generate_response;
 use botforge_ir::{
@@ -84,6 +84,25 @@ pub fn supports_block(block_type: &str) -> bool {
             | "db_count"
             | "db_sort"
             | "db_rank"
+            | "text_equals"
+            | "number_to_text"
+            | "game_coins"
+            | "game_xp"
+            | "game_level"
+            | "game_lives"
+            | "game_set_lives"
+            | "game_add_xp"
+            | "game_reward_once"
+            | "game_daily_reward"
+            | "shop_buy"
+            | "shop_purchase_ok"
+            | "shop_inventory_count"
+            | "shop_inventory_add"
+            | "shop_inventory_remove"
+            | "shop_sales_report"
+            | "shop_receipt"
+            | "shop_payment_status"
+            | "shop_set_payment_status"
     )
 }
 
@@ -715,6 +734,278 @@ impl Database {
         };
         rows.filter_map(Result::ok).collect()
     }
+
+    fn format_number(value: f64) -> String {
+        if value.fract() == 0.0 {
+            format!("{}", value as i64)
+        } else {
+            format!("{value}")
+        }
+    }
+
+    fn ensure_wallet(&self, user_id: &str) -> BotResult<()> {
+        self.connection
+            .execute(
+                "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?1, 0, 0, 3)",
+                params![user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn coins(&self, user_id: &str) -> f64 {
+        let _ = self.ensure_wallet(user_id);
+        self.connection
+            .query_row(
+                "SELECT coins FROM wallets WHERE user_id = ?1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(0.0)
+    }
+
+    pub fn xp(&self, user_id: &str) -> f64 {
+        let _ = self.ensure_wallet(user_id);
+        self.connection
+            .query_row(
+                "SELECT xp FROM wallets WHERE user_id = ?1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(0.0)
+    }
+
+    pub fn level(&self, user_id: &str) -> f64 {
+        1.0 + (self.xp(user_id) / 100.0).floor()
+    }
+
+    pub fn lives(&self, user_id: &str) -> f64 {
+        let _ = self.ensure_wallet(user_id);
+        self.connection
+            .query_row(
+                "SELECT lives FROM wallets WHERE user_id = ?1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(3.0)
+    }
+
+    pub fn set_lives(&self, user_id: &str, lives: f64) -> BotResult<()> {
+        self.ensure_wallet(user_id)?;
+        self.connection
+            .execute(
+                "UPDATE wallets SET lives = ?1 WHERE user_id = ?2",
+                params![lives, user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn add_xp(&self, user_id: &str, amount: f64) -> BotResult<()> {
+        self.ensure_wallet(user_id)?;
+        self.connection
+            .execute(
+                "UPDATE wallets SET xp = xp + ?1 WHERE user_id = ?2",
+                params![amount, user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn reward_once(&self, user_id: &str, claim: &str, amount: f64) -> BotResult<bool> {
+        let result = (|| -> BotResult<bool> {
+            self.connection
+                .execute_batch("BEGIN IMMEDIATE")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            let inserted = self
+                .connection
+                .execute(
+                    "INSERT OR IGNORE INTO reward_claims (user_id, claim, claimed_at) VALUES (?1, ?2, datetime('now'))",
+                    params![user_id, claim],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            if inserted == 0 {
+                self.connection
+                    .execute_batch("ROLLBACK")
+                    .map_err(|error| BotError::Database(error.to_string()))?;
+                return Ok(false);
+            }
+            self.ensure_wallet(user_id)?;
+            self.connection
+                .execute(
+                    "UPDATE wallets SET coins = coins + ?1 WHERE user_id = ?2",
+                    params![amount, user_id],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute_batch("COMMIT")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            Ok(true)
+        })();
+        if result.is_err() {
+            let _ = self.connection.execute_batch("ROLLBACK");
+        }
+        result
+    }
+
+    pub fn daily_reward(&self, user_id: &str, amount: f64) -> BotResult<bool> {
+        let today: String = self
+            .connection
+            .query_row("SELECT date('now')", [], |row| row.get(0))
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        self.reward_once(user_id, &format!("daily:{today}"), amount)
+    }
+
+    pub fn buy(&self, user_id: &str, item: &str, price: f64) -> BotResult<bool> {
+        let result = (|| -> BotResult<bool> {
+            self.connection
+                .execute_batch("BEGIN IMMEDIATE")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.ensure_wallet(user_id)?;
+            let changed = self
+                .connection
+                .execute(
+                    "UPDATE wallets SET coins = coins - ?1 WHERE user_id = ?2 AND coins >= ?3",
+                    params![price, user_id, price],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            if price < 0.0 || changed == 0 {
+                self.connection
+                    .execute_batch("ROLLBACK")
+                    .map_err(|error| BotError::Database(error.to_string()))?;
+                return Ok(false);
+            }
+            self.connection
+                .execute(
+                    "INSERT INTO inventory (user_id, item, quantity) VALUES (?1, ?2, 1) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + 1",
+                    params![user_id, item],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute(
+                    "INSERT INTO orders (user_id, item, price, status, created_at) VALUES (?1, ?2, ?3, 'paid', datetime('now'))",
+                    params![user_id, item, price],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute_batch("COMMIT")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            Ok(true)
+        })();
+        if result.is_err() {
+            let _ = self.connection.execute_batch("ROLLBACK");
+        }
+        result
+    }
+
+    pub fn inventory_add(&self, user_id: &str, item: &str, quantity: f64) -> BotResult<()> {
+        if quantity <= 0.0 {
+            return Ok(());
+        }
+        self.connection
+            .execute(
+                "INSERT INTO inventory (user_id, item, quantity) VALUES (?1, ?2, ?3) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + excluded.quantity",
+                params![user_id, item, quantity],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn inventory_remove(&self, user_id: &str, item: &str, quantity: f64) -> BotResult<bool> {
+        if quantity <= 0.0 {
+            return Ok(false);
+        }
+        let changed = self
+            .connection
+            .execute(
+                "UPDATE inventory SET quantity = quantity - ?1 WHERE user_id = ?2 AND item = ?3 AND quantity >= ?4",
+                params![quantity, user_id, item, quantity],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(changed > 0)
+    }
+
+    pub fn inventory_count(&self, user_id: &str, item: &str) -> f64 {
+        self.connection
+            .query_row(
+                "SELECT quantity FROM inventory WHERE user_id = ?1 AND item = ?2",
+                params![user_id, item],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(0.0)
+    }
+
+    pub fn sales_report(&self) -> String {
+        let row: (i64, f64, i64) = self
+            .connection
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(price), 0), COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) FROM orders",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap_or((0, 0.0, 0));
+        format!(
+            "orders={}, revenue={}, paid={}",
+            row.0,
+            Self::format_number(row.1),
+            row.2
+        )
+    }
+
+    pub fn last_receipt(&self, user_id: &str) -> String {
+        let row: Option<(i64, String, f64)> = self
+            .connection
+            .query_row(
+                "SELECT id, item, price FROM orders WHERE user_id = ?1 ORDER BY id DESC LIMIT 1",
+                params![user_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
+            .ok()
+            .flatten();
+        match row {
+            Some((id, item, price)) => format!(
+                "Order #{id}: {item} x1 = {} coins",
+                Self::format_number(price)
+            ),
+            None => String::new(),
+        }
+    }
+
+    pub fn last_payment_status(&self, user_id: &str) -> String {
+        self.connection
+            .query_row(
+                "SELECT status FROM orders WHERE user_id = ?1 ORDER BY id DESC LIMIT 1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "none".to_string())
+    }
+
+    pub fn set_payment_status(&self, user_id: &str, status: &str) -> BotResult<()> {
+        self.connection
+            .execute(
+                "UPDATE orders SET status = ?1 WHERE id = (SELECT MAX(id) FROM orders WHERE user_id = ?2)",
+                params![status, user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
 }
 
 "##);
@@ -752,6 +1043,8 @@ impl Database {
         out.push_str("pub struct Logic {\n");
         if db_enabled {
             out.push_str("    database: Database,\n");
+            out.push_str("    #[allow(dead_code)]\n");
+            out.push_str("    last_purchase_ok: bool,\n");
         }
         out.push_str("    pub variables: BTreeMap<String, f64>,\n");
         out.push_str("    pub tables: BTreeMap<String, String>,\n");
@@ -787,6 +1080,7 @@ impl Database {
         out.push_str("        Self {\n");
         if db_enabled {
             out.push_str("            database,\n");
+            out.push_str("            last_purchase_ok: false,\n");
         }
         out.push_str("            variables: BTreeMap::new(),\n");
         out.push_str("            tables: BTreeMap::new(),\n");
@@ -1033,6 +1327,48 @@ impl Database {
             "db_rank" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
                 let _ = writeln!(out, "        self.database.rank(&{key}) as f64");
+            }
+            "text_equals" => {
+                let first = self.value_call_or(block, "a", SocketType::Text);
+                let second = self.value_call_or(block, "b", SocketType::Text);
+                let _ = writeln!(out, "        ({first}) == ({second})");
+            }
+            "number_to_text" => {
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "        format!(\"{{}}\", {number})");
+            }
+            "game_coins" => {
+                out.push_str("        self.database.coins(&self.current_user.id.to_string())\n");
+            }
+            "game_xp" => {
+                out.push_str("        self.database.xp(&self.current_user.id.to_string())\n");
+            }
+            "game_level" => {
+                out.push_str("        self.database.level(&self.current_user.id.to_string())\n");
+            }
+            "game_lives" => {
+                out.push_str("        self.database.lives(&self.current_user.id.to_string())\n");
+            }
+            "shop_purchase_ok" => {
+                out.push_str("        self.last_purchase_ok\n");
+            }
+            "shop_inventory_count" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        self.database.inventory_count(&self.current_user.id.to_string(), &{item})"
+                );
+            }
+            "shop_sales_report" => {
+                out.push_str("        self.database.sales_report()\n");
+            }
+            "shop_receipt" => {
+                out.push_str(
+                    "        self.database.last_receipt(&self.current_user.id.to_string())\n",
+                );
+            }
+            "shop_payment_status" => {
+                out.push_str("        self.database.last_payment_status(&self.current_user.id.to_string())\n");
             }
             _ => {
                 out.push_str("        unreachable!(\"Unsupported block\")\n");
@@ -1313,6 +1649,77 @@ impl Database {
             }
             "db_clear" => {
                 out.push_str("        self.database.clear()?;\n");
+                self.tail(block, out, "        ");
+            }
+            "game_set_lives" => {
+                let lives = self.value_call_or(block, "lives", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.database.set_lives(&self.current_user.id.to_string(), {lives})?;"
+                );
+                self.tail(block, out, "        ");
+            }
+            "game_add_xp" => {
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.database.add_xp(&self.current_user.id.to_string(), {amount})?;"
+                );
+                self.tail(block, out, "        ");
+            }
+            "game_reward_once" => {
+                let claim = field_str(block, "claim");
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.database.reward_once(&self.current_user.id.to_string(), {}, {amount})?;",
+                    rust_string(claim)
+                );
+                self.tail(block, out, "        ");
+            }
+            "game_daily_reward" => {
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.database.daily_reward(&self.current_user.id.to_string(), {amount})?;"
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_buy" => {
+                let item = field_str(block, "item");
+                let price = self.value_call_or(block, "price", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.last_purchase_ok = self.database.buy(&self.current_user.id.to_string(), {}, {price})?;",
+                    rust_string(item)
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_inventory_add" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let quantity = self.value_call_or(block, "quantity", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.database.inventory_add(&self.current_user.id.to_string(), &{item}, {quantity})?;"
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_inventory_remove" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let quantity = self.value_call_or(block, "quantity", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self.database.inventory_remove(&self.current_user.id.to_string(), &{item}, {quantity})?;"
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_set_payment_status" => {
+                let status = field_str(block, "status");
+                let _ = writeln!(
+                    out,
+                    "        self.database.set_payment_status(&self.current_user.id.to_string(), {})?;",
+                    rust_string(status)
+                );
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -2045,6 +2452,39 @@ fn database_data_store() {
                 out.push_str("}\n");
             }
         }
+        if has_economy_blocks(self.ir) {
+            out.push_str(
+                r#"
+#[test]
+fn economy_is_atomic_and_replay_safe() {
+    let db = Database::open(":memory:").expect("open database");
+    assert!(db.reward_once("u1", "mission", 10.0).expect("reward"));
+    assert!(!db.reward_once("u1", "mission", 10.0).expect("replay"));
+    assert!(db.daily_reward("u1", 5.0).expect("daily"));
+    assert!(!db.daily_reward("u1", 5.0).expect("daily replay"));
+    assert_eq!(db.coins("u1"), 15.0);
+    assert!(db.buy("u1", "apple", 10.0).expect("buy"));
+    assert!(!db.buy("u1", "apple", 10.0).expect("double spend"));
+    assert_eq!(db.coins("u1"), 5.0);
+    assert_eq!(db.inventory_count("u1", "apple"), 1.0);
+    db.inventory_add("u1", "key", 2.0).expect("add item");
+    assert_eq!(db.inventory_count("u1", "key"), 2.0);
+    assert!(db.inventory_remove("u1", "key", 1.0).expect("remove item"));
+    assert!(!db.inventory_remove("u1", "key", 5.0).expect("remove too many"));
+    assert_eq!(db.inventory_count("u1", "key"), 1.0);
+    db.add_xp("u1", 150.0).expect("add xp");
+    assert_eq!(db.level("u1"), 2.0);
+    db.set_lives("u1", 2.0).expect("set lives");
+    assert_eq!(db.lives("u1"), 2.0);
+    assert_eq!(db.sales_report(), "orders=1, revenue=10, paid=1");
+    assert!(db.last_receipt("u1").contains("apple"));
+    db.set_payment_status("u1", "pending").expect("status");
+    assert_eq!(db.last_payment_status("u1"), "pending");
+}
+"#,
+            );
+        }
+
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => (field_str(event, "command").to_string(), false),
@@ -2080,15 +2520,17 @@ fn database_data_store() {
                 is_button
             );
             if !has_dynamic {
-                let expected = expected_literals
-                    .iter()
-                    .map(|text| format!("{}.to_string()", rust_string(text)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let _ = writeln!(
-                    out,
-                    "    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();\n    assert_eq!(texts, vec![{expected}]);"
-                );
+                out.push_str("    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();\n");
+                if expected_literals.is_empty() {
+                    out.push_str("    assert!(texts.is_empty());\n");
+                } else {
+                    let expected = expected_literals
+                        .iter()
+                        .map(|text| format!("{}.to_string()", rust_string(text)))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    let _ = writeln!(out, "    assert_eq!(texts, vec![{expected}]);");
+                }
             } else {
                 out.push_str("    let _messages = transport.messages();\n");
             }
@@ -2128,8 +2570,20 @@ fn database_data_store() {
                 "logic_if" => {
                     has_dynamic = true;
                 }
-                "number_set" | "table_save" | "db_set" | "db_update" | "db_delete" | "db_clear" => {
-                }
+                "number_set"
+                | "table_save"
+                | "db_set"
+                | "db_update"
+                | "db_delete"
+                | "db_clear"
+                | "game_set_lives"
+                | "game_add_xp"
+                | "game_reward_once"
+                | "game_daily_reward"
+                | "shop_buy"
+                | "shop_inventory_add"
+                | "shop_inventory_remove"
+                | "shop_set_payment_status" => {}
                 _ => {
                     has_dynamic = true;
                 }

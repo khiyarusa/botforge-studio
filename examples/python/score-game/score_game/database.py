@@ -111,4 +111,164 @@ class Database:
         rows = self._connection.execute(f"PRAGMA table_info('{table}')").fetchall()
         return [str(row["name"]) for row in rows]
 
+    @staticmethod
+    def _format_number(value: float) -> str:
+        return f"{value:g}"
+
+    def _ensure_wallet(self, user_id: str) -> None:
+        self._connection.execute(
+            "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)",
+            (user_id,),
+        )
+        self._connection.commit()
+
+    def coins(self, user_id: str) -> float:
+        self._ensure_wallet(user_id)
+        row = self._connection.execute("SELECT coins FROM wallets WHERE user_id = ?", (user_id,)).fetchone()
+        return float(row["coins"]) if row is not None else 0.0
+
+    def xp(self, user_id: str) -> float:
+        self._ensure_wallet(user_id)
+        row = self._connection.execute("SELECT xp FROM wallets WHERE user_id = ?", (user_id,)).fetchone()
+        return float(row["xp"]) if row is not None else 0.0
+
+    def level(self, user_id: str) -> float:
+        return float(1 + int(self.xp(user_id) // 100))
+
+    def lives(self, user_id: str) -> float:
+        self._ensure_wallet(user_id)
+        row = self._connection.execute("SELECT lives FROM wallets WHERE user_id = ?", (user_id,)).fetchone()
+        return float(row["lives"]) if row is not None else 3.0
+
+    def set_lives(self, user_id: str, lives: float) -> None:
+        self._ensure_wallet(user_id)
+        self._connection.execute("UPDATE wallets SET lives = ? WHERE user_id = ?", (float(lives), user_id))
+        self._connection.commit()
+
+    def add_xp(self, user_id: str, amount: float) -> None:
+        self._ensure_wallet(user_id)
+        self._connection.execute("UPDATE wallets SET xp = xp + ? WHERE user_id = ?", (float(amount), user_id))
+        self._connection.commit()
+
+    def reward_once(self, user_id: str, claim: str, amount: float) -> bool:
+        cursor = self._connection.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
+        try:
+            result = cursor.execute(
+                "INSERT OR IGNORE INTO reward_claims (user_id, claim, claimed_at) VALUES (?, ?, datetime('now'))",
+                (user_id, claim),
+            )
+            if result.rowcount == 0:
+                self._connection.rollback()
+                return False
+            cursor.execute(
+                "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)",
+                (user_id,),
+            )
+            cursor.execute(
+                "UPDATE wallets SET coins = coins + ? WHERE user_id = ?",
+                (float(amount), user_id),
+            )
+            self._connection.commit()
+            return True
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def daily_reward(self, user_id: str, amount: float) -> bool:
+        row = self._connection.execute("SELECT date('now') AS today").fetchone()
+        today = str(row["today"]) if row is not None else ""
+        return self.reward_once(user_id, f"daily:{today}", amount)
+
+    def buy(self, user_id: str, item: str, price: float) -> bool:
+        cursor = self._connection.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
+        try:
+            cursor.execute(
+                "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)",
+                (user_id,),
+            )
+            result = cursor.execute(
+                "UPDATE wallets SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
+                (float(price), user_id, float(price)),
+            )
+            if price < 0 or result.rowcount == 0:
+                self._connection.rollback()
+                return False
+            cursor.execute(
+                "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, 1) "
+                "ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + 1",
+                (user_id, item),
+            )
+            cursor.execute(
+                "INSERT INTO orders (user_id, item, price, status, created_at) "
+                "VALUES (?, ?, ?, 'paid', datetime('now'))",
+                (user_id, item, float(price)),
+            )
+            self._connection.commit()
+            return True
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def inventory_add(self, user_id: str, item: str, quantity: float) -> None:
+        if quantity <= 0:
+            return
+        self._connection.execute(
+            "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + excluded.quantity",
+            (user_id, item, float(quantity)),
+        )
+        self._connection.commit()
+
+    def inventory_remove(self, user_id: str, item: str, quantity: float) -> bool:
+        if quantity <= 0:
+            return False
+        cursor = self._connection.execute(
+            "UPDATE inventory SET quantity = quantity - ? "
+            "WHERE user_id = ? AND item = ? AND quantity >= ?",
+            (float(quantity), user_id, item, float(quantity)),
+        )
+        self._connection.commit()
+        return cursor.rowcount > 0
+
+    def inventory_count(self, user_id: str, item: str) -> float:
+        row = self._connection.execute(
+            "SELECT quantity FROM inventory WHERE user_id = ? AND item = ?",
+            (user_id, item),
+        ).fetchone()
+        return float(row["quantity"]) if row is not None else 0.0
+
+    def sales_report(self) -> str:
+        row = self._connection.execute(
+            "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, "
+            "COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders"
+        ).fetchone()
+        if row is None:
+            return "orders=0, revenue=0, paid=0"
+        return f"orders={int(row['orders'])}, revenue={self._format_number(float(row['revenue']))}, paid={int(row['paid'])}"
+
+    def last_receipt(self, user_id: str) -> str:
+        row = self._connection.execute(
+            "SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        ).fetchone()
+        if row is None:
+            return ""
+        return f"Order #{int(row['id'])}: {row['item']} x1 = {self._format_number(float(row['price']))} coins"
+
+    def last_payment_status(self, user_id: str) -> str:
+        row = self._connection.execute(
+            "SELECT status FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        ).fetchone()
+        return str(row["status"]) if row is not None else "none"
+
+    def set_payment_status(self, user_id: str, status: str) -> None:
+        self._connection.execute(
+            "UPDATE orders SET status = ? WHERE id = (SELECT MAX(id) FROM orders WHERE user_id = ?)",
+            (status, user_id),
+        )
+        self._connection.commit()
+
 

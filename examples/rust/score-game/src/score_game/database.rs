@@ -201,5 +201,277 @@ impl Database {
         };
         rows.filter_map(Result::ok).collect()
     }
+
+    fn format_number(value: f64) -> String {
+        if value.fract() == 0.0 {
+            format!("{}", value as i64)
+        } else {
+            format!("{value}")
+        }
+    }
+
+    fn ensure_wallet(&self, user_id: &str) -> BotResult<()> {
+        self.connection
+            .execute(
+                "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?1, 0, 0, 3)",
+                params![user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn coins(&self, user_id: &str) -> f64 {
+        let _ = self.ensure_wallet(user_id);
+        self.connection
+            .query_row(
+                "SELECT coins FROM wallets WHERE user_id = ?1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(0.0)
+    }
+
+    pub fn xp(&self, user_id: &str) -> f64 {
+        let _ = self.ensure_wallet(user_id);
+        self.connection
+            .query_row(
+                "SELECT xp FROM wallets WHERE user_id = ?1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(0.0)
+    }
+
+    pub fn level(&self, user_id: &str) -> f64 {
+        1.0 + (self.xp(user_id) / 100.0).floor()
+    }
+
+    pub fn lives(&self, user_id: &str) -> f64 {
+        let _ = self.ensure_wallet(user_id);
+        self.connection
+            .query_row(
+                "SELECT lives FROM wallets WHERE user_id = ?1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(3.0)
+    }
+
+    pub fn set_lives(&self, user_id: &str, lives: f64) -> BotResult<()> {
+        self.ensure_wallet(user_id)?;
+        self.connection
+            .execute(
+                "UPDATE wallets SET lives = ?1 WHERE user_id = ?2",
+                params![lives, user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn add_xp(&self, user_id: &str, amount: f64) -> BotResult<()> {
+        self.ensure_wallet(user_id)?;
+        self.connection
+            .execute(
+                "UPDATE wallets SET xp = xp + ?1 WHERE user_id = ?2",
+                params![amount, user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn reward_once(&self, user_id: &str, claim: &str, amount: f64) -> BotResult<bool> {
+        let result = (|| -> BotResult<bool> {
+            self.connection
+                .execute_batch("BEGIN IMMEDIATE")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            let inserted = self
+                .connection
+                .execute(
+                    "INSERT OR IGNORE INTO reward_claims (user_id, claim, claimed_at) VALUES (?1, ?2, datetime('now'))",
+                    params![user_id, claim],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            if inserted == 0 {
+                self.connection
+                    .execute_batch("ROLLBACK")
+                    .map_err(|error| BotError::Database(error.to_string()))?;
+                return Ok(false);
+            }
+            self.ensure_wallet(user_id)?;
+            self.connection
+                .execute(
+                    "UPDATE wallets SET coins = coins + ?1 WHERE user_id = ?2",
+                    params![amount, user_id],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute_batch("COMMIT")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            Ok(true)
+        })();
+        if result.is_err() {
+            let _ = self.connection.execute_batch("ROLLBACK");
+        }
+        result
+    }
+
+    pub fn daily_reward(&self, user_id: &str, amount: f64) -> BotResult<bool> {
+        let today: String = self
+            .connection
+            .query_row("SELECT date('now')", [], |row| row.get(0))
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        self.reward_once(user_id, &format!("daily:{today}"), amount)
+    }
+
+    pub fn buy(&self, user_id: &str, item: &str, price: f64) -> BotResult<bool> {
+        let result = (|| -> BotResult<bool> {
+            self.connection
+                .execute_batch("BEGIN IMMEDIATE")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.ensure_wallet(user_id)?;
+            let changed = self
+                .connection
+                .execute(
+                    "UPDATE wallets SET coins = coins - ?1 WHERE user_id = ?2 AND coins >= ?3",
+                    params![price, user_id, price],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            if price < 0.0 || changed == 0 {
+                self.connection
+                    .execute_batch("ROLLBACK")
+                    .map_err(|error| BotError::Database(error.to_string()))?;
+                return Ok(false);
+            }
+            self.connection
+                .execute(
+                    "INSERT INTO inventory (user_id, item, quantity) VALUES (?1, ?2, 1) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + 1",
+                    params![user_id, item],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute(
+                    "INSERT INTO orders (user_id, item, price, status, created_at) VALUES (?1, ?2, ?3, 'paid', datetime('now'))",
+                    params![user_id, item, price],
+                )
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            self.connection
+                .execute_batch("COMMIT")
+                .map_err(|error| BotError::Database(error.to_string()))?;
+            Ok(true)
+        })();
+        if result.is_err() {
+            let _ = self.connection.execute_batch("ROLLBACK");
+        }
+        result
+    }
+
+    pub fn inventory_add(&self, user_id: &str, item: &str, quantity: f64) -> BotResult<()> {
+        if quantity <= 0.0 {
+            return Ok(());
+        }
+        self.connection
+            .execute(
+                "INSERT INTO inventory (user_id, item, quantity) VALUES (?1, ?2, ?3) ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + excluded.quantity",
+                params![user_id, item, quantity],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
+
+    pub fn inventory_remove(&self, user_id: &str, item: &str, quantity: f64) -> BotResult<bool> {
+        if quantity <= 0.0 {
+            return Ok(false);
+        }
+        let changed = self
+            .connection
+            .execute(
+                "UPDATE inventory SET quantity = quantity - ?1 WHERE user_id = ?2 AND item = ?3 AND quantity >= ?4",
+                params![quantity, user_id, item, quantity],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(changed > 0)
+    }
+
+    pub fn inventory_count(&self, user_id: &str, item: &str) -> f64 {
+        self.connection
+            .query_row(
+                "SELECT quantity FROM inventory WHERE user_id = ?1 AND item = ?2",
+                params![user_id, item],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or(0.0)
+    }
+
+    pub fn sales_report(&self) -> String {
+        let row: (i64, f64, i64) = self
+            .connection
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(price), 0), COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) FROM orders",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap_or((0, 0.0, 0));
+        format!(
+            "orders={}, revenue={}, paid={}",
+            row.0,
+            Self::format_number(row.1),
+            row.2
+        )
+    }
+
+    pub fn last_receipt(&self, user_id: &str) -> String {
+        let row: Option<(i64, String, f64)> = self
+            .connection
+            .query_row(
+                "SELECT id, item, price FROM orders WHERE user_id = ?1 ORDER BY id DESC LIMIT 1",
+                params![user_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
+            .ok()
+            .flatten();
+        match row {
+            Some((id, item, price)) => format!(
+                "Order #{id}: {item} x1 = {} coins",
+                Self::format_number(price)
+            ),
+            None => String::new(),
+        }
+    }
+
+    pub fn last_payment_status(&self, user_id: &str) -> String {
+        self.connection
+            .query_row(
+                "SELECT status FROM orders WHERE user_id = ?1 ORDER BY id DESC LIMIT 1",
+                params![user_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| "none".to_string())
+    }
+
+    pub fn set_payment_status(&self, user_id: &str, status: &str) -> BotResult<()> {
+        self.connection
+            .execute(
+                "UPDATE orders SET status = ?1 WHERE id = (SELECT MAX(id) FROM orders WHERE user_id = ?2)",
+                params![status, user_id],
+            )
+            .map_err(|error| BotError::Database(error.to_string()))?;
+        Ok(())
+    }
 }
 

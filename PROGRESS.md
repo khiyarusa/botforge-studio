@@ -433,3 +433,30 @@
 - بازی/اقتصاد/فروشگاه کامل و پرداخت واقعی → مرحله ۰۹.
 - هوش مصنوعی، API و اتوماسیون → مرحله ۱۰.
 - آموزش تعاملی/قالب‌های بیشتر، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.
+
+## مرحله ۰۹ — بازی، اقتصاد و فروشگاه
+
+### کارهای انجام‌شده
+- **بلوک‌ها:** ۱۹ بلوک جدید (مجموع ۷۶) در `crates/ir`، `packages/blocks`، localeها، `fixtures/ir/block-types.json`، شبیه‌ساز و هر سه تولیدکننده: کمکی‌های `text_equals`, `number_to_text`؛ اقتصاد `game_coins`, `game_xp`, `game_level`, `game_lives`, `game_set_lives`, `game_add_xp`, `game_reward_once`, `game_daily_reward`؛ فروشگاه `shop_buy`, `shop_purchase_ok`, `shop_inventory_count`, `shop_inventory_add`, `shop_inventory_remove`, `shop_sales_report`, `shop_receipt`, `shop_payment_status`, `shop_set_payment_status`.
+- **مایگریشن و SQL مشترک:** `crates/export-common/src/database.rs` با `has_economy_blocks` و `economy_core_sql` برای SQLite/PostgreSQL؛ مایگریشن `0000_stage09_economy.sql` با جدول‌های `wallets`, `inventory`, `reward_claims`, `orders`. شمارش مایگریشن هسته برای تست حفظ داده قدیمی اصلاح شد.
+- **تولیدکننده‌ها:** منطق و متدهای دیتابیس اقتصاد/فروشگاه در `crates/codegen-{python,typescript,rust}` پیاده شد؛ تست تولیدی اتمی/ضد تکرار (`test_economy_is_atomic_and_replay_safe` و معادل‌ها) به پروژه‌های اقتصادی اضافه می‌شود. باگ‌های compile/clippy خروجی (نوع `Vec<String>` خالی در Rust، فیلد بدون استفاده `last_purchase_ok`، unused imports/`Button`/`transport` در TS و نوع‌های main) رفع شد و همه نمونه‌ها با `-D warnings`/typecheck سبز هستند.
+- **شبیه‌ساز و UI:** `GameState`/`GameWallet`/`GameOrder` با سکه، تجربه، سطح، جان، کوله، سفارش و claimها؛ همه ۱۹ بلوک در شبیه‌ساز؛ پنل شبیه‌ساز بخش‌های اقتصاد، کوله و لیدربورد را نشان می‌دهد. تست‌های سناریویی `quiz-game` و `shop-store` ضد تکرار جایزه، جایزه روزانه، خرید ناکافی/دوباره‌خرج‌کردن، کوله، رسید، وضعیت پرداخت، گزارش فروش و لیدربورد را می‌آزمایند.
+- **قالب‌ها و نمونه‌ها:** `fixtures/templates/quiz-game.json` و `fixtures/templates/shop-store.json` فقط با بلوک؛ ثبت در `templates.ts`، `TemplatesView` و localeها؛ نمونه‌های طلایی `examples/{python,typescript,rust}/{quiz-game,shop-store}` و به‌روزرسانی نمونه‌های قبلی با تولیدکننده جدید. تست‌های هم‌گامی Rust هر سه زبان این قالب‌ها را بررسی می‌کنند.
+- **CI:** جاب‌های `python-export`, `typescript-export` و `rust-export` اکنون تست‌های `quiz-game` و `shop-store` را هم اجرا می‌کنند؛ `.github/workflows/ci.yml` و `docs/templates/ci.yml` همگام‌اند.
+- **مستندات:** `docs/03-block-catalog.md` برای هر ۷۶ بلوک، `docs/06-games-and-everything.md`، `README.md`، `README.fa.md`، `CHANGELOG.md`، `DECISIONS.md` و `examples/README.md` به‌روز شدند.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۰۵ تست TS پاس (۹۵ `apps/studio` شامل ۲ تست جدید شبیه‌ساز بازی/فروشگاه؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۳ تست Rust پاس (شامل تست‌های هم‌گامی نمونه‌های جدید در هر سه تولیدکننده).
+- نمونه‌های طلایی Python (welcome-single/multi ۲+۲ و score-game/quiz-game/shop-store ۹+۱۲+۱۳ تست، `compileall`) ✅؛ TypeScript (typecheck و ۲+۲+۹+۱۲+۱۳ تست) ✅؛ Rust (clippy `-D warnings` و ۲+۲+۹+۱۲+۱۳ تست) ✅.
+- هم‌ارزی سه‌زبانه روی نمونه‌های welcome: ✅
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

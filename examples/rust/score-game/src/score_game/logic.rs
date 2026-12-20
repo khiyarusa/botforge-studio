@@ -5,6 +5,8 @@ use crate::score_game::runtime::{BotResult, IncomingMessage, SendOptions, Transp
 
 pub struct Logic {
     database: Database,
+    #[allow(dead_code)]
+    last_purchase_ok: bool,
     pub variables: BTreeMap<String, f64>,
     pub tables: BTreeMap<String, String>,
     current_user: User,
@@ -39,6 +41,7 @@ impl Logic {
         };
         Self {
             database,
+            last_purchase_ok: false,
             variables: BTreeMap::new(),
             tables: BTreeMap::new(),
             current_user,

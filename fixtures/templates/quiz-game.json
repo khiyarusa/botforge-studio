@@ -1,0 +1,381 @@
+{
+  "irVersion": 1,
+  "projectId": "template-quiz-game",
+  "name": "Quiz game",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "send-question"
+    },
+    {
+      "id": "send-question",
+      "type": "send_buttons",
+      "fields": {
+        "button1": "4",
+        "button2": "5"
+      },
+      "inputs": {
+        "text": "question-text"
+      }
+    },
+    {
+      "id": "question-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Quick quiz: What is 2 + 2?"
+      }
+    },
+    {
+      "id": "evt-quiz",
+      "type": "event_command",
+      "fields": {
+        "command": "/quiz"
+      },
+      "next": "send-question2"
+    },
+    {
+      "id": "send-question2",
+      "type": "send_buttons",
+      "fields": {
+        "button1": "4",
+        "button2": "5"
+      },
+      "inputs": {
+        "text": "question2-text"
+      }
+    },
+    {
+      "id": "question2-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Another quiz: 2 + 2 = ?"
+      }
+    },
+    {
+      "id": "evt-right",
+      "type": "event_button",
+      "fields": {
+        "payload": "4"
+      },
+      "next": "reward-once"
+    },
+    {
+      "id": "reward-once",
+      "type": "game_reward_once",
+      "fields": {
+        "claim": "quiz_plus"
+      },
+      "inputs": {
+        "amount": "reward-amount"
+      },
+      "next": "add-xp"
+    },
+    {
+      "id": "reward-amount",
+      "type": "number_literal",
+      "fields": {
+        "value": 10
+      }
+    },
+    {
+      "id": "add-xp",
+      "type": "game_add_xp",
+      "inputs": {
+        "amount": "xp-amount"
+      },
+      "next": "send-right"
+    },
+    {
+      "id": "xp-amount",
+      "type": "number_literal",
+      "fields": {
+        "value": 50
+      }
+    },
+    {
+      "id": "send-right",
+      "type": "send_message",
+      "inputs": {
+        "text": "right-text"
+      }
+    },
+    {
+      "id": "right-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Correct! You earned 10 coins and 50 XP."
+      }
+    },
+    {
+      "id": "evt-wrong",
+      "type": "event_button",
+      "fields": {
+        "payload": "5"
+      },
+      "next": "send-wrong"
+    },
+    {
+      "id": "send-wrong",
+      "type": "send_message",
+      "inputs": {
+        "text": "wrong-text"
+      }
+    },
+    {
+      "id": "wrong-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Not quite. Try /quiz again!"
+      }
+    },
+    {
+      "id": "evt-daily",
+      "type": "event_command",
+      "fields": {
+        "command": "/daily"
+      },
+      "next": "daily-reward"
+    },
+    {
+      "id": "daily-reward",
+      "type": "game_daily_reward",
+      "inputs": {
+        "amount": "daily-amount"
+      },
+      "next": "send-daily"
+    },
+    {
+      "id": "daily-amount",
+      "type": "number_literal",
+      "fields": {
+        "value": 20
+      }
+    },
+    {
+      "id": "send-daily",
+      "type": "send_message",
+      "inputs": {
+        "text": "daily-text"
+      }
+    },
+    {
+      "id": "daily-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Daily 20 coins added (once per day)."
+      }
+    },
+    {
+      "id": "evt-hit",
+      "type": "event_command",
+      "fields": {
+        "command": "/hit"
+      },
+      "next": "lose-life"
+    },
+    {
+      "id": "lose-life",
+      "type": "game_set_lives",
+      "inputs": {
+        "lives": "life-sum"
+      },
+      "next": "send-hit"
+    },
+    {
+      "id": "life-sum",
+      "type": "math_add",
+      "inputs": {
+        "a": "lives-now",
+        "b": "minus-one"
+      }
+    },
+    {
+      "id": "lives-now",
+      "type": "game_lives"
+    },
+    {
+      "id": "minus-one",
+      "type": "number_literal",
+      "fields": {
+        "value": -1
+      }
+    },
+    {
+      "id": "send-hit",
+      "type": "send_message",
+      "inputs": {
+        "text": "hit-text"
+      }
+    },
+    {
+      "id": "hit-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "lives-label",
+        "b": "lives-text"
+      }
+    },
+    {
+      "id": "lives-label",
+      "type": "text_literal",
+      "fields": {
+        "value": "Lives left: "
+      }
+    },
+    {
+      "id": "lives-text",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "lives-after"
+      }
+    },
+    {
+      "id": "lives-after",
+      "type": "game_lives"
+    },
+    {
+      "id": "evt-restore",
+      "type": "event_command",
+      "fields": {
+        "command": "/restore"
+      },
+      "next": "restore-lives"
+    },
+    {
+      "id": "restore-lives",
+      "type": "game_set_lives",
+      "inputs": {
+        "lives": "three-lives"
+      }
+    },
+    {
+      "id": "three-lives",
+      "type": "number_literal",
+      "fields": {
+        "value": 3
+      }
+    },
+    {
+      "id": "evt-status",
+      "type": "event_command",
+      "fields": {
+        "command": "/status"
+      },
+      "next": "send-status"
+    },
+    {
+      "id": "send-status",
+      "type": "send_message",
+      "inputs": {
+        "text": "status-text"
+      }
+    },
+    {
+      "id": "status-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "coins-label",
+        "b": "coins-text"
+      }
+    },
+    {
+      "id": "coins-label",
+      "type": "text_literal",
+      "fields": {
+        "value": "Coins: "
+      }
+    },
+    {
+      "id": "coins-text",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "coins-now"
+      }
+    },
+    {
+      "id": "coins-now",
+      "type": "game_coins"
+    },
+    {
+      "id": "evt-rank",
+      "type": "event_command",
+      "fields": {
+        "command": "/rank"
+      },
+      "next": "save-score"
+    },
+    {
+      "id": "save-score",
+      "type": "db_set",
+      "inputs": {
+        "key": "rank-key",
+        "value": "rank-name",
+        "number": "rank-xp"
+      },
+      "next": "send-rank"
+    },
+    {
+      "id": "rank-key",
+      "type": "user_id"
+    },
+    {
+      "id": "rank-name",
+      "type": "user_name",
+      "inputs": {
+        "user": "rank-user"
+      }
+    },
+    {
+      "id": "rank-user",
+      "type": "user_sender"
+    },
+    {
+      "id": "rank-xp",
+      "type": "game_xp"
+    },
+    {
+      "id": "send-rank",
+      "type": "send_message",
+      "inputs": {
+        "text": "rank-text"
+      }
+    },
+    {
+      "id": "rank-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "rank-label",
+        "b": "rank-number-text"
+      }
+    },
+    {
+      "id": "rank-label",
+      "type": "text_literal",
+      "fields": {
+        "value": "Your rank: "
+      }
+    },
+    {
+      "id": "rank-number-text",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "rank-value"
+      }
+    },
+    {
+      "id": "rank-value",
+      "type": "db_rank",
+      "inputs": {
+        "key": "rank-key-2"
+      }
+    },
+    {
+      "id": "rank-key-2",
+      "type": "user_id"
+    }
+  ]
+}

@@ -27,12 +27,47 @@ export interface SavedDataRow {
   number: number;
 }
 
+export interface GameWallet {
+  coins: number;
+  xp: number;
+  lives: number;
+}
+
+export interface GameOrder {
+  id: number;
+  userId: string;
+  item: string;
+  price: number;
+  status: string;
+}
+
+export interface GameState {
+  wallets: Record<string, GameWallet>;
+  inventory: Record<string, Record<string, number>>;
+  claims: string[];
+  orders: GameOrder[];
+  nextOrderId: number;
+  lastPurchaseOk: boolean;
+}
+
 export interface SimulatorState {
   messages: ChatMessage[];
   variables: Record<string, number>;
   tables: Record<string, string>;
   data: Record<string, SavedDataRow>;
+  game: GameState;
   nextMessageId: number;
+}
+
+export function createGameState(): GameState {
+  return {
+    wallets: {},
+    inventory: {},
+    claims: [],
+    orders: [],
+    nextOrderId: 1,
+    lastPurchaseOk: false,
+  };
 }
 
 export interface SimulationOptions {
@@ -56,6 +91,7 @@ export interface SimulationStep {
   data?: { key: string; value: string; number: number };
   dataRemoved?: string;
   dataCleared?: boolean;
+  game?: GameState;
 }
 
 export interface SimulationResult {
@@ -67,7 +103,14 @@ export interface SimulationResult {
 }
 
 export function createSimulatorState(): SimulatorState {
-  return { messages: [], variables: {}, tables: {}, data: {}, nextMessageId: 1 };
+  return {
+    messages: [],
+    variables: {},
+    tables: {},
+    data: {},
+    game: createGameState(),
+    nextMessageId: 1,
+  };
 }
 
 export function cloneSimulatorState(state: SimulatorState): SimulatorState {
@@ -76,6 +119,7 @@ export function cloneSimulatorState(state: SimulatorState): SimulatorState {
     variables: { ...state.variables },
     tables: { ...state.tables },
     data: JSON.parse(JSON.stringify(state.data)) as Record<string, SavedDataRow>,
+    game: JSON.parse(JSON.stringify(state.game)) as GameState,
     nextMessageId: state.nextMessageId,
   };
 }
@@ -192,6 +236,31 @@ function nextMessageId(context: EvalContext): string {
   const id = `msg-${context.state.nextMessageId}`;
   context.state.nextMessageId += 1;
   return id;
+}
+
+function currentUserId(context: EvalContext): string {
+  return String(context.user.id);
+}
+
+function walletFor(game: GameState, userId: string): GameWallet {
+  const existing = game.wallets[userId];
+  if (existing) {
+    return existing;
+  }
+  const wallet: GameWallet = { coins: 0, xp: 0, lives: 3 };
+  game.wallets[userId] = wallet;
+  return wallet;
+}
+
+function formatGameNumber(value: number): string {
+  if (Number.isInteger(value)) {
+    return String(value);
+  }
+  return String(Number(value.toFixed(4)));
+}
+
+function cloneGame(game: GameState): GameState {
+  return JSON.parse(JSON.stringify(game)) as GameState;
 }
 
 function evaluateInput(
@@ -362,6 +431,78 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
       recordStep();
       return { kind: "number", value: better + 1 };
     }
+    case "text_equals": {
+      const first = asText(evaluateInput(block, "a", context));
+      const second = asText(evaluateInput(block, "b", context));
+      recordStep();
+      return { kind: "boolean", value: first === second };
+    }
+    case "number_to_text": {
+      const value = asNumber(evaluateInput(block, "number", context));
+      recordStep();
+      return { kind: "text", value: formatGameNumber(value) };
+    }
+    case "game_coins": {
+      const wallet = walletFor(context.state.game, currentUserId(context));
+      recordStep();
+      return { kind: "number", value: wallet.coins };
+    }
+    case "game_xp": {
+      const wallet = walletFor(context.state.game, currentUserId(context));
+      recordStep();
+      return { kind: "number", value: wallet.xp };
+    }
+    case "game_level": {
+      const wallet = walletFor(context.state.game, currentUserId(context));
+      recordStep();
+      return { kind: "number", value: 1 + Math.floor(wallet.xp / 100) };
+    }
+    case "game_lives": {
+      const wallet = walletFor(context.state.game, currentUserId(context));
+      recordStep();
+      return { kind: "number", value: wallet.lives };
+    }
+    case "shop_purchase_ok": {
+      recordStep();
+      return { kind: "boolean", value: context.state.game.lastPurchaseOk };
+    }
+    case "shop_inventory_count": {
+      const item = asText(evaluateInput(block, "item", context));
+      recordStep();
+      return {
+        kind: "number",
+        value: context.state.game.inventory[currentUserId(context)]?.[item] ?? 0,
+      };
+    }
+    case "shop_sales_report": {
+      const orders = context.state.game.orders;
+      const revenue = orders.reduce((sum, order) => sum + order.price, 0);
+      const paid = orders.filter((order) => order.status === "paid").length;
+      recordStep();
+      return {
+        kind: "text",
+        value: `orders=${orders.length}, revenue=${formatGameNumber(revenue)}, paid=${paid}`,
+      };
+    }
+    case "shop_receipt": {
+      const latest = [...context.state.game.orders]
+        .reverse()
+        .find((order) => order.userId === currentUserId(context));
+      recordStep();
+      return {
+        kind: "text",
+        value: latest
+          ? `Order #${latest.id}: ${latest.item} x1 = ${formatGameNumber(latest.price)} coins`
+          : "",
+      };
+    }
+    case "shop_payment_status": {
+      const latest = [...context.state.game.orders]
+        .reverse()
+        .find((order) => order.userId === currentUserId(context));
+      recordStep();
+      return { kind: "text", value: latest?.status ?? "none" };
+    }
     default:
       return undefined;
   }
@@ -435,6 +576,95 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
       } else {
         context.steps.push({ blockId: block.id });
       }
+      break;
+    }
+    case "game_set_lives": {
+      const lives = asNumber(evaluateInput(block, "lives", context));
+      walletFor(context.state.game, currentUserId(context)).lives = lives;
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "game_add_xp": {
+      const amount = asNumber(evaluateInput(block, "amount", context));
+      walletFor(context.state.game, currentUserId(context)).xp += amount;
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "game_reward_once": {
+      const claim = fieldText(block, "claim");
+      const amount = asNumber(evaluateInput(block, "amount", context));
+      const userId = currentUserId(context);
+      const claimKey = `${userId}:${claim}`;
+      if (!context.state.game.claims.includes(claimKey)) {
+        context.state.game.claims.push(claimKey);
+        walletFor(context.state.game, userId).coins += amount;
+      }
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "game_daily_reward": {
+      const amount = asNumber(evaluateInput(block, "amount", context));
+      const userId = currentUserId(context);
+      const today = new Date().toISOString().slice(0, 10);
+      const claimKey = `${userId}:daily:${today}`;
+      if (!context.state.game.claims.includes(claimKey)) {
+        context.state.game.claims.push(claimKey);
+        walletFor(context.state.game, userId).coins += amount;
+      }
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "shop_buy": {
+      const item = fieldText(block, "item");
+      const price = asNumber(evaluateInput(block, "price", context));
+      const userId = currentUserId(context);
+      const wallet = walletFor(context.state.game, userId);
+      if (price >= 0 && wallet.coins >= price) {
+        wallet.coins -= price;
+        const bag = context.state.game.inventory[userId] ?? {};
+        bag[item] = (bag[item] ?? 0) + 1;
+        context.state.game.inventory[userId] = bag;
+        const id = context.state.game.nextOrderId;
+        context.state.game.nextOrderId += 1;
+        context.state.game.orders.push({ id, userId, item, price, status: "paid" });
+        context.state.game.lastPurchaseOk = true;
+      } else {
+        context.state.game.lastPurchaseOk = false;
+      }
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "shop_inventory_add": {
+      const item = asText(evaluateInput(block, "item", context));
+      const quantity = asNumber(evaluateInput(block, "quantity", context));
+      const userId = currentUserId(context);
+      const bag = context.state.game.inventory[userId] ?? {};
+      bag[item] = (bag[item] ?? 0) + Math.max(0, quantity);
+      context.state.game.inventory[userId] = bag;
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "shop_inventory_remove": {
+      const item = asText(evaluateInput(block, "item", context));
+      const quantity = asNumber(evaluateInput(block, "quantity", context));
+      const userId = currentUserId(context);
+      const bag = context.state.game.inventory[userId] ?? {};
+      if (quantity > 0 && (bag[item] ?? 0) >= quantity) {
+        bag[item] = (bag[item] ?? 0) - quantity;
+        context.state.game.inventory[userId] = bag;
+      }
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
+      break;
+    }
+    case "shop_set_payment_status": {
+      const status = fieldText(block, "status") || "pending";
+      const latest = [...context.state.game.orders]
+        .reverse()
+        .find((order) => order.userId === currentUserId(context));
+      if (latest) {
+        latest.status = status;
+      }
+      context.steps.push({ blockId: block.id, game: cloneGame(context.state.game) });
       break;
     }
     case "db_set": {

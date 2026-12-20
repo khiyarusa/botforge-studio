@@ -218,4 +218,21 @@ fn committed_examples_match_generator() {
         read_tree(&root.join("score-game")),
         file_map(&generate(&score_ir, &score_options).unwrap())
     );
+
+    for (name, template) in [
+        (
+            "quiz-game",
+            include_str!("../../../fixtures/templates/quiz-game.json"),
+        ),
+        (
+            "shop-store",
+            include_str!("../../../fixtures/templates/shop-store.json"),
+        ),
+    ] {
+        let template_ir = migrate_json(template).unwrap();
+        assert_eq!(
+            read_tree(&root.join(name)),
+            file_map(&generate(&template_ir, &score_options).unwrap())
+        );
+    }
 }

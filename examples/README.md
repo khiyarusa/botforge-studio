@@ -87,3 +87,23 @@ and Rust.
 
 نمونه‌های `score-game` در هر سه زبان از قالب «بازی امتیازی» با جدول `players`، مایگریشن‌های
 `migrations/` و تست‌های داده و حفظ سطر قدیمی هنگام افزودن ستون ساخته شده‌اند.
+
+## Database, games and shop examples (stages 08 and 09)
+
+- [`python/score-game`](python/score-game), [`typescript/score-game`](typescript/score-game) and
+  [`rust/score-game`](rust/score-game) — database designer template with migrations and a
+  preserved legacy row test.
+- [`python/quiz-game`](python/quiz-game), [`typescript/quiz-game`](typescript/quiz-game) and
+  [`rust/quiz-game`](rust/quiz-game) — quiz game with replay-safe rewards, XP, levels, lives,
+  daily reward and a leaderboard.
+- [`python/shop-store`](python/shop-store), [`typescript/shop-store`](typescript/shop-store) and
+  [`rust/shop-store`](rust/shop-store) — complete shop with daily coins, atomic purchases, bag,
+  receipts, payment status and sales report.
+
+Each generated example has a `test_economy_is_atomic_and_replay_safe` (or equivalent) test that
+proves rewards cannot be replayed, purchases cannot double-spend or go negative, and inventory
+removal is conditional. They are kept in sync with the deterministic Rust generators and run in
+CI for all three languages.
+
+هر سه قالب مرحله ۰۹ فقط از بلوک ساخته شده‌اند و تست‌های تولیدشدهٔ آن‌ها اتمی‌بودن اقتصاد،
+ضد تکرار جایزه و ضد دوباره‌خرج‌کردن را در Python، TypeScript و Rust بررسی می‌کنند.

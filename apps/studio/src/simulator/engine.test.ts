@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ProjectIr } from "../ir/types";
+import { templateIr } from "../templates";
 import { createScenario, createScenarioStep, runScenario } from "./scenario";
 import { findMatchingEvents, runSimulation, type SimulatorState } from "./engine";
 
@@ -269,6 +270,14 @@ describe("simulator engine", () => {
       variables: { score: 7 },
       tables: {},
       data: {},
+      game: {
+        wallets: {},
+        inventory: {},
+        claims: [],
+        orders: [],
+        nextOrderId: 1,
+        lastPurchaseOk: false,
+      },
       nextMessageId: 1,
     };
     const result = runSimulation(welcomeBot, { text: "/start" }, { previousState: state });
@@ -589,5 +598,100 @@ describe("scenario runner", () => {
     expect(result.finalState.data.p2).toBeUndefined();
     result = runSimulation(bot, { text: "/clear" }, { previousState: result.finalState });
     expect(result.finalState.data).toEqual({});
+  });
+
+  it("simulates the quiz game economy, daily reward, inventory and leaderboard safely", () => {
+    const quiz = templateIr("quiz-game");
+    expect(quiz).not.toBeNull();
+    const click = (text: string) => ({ text, button: { text, payload: text } });
+    let result = runSimulation(quiz!, { text: "/start" });
+    expect(result.newMessages[0]?.buttons?.map((button) => button.text)).toEqual(["4", "5"]);
+    let state = result.finalState;
+    result = runSimulation(quiz!, click("4"), { previousState: state });
+    expect(result.finalState.game.wallets["1001"]).toEqual({ coins: 10, xp: 50, lives: 3 });
+    expect(result.newMessages[0]?.text).toContain("Correct!");
+    state = result.finalState;
+    // Replaying the same quiz claim gives XP again but never doubles the coins.
+    result = runSimulation(quiz!, { text: "/start" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(quiz!, click("4"), { previousState: state });
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(10);
+    expect(result.finalState.game.wallets["1001"]?.xp).toBe(100);
+    state = result.finalState;
+    result = runSimulation(quiz!, { text: "/daily" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(quiz!, { text: "/daily" }, { previousState: state });
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(30);
+    state = result.finalState;
+    result = runSimulation(quiz!, { text: "/rank" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Your rank: 1");
+    state = result.finalState;
+    result = runSimulation(quiz!, { text: "/status" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Coins: 30");
+    state = result.finalState;
+    result = runSimulation(quiz!, { text: "/hit" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Lives left: 2");
+    expect(result.finalState.game.wallets["1001"]?.lives).toBe(2);
+  });
+
+  it("simulates the shop store with atomic purchases, bag, payment status and sales report", () => {
+    const shop = templateIr("shop-store");
+    expect(shop).not.toBeNull();
+    const click = (text: string) => ({ text, button: { text, payload: text } });
+    let result = runSimulation(shop!, { text: "/daily" });
+    let state = result.finalState;
+    result = runSimulation(shop!, { text: "/daily" }, { previousState: state });
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(100);
+    state = result.finalState;
+    result = runSimulation(shop!, { text: "/mission" }, { previousState: state });
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(120);
+    state = result.finalState;
+
+    result = runSimulation(shop!, { text: "/shop" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(shop!, click("Apple (10)"), { previousState: state });
+    expect(result.newMessages[0]?.text).toContain("Apple");
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(110);
+    expect(result.finalState.game.inventory["1001"]?.Apple).toBe(1);
+    state = result.finalState;
+
+    result = runSimulation(shop!, { text: "/bag" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Apples in bag: 1");
+    state = result.finalState;
+    result = runSimulation(shop!, { text: "/use" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(shop!, { text: "/bag" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Apples in bag: 0");
+    state = result.finalState;
+
+    result = runSimulation(shop!, { text: "/pay" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(shop!, { text: "/status" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("Payment: paid");
+    state = result.finalState;
+    result = runSimulation(shop!, { text: "/sales" }, { previousState: state });
+    expect(result.newMessages[0]?.text).toBe("orders=1, revenue=10, paid=1");
+    state = result.finalState;
+
+    // A purchase the player cannot afford must not go negative or add inventory.
+    result = runSimulation(shop!, { text: "/shop" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(shop!, click("Potion (25)"), { previousState: state });
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(85);
+    state = result.finalState;
+    // Drain coins with purchases and then try a purchase that fails atomically.
+    for (let index = 0; index < 3; index += 1) {
+      result = runSimulation(shop!, { text: "/shop" }, { previousState: state });
+      state = result.finalState;
+      result = runSimulation(shop!, click("Potion (25)"), { previousState: state });
+      state = result.finalState;
+    }
+    expect(state.game.wallets["1001"]?.coins).toBe(10);
+    result = runSimulation(shop!, { text: "/shop" }, { previousState: state });
+    state = result.finalState;
+    result = runSimulation(shop!, click("Potion (25)"), { previousState: state });
+    expect(result.finalState.game.wallets["1001"]?.coins).toBe(10);
+    expect(result.finalState.game.inventory["1001"]?.Potion).toBe(4);
+    expect(result.newMessages[0]?.text).toBe("Not enough coins for Potion.");
   });
 });

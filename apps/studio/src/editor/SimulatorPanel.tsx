@@ -9,8 +9,10 @@ import {
   runSimulation,
   type ChatButton,
   type ChatMessage,
+  type GameState,
   type SavedDataRow,
   type SimulationResult,
+  createGameState,
 } from "../simulator/engine";
 
 interface SimulatorPanelProps {
@@ -36,6 +38,7 @@ export function SimulatorPanel({
   const [variables, setVariables] = useState<Record<string, number>>({});
   const [tables, setTables] = useState<Record<string, string>>({});
   const [savedData, setSavedData] = useState<Record<string, SavedDataRow>>({});
+  const [game, setGame] = useState<GameState>(() => createGameState());
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingRun | null>(null);
   const nextIdRef = useRef(1);
@@ -43,6 +46,8 @@ export function SimulatorPanel({
   const variableEntries = Object.entries(variables);
   const tableEntries = Object.entries(tables);
   const dataEntries = Object.entries(savedData);
+  const wallet = game.wallets["1001"] ?? { coins: 0, xp: 0, lives: 3 };
+  const inventoryEntries = Object.entries(game.inventory["1001"] ?? {});
 
   function baseState() {
     if (pending) {
@@ -53,6 +58,7 @@ export function SimulatorPanel({
       variables,
       tables,
       data: savedData,
+      game,
       nextMessageId: nextIdRef.current,
     };
   }
@@ -88,6 +94,7 @@ export function SimulatorPanel({
       setVariables({ ...base.variables });
       setTables({ ...base.tables });
       setSavedData({ ...base.data });
+      setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
       setPending(null);
       onActiveBlockChange(null);
       return;
@@ -97,6 +104,7 @@ export function SimulatorPanel({
     setVariables({ ...base.variables });
     setTables({ ...base.tables });
     setSavedData({ ...base.data });
+    setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
     setPending({ result, index: 0 });
     onActiveBlockChange(null);
   }
@@ -150,6 +158,9 @@ export function SimulatorPanel({
     if (step.dataCleared) {
       setSavedData({});
     }
+    if (step.game) {
+      setGame(step.game);
+    }
     onActiveBlockChange(step.blockId);
   }
 
@@ -180,6 +191,7 @@ export function SimulatorPanel({
     setVariables({ ...result.finalState.variables });
     setTables({ ...result.finalState.tables });
     setSavedData({ ...result.finalState.data });
+    setGame(result.finalState.game);
     nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
     const lastStep = result.steps[result.steps.length - 1];
     onActiveBlockChange(lastStep?.blockId ?? null);
@@ -191,6 +203,7 @@ export function SimulatorPanel({
     setVariables({});
     setTables({});
     setSavedData({});
+    setGame(createGameState());
     setPending(null);
     nextIdRef.current = createSimulatorState().nextMessageId;
     onActiveBlockChange(null);
@@ -340,6 +353,38 @@ export function SimulatorPanel({
                 <strong>
                   {row.value} · {number(row.number)}
                 </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3>{t.simulator.economy}</h3>
+        <ul className="value-list">
+          <li>
+            <span>{t.simulator.coins}</span>
+            <strong>{number(wallet.coins)}</strong>
+          </li>
+          <li>
+            <span>{t.simulator.experience}</span>
+            <strong>{number(wallet.xp)}</strong>
+          </li>
+          <li>
+            <span>{t.simulator.level}</span>
+            <strong>{number(1 + Math.floor(wallet.xp / 100))}</strong>
+          </li>
+          <li>
+            <span>{t.simulator.lives}</span>
+            <strong>{number(wallet.lives)}</strong>
+          </li>
+        </ul>
+        <h3>{t.simulator.inventory}</h3>
+        {inventoryEntries.length === 0 ? (
+          <p className="side-empty">{t.simulator.inventoryEmpty}</p>
+        ) : (
+          <ul className="value-list">
+            {inventoryEntries.map(([item, quantity]) => (
+              <li key={item}>
+                <span>{item}</span>
+                <strong>{number(quantity)}</strong>
               </li>
             ))}
           </ul>

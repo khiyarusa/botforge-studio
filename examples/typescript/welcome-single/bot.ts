@@ -76,6 +76,7 @@ export class Logic {
   }
 
   private async run_b_send_1(transport: Transport): Promise<void> {
+    void transport;
     await transport.sendMessage(this.value_b_txt_1());
   }
 

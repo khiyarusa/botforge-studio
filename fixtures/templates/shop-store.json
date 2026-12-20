@@ -1,0 +1,463 @@
+{
+  "irVersion": 1,
+  "projectId": "template-shop-store",
+  "name": "Shop store",
+  "blocks": [
+    {
+      "id": "evt-daily",
+      "type": "event_command",
+      "fields": {
+        "command": "/daily"
+      },
+      "next": "daily-reward"
+    },
+    {
+      "id": "daily-reward",
+      "type": "game_daily_reward",
+      "inputs": {
+        "amount": "daily-amount"
+      },
+      "next": "send-daily"
+    },
+    {
+      "id": "daily-amount",
+      "type": "number_literal",
+      "fields": {
+        "value": 100
+      }
+    },
+    {
+      "id": "send-daily",
+      "type": "send_message",
+      "inputs": {
+        "text": "daily-text"
+      }
+    },
+    {
+      "id": "daily-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Daily 100 coins added (once per day)."
+      }
+    },
+    {
+      "id": "evt-mission",
+      "type": "event_command",
+      "fields": {
+        "command": "/mission"
+      },
+      "next": "mission-reward"
+    },
+    {
+      "id": "mission-reward",
+      "type": "game_reward_once",
+      "fields": {
+        "claim": "shop_mission_1"
+      },
+      "inputs": {
+        "amount": "mission-amount"
+      },
+      "next": "send-mission"
+    },
+    {
+      "id": "mission-amount",
+      "type": "number_literal",
+      "fields": {
+        "value": 20
+      }
+    },
+    {
+      "id": "send-mission",
+      "type": "send_message",
+      "inputs": {
+        "text": "mission-text"
+      }
+    },
+    {
+      "id": "mission-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Mission reward: 20 coins (once)."
+      }
+    },
+    {
+      "id": "evt-shop",
+      "type": "event_command",
+      "fields": {
+        "command": "/shop"
+      },
+      "next": "send-shop"
+    },
+    {
+      "id": "send-shop",
+      "type": "send_buttons",
+      "fields": {
+        "button1": "Apple (10)",
+        "button2": "Potion (25)"
+      },
+      "inputs": {
+        "text": "shop-text"
+      }
+    },
+    {
+      "id": "shop-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Choose an item:"
+      }
+    },
+    {
+      "id": "evt-apple",
+      "type": "event_button",
+      "fields": {
+        "payload": "Apple (10)"
+      },
+      "next": "buy-apple"
+    },
+    {
+      "id": "buy-apple",
+      "type": "shop_buy",
+      "fields": {
+        "item": "Apple"
+      },
+      "inputs": {
+        "price": "apple-price"
+      },
+      "next": "apple-ok-if"
+    },
+    {
+      "id": "apple-price",
+      "type": "number_literal",
+      "fields": {
+        "value": 10
+      }
+    },
+    {
+      "id": "apple-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "apple-ok"
+      },
+      "statements": {
+        "do": "send-apple-receipt"
+      },
+      "next": "apple-fail-if"
+    },
+    {
+      "id": "apple-ok",
+      "type": "shop_purchase_ok"
+    },
+    {
+      "id": "send-apple-receipt",
+      "type": "send_message",
+      "inputs": {
+        "text": "apple-receipt"
+      }
+    },
+    {
+      "id": "apple-receipt",
+      "type": "shop_receipt"
+    },
+    {
+      "id": "apple-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "apple-not-ok"
+      },
+      "statements": {
+        "do": "send-apple-fail"
+      }
+    },
+    {
+      "id": "apple-not-ok",
+      "type": "logic_not",
+      "inputs": {
+        "value": "apple-ok-2"
+      }
+    },
+    {
+      "id": "apple-ok-2",
+      "type": "shop_purchase_ok"
+    },
+    {
+      "id": "send-apple-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "apple-fail"
+      }
+    },
+    {
+      "id": "apple-fail",
+      "type": "text_literal",
+      "fields": {
+        "value": "Not enough coins for Apple."
+      }
+    },
+    {
+      "id": "evt-potion",
+      "type": "event_button",
+      "fields": {
+        "payload": "Potion (25)"
+      },
+      "next": "buy-potion"
+    },
+    {
+      "id": "buy-potion",
+      "type": "shop_buy",
+      "fields": {
+        "item": "Potion"
+      },
+      "inputs": {
+        "price": "potion-price"
+      },
+      "next": "potion-ok-if"
+    },
+    {
+      "id": "potion-price",
+      "type": "number_literal",
+      "fields": {
+        "value": 25
+      }
+    },
+    {
+      "id": "potion-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "potion-ok"
+      },
+      "statements": {
+        "do": "send-potion-receipt"
+      },
+      "next": "potion-fail-if"
+    },
+    {
+      "id": "potion-ok",
+      "type": "shop_purchase_ok"
+    },
+    {
+      "id": "send-potion-receipt",
+      "type": "send_message",
+      "inputs": {
+        "text": "potion-receipt"
+      }
+    },
+    {
+      "id": "potion-receipt",
+      "type": "shop_receipt"
+    },
+    {
+      "id": "potion-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "potion-not-ok"
+      },
+      "statements": {
+        "do": "send-potion-fail"
+      }
+    },
+    {
+      "id": "potion-not-ok",
+      "type": "logic_not",
+      "inputs": {
+        "value": "potion-ok-2"
+      }
+    },
+    {
+      "id": "potion-ok-2",
+      "type": "shop_purchase_ok"
+    },
+    {
+      "id": "send-potion-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "potion-fail"
+      }
+    },
+    {
+      "id": "potion-fail",
+      "type": "text_literal",
+      "fields": {
+        "value": "Not enough coins for Potion."
+      }
+    },
+    {
+      "id": "evt-use",
+      "type": "event_command",
+      "fields": {
+        "command": "/use"
+      },
+      "next": "use-apple"
+    },
+    {
+      "id": "use-apple",
+      "type": "shop_inventory_remove",
+      "inputs": {
+        "item": "use-item",
+        "quantity": "use-quantity"
+      },
+      "next": "send-use"
+    },
+    {
+      "id": "use-item",
+      "type": "text_literal",
+      "fields": {
+        "value": "Apple"
+      }
+    },
+    {
+      "id": "use-quantity",
+      "type": "number_literal",
+      "fields": {
+        "value": 1
+      }
+    },
+    {
+      "id": "send-use",
+      "type": "send_message",
+      "inputs": {
+        "text": "use-text"
+      }
+    },
+    {
+      "id": "use-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Used one Apple from your bag."
+      }
+    },
+    {
+      "id": "evt-bag",
+      "type": "event_command",
+      "fields": {
+        "command": "/bag"
+      },
+      "next": "send-bag"
+    },
+    {
+      "id": "send-bag",
+      "type": "send_message",
+      "inputs": {
+        "text": "bag-text"
+      }
+    },
+    {
+      "id": "bag-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "bag-label",
+        "b": "bag-count-text"
+      }
+    },
+    {
+      "id": "bag-label",
+      "type": "text_literal",
+      "fields": {
+        "value": "Apples in bag: "
+      }
+    },
+    {
+      "id": "bag-count-text",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "bag-count"
+      }
+    },
+    {
+      "id": "bag-count",
+      "type": "shop_inventory_count",
+      "inputs": {
+        "item": "bag-item"
+      }
+    },
+    {
+      "id": "bag-item",
+      "type": "text_literal",
+      "fields": {
+        "value": "Apple"
+      }
+    },
+    {
+      "id": "evt-pay",
+      "type": "event_command",
+      "fields": {
+        "command": "/pay"
+      },
+      "next": "set-paid"
+    },
+    {
+      "id": "set-paid",
+      "type": "shop_set_payment_status",
+      "fields": {
+        "status": "paid"
+      },
+      "next": "send-pay"
+    },
+    {
+      "id": "send-pay",
+      "type": "send_message",
+      "inputs": {
+        "text": "pay-text"
+      }
+    },
+    {
+      "id": "pay-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Payment status updated to paid."
+      }
+    },
+    {
+      "id": "evt-status",
+      "type": "event_command",
+      "fields": {
+        "command": "/status"
+      },
+      "next": "send-status"
+    },
+    {
+      "id": "send-status",
+      "type": "send_message",
+      "inputs": {
+        "text": "status-text"
+      }
+    },
+    {
+      "id": "status-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "status-label",
+        "b": "status-value-text"
+      }
+    },
+    {
+      "id": "status-label",
+      "type": "text_literal",
+      "fields": {
+        "value": "Payment: "
+      }
+    },
+    {
+      "id": "status-value-text",
+      "type": "shop_payment_status"
+    },
+    {
+      "id": "evt-sales",
+      "type": "event_command",
+      "fields": {
+        "command": "/sales"
+      },
+      "next": "send-sales"
+    },
+    {
+      "id": "send-sales",
+      "type": "send_message",
+      "inputs": {
+        "text": "sales-text"
+      }
+    },
+    {
+      "id": "sales-text",
+      "type": "shop_sales_report"
+    }
+  ]
+}

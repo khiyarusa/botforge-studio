@@ -69,6 +69,20 @@ export function TemplatesView({ onBack, onUse }: TemplatesViewProps) {
       icon: "mascot",
       tone: "games-economy",
     },
+    {
+      id: "quiz-game",
+      name: t.templates.quizGameName,
+      description: t.templates.quizGameDescription,
+      icon: "sparkles",
+      tone: "games-economy",
+    },
+    {
+      id: "shop-store",
+      name: t.templates.storeName,
+      description: t.templates.storeDescription,
+      icon: "template",
+      tone: "shop-payments",
+    },
   ];
 
   return (

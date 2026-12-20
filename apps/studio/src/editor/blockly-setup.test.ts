@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BLOCK_CATEGORIES,
   CORE_BLOCKS,
   getBlockDefinition,
   getBlocksByCategory,
@@ -80,7 +81,7 @@ describe("Blockly definitions and theme", () => {
   it("builds toolbox categories with all core blocks", () => {
     const toolbox = buildToolbox(fa as Messages);
     expect(toolbox.kind).toBe("categoryToolbox");
-    expect(toolbox.contents).toHaveLength(7);
+    expect(toolbox.contents).toHaveLength(BLOCK_CATEGORIES.length);
     for (const category of toolbox.contents) {
       expect(category.kind).toBe("category");
       expect(category.contents.map((item) => item.type)).toEqual(

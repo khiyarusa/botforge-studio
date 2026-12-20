@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use botforge_export_common::database::{
-    database_enabled, database_plan, migration_preservation_check, SqlEngine,
+    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -70,6 +70,25 @@ pub fn supports_block(block_type: &str) -> bool {
         "db_count",
         "db_sort",
         "db_rank",
+        "text_equals",
+        "number_to_text",
+        "game_coins",
+        "game_xp",
+        "game_level",
+        "game_lives",
+        "game_set_lives",
+        "game_add_xp",
+        "game_reward_once",
+        "game_daily_reward",
+        "shop_buy",
+        "shop_purchase_ok",
+        "shop_inventory_count",
+        "shop_inventory_add",
+        "shop_inventory_remove",
+        "shop_sales_report",
+        "shop_receipt",
+        "shop_payment_status",
+        "shop_set_payment_status",
     ];
     supported.contains(&block_type)
 }
@@ -493,6 +512,166 @@ impl<'a> Generator<'a> {
         rows = self._connection.execute(f"PRAGMA table_info('{table}')").fetchall()
         return [str(row["name"]) for row in rows]
 
+    @staticmethod
+    def _format_number(value: float) -> str:
+        return f"{value:g}"
+
+    def _ensure_wallet(self, user_id: str) -> None:
+        self._connection.execute(
+            "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)",
+            (user_id,),
+        )
+        self._connection.commit()
+
+    def coins(self, user_id: str) -> float:
+        self._ensure_wallet(user_id)
+        row = self._connection.execute("SELECT coins FROM wallets WHERE user_id = ?", (user_id,)).fetchone()
+        return float(row["coins"]) if row is not None else 0.0
+
+    def xp(self, user_id: str) -> float:
+        self._ensure_wallet(user_id)
+        row = self._connection.execute("SELECT xp FROM wallets WHERE user_id = ?", (user_id,)).fetchone()
+        return float(row["xp"]) if row is not None else 0.0
+
+    def level(self, user_id: str) -> float:
+        return float(1 + int(self.xp(user_id) // 100))
+
+    def lives(self, user_id: str) -> float:
+        self._ensure_wallet(user_id)
+        row = self._connection.execute("SELECT lives FROM wallets WHERE user_id = ?", (user_id,)).fetchone()
+        return float(row["lives"]) if row is not None else 3.0
+
+    def set_lives(self, user_id: str, lives: float) -> None:
+        self._ensure_wallet(user_id)
+        self._connection.execute("UPDATE wallets SET lives = ? WHERE user_id = ?", (float(lives), user_id))
+        self._connection.commit()
+
+    def add_xp(self, user_id: str, amount: float) -> None:
+        self._ensure_wallet(user_id)
+        self._connection.execute("UPDATE wallets SET xp = xp + ? WHERE user_id = ?", (float(amount), user_id))
+        self._connection.commit()
+
+    def reward_once(self, user_id: str, claim: str, amount: float) -> bool:
+        cursor = self._connection.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
+        try:
+            result = cursor.execute(
+                "INSERT OR IGNORE INTO reward_claims (user_id, claim, claimed_at) VALUES (?, ?, datetime('now'))",
+                (user_id, claim),
+            )
+            if result.rowcount == 0:
+                self._connection.rollback()
+                return False
+            cursor.execute(
+                "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)",
+                (user_id,),
+            )
+            cursor.execute(
+                "UPDATE wallets SET coins = coins + ? WHERE user_id = ?",
+                (float(amount), user_id),
+            )
+            self._connection.commit()
+            return True
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def daily_reward(self, user_id: str, amount: float) -> bool:
+        row = self._connection.execute("SELECT date('now') AS today").fetchone()
+        today = str(row["today"]) if row is not None else ""
+        return self.reward_once(user_id, f"daily:{today}", amount)
+
+    def buy(self, user_id: str, item: str, price: float) -> bool:
+        cursor = self._connection.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
+        try:
+            cursor.execute(
+                "INSERT OR IGNORE INTO wallets (user_id, coins, xp, lives) VALUES (?, 0, 0, 3)",
+                (user_id,),
+            )
+            result = cursor.execute(
+                "UPDATE wallets SET coins = coins - ? WHERE user_id = ? AND coins >= ?",
+                (float(price), user_id, float(price)),
+            )
+            if price < 0 or result.rowcount == 0:
+                self._connection.rollback()
+                return False
+            cursor.execute(
+                "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, 1) "
+                "ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + 1",
+                (user_id, item),
+            )
+            cursor.execute(
+                "INSERT INTO orders (user_id, item, price, status, created_at) "
+                "VALUES (?, ?, ?, 'paid', datetime('now'))",
+                (user_id, item, float(price)),
+            )
+            self._connection.commit()
+            return True
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def inventory_add(self, user_id: str, item: str, quantity: float) -> None:
+        if quantity <= 0:
+            return
+        self._connection.execute(
+            "INSERT INTO inventory (user_id, item, quantity) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id, item) DO UPDATE SET quantity = quantity + excluded.quantity",
+            (user_id, item, float(quantity)),
+        )
+        self._connection.commit()
+
+    def inventory_remove(self, user_id: str, item: str, quantity: float) -> bool:
+        if quantity <= 0:
+            return False
+        cursor = self._connection.execute(
+            "UPDATE inventory SET quantity = quantity - ? "
+            "WHERE user_id = ? AND item = ? AND quantity >= ?",
+            (float(quantity), user_id, item, float(quantity)),
+        )
+        self._connection.commit()
+        return cursor.rowcount > 0
+
+    def inventory_count(self, user_id: str, item: str) -> float:
+        row = self._connection.execute(
+            "SELECT quantity FROM inventory WHERE user_id = ? AND item = ?",
+            (user_id, item),
+        ).fetchone()
+        return float(row["quantity"]) if row is not None else 0.0
+
+    def sales_report(self) -> str:
+        row = self._connection.execute(
+            "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, "
+            "COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders"
+        ).fetchone()
+        if row is None:
+            return "orders=0, revenue=0, paid=0"
+        return f"orders={int(row['orders'])}, revenue={self._format_number(float(row['revenue']))}, paid={int(row['paid'])}"
+
+    def last_receipt(self, user_id: str) -> str:
+        row = self._connection.execute(
+            "SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        ).fetchone()
+        if row is None:
+            return ""
+        return f"Order #{int(row['id'])}: {row['item']} x1 = {self._format_number(float(row['price']))} coins"
+
+    def last_payment_status(self, user_id: str) -> str:
+        row = self._connection.execute(
+            "SELECT status FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+            (user_id,),
+        ).fetchone()
+        return str(row["status"]) if row is not None else "none"
+
+    def set_payment_status(self, user_id: str, status: str) -> None:
+        self._connection.execute(
+            "UPDATE orders SET status = ? WHERE id = (SELECT MAX(id) FROM orders WHERE user_id = ?)",
+            (status, user_id),
+        )
+        self._connection.commit()
+
 
 "##);
         out
@@ -568,6 +747,7 @@ impl<'a> Generator<'a> {
         if db_enabled {
             out.push_str("    def __init__(self, database_path: str | None = None) -> None:\n");
             out.push_str("        self._database = Database(database_path or os.environ.get(\"BOTFORGE_DB_PATH\", \"botforge.db\"))\n");
+            out.push_str("        self._last_purchase_ok = False\n");
         } else {
             out.push_str("    def __init__(self) -> None:\n");
         }
@@ -827,6 +1007,48 @@ impl<'a> Generator<'a> {
                 let key = self.value_call_or(block, "key", SocketType::Text);
                 let _ = writeln!(out, "        return self._database.rank({key})\n");
             }
+            "text_equals" => {
+                let first = self.value_call_or(block, "a", SocketType::Text);
+                let second = self.value_call_or(block, "b", SocketType::Text);
+                let _ = writeln!(out, "        return ({first}) == ({second})\n");
+            }
+            "number_to_text" => {
+                let number = self.value_call_or(block, "number", SocketType::Number);
+                let _ = writeln!(out, "        return format({number}, \"g\")\n");
+            }
+            "game_coins" => {
+                out.push_str("        return self._database.coins(str(self._current_user.id))\n\n");
+            }
+            "game_xp" => {
+                out.push_str("        return self._database.xp(str(self._current_user.id))\n\n");
+            }
+            "game_level" => {
+                out.push_str("        return self._database.level(str(self._current_user.id))\n\n");
+            }
+            "game_lives" => {
+                out.push_str("        return self._database.lives(str(self._current_user.id))\n\n");
+            }
+            "shop_purchase_ok" => {
+                out.push_str("        return self._last_purchase_ok\n\n");
+            }
+            "shop_inventory_count" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        return self._database.inventory_count(str(self._current_user.id), {item})\n"
+                );
+            }
+            "shop_sales_report" => {
+                out.push_str("        return self._database.sales_report()\n\n");
+            }
+            "shop_receipt" => {
+                out.push_str(
+                    "        return self._database.last_receipt(str(self._current_user.id))\n\n",
+                );
+            }
+            "shop_payment_status" => {
+                out.push_str("        return self._database.last_payment_status(str(self._current_user.id))\n\n");
+            }
             _ => {
                 out.push_str("        raise NotImplementedError\n\n");
             }
@@ -1075,6 +1297,77 @@ impl<'a> Generator<'a> {
             }
             "db_clear" => {
                 out.push_str("        self._database.clear()\n");
+                self.tail(block, out, "        ");
+            }
+            "game_set_lives" => {
+                let lives = self.value_call_or(block, "lives", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.set_lives(str(self._current_user.id), {lives})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "game_add_xp" => {
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.add_xp(str(self._current_user.id), {amount})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "game_reward_once" => {
+                let claim = field_str(block, "claim");
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.reward_once(str(self._current_user.id), {}, {amount})",
+                    py_string(claim)
+                );
+                self.tail(block, out, "        ");
+            }
+            "game_daily_reward" => {
+                let amount = self.value_call_or(block, "amount", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.daily_reward(str(self._current_user.id), {amount})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_buy" => {
+                let item = field_str(block, "item");
+                let price = self.value_call_or(block, "price", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._last_purchase_ok = self._database.buy(str(self._current_user.id), {}, {price})",
+                    py_string(item)
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_inventory_add" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let quantity = self.value_call_or(block, "quantity", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.inventory_add(str(self._current_user.id), {item}, {quantity})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_inventory_remove" => {
+                let item = self.value_call_or(block, "item", SocketType::Text);
+                let quantity = self.value_call_or(block, "quantity", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._database.inventory_remove(str(self._current_user.id), {item}, {quantity})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "shop_set_payment_status" => {
+                let status = field_str(block, "status");
+                let _ = writeln!(
+                    out,
+                    "        self._database.set_payment_status(str(self._current_user.id), {})",
+                    py_string(status)
+                );
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -1618,6 +1911,42 @@ def build_aiogram_app(token: str):
             }
         }
 
+        if has_economy_blocks(self.ir) {
+            let db_expr = match import_mode {
+                TestImport::SingleFile => "app.Database",
+                TestImport::Package | TestImport::Flat => "Database",
+            };
+            let _ = writeln!(
+                out,
+                "\n    def test_economy_is_atomic_and_replay_safe(self) -> None:"
+            );
+            let _ = writeln!(out, "        db = {db_expr}(\":memory:\")");
+            out.push_str("        self.assertTrue(db.reward_once(\"u1\", \"mission\", 10))\n");
+            out.push_str("        self.assertFalse(db.reward_once(\"u1\", \"mission\", 10))\n");
+            out.push_str("        self.assertTrue(db.daily_reward(\"u1\", 5))\n");
+            out.push_str("        self.assertFalse(db.daily_reward(\"u1\", 5))\n");
+            out.push_str("        self.assertEqual(db.coins(\"u1\"), 15)\n");
+            out.push_str("        self.assertTrue(db.buy(\"u1\", \"apple\", 10))\n");
+            out.push_str("        self.assertFalse(db.buy(\"u1\", \"apple\", 10))\n");
+            out.push_str("        self.assertEqual(db.coins(\"u1\"), 5)\n");
+            out.push_str("        self.assertEqual(db.inventory_count(\"u1\", \"apple\"), 1)\n");
+            out.push_str("        db.inventory_add(\"u1\", \"key\", 2)\n");
+            out.push_str("        self.assertEqual(db.inventory_count(\"u1\", \"key\"), 2)\n");
+            out.push_str("        self.assertTrue(db.inventory_remove(\"u1\", \"key\", 1))\n");
+            out.push_str("        self.assertFalse(db.inventory_remove(\"u1\", \"key\", 5))\n");
+            out.push_str("        self.assertEqual(db.inventory_count(\"u1\", \"key\"), 1)\n");
+            out.push_str("        db.add_xp(\"u1\", 150)\n");
+            out.push_str("        self.assertEqual(db.level(\"u1\"), 2)\n");
+            out.push_str("        db.set_lives(\"u1\", 2)\n");
+            out.push_str("        self.assertEqual(db.lives(\"u1\"), 2)\n");
+            out.push_str(
+                "        self.assertEqual(db.sales_report(), \"orders=1, revenue=10, paid=1\")\n",
+            );
+            out.push_str("        self.assertIn(\"apple\", db.last_receipt(\"u1\"))\n");
+            out.push_str("        db.set_payment_status(\"u1\", \"pending\")\n");
+            out.push_str("        self.assertEqual(db.last_payment_status(\"u1\"), \"pending\")\n");
+        }
+
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => {
@@ -1710,8 +2039,20 @@ def build_aiogram_app(token: str):
                 "logic_if" => {
                     has_dynamic = true;
                 }
-                "number_set" | "table_save" | "db_set" | "db_update" | "db_delete" | "db_clear" => {
-                }
+                "number_set"
+                | "table_save"
+                | "db_set"
+                | "db_update"
+                | "db_delete"
+                | "db_clear"
+                | "game_set_lives"
+                | "game_add_xp"
+                | "game_reward_once"
+                | "game_daily_reward"
+                | "shop_buy"
+                | "shop_inventory_add"
+                | "shop_inventory_remove"
+                | "shop_set_payment_status" => {}
                 _ => {
                     has_dynamic = true;
                 }

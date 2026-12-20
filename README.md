@@ -52,11 +52,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 ```
 
 ### Using the block editor
-- Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest, Score game). Templates are built from real blocks and validate before you edit them.
-- Drag blocks from the colored toolbox or search with plain words in English or Persian. The toolbox now has 57 blocks: the core blocks, the Telegram mega pack (commands, messages, buttons, photos, files, joins, reactions, polls, schedules, media, keyboards, edit/delete/pin, channel publishing queue, moderation) and database blocks (save, update, find, delete, count, sort, rank, clear). Search results are added at the center of the canvas.
+- Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest, Score game, Quiz game, Shop store). Templates are built from real blocks and validate before you edit them.
+- Drag blocks from the colored toolbox or search with plain words in English or Persian. The toolbox now has 76 blocks: the core blocks, the Telegram mega pack, database blocks (save, update, find, delete, count, sort, rank, clear), game economy blocks (coins, XP, levels, lives, daily and one-time rewards) and shop blocks (atomic buy, bag, receipt, payment status, sales report). Search results are added at the center of the canvas.
 - Round value sockets are typed (text, number, true/false, user, message, list, table). Wrong pieces refuse to connect and show a plain-language explanation with the right fix.
 - Dangerous blocks (`ban_user`, `broadcast_message`, `set_role`, `db_clear`) ask for a clear confirmation before they are kept, and projects containing them show a friendly caution banner.
 - The toolbar has undo, redo, zoom in/out and fit. Open **Advanced → Show power tools** to reveal duplicate/copy, group & collapse, expand, tidy up and the workspace minimap.
+- Game and shop templates use the simulator economy panel (coins, XP, level, lives, bag) and give a fake player a safe way to test leaderboards and purchases without a token.
 - **Database** opens the visual database designer: add tables and columns, pick types, primary/unique keys, add one-to-many or many-to-many relationships, edit sample rows, watch safe migrations grow, back up/restore the design, and get a clear warning before removing a table or column. SQLite is the default; PostgreSQL migration SQL is generated when selected. Every applied change creates an additive migration so existing rows are kept.
 - Work autosaves locally and flushes before the tab hides or closes. **Save file** downloads a versioned `.botforge` project; **Open file** imports one and explains broken files in plain language.
 
@@ -69,11 +70,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 ### Exporting your bot (Python, TypeScript & Rust)
 - Open **Export** in the editor and choose **Python (aiogram 3)**, **TypeScript (grammY)** or **Rust (teloxide)**. All three share the same options: single-file or multi-file (package or flat folder), polling or webhook, optional Docker files, README language (English, Persian or both) and code comment language.
 - **Preview files** validates the project with the Rust core first — broken projects never reach export — then shows the generated file tree and lets you inspect each file. **Save to folder** writes into a new or empty folder only and never overwrites existing files.
-- The **Block compatibility** table inside the export panel lists every block and which language supports it. All three languages support all 57 blocks, and any future gap is shown openly, never silently dropped.
+- The **Block compatibility** table inside the export panel lists every block and which language supports it. All three languages support all 76 blocks, and any future gap is shown openly, never silently dropped.
 - Generated Python projects use **aiogram 3.34.0**; generated TypeScript projects use **grammY 1.48.0** with **strict** TypeScript, ESM/NodeNext and `node:test`; generated Rust projects use **teloxide 0.17.0** with Tokio, typed errors (`BotError`), logging via `env_logger`, `.env` settings and readable `Logic`/`Transport` code without macro soup. All three load secrets only from `.env`, include `.env.example` with placeholders, run scripts (`.sh`/`.bat`), a bilingual README (with step-by-step Windows setup for Rust) and behavior tests with a fake Telegram transport that need no token or network.
 - The stage 07 blocks are implemented in all three adapters too: media, reply keyboards, edit/delete/pin, channel posts, queued/approved/scheduled content, subscriber broadcasts and group moderation. Scheduled events (`event_schedule`) run in the background when the numeric `BOTFORGE_ADMIN_CHAT_ID` is set in `.env`; `[photo]`, `[file]`, `[join]`, `[reaction] <emoji>`, `[poll]` and `[schedule:<every>]` are the shared simulator triggers that adapters send to the logic. The full block catalog with a real example for every block lives in [docs/03-block-catalog.md](docs/03-block-catalog.md).
 - Database-aware projects export `migrations/*.sql`, an embedded migration runner and a database layer in all three languages (SQLite via `sqlite3`, Node `node:sqlite`, and bundled `rusqlite`; `BOTFORGE_DB_PATH` defaults to `botforge.db`). Generated tests prove that applying an `ADD COLUMN` migration after inserting a legacy row keeps the row and adds the column, plus save/update/find/delete/count/sort/rank/clear behavior. PostgreSQL projects emit PostgreSQL-typed migration SQL (`DOUBLE PRECISION`, `TIMESTAMP`, `BOOLEAN`).
-- Golden examples live in [examples/python/welcome-single](examples/python/welcome-single), [examples/python/welcome-multi](examples/python/welcome-multi), [examples/typescript/welcome-single](examples/typescript/welcome-single), [examples/typescript/welcome-multi](examples/typescript/welcome-multi), [examples/rust/welcome-single](examples/rust/welcome-single) and [examples/rust/welcome-multi](examples/rust/welcome-multi), plus the database-driven [examples/python/score-game](examples/python/score-game), [examples/typescript/score-game](examples/typescript/score-game) and [examples/rust/score-game](examples/rust/score-game). The shared scenario check compares all three languages with `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
+- Game economy and shop projects add a generated economy migration (`wallets`, `inventory`, `reward_claims`, `orders`). Rewards are idempotent per player/claim and per day, and purchases use an immediate database transaction so insufficient coins can never go negative or double-spend. Generated tests in all three languages prove reward replay safety, double-spend protection, bag removal limits, level calculation, receipts, payment status and sales reports.
+- Golden examples live in [examples/python/welcome-single](examples/python/welcome-single), [examples/python/welcome-multi](examples/python/welcome-multi), [examples/typescript/welcome-single](examples/typescript/welcome-single), [examples/typescript/welcome-multi](examples/typescript/welcome-multi), [examples/rust/welcome-single](examples/rust/welcome-single) and [examples/rust/welcome-multi](examples/rust/welcome-multi), plus the database-driven [examples/python/score-game](examples/python/score-game), [examples/typescript/score-game](examples/typescript/score-game), [examples/rust/score-game](examples/rust/score-game), and the stage 09 game/shop examples [examples/python/quiz-game](examples/python/quiz-game), [examples/python/shop-store](examples/python/shop-store), [examples/typescript/quiz-game](examples/typescript/quiz-game), [examples/typescript/shop-store](examples/typescript/shop-store), [examples/rust/quiz-game](examples/rust/quiz-game) and [examples/rust/shop-store](examples/rust/shop-store). The shared scenario check compares all three languages with `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
 
 ### Quality gates
 Every stage must pass all of these locally and in CI before the next stage starts:
@@ -90,20 +92,28 @@ cargo test --workspace
 python -m unittest discover -s examples/python/welcome-single/tests -v
 python -m unittest discover -s examples/python/welcome-multi/tests -v
 python -m unittest discover -s examples/python/score-game/tests -v
+python -m unittest discover -s examples/python/quiz-game/tests -v
+python -m unittest discover -s examples/python/shop-store/tests -v
 (cd examples/typescript/welcome-single && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 (cd examples/typescript/welcome-multi && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 (cd examples/typescript/score-game && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+(cd examples/typescript/quiz-game && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+(cd examples/typescript/shop-store && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
 CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
 CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-single/Cargo.toml
 CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
 CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
 CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
 CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/score-game/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/quiz-game/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/quiz-game/Cargo.toml
+CARGO_TARGET_DIR=target/rust-export cargo clippy --manifest-path examples/rust/shop-store/Cargo.toml --all-targets -- -D warnings
+CARGO_TARGET_DIR=target/rust-export cargo test --manifest-path examples/rust/shop-store/Cargo.toml
 CARGO_TARGET_DIR=target/rust-export cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml
 node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner
 ```
 
-CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, Rust format/clippy/tests (including PostgreSQL migration generation and all ready templates), generated Python/TypeScript/Rust export tests including score-game database data and migration preservation tests, and three-language shared scenario parity; `.github/workflows/windows-build.yml` builds the Windows executable.
+CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, Rust format/clippy/tests (including PostgreSQL migration generation and all ready templates), generated Python/TypeScript/Rust export tests including score-game/quiz-game/shop-store database, migration, economy anti-cheat and shop tests, and three-language shared scenario parity; `.github/workflows/windows-build.yml` builds the Windows executable.
 
 ## Documentation map
 - [Vision & principles](docs/00-vision-and-principles.md) · [Architecture](docs/01-architecture.md) · [Cute UX](docs/02-ux-cute-menus.md)
@@ -114,7 +124,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 08 is in place: a visual ERD-style database designer with tables, columns, keys, one-to-many and many-to-many relations, sample rows, backup/restore and delete warnings; versioned additive migrations generated for SQLite and PostgreSQL; 8 database blocks implemented in Python, TypeScript and Rust with data and migration tests; `.botforge` v3 with database schema/migrations; and the score-game template built without SQL. See [PROGRESS.md](PROGRESS.md).
+Stage 09 is in place: 76 blocks including game economy (coins, XP, levels, lives, replay-safe rewards, daily rewards) and shop (atomic purchases, bag, receipts, payment status, sales report) blocks working in Python, TypeScript and Rust; simulator economy/inventory/leaderboard support; complete quiz-game and shop-store templates built only from blocks; generated tests proving economy atomicity and anti-replay in all three exports; and the visual database designer and migrations from stage 08. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

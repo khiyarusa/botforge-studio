@@ -6,6 +6,7 @@ from .database import Database
 class Logic:
     def __init__(self, database_path: str | None = None) -> None:
         self._database = Database(database_path or os.environ.get("BOTFORGE_DB_PATH", "botforge.db"))
+        self._last_purchase_ok = False
         self.variables: dict[str, int | float] = {}
         self.tables: dict[str, str] = {}
         self._current_user = User(id=0, name="")
