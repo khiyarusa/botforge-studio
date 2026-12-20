@@ -63,8 +63,12 @@
 - `pnpm build` ✅ — بیلد Vite با فونت‌های بسته‌بندی‌شده در `apps/studio/dist`.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد.
 
-### شاهد CI
-- پس از پوش، نتیجه اجرای CI و Windows build اینجا ثبت می‌شود.
+### شاهد CI (commit `b2457f5`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50608044382](https://github.com/khiyarusa/botforge-studio/actions/runs/50608044382)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50608044383](https://github.com/khiyarusa/botforge-studio/actions/runs/50608044383)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - ویرایشگر بلوک، کشیدن و اتصال سوکت‌ها، ذخیره فایل `.botforge` و بازیابی → مرحله ۰۲.
