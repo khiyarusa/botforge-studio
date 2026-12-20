@@ -187,8 +187,13 @@
 - `cargo run ... botforge-python-export` نمونه‌ها را تولید و تست هم‌گامی Rust تأیید کرد ✅.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فایل‌های تولیدی هم در تست‌ها اسکن می‌شوند و فقط `.env.example` با جای‌نگهدار وجود دارد.
 
-### شاهد CI
-- پس از پوش، نتیجه اجرای CI (شامل جاب جدید `python-export`) و Windows build اینجا ثبت می‌شود.
+### شاهد CI (commit `46bb916`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50629444826](https://github.com/khiyarusa/botforge-studio/actions/runs/50629444826)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50629444767](https://github.com/khiyarusa/botforge-studio/actions/runs/50629444767)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - تولیدکننده‌های TypeScript (grammY) و Rust (teloxide) و تست‌های رفتاری مشترک سه زبان → مراحل ۰۵ و ۰۶ (در UI فعلاً فقط Python فعال است و راهنمای مراحل بعد نشان داده می‌شود).
