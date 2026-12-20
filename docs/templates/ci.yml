@@ -1,16 +1,82 @@
 name: CI
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   docs:
+    name: Docs and repository checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Check required project files
         run: |
           test -f README.md && test -f README.fa.md && test -f AGENTS.md
+          test -f docs/stages/stage-00-foundation.md
+          test -f .github/workflows/ci.yml
+          test -f docs/templates/ci.yml
           ls docs/stages/stage-*.md | wc -l
       - name: Secret scan (basic)
         run: |
-          ! grep -RInE '(ghp_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,})' --exclude-dir=.git --exclude-dir=workflows . || (echo 'possible secret found' && exit 1)
-# Heavy and Windows builds run here in GitHub Actions, never on the small dev server.
-# Stage 00 adds format/lint/typecheck/test jobs for the app itself.
+          ! grep -RInE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |OPENSSH )?PRIVATE KEY-----)' --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=target --exclude-dir=dist . || (echo 'possible secret found' && exit 1)
+
+  frontend:
+    name: Format, lint, typecheck, test and build (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format check
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+      - name: Build frontend
+        run: pnpm build
+
+  rust:
+    name: Rust format, clippy and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux dependencies for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace

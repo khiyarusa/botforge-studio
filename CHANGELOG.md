@@ -1,6 +1,14 @@
 # تغییرات
 
 ## Unreleased
+
+- **مرحله ۰۰ — پی‌ریزی و اسکلت پروژه:**
+  - ساختار monorepo با `apps/studio`، `crates/core`، `crates/ir`، `crates/codegen-python/typescript/rust`، `packages/ui`، `packages/blocks`، `examples` و `docs`.
+  - پوسته خالی Tauri 2 + React + TypeScript با صفحه پایه دوزبانه انگلیسی/فارسی و آزمون‌های Vitest برای رندر، تغییر RTL و تقارن locale.
+  - ورک‌اسپیس Rust با کریت‌های اسکلت و تست‌های پایه؛ ورک‌فلوی CI برای فرمت، لینت، تایپ‌چک، تست، بیلد فرانت‌اند و Rust و اسکن سکرت.
+  - ورک‌فلوی بیلد ویندوز در GitHub Actions و آرتیفکت `botforge-studio.exe`.
+  - قوانین کامیت و نسخه‌بندی معنایی در `CONTRIBUTING.md`، به‌روزرسانی قالب‌های Issue/PR، `DECISIONS.md`، `README.md` و `README.fa.md`.
+
 - سند چشم‌انداز، معماری و مراحل ۰۰ تا ۱۵ اضافه شد.
 
 - نسخه دوم برنامه: اسناد تلگرام پیشرفته، کارایی و CI، هم‌خلبان هوش مصنوعی، استقرار، افزونه، زبان و فونت، داده و مقیاس و ریسک‌ها؛ مراحل ۱۶ تا ۱۹؛ README انگلیسی‌اول و README.fa.md.

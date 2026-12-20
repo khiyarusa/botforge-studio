@@ -12,4 +12,73 @@
 5. **کد مال خودت است:** تک‌فایلی یا چندفایلی، دیتابیس و هاست به انتخاب خودت.
 
 ## روش کار
-پروژه مرحله‌ای ساخته می‌شود. صاحب پروژه می‌گوید «مرحله فلان را از داخل پروژه بردار و کامل کن» و ایجنت طبق [AGENTS.md](AGENTS.md) فقط همان مرحله را با تست و مستند کامل می‌کند، گزارش می‌دهد و برای مرحله بعد اجازه می‌گیرد.
+پروژه در مراحل شماره‌دار داخل [docs/stages](docs/stages) ساخته می‌شود. حالت پیش‌فرض، اجرای پیوسته خودکار است: وقتی همه معیارهای قبول، گیت‌های کیفیت و CI یک مرحله سبز شد، ایجنت گزارش را در [PROGRESS.md](PROGRESS.md) ثبت می‌کند، کامیت و پوش می‌کند و خودش مرحله بعد را شروع می‌کند. مراحل چک‌پوینت‌های جدا هستند و هرگز ادغام یا رد نمی‌شوند. ایجنت فقط هنگام گیر واقعی، انتخاب برگشت‌ناپذیر، نیاز به سکرت/حساب، تغییر مسیر محصول یا پایان همه مراحل از صاحب پروژه می‌پرسد. جزئیات در [AGENTS.md](AGENTS.md).
+
+## شروع سریع (توسعه)
+
+### پیش‌نیازها
+- **Node.js نسخه ۲۲ یا بالاتر** و **Corepack** (نسخه pnpm قفل‌شده را خودکار فعال می‌کند)
+- **Rust پایدار** همراه `rustfmt` و `clippy` (`rustup toolchain install stable --component rustfmt --component clippy`)
+- **بیلد دسکتاپ ویندوز ۱۰/۱۱:** WebView2 Runtime (روی ویندوز ۱۱ از قبل نصب است)، Visual Studio Build Tools با بار کاری **Desktop development with C++** و تولچین **MSVC** راست
+- **بیلد دسکتاپ لینوکس:** بسته‌های توسعه WebKitGTK 4.1، GTK 3، Ayatana AppIndicator، librsvg و patchelf
+
+ساختار ورک‌اسپیس:
+- `apps/studio` — رابط React + TypeScript + Vite و پوسته Tauri 2 در `apps/studio/src-tauri`
+- `crates/core`، `crates/ir`، `crates/codegen-python`، `crates/codegen-typescript`، `crates/codegen-rust` — کریت‌های ورک‌اسپیس Rust
+- `packages/ui`، `packages/blocks` — پکیج‌های مشترک فرانت‌اند
+- `examples`، `docs` — نمونه‌ها و مستندات
+
+### نصب و اجرا
+این دستورها را از ریشه مخزن اجرا کنید:
+
+```bash
+corepack enable
+pnpm install
+pnpm dev          # فقط فرانت‌اند روی http://127.0.0.1:1420
+pnpm tauri dev    # پنجره دسکتاپ را باز می‌کند (نیازمند ابزارهای دسکتاپ)
+```
+
+### بیلد
+```bash
+pnpm build        # بیلد فرانت‌اند در apps/studio/dist
+pnpm tauri build  # بیلد نصب‌کننده/بسته دسکتاپ برای سیستم‌عامل فعلی
+```
+
+بیلد ویندوز در GitHub Actions توسط ورک‌فلوی `Windows build` هم ساخته می‌شود و فایل `botforge-studio.exe` را به‌عنوان آرتیفکت بارگذاری می‌کند. بیلدهای سنگین و ویندوز همیشه در GitHub Actions انجام می‌شوند تا سرور ۲ گیگ‌رمی توسعه سبک بماند.
+روی Ubuntu/Debian پیش‌نیازهای Tauri لینوکس را نصب کنید:
+
+```bash
+sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+```
+
+### گیت‌های کیفیت
+هر مرحله باید همه این‌ها را به‌صورت محلی و در CI سبز کند تا مرحله بعد شروع شود:
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند و فرمت/clippy/تست Rust را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
+
+## نقشه مستندات
+- [چشم‌انداز و اصل‌ها](docs/00-vision-and-principles.md) · [معماری](docs/01-architecture.md) · [تجربه کاربری گوگولی](docs/02-ux-cute-menus.md)
+- [کاتالوگ بلوک](docs/03-block-catalog.md) · [موتور خروجی](docs/04-export-engine.md) · [طراح دیتابیس](docs/05-database-designer.md)
+- [بازی و همه‌چیز](docs/06-games-and-everything.md) · [آموزش‌ها](docs/07-tutorials.md) · [کیفیت](docs/08-quality-no-bugs.md)
+- [امنیت](docs/09-security-privacy.md) · [نقشه راه](docs/10-roadmap.md) · [تلگرام پیشرفته](docs/11-advanced-telegram.md)
+- [کارایی](docs/12-performance-and-ci.md) · [هم‌خلبان هوش مصنوعی](docs/13-ai-copilot.md) · [استقرار و مشاهده‌پذیری](docs/14-deployment-observability.md)
+- [افزونه‌ها](docs/15-plugin-system.md) · [زبان و فونت](docs/16-i18n-fonts-rtl.md) · [داده و مقیاس](docs/17-data-and-scale.md) · [ثبت ریسک‌ها](docs/18-risk-register.md)
+
+## وضعیت
+پایه مرحله ۰۰ آماده است: اسکلت monorepo، پوسته خالی Tauri 2 + React + TypeScript، کریت‌های ورک‌اسپیس Rust، اسکلت زبان فارسی/انگلیسی و ورک‌فلوهای CI و بیلد ویندوز. گزارش کامل در [PROGRESS.md](PROGRESS.md).
+
+## مجوز
+MIT OR Apache-2.0
+
+- [سفرهای کاربر و حالت‌های لبه‌ای](docs/19-user-journeys-edge-cases.md) · [سیستم زیبایی رابط](docs/20-ui-beauty-system.md) · [راهنمای یادگیری](docs/21-guide-and-learning.md) · [جعبه‌ابزار ایجنت](docs/22-agent-toolkit.md)

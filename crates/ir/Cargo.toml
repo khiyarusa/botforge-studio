@@ -1,0 +1,8 @@
+[package]
+name = "botforge-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Versioned project IR for BotForge Studio"
+
+[dependencies]

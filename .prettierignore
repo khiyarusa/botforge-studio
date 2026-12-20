@@ -1,0 +1,8 @@
+node_modules
+dist
+target
+coverage
+pnpm-lock.yaml
+docs
+*.md
+apps/studio/src-tauri/gen

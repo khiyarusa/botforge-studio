@@ -1,0 +1,8 @@
+[package]
+name = "botforge-codegen-python"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Python (aiogram) generator for BotForge Studio"
+
+[dependencies]

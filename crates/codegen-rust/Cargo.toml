@@ -1,0 +1,8 @@
+[package]
+name = "botforge-codegen-rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Rust (teloxide) generator for BotForge Studio"
+
+[dependencies]

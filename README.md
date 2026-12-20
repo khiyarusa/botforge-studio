@@ -12,7 +12,60 @@
 5. **Your code is yours.** Single-file or multi-file export, your database, your hosting, readable generated code a human can continue.
 
 ## How work is organized
-The project is built in numbered stages in [docs/stages](docs/stages). The owner says: *"Take stage N from the project and complete it."* The agent reads [AGENTS.md](AGENTS.md) plus that stage file, implements only that stage with tests and docs, reports evidence, and asks before starting the next stage.
+The project is built in numbered stages in [docs/stages](docs/stages). Continuous autonomous mode is the default: when every acceptance criterion, quality gate and CI check for a stage is green, the agent records the report in [PROGRESS.md](PROGRESS.md), commits, pushes, and starts the next stage automatically. Stages stay separate checkpoints and are never merged or skipped. The agent stops to ask the owner only on a real blocker, an irreversible choice, a needed secret/account, a direction change, or when all stages are complete. See [AGENTS.md](AGENTS.md).
+
+## Quick start (development)
+
+### Prerequisites
+- **Node.js 22+** and **Corepack** (enables the pinned pnpm version automatically)
+- **Rust stable** with `rustfmt` and `clippy` (`rustup toolchain install stable --component rustfmt --component clippy`)
+- **Windows 10/11 desktop build:** WebView2 Runtime (preinstalled on Windows 11), Visual Studio Build Tools with the **Desktop development with C++** workload, and the Rust **MSVC** toolchain
+- **Linux desktop build:** WebKitGTK 4.1, GTK 3, Ayatana AppIndicator, librsvg and patchelf development packages
+
+The workspace layout is:
+- `apps/studio` — React + TypeScript + Vite frontend and the Tauri 2 shell in `apps/studio/src-tauri`
+- `crates/core`, `crates/ir`, `crates/codegen-python`, `crates/codegen-typescript`, `crates/codegen-rust` — Rust workspace crates
+- `packages/ui`, `packages/blocks` — shared frontend packages
+- `examples`, `docs` — examples and documentation
+
+### Install and run
+Run these commands from the repository root:
+
+```bash
+corepack enable
+pnpm install
+pnpm dev          # frontend only at http://127.0.0.1:1420
+pnpm tauri dev    # opens the desktop window (requires the desktop toolchain)
+```
+
+### Build
+```bash
+pnpm build        # builds the frontend into apps/studio/dist
+pnpm tauri build  # builds the desktop installer/bundle for the current OS
+```
+
+Windows builds are also produced in GitHub Actions by the `Windows build` workflow, which uploads `botforge-studio.exe` as an artifact. Heavy and Windows builds always run in GitHub Actions on the 2 GB dev server.
+On Ubuntu/Debian, install the Linux Tauri prerequisites with:
+
+```bash
+sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+```
+
+### Quality gates
+Every stage must pass all of these locally and in CI before the next stage starts:
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs and secrets, frontend format/lint/typecheck/tests/build, and Rust format/clippy/tests; `.github/workflows/windows-build.yml` builds the Windows executable.
 
 ## Documentation map
 - [Vision & principles](docs/00-vision-and-principles.md) · [Architecture](docs/01-architecture.md) · [Cute UX](docs/02-ux-cute-menus.md)
@@ -23,7 +76,7 @@ The project is built in numbered stages in [docs/stages](docs/stages). The owner
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Planning and foundation stage. See [PROGRESS.md](PROGRESS.md).
+Stage 00 foundation is in place: monorepo scaffold, Tauri 2 + React + TypeScript empty shell, Rust workspace crates, bilingual locale scaffold and CI/Windows build workflows. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

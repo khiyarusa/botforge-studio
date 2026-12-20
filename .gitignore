@@ -1,6 +1,11 @@
 node_modules/
 target/
 dist/
+coverage/
 .env
+.env.*
+!.env.example
 *.botforge.bak
 .DS_Store
+.vite/
+src-tauri/gen/
