@@ -309,9 +309,15 @@
 - اندازه خروجی (تک‌فایلی، بدون Docker): Python ۹ فایل / ۹٬۴۳۱ بایت؛ TypeScript ۱۰ فایل / ۱۰٬۶۲۰ بایت با `dist/bot.js` ۶٬۲۲۶ بایت؛ Rust ۱۰ فایل / ۱۴٬۲۵۱ بایت با `src/lib.rs` ۳٬۱۶۹ بایت و باینری release ۱۰٬۳۳۱٬۸۴۸ بایت (~۹٫۸۵ مگابایت).
 - سناریوی مشترک (میانه ۱۰ اجرا پس از warmup): Python ۱۰۵٫۳ms / RSS ۲۰٬۷۶۸KB؛ TypeScript ۱۶۳٫۴ms / RSS ۷۱٬۰۱۲KB؛ Rust ۳٫۴ms / RSS ۲٬۹۲۶KB؛ روش و جزئیات در `BENCHMARKS.md`.
 
-### شاهد CI (commit `...`)
-- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
-- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+### شاهد CI (commit `f5146c7`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50643883252](https://github.com/khiyarusa/botforge-studio/actions/runs/50643883252)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks ✅
+  - Generated TypeScript export checks ✅
+  - Generated Rust export checks (clippy/tests both examples + three-language shared scenario) ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50643883167](https://github.com/khiyarusa/botforge-studio/actions/runs/50643883167)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - پک کامل تلگرام و بلوک‌های پیشرفته/دکمه‌های واقعی، رسانه و گروه → مرحله ۰۷ به بعد.
