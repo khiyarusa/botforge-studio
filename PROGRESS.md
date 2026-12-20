@@ -497,5 +497,16 @@
 - هم‌ارزی سه‌زبانه روی نمونه‌های welcome: ✅ (پس از بازسازی runner).
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `bee7357`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50683582440](https://github.com/khiyarusa/botforge-studio/actions/runs/50683582440)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks (welcome + score-game/quiz-game/shop-store/ai-assistant/api-hub) ✅
+  - Generated TypeScript export checks (welcome + score-game/quiz-game/shop-store/ai-assistant/api-hub) ✅
+  - Generated Rust export checks (welcome + score-game/quiz-game/shop-store/ai-assistant/api-hub + three-language scenario) ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50683582421](https://github.com/khiyarusa/botforge-studio/actions/runs/50683582421)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
+
+### عمداً به مرحله بعد ماند
+- دریافت وب‌هوک ورودی روی سرور جدا، فراخوانی زنده سرویس‌ها با کلید واقعی در CI و هم‌خلبان هوش مصنوعی داخل استودیو → مراحل بعد؛ در این مرحله API ساده/پیشرفته، AI سازگار با OpenAI، RSS، وب‌هوک خروجی، ایمیل، مقاومت در برابر قطعی و مدیریت امن نام کلیدها تحویل شد.
+- آموزش تعاملی/قالب‌های بیشتر، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.
