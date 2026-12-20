@@ -606,5 +606,17 @@
 - `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس (نسخه contract به ۱٫۰ به‌روز شد).
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI؛ وضعیت بیلد NSIS و تست نصب تمیز ویندوز در همان اجرا ثبت می‌شود.
+### شاهد CI (commit `86a1970`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50693624699](https://github.com/khiyarusa/botforge-studio/actions/runs/50693624699)
+  - Docs and repository checks ✅ (شامل وجود ورک‌فلوی انتشار، سایت و مستندات ۱٫۰)
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۲۹ تست TS
+  - Rust format, clippy and tests ✅ — ۴۶ تست Rust با نسخه contract 1.0.0
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50693624748](https://github.com/khiyarusa/botforge-studio/actions/runs/50693624748)
+  - Build Tauri app and NSIS installer ✅
+  - Clean silent install smoke test ✅ (نصب در پوشه تازه و پیدا شدن `botforge-studio.exe` نصب‌شده)
+  - آرتیفکت‌ها: `botforge-studio-windows-x64` (۳٬۴۳۹٬۳۵۷ بایت) و `botforge-studio-windows-installer` (۸٬۱۸۵٬۲۵۳ بایت شامل `BotForge Studio_1.0.0_x64-setup.exe` ۴٬۷۶۴٬۵۹۶ بایت، `botforge-studio.exe` ۸٬۲۳۰٬۴۰۰ بایت و `SHA256SUMS.txt`).
+
+### عمداً به مرحله بعد ماند
+- امضای کد تجاری (نیازمند گواهی/سکرت واقعی خارج از مخزن)، نصب‌کننده perMachine/ARM64 و انتشار تگ `v1.0.0` واقعی در GitHub Releases (ورک‌فلوی `release.yml` آماده است و با تگ/دستی اجرا می‌شود) → بعد از دریافت گواهی/تأیید انتشار.
+- پک‌های توسعه، جامعه/بازارچه، هم‌خلبان AI، مینی‌اپ، استقرار و بهینه‌سازی باندل → مراحل ۱۴ تا ۱۹.
