@@ -1897,3 +1897,151 @@ button.diagnostic-item:hover {
     overflow: visible;
   }
 }
+
+/* Stage 04: export dialog */
+.export-panel {
+  width: min(58rem, 100%);
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.export-engine-notice {
+  margin: 0 0 0.75rem;
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.export-preview {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.export-preview-header h3 {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+}
+
+.export-preview-grid {
+  display: grid;
+  grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 14rem;
+  max-height: 24rem;
+}
+
+.export-file-list {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.3rem;
+  max-height: 24rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.export-file-button {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.export-file-button:hover,
+.export-file-button.active {
+  background: var(--color-accent-soft);
+}
+
+.export-file-preview {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.export-file-preview h4 {
+  margin: 0;
+  padding: 0.45rem 0.65rem 0;
+  font-size: 0.86rem;
+}
+
+.export-file-path {
+  margin: 0;
+  padding: 0.15rem 0.65rem 0.45rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.export-file-preview pre {
+  margin: 0;
+  padding: 0.65rem;
+  overflow: auto;
+  max-height: 20rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre;
+  direction: ltr;
+  text-align: left;
+}
+
+.export-save-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.export-save-row input {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.4rem 0.65rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.export-save-row input:focus {
+  border-color: var(--color-primary);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .export-preview-grid,
+  .export-save-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as BlocklyTypes from "blockly/core";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import en from "../locales/en.json";
@@ -70,6 +70,10 @@ function appendValidGreeting(workspace: BlocklyTypes.WorkspaceSvg) {
     );
   });
 }
+
+afterEach(() => {
+  delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+});
 
 describe("block editor (stage 02)", () => {
   it("adds blocks from search, autosaves work and restores it after reopening", async () => {
@@ -351,6 +355,97 @@ describe("block editor (stage 02)", () => {
     ) as { formatVersion?: number; ir?: { blocks?: unknown[] } };
     expect(stored.formatVersion).toBe(2);
     expect(stored.ir?.blocks).toHaveLength(3);
+  });
+
+  it("previews and saves generated Python files through the export dialog", async () => {
+    const user = userEvent.setup();
+    const invoke = vi.fn(async (cmd: string, args: Record<string, unknown>) => {
+      if (cmd === "plugin:path|resolve_directory") {
+        return "/tmp/downloads";
+      }
+      if (cmd === "generate_python_export") {
+        return JSON.stringify({
+          ok: true,
+          files: [
+            { path: "bot.py", content: "print('hello from bot')" },
+            { path: "README.md", content: "# Hello bot" },
+          ],
+        });
+      }
+      if (cmd === "write_export_files") {
+        return JSON.stringify({ ok: true, count: 2, folder: String(args.destination) });
+      }
+      throw new Error(`unexpected ${cmd}`);
+    });
+    Object.defineProperty(window, "__TAURI_INTERNALS__", {
+      configurable: true,
+      value: { invoke },
+    });
+
+    render(<App />);
+    await openFreshProject(user, "Export bot");
+    const workspace = Blockly.common.getMainWorkspace() as BlocklyTypes.WorkspaceSvg;
+    appendValidGreeting(workspace);
+    await waitFor(() => expect(screen.getByText("Blocks: 3")).toBeInTheDocument());
+
+    const exportButton = screen.getByRole("button", { name: en.export.button });
+    await user.click(exportButton);
+    const dialog = screen.getByRole("dialog", { name: en.export.title });
+
+    await user.click(within(dialog).getByRole("button", { name: en.export.generate }));
+    expect(await within(dialog).findByRole("button", { name: "bot.py" })).toBeInTheDocument();
+    expect(within(dialog).getByText("print('hello from bot')")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "README.md" }));
+    expect(within(dialog).getByText("# Hello bot")).toBeInTheDocument();
+
+    const destination = within(dialog).getByLabelText(en.export.destination);
+    await waitFor(() =>
+      expect(destination).toHaveValue("/tmp/downloads/BotForgeExports/export-bot"),
+    );
+    await user.click(within(dialog).getByRole("button", { name: en.export.save }));
+    expect(
+      await within(dialog).findByText("Saved 2 files to /tmp/downloads/BotForgeExports/export-bot"),
+    ).toBeInTheDocument();
+
+    const generateCall = invoke.mock.calls.find(([cmd]) => cmd === "generate_python_export");
+    expect(generateCall).toBeDefined();
+    const sentOptions = JSON.parse(String(generateCall?.[1]?.optionsJson)) as Record<
+      string,
+      unknown
+    >;
+    expect(sentOptions).toMatchObject({
+      outputMode: "multi_file",
+      structure: "package",
+      transport: "polling",
+      readmeLanguage: "both",
+      commentsLanguage: "en",
+    });
+
+    await user.click(within(dialog).getByRole("button", { name: en.export.done }));
+    expect(screen.queryByRole("dialog", { name: en.export.title })).not.toBeInTheDocument();
+    expect(exportButton).toHaveFocus();
+  });
+
+  it("blocks export with a friendly message when the project has errors", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openFreshProject(user);
+
+    const workspace = Blockly.common.getMainWorkspace() as BlocklyTypes.WorkspaceSvg;
+    act(() => {
+      Blockly.serialization.blocks.append(
+        { type: "math_add", id: "math-1", x: 20, y: 20 },
+        workspace,
+        { recordUndo: true },
+      );
+    });
+    await waitFor(() => expect(screen.getByText("Blocks: 1")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: en.export.button }));
+    const dialog = screen.getByRole("dialog", { name: en.export.title });
+    await user.click(within(dialog).getByRole("button", { name: en.export.generate }));
+    expect(await within(dialog).findByText(en.export.invalidIr)).toBeInTheDocument();
   });
 
   it("renders the editor in Persian RTL with Persian numerals", async () => {

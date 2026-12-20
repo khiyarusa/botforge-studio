@@ -118,6 +118,7 @@
 - پک کامل تلگرام و بلوک‌های پیشرفته → مرحله ۰۷ به بعد؛ محتوای واقعی قالب‌ها/آموزش‌ها → مرحله ۱۱.
 - دیالوگ بومی فایل در Tauri و نصب‌کننده → مرحله ۱۳؛ مجازی‌سازی کامل بوم/بنچمارک ۶۰fps و بهینه‌سازی باندل → مراحل ۱۲ و ۱۹.
 - تست‌های اسکرین‌شات و بصری CI → مرحله ۱۲.
+- خروجی TypeScript و Rust → مراحل ۰۵ و ۰۶.
 
 ## مرحله ۰۳ — IR نسخه‌دار، اعتبارسنج و شبیه‌ساز (تکمیل شد)
 
@@ -148,11 +149,49 @@
 - تبدیل IR و اعتبارسنجی ۵٬۰۰۰ بلوک: نمونه ۱۲٫۲ms تبدیل + ۵۱٫۵ms اعتبارسنجی (۵٬۰۰۰ تشخیص)؛ ثبت در `BENCHMARKS.md`.
 - بنچمارک‌های مرحله ۰۲ همچنان پاس‌اند.
 
-### شاهد CI
-- پس از پوش، نتیجه اجرای CI و Windows build اینجا ثبت می‌شود.
+### شاهد CI (commit `5248bcd`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50624476743](https://github.com/khiyarusa/botforge-studio/actions/runs/50624476743)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50624476748](https://github.com/khiyarusa/botforge-studio/actions/runs/50624476748)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - خروجی Python/TypeScript/Rust و دروازه خروجی که IR معتبر را الزام می‌کند → مراحل ۰۴ تا ۰۶ (در این مرحله اعتبارسنج/فرمان Rust آماده است و مرحله ۰۴ آن را قبل از خروجی صدا می‌زند).
 - پک کامل تلگرام و بلوک‌های پیشرفته/دکمه‌های واقعی → مرحله ۰۷ به بعد.
 - محتوای قالب‌ها و آموزش‌های تعاملی → مرحله ۱۱؛ پیش‌نمایش کامل مهاجرت/تاریخچه نسخه‌ها → مراحل ۱۲/۱۵.
 - دیالوگ بومی فایل Tauri و نصب‌کننده → مرحله ۱۳.
+
+## مرحله ۰۴ — خروجی Python (تکمیل شد)
+
+### چه ساخته شد
+- کرات `crates/codegen-python`: تولید قطعی فایل‌های Python/aiogram 3 از IR معتبر با `validate_project` قبل از تولید (پروژه خراب هرگز خروجی نمی‌گیرد)، گزینه‌های تک‌فایلی/چندفایلی، ساختار `package`/`flat`، پولینگ/وب‌هوک، Docker، زبان README (`en`/`fa`/`both`) و زبان کامنت (`en`/`fa`).
+- منطق خالص `Logic` + پروتکل `Transport` جدا از آداپتور aiogram؛ همان منطق در تک‌فایلی و چندفایلی؛ آداپتور aiogram 3.34.0 با پولینگ یا وب‌هوک aiohttp، تلاش دوباره `TelegramRetryAfter`، فاصله ارسال قابل‌تنظیم، لاگ خطا بدون سکرت و بارگذاری `.env` با کتابخانه استاندارد.
+- خروجی شامل `tests/test_bot.py` با `FakeTelegramTransport` و `unittest` (بدون توکن/اینترنت/aiogram)، `.env.example` فقط با جای‌نگهدار، `run.sh`/`run.bat`، README دوزبانه، `Dockerfile`/`.dockerignore` (نادیده‌گرفتن `.env`).
+- نمای `crates/core` و فرمان‌های Tauri `generate_python_export` و `write_export_files` با رد پوشه غیرخالی/مسیر ناامن (`.env` یا فایل موجود بازنویسی نمی‌شود)؛ CLI `botforge-python-export` برای بازتولید نمونه‌ها.
+- دیالوگ خروجی در ویرایشگر با انتخاب زبان (فعلاً Python)، ساختار، اتصال، Docker، زبان README/کامنت، دکمه پیش‌نمایش با اعتبارسنجی اولیه، درخت فایل و پیش‌نمایش محتوا، مقصد پیش‌فرض پوشه Downloads در Tauri و پیام‌های خطای ساده دوزبانه؛ در مرورگر توسعه پیام فقط-دسکتاپ.
+- نمونه‌های طلایی `examples/python/welcome-single` و `examples/python/welcome-multi` با تست هم‌گامی Rust و جاب `python-export` در CI (تست‌های unittest، `compileall`، نصب aiogram و بررسی ساخت آداپتور/وب‌هوک).
+
+### شاهد تست و گیت‌ها (محلی)
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۸۵ تست TS پاس:
+  - `apps/studio`: ۷۵ تست شامل رابط اپ (۹)، ویرایشگر و پنل‌ها/ایمپورت/مهاجرت/خطا/خروجی (۱۲)، API خروجی (۳)، کارایی (۳)، موتور شبیه‌ساز/سناریو (۱۳)، IR (۱۴)، عملیات ورک‌اسپیس (۳)، تعریف بلوک/تم (۵)، فرمت/تنظیمات/پروژه (۹)، بررسی اتصال (۴).
+  - `@botforge/ui`: ۶ تست؛ `@botforge/blocks`: ۴ تست.
+- `pnpm build` ✅ — بیلد Vite موفق.
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` برای کریت‌های هسته ✅ — ۲۷ تست Rust پاس (۵ core، ۱۳ ir/fixture، ۷ تولیدکننده Python شامل تست‌های تولید و اجرای واقعی Python، ۱ TS stub، ۱ Rust stub).
+- `python3 -m unittest discover` روی هر دو نمونه طلایی ✅ (۲ تست در هر کدام)؛ `py_compile` همه فایل‌های تولیدی ✅؛ ساخت آداپتور aiogram 3.34.0 و اتصال وب‌هوک در venv موقت ✅.
+- `cargo run ... botforge-python-export` نمونه‌ها را تولید و تست هم‌گامی Rust تأیید کرد ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فایل‌های تولیدی هم در تست‌ها اسکن می‌شوند و فقط `.env.example` با جای‌نگهدار وجود دارد.
+
+### شاهد CI
+- پس از پوش، نتیجه اجرای CI (شامل جاب جدید `python-export`) و Windows build اینجا ثبت می‌شود.
+
+### عمداً به مرحله بعد ماند
+- تولیدکننده‌های TypeScript (grammY) و Rust (teloxide) و تست‌های رفتاری مشترک سه زبان → مراحل ۰۵ و ۰۶ (در UI فعلاً فقط Python فعال است و راهنمای مراحل بعد نشان داده می‌شود).
+- پک کامل تلگرام/دکمه‌های واقعی و میان‌افزارهای پیشرفته → مرحله ۰۷ به بعد.
+- انتخابگر بومی پوشه (native folder dialog)، نصب‌کننده و انتشار → مرحله ۱۳؛ تست ساخت واقعی ایمیج Docker و استقرار → مرحله ۱۸.
+- قالب‌بندی/لینت اجباری کد تولیدشده با ابزارهای زبان و مقایسه رفتاری سه‌زبانه → مراحل ۰۵/۰۶/۱۲.

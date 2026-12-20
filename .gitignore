@@ -9,3 +9,7 @@ coverage/
 .DS_Store
 .vite/
 src-tauri/gen/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

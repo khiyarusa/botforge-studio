@@ -23,6 +23,7 @@ import {
   type ProjectFileErrorCode,
 } from "../project-file";
 import type { ProjectScenario } from "../simulator/scenario";
+import { ExportDialog } from "../export/ExportDialog";
 import type { ProjectSummary } from "../projects";
 import type { AppSettings } from "../settings";
 import { Blockly, setBlocklyLocale } from "./blockly-runtime";
@@ -115,9 +116,12 @@ export function EditorView({
   const [analysisChecking, setAnalysisChecking] = useState(true);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [migrationNotice, setMigrationNotice] = useState<{ backupKey: string } | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const exportButtonRef = useRef<HTMLButtonElement>(null);
+  const wasExportOpenRef = useRef(false);
   const workspaceRef = useRef<BlocklyTypes.WorkspaceSvg | null>(null);
   const minimapRef = useRef<PositionedMinimap | null>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -459,6 +463,13 @@ export function EditorView({
     };
   }, []);
 
+  useEffect(() => {
+    if (wasExportOpenRef.current && !exportOpen) {
+      exportButtonRef.current?.focus();
+    }
+    wasExportOpenRef.current = exportOpen;
+  }, [exportOpen]);
+
   const blockLocale = t.blocks as unknown as Record<string, BlockSearchLocale>;
   const searchResults = useMemo(() => {
     if (searchQuery.trim().length === 0) {
@@ -660,9 +671,18 @@ export function EditorView({
             tabIndex={-1}
             onChange={handleFileChange}
           />
-          <button type="button" className="primary-button" onClick={handleSaveFile}>
+          <button type="button" className="secondary-button" onClick={handleSaveFile}>
             <Icon name="save" size={19} />
             <span>{t.editor.saveFile}</span>
+          </button>
+          <button
+            type="button"
+            className="primary-button"
+            ref={exportButtonRef}
+            onClick={() => setExportOpen(true)}
+          >
+            <Icon name="export" size={19} />
+            <span>{t.export.button}</span>
           </button>
         </div>
       </div>
@@ -932,6 +952,14 @@ export function EditorView({
           />
         </aside>
       </div>
+
+      {exportOpen ? (
+        <ExportDialog
+          projectName={project.name}
+          getIr={resolveCurrentIr}
+          onClose={() => setExportOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

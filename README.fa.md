@@ -64,6 +64,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - کارت **تست‌های سناریویی** می‌گذارد بنویسی «این را بفرست، ربات باید این را جواب بدهد»، آن را داخل اپ اجرا کنی و سناریوها در پروژه بمانند.
 - `.botforge` نسخه ۲ شامل IR نسخه‌دار، سناریوها و workspace ویرایشگر است. فایل‌های نسخه ۱ با مهاجرت خودکار، پشتیبان‌گیری و دکمه بازگرداندن باز می‌شوند.
 
+### خروجی گرفتن ربات (Python)
+- در ویرایشگر روی **خروجی** بزن. تک‌فایلی یا چندفایلی (پوشه پکیج یا تخت)، پولینگ یا وب‌هوک، فایل‌های اختیاری Docker، زبان README (انگلیسی، فارسی یا هر دو) و زبان کامنت کد را انتخاب کن.
+- **پیش‌نمایش فایل‌ها** اول پروژه را با هسته Rust اعتبارسنجی می‌کند — پروژه خراب هرگز به خروجی نمی‌رسد — بعد درخت فایل‌ها را نشان می‌دهد و می‌توانی داخل هر فایل را ببینی. **ذخیره در پوشه** فقط در پوشه تازه یا خالی می‌نویسد و فایل‌های موجود را بازنویسی نمی‌کند.
+- پروژه‌های Python تولیدشده از **aiogram 3.34.0** استفاده می‌کنند، سکرت را فقط از `.env` می‌خوانند، `.env.example` با جای‌نگهدار، اسکریپت اجرا، README دوزبانه و تست رفتاری با ترابری فرضی تلگرام بدون توکن یا اینترنت دارند.
+- نمونه‌های طلایی در [examples/python/welcome-single](examples/python/welcome-single) و [examples/python/welcome-multi](examples/python/welcome-multi) هستند. تست‌ها را با دستورهای README هر کدام اجرا کن، مثلاً `python -m unittest discover -s examples/python/welcome-single/tests -v`.
+
 ### گیت‌های کیفیت
 هر مرحله باید همه این‌ها را به‌صورت محلی و در CI سبز کند تا مرحله بعد شروع شود:
 
@@ -76,9 +82,11 @@ pnpm build
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+python -m unittest discover -s examples/python/welcome-single/tests -v
+python -m unittest discover -s examples/python/welcome-multi/tests -v
 ```
 
-CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند و فرمت/clippy/تست Rust را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
+CI روی هر push و pull request اجرا می‌شود: `.github/workflows/ci.yml` مستندات و سکرت‌ها، فرمت/لینت/تایپ‌چک/تست/بیلد فرانت‌اند، فرمت/clippy/تست Rust، و تست‌های خروجی Python تولیدشده و اتصال آداپتور aiogram را بررسی می‌کند؛ `.github/workflows/windows-build.yml` فایل اجرایی ویندوز را می‌سازد.
 
 ## نقشه مستندات
 - [چشم‌انداز و اصل‌ها](docs/00-vision-and-principles.md) · [معماری](docs/01-architecture.md) · [تجربه کاربری گوگولی](docs/02-ux-cute-menus.md)
@@ -89,7 +97,7 @@ CI روی هر push و pull request اجرا می‌شود: `.github/workflows/c
 - [افزونه‌ها](docs/15-plugin-system.md) · [زبان و فونت](docs/16-i18n-fonts-rtl.md) · [داده و مقیاس](docs/17-data-and-scale.md) · [ثبت ریسک‌ها](docs/18-risk-register.md)
 
 ## وضعیت
-مرحله ۰۳ آماده است: IR نسخه‌دار با مهاجرت، اعتبارسنج Rust با هم‌ارزی fixture، خطاهای دوزبانه انسانی با پرش به بلوک، شبیه‌ساز چت قدم‌به‌قدم بدون توکن با کاربر/گروه فرضی و دکمه‌ها و متغیرهای زنده، و تست‌های سناریویی داخل اپ. تولید خروجی از مرحله ۰۴ شروع می‌شود. گزارش کامل در [PROGRESS.md](PROGRESS.md).
+مرحله ۰۴ آماده است: خروجی Python/aiogram 3 از روی IR نسخه‌دار (تک‌فایلی و چندفایلی با پوشه پکیج/تخت، پولینگ/وب‌هوک، Docker، README و کامنت دوزبانه)، دروازه خروجی Rust که اول IR را اعتبارسنجی می‌کند، دیالوگ خروجی با پیش‌نمایش فایل و ذخیره امن در پوشه، و نمونه‌های طلایی با تست رفتار روی تلگرام فرضی در CI. تولیدکننده‌های TypeScript و Rust در مراحل ۰۵ و ۰۶ می‌آیند. گزارش کامل در [PROGRESS.md](PROGRESS.md).
 
 ## مجوز
 MIT OR Apache-2.0

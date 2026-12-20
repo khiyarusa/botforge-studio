@@ -80,3 +80,43 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --workspace
+
+  python-export:
+    name: Generated Python export checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run generated example tests (fake Telegram, no token)
+        run: |
+          python -m unittest discover -s examples/python/welcome-single/tests -v
+          python -m unittest discover -s examples/python/welcome-multi/tests -v
+      - name: Compile generated Python examples
+        run: python -m compileall -q examples/python
+      - name: Install generated bot runtime and check aiogram adapter
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir -r examples/python/welcome-single/requirements.txt
+          python - <<'PY'
+          import sys
+
+          sys.path.insert(0, "examples/python/welcome-single")
+          import bot as single_bot
+
+          single_bot.build_aiogram_app("123456:TEST_TOKEN_ABCDEFGHIJKLMNOPQRSTUV")
+
+          sys.path.insert(0, "examples/python/welcome-multi")
+          from welcome_bot.main import build_aiogram_app
+
+          bot, dispatcher = build_aiogram_app("123456:TEST_TOKEN_ABCDEFGHIJKLMNOPQRSTUV")
+
+          from aiohttp import web
+          from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+
+          app = web.Application()
+          handler = SimpleRequestHandler(dispatcher=dispatcher, bot=bot, secret_token=None)
+          handler.register(app, path="/telegram")
+          setup_application(app, dispatcher, bot=bot)
+          print("aiogram adapter imports and wiring are valid")
+          PY

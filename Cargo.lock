@@ -142,6 +142,11 @@ dependencies = [
 [[package]]
 name = "botforge-codegen-python"
 version = "0.1.0"
+dependencies = [
+ "botforge-ir",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "botforge-codegen-rust"
@@ -155,6 +160,7 @@ version = "0.1.0"
 name = "botforge-core"
 version = "0.1.0"
 dependencies = [
+ "botforge-codegen-python",
  "botforge-ir",
  "serde_json",
 ]
