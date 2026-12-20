@@ -272,4 +272,34 @@ describe("IR validation rules", () => {
     const report = await validateIrWithCore(validWelcome);
     expect(report.valid).toBe(true);
   });
+
+  it("rejects secrets in headers and non-environment auth names", () => {
+    const project = mutate((draft) => {
+      draft.blocks.push(
+        {
+          id: "api-evt",
+          type: "event_command",
+          fields: { command: "/api" },
+          next: "api-adv",
+        },
+        {
+          id: "api-adv",
+          type: "http_request_advanced",
+          fields: {
+            method: "GET",
+            headers: "Authorization: Bearer sk-secret",
+            auth_env: "sk-live",
+          },
+          inputs: { url: "url-1", body: "body-1" },
+        },
+        { id: "url-1", type: "text_literal", fields: { value: "https://example.com" } },
+        { id: "body-1", type: "text_literal", fields: { value: "{}" } },
+      );
+    });
+    const report = validateIr(project);
+    expect(report.valid).toBe(false);
+    expect(codes(report)).toEqual(
+      expect.arrayContaining(["ir.secret_in_block", "ir.invalid_env_name"]),
+    );
+  });
 });

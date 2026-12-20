@@ -1,0 +1,258 @@
+{
+  "irVersion": 1,
+  "projectId": "template-ai-assistant",
+  "name": "AI assistant",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "start-send"
+    },
+    {
+      "id": "start-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "start-text"
+      }
+    },
+    {
+      "id": "start-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "AI assistant ready. Try /ask, /summary, /translate or /classify."
+      }
+    },
+    {
+      "id": "evt-ask",
+      "type": "event_command",
+      "fields": {
+        "command": "/ask"
+      },
+      "next": "ask-ai"
+    },
+    {
+      "id": "ask-in",
+      "type": "received_message"
+    },
+    {
+      "id": "ask-prompt",
+      "type": "message_text",
+      "inputs": {
+        "message": "ask-in"
+      }
+    },
+    {
+      "id": "ask-ai",
+      "type": "ai_chat",
+      "fields": {
+        "model": "gpt-4o-mini"
+      },
+      "inputs": {
+        "prompt": "ask-prompt"
+      },
+      "next": "ask-ok-if"
+    },
+    {
+      "id": "ask-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "ask-ok"
+      },
+      "statements": {
+        "do": "ask-send-ok"
+      },
+      "next": "ask-fail-if"
+    },
+    {
+      "id": "ask-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "ask-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "ask-reply"
+      }
+    },
+    {
+      "id": "ask-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "ask-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "ask-fail-not"
+      },
+      "statements": {
+        "do": "ask-send-fail"
+      }
+    },
+    {
+      "id": "ask-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "ask-ok-2"
+      }
+    },
+    {
+      "id": "ask-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "ask-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "ask-fail-text"
+      }
+    },
+    {
+      "id": "ask-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "ask-fail-prefix",
+        "b": "ask-error"
+      }
+    },
+    {
+      "id": "ask-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "AI is unavailable right now. "
+      }
+    },
+    {
+      "id": "ask-error",
+      "type": "api_error"
+    },
+    {
+      "id": "evt-summary",
+      "type": "event_command",
+      "fields": {
+        "command": "/summary"
+      },
+      "next": "summary-ai"
+    },
+    {
+      "id": "summary-in-text",
+      "type": "message_text",
+      "inputs": {
+        "message": "summary-in"
+      }
+    },
+    {
+      "id": "summary-in",
+      "type": "received_message"
+    },
+    {
+      "id": "summary-ai",
+      "type": "ai_summarize",
+      "fields": {
+        "model": "gpt-4o-mini",
+        "max_words": 40
+      },
+      "inputs": {
+        "text": "summary-in-text"
+      },
+      "next": "summary-send"
+    },
+    {
+      "id": "summary-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "summary-reply"
+      }
+    },
+    {
+      "id": "summary-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "evt-translate",
+      "type": "event_command",
+      "fields": {
+        "command": "/translate"
+      },
+      "next": "translate-ai"
+    },
+    {
+      "id": "translate-in",
+      "type": "received_message"
+    },
+    {
+      "id": "translate-text",
+      "type": "message_text",
+      "inputs": {
+        "message": "translate-in"
+      }
+    },
+    {
+      "id": "translate-ai",
+      "type": "ai_translate",
+      "fields": {
+        "model": "gpt-4o-mini",
+        "language": "Persian"
+      },
+      "inputs": {
+        "text": "translate-text"
+      },
+      "next": "translate-send"
+    },
+    {
+      "id": "translate-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "translate-reply"
+      }
+    },
+    {
+      "id": "translate-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "evt-classify",
+      "type": "event_command",
+      "fields": {
+        "command": "/classify"
+      },
+      "next": "classify-ai"
+    },
+    {
+      "id": "classify-in",
+      "type": "received_message"
+    },
+    {
+      "id": "classify-text",
+      "type": "message_text",
+      "inputs": {
+        "message": "classify-in"
+      }
+    },
+    {
+      "id": "classify-ai",
+      "type": "ai_classify",
+      "fields": {
+        "model": "gpt-4o-mini",
+        "labels": "positive, negative, question"
+      },
+      "inputs": {
+        "text": "classify-text"
+      },
+      "next": "classify-send"
+    },
+    {
+      "id": "classify-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "classify-reply"
+      }
+    },
+    {
+      "id": "classify-reply",
+      "type": "api_response"
+    }
+  ]
+}

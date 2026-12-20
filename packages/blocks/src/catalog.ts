@@ -10,6 +10,8 @@ export const BLOCK_CATEGORIES: readonly BlockCategoryId[] = [
   "database",
   "games-economy",
   "shop-payments",
+  "internet-api",
+  "ai",
 ];
 
 /**
@@ -659,6 +661,137 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
           { value: "failed", labelKey: "statusFailed" },
         ],
       },
+    ],
+  },
+  {
+    type: "http_get",
+    category: "internet-api",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "url", socket: "text" }],
+  },
+  {
+    type: "http_post",
+    category: "internet-api",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "url", socket: "text" },
+      { kind: "input-value", name: "body", socket: "text" },
+    ],
+  },
+  {
+    type: "http_request_advanced",
+    category: "internet-api",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      {
+        kind: "field-dropdown",
+        name: "method",
+        options: [
+          { value: "GET", labelKey: "methodGet" },
+          { value: "POST", labelKey: "methodPost" },
+          { value: "PUT", labelKey: "methodPut" },
+          { value: "PATCH", labelKey: "methodPatch" },
+          { value: "DELETE", labelKey: "methodDelete" },
+        ],
+      },
+      { kind: "input-value", name: "url", socket: "text" },
+      { kind: "input-value", name: "body", socket: "text" },
+      { kind: "field-text", name: "headers", maxLength: 500 },
+      { kind: "field-text", name: "auth_env", maxLength: 64 },
+    ],
+  },
+  {
+    type: "api_response",
+    category: "internet-api",
+    output: "text",
+    parts: [],
+  },
+  {
+    type: "api_ok",
+    category: "internet-api",
+    output: "boolean",
+    parts: [],
+  },
+  {
+    type: "api_status",
+    category: "internet-api",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "api_error",
+    category: "internet-api",
+    output: "text",
+    parts: [],
+  },
+  {
+    type: "rss_fetch",
+    category: "internet-api",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "url", socket: "text" }],
+  },
+  {
+    type: "rss_latest",
+    category: "internet-api",
+    output: "text",
+    parts: [],
+  },
+  {
+    type: "send_email",
+    category: "internet-api",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "to", socket: "text" },
+      { kind: "input-value", name: "subject", socket: "text" },
+      { kind: "input-value", name: "body", socket: "text" },
+    ],
+  },
+  {
+    type: "ai_chat",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "model", maxLength: 80 },
+      { kind: "input-value", name: "prompt", socket: "text" },
+    ],
+  },
+  {
+    type: "ai_summarize",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "model", maxLength: 80 },
+      { kind: "field-number", name: "max_words", min: 1, max: 1000 },
+      { kind: "input-value", name: "text", socket: "text" },
+    ],
+  },
+  {
+    type: "ai_translate",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "model", maxLength: 80 },
+      { kind: "field-text", name: "language", maxLength: 40 },
+      { kind: "input-value", name: "text", socket: "text" },
+    ],
+  },
+  {
+    type: "ai_classify",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "model", maxLength: 80 },
+      { kind: "field-text", name: "labels", maxLength: 200 },
+      { kind: "input-value", name: "text", socket: "text" },
     ],
   },
 ];

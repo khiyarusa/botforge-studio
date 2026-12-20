@@ -12,6 +12,9 @@ use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::generate_response;
+use botforge_export_common::services::{
+    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, is_external_block,
+};
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
 };
@@ -103,6 +106,20 @@ pub fn supports_block(block_type: &str) -> bool {
             | "shop_receipt"
             | "shop_payment_status"
             | "shop_set_payment_status"
+            | "http_get"
+            | "http_post"
+            | "http_request_advanced"
+            | "api_response"
+            | "api_ok"
+            | "api_status"
+            | "api_error"
+            | "ai_chat"
+            | "ai_summarize"
+            | "ai_translate"
+            | "ai_classify"
+            | "rss_fetch"
+            | "rss_latest"
+            | "send_email"
     )
 }
 
@@ -123,6 +140,393 @@ fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -
         format!("'{}'", column.name.replace('\'', "''"))
     }
 }
+
+const RUST_EXTERNAL_HELPERS: &str = r##"    #[allow(dead_code)]
+    fn set_external_result(&mut self, ok: bool, status: f64, response: String, error: String) {
+        self.api_ok = ok;
+        self.api_status = status;
+        self.api_response = response;
+        self.api_error = error;
+    }
+
+    #[allow(dead_code)]
+    async fn external_http(
+        &mut self,
+        method: &str,
+        url: &str,
+        body: &str,
+        headers_text: &str,
+        bearer_env: &str,
+    ) -> (bool, u16, String, String) {
+        if std::env::var("BOTFORGE_OFFLINE")
+            .map(|value| value.trim() == "1")
+            .unwrap_or(false)
+        {
+            return (
+                false,
+                0,
+                String::new(),
+                "Offline mode is on. Turn off BOTFORGE_OFFLINE in .env to call external services."
+                    .to_string(),
+            );
+        }
+        let interval = std::env::var("BOTFORGE_EXTERNAL_MIN_INTERVAL")
+            .ok()
+            .and_then(|value| value.trim().parse::<f64>().ok())
+            .unwrap_or(0.25)
+            .max(0.0);
+        if let Some(last) = self.last_external_at {
+            let elapsed = last.elapsed().as_secs_f64();
+            if elapsed < interval {
+                tokio::time::sleep(Duration::from_secs_f64(interval - elapsed)).await;
+            }
+        }
+        self.last_external_at = Some(Instant::now());
+        let mut headers: Vec<(String, String)> = Vec::new();
+        for raw_line in headers_text.lines() {
+            let line = raw_line.trim();
+            if line.is_empty() || line.eq_ignore_ascii_case("none") {
+                continue;
+            }
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            headers.push((name.trim().to_string(), value.trim().to_string()));
+        }
+        let auth_env = bearer_env.trim();
+        let has_auth = !auth_env.is_empty() && !auth_env.eq_ignore_ascii_case("none");
+        if has_auth {
+            let token = std::env::var(auth_env).unwrap_or_default();
+            let token = token.trim();
+            if token.is_empty() || token.starts_with("replace-me") {
+                return (
+                    false,
+                    0,
+                    String::new(),
+                    format!("Missing API key. Set {auth_env} in .env."),
+                );
+            }
+            headers.push(("Authorization".to_string(), format!("Bearer {token}")));
+        }
+        let normalized_method = method.to_uppercase();
+        let has_body =
+            normalized_method != "GET" && normalized_method != "HEAD" && !body.is_empty();
+        if has_body
+            && !headers
+                .iter()
+                .any(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+        {
+            headers.push(("Content-Type".to_string(), "application/json".to_string()));
+        }
+        let client = match reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+        {
+            Ok(client) => client,
+            Err(_) => {
+                return (
+                    false,
+                    0,
+                    String::new(),
+                    "Could not reach the service. Check your internet connection and the URL."
+                        .to_string(),
+                )
+            }
+        };
+        let method_value = reqwest::Method::from_bytes(normalized_method.as_bytes())
+            .unwrap_or(reqwest::Method::GET);
+        let last_error =
+            "Could not reach the service. Check your internet connection and the URL.".to_string();
+        let mut last_status = 0u16;
+        for attempt in 0..2 {
+            let mut request = client.request(method_value.clone(), url);
+            for (name, value) in &headers {
+                request = request.header(name.as_str(), value.as_str());
+            }
+            if has_body {
+                request = request.body(body.to_string());
+            }
+            match request.send().await {
+                Ok(response) => {
+                    last_status = response.status().as_u16();
+                    let response_text = response.text().await.unwrap_or_default();
+                    let text: String = response_text.chars().take(50000).collect();
+                    if (200..300).contains(&last_status) {
+                        return (true, last_status, text, String::new());
+                    }
+                    if (last_status == 429 || last_status >= 500) && attempt == 0 {
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        continue;
+                    }
+                    if last_status == 401 || last_status == 403 {
+                        let key_name = if has_auth { auth_env } else { "API_KEY" };
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            format!("The service rejected the key. Check {key_name} in .env."),
+                        );
+                    }
+                    if last_status == 404 {
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            "The service address was not found. Check the URL.".to_string(),
+                        );
+                    }
+                    if last_status == 429 {
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            "The service is busy right now. Please try again shortly.".to_string(),
+                        );
+                    }
+                    if last_status >= 500 {
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            "The service is temporarily unavailable. Please try again shortly."
+                                .to_string(),
+                        );
+                    }
+                    return (
+                        false,
+                        last_status,
+                        String::new(),
+                        format!("The service returned status {last_status}."),
+                    );
+                }
+                Err(_) => {
+                    if attempt == 0 {
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        continue;
+                    }
+                    return (false, last_status, String::new(), last_error);
+                }
+            }
+        }
+        (false, last_status, String::new(), last_error)
+    }
+
+    #[allow(dead_code)]
+    async fn api_call(
+        &mut self,
+        method: &str,
+        url: &str,
+        body: &str,
+        headers: &str,
+        auth_env: &str,
+    ) {
+        let (ok, status, response, error) = self
+            .external_http(method, url, body, headers, auth_env)
+            .await;
+        self.set_external_result(ok, status as f64, response, error);
+    }
+
+    #[allow(dead_code)]
+    async fn ai_call(&mut self, kind: &str, text: &str, model: &str, option: &str) -> String {
+        let first_label = option.split(',').next().unwrap_or("").trim().to_string();
+        let (fallback, prompt): (String, String) = if kind == "chat" {
+            (String::new(), text.to_string())
+        } else if kind == "summarize" {
+            (
+                text.to_string(),
+                format!("Summarize in at most {option} words. Reply with only the summary:\n{text}"),
+            )
+        } else if kind == "translate" {
+            (
+                text.to_string(),
+                format!("Translate to {option}. Reply with only the translation:\n{text}"),
+            )
+        } else {
+            let fallback = if first_label.is_empty() {
+                "unknown".to_string()
+            } else {
+                first_label
+            };
+            (
+                fallback,
+                format!(
+                    "Classify into one of these labels: {option}. Reply with only the label:\n{text}"
+                ),
+            )
+        };
+        let api_key = std::env::var("BOTFORGE_AI_API_KEY")
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if api_key.is_empty() || api_key.starts_with("replace-me") {
+            self.set_external_result(
+                false,
+                0.0,
+                fallback.clone(),
+                "AI is not configured. Add BOTFORGE_AI_API_KEY to .env.".to_string(),
+            );
+            return fallback;
+        }
+        let base_url = std::env::var("BOTFORGE_AI_BASE_URL")
+            .unwrap_or_else(|_| "https://api.openai.com/v1".to_string())
+            .trim()
+            .trim_end_matches('/')
+            .to_string();
+        let base_url = if base_url.is_empty() {
+            "https://api.openai.com/v1".to_string()
+        } else {
+            base_url
+        };
+        let payload = serde_json::json!({
+            "model": if model.is_empty() { "gpt-4o-mini" } else { model },
+            "messages": [
+                {"role": "system", "content": "You are a helpful assistant for a Telegram bot."},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0,
+        })
+        .to_string();
+        let (ok, status, response, error) = self
+            .external_http(
+                "POST",
+                &format!("{base_url}/chat/completions"),
+                &payload,
+                "Accept: application/json",
+                "BOTFORGE_AI_API_KEY",
+            )
+            .await;
+        if !ok {
+            self.set_external_result(false, status as f64, fallback.clone(), error);
+            return fallback;
+        }
+        let content = serde_json::from_str::<serde_json::Value>(&response)
+            .ok()
+            .and_then(|value| {
+                value
+                    .pointer("/choices/0/message/content")
+                    .and_then(|item| item.as_str())
+                    .map(|item| item.trim().to_string())
+            });
+        match content {
+            Some(value) if !value.is_empty() => {
+                self.set_external_result(true, status as f64, value.clone(), String::new());
+                value
+            }
+            _ => {
+                self.set_external_result(
+                    false,
+                    status as f64,
+                    fallback.clone(),
+                    "AI returned an unexpected answer. Try again.".to_string(),
+                );
+                fallback
+            }
+        }
+    }
+
+    #[allow(dead_code)]
+    async fn send_email(&mut self, to: &str, subject: &str, body_text: &str) {
+        let api_key = std::env::var("BOTFORGE_EMAIL_API_KEY")
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if api_key.is_empty() || api_key.starts_with("replace-me") {
+            self.set_external_result(
+                false,
+                0.0,
+                String::new(),
+                "Email is not configured. Add BOTFORGE_EMAIL_API_KEY to .env.".to_string(),
+            );
+            return;
+        }
+        let sender = std::env::var("BOTFORGE_EMAIL_FROM")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "bot@example.com".to_string());
+        let api_url = std::env::var("BOTFORGE_EMAIL_API_URL")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "https://api.resend.com/emails".to_string());
+        let payload = serde_json::json!({
+            "from": sender,
+            "to": to,
+            "subject": subject,
+            "text": body_text,
+        })
+        .to_string();
+        let (ok, status, response, error) = self
+            .external_http(
+                "POST",
+                &api_url,
+                &payload,
+                "Accept: application/json",
+                "BOTFORGE_EMAIL_API_KEY",
+            )
+            .await;
+        self.set_external_result(ok, status as f64, response, error);
+    }
+
+    #[allow(dead_code)]
+    async fn rss_fetch(&mut self, url: &str) {
+        let (ok, status, response, error) = self
+            .external_http(
+                "GET",
+                url,
+                "",
+                "Accept: application/rss+xml, application/xml, text/xml",
+                "none",
+            )
+            .await;
+        self.set_external_result(ok, status as f64, response.clone(), error);
+        self.rss_latest = if ok {
+            Self::parse_rss_title(&response)
+        } else {
+            String::new()
+        };
+    }
+
+    #[allow(dead_code)]
+    fn parse_rss_title(response: &str) -> String {
+        let lower = response.to_ascii_lowercase();
+        let start = lower
+            .find("<item")
+            .or_else(|| lower.find("<entry"))
+            .unwrap_or(0);
+        let rest = &response[start..];
+        let rest_lower = rest.to_ascii_lowercase();
+        let Some(title_start) = rest_lower.find("<title") else {
+            return String::new();
+        };
+        let Some(open_offset) = rest_lower[title_start..].find('>') else {
+            return String::new();
+        };
+        let content_start = title_start + open_offset + 1;
+        let Some(close_offset) = rest_lower[content_start..].find("</title>") else {
+            return String::new();
+        };
+        let mut title = rest[content_start..content_start + close_offset]
+            .trim()
+            .to_string();
+        if title.starts_with("<![CDATA[") && title.ends_with("]]>") && title.len() >= 12 {
+            title = title[9..title.len() - 3].trim().to_string();
+        }
+        let mut cleaned = String::new();
+        let mut inside = false;
+        for character in title.chars() {
+            if character == '<' {
+                inside = true;
+            } else if character == '>' {
+                inside = false;
+            } else if !inside {
+                cleaned.push(character);
+            }
+        }
+        cleaned.trim().to_string()
+    }
+
+"##;
 
 struct Generator<'a> {
     ir: &'a ProjectIr,
@@ -1023,7 +1427,11 @@ impl Database {
             )
         );
         let db_enabled = database_enabled(self.ir);
+        let external = has_external_blocks(self.ir);
         out.push_str("use std::collections::BTreeMap;\n");
+        if external {
+            out.push_str("use std::time::{Duration, Instant};\n");
+        }
         if db_enabled {
             match self.options.output_mode {
                 OutputMode::SingleFile => {}
@@ -1045,6 +1453,14 @@ impl Database {
             out.push_str("    database: Database,\n");
             out.push_str("    #[allow(dead_code)]\n");
             out.push_str("    last_purchase_ok: bool,\n");
+        }
+        if external {
+            out.push_str("    #[allow(dead_code)]\n    api_ok: bool,\n");
+            out.push_str("    #[allow(dead_code)]\n    api_status: f64,\n");
+            out.push_str("    #[allow(dead_code)]\n    api_response: String,\n");
+            out.push_str("    #[allow(dead_code)]\n    api_error: String,\n");
+            out.push_str("    #[allow(dead_code)]\n    rss_latest: String,\n");
+            out.push_str("    #[allow(dead_code)]\n    last_external_at: Option<Instant>,\n");
         }
         out.push_str("    pub variables: BTreeMap<String, f64>,\n");
         out.push_str("    pub tables: BTreeMap<String, String>,\n");
@@ -1082,6 +1498,14 @@ impl Database {
             out.push_str("            database,\n");
             out.push_str("            last_purchase_ok: false,\n");
         }
+        if external {
+            out.push_str("            api_ok: false,\n");
+            out.push_str("            api_status: 0.0,\n");
+            out.push_str("            api_response: String::new(),\n");
+            out.push_str("            api_error: String::new(),\n");
+            out.push_str("            rss_latest: String::new(),\n");
+            out.push_str("            last_external_at: None,\n");
+        }
         out.push_str("            variables: BTreeMap::new(),\n");
         out.push_str("            tables: BTreeMap::new(),\n");
         out.push_str("            current_user,\n");
@@ -1089,6 +1513,9 @@ impl Database {
         out.push_str("            message_counter: 0,\n");
         out.push_str("        }\n");
         out.push_str("    }\n\n");
+        if external {
+            out.push_str(RUST_EXTERNAL_HELPERS);
+        }
         out.push_str("    pub async fn handle_message(\n");
         out.push_str("        &mut self,\n");
         out.push_str("        text: &str,\n");
@@ -1369,6 +1796,21 @@ impl Database {
             }
             "shop_payment_status" => {
                 out.push_str("        self.database.last_payment_status(&self.current_user.id.to_string())\n");
+            }
+            "api_response" => {
+                out.push_str("        self.api_response.clone()\n");
+            }
+            "api_ok" => {
+                out.push_str("        self.api_ok\n");
+            }
+            "api_status" => {
+                out.push_str("        self.api_status\n");
+            }
+            "api_error" => {
+                out.push_str("        self.api_error.clone()\n");
+            }
+            "rss_latest" => {
+                out.push_str("        self.rss_latest.clone()\n");
             }
             _ => {
                 out.push_str("        unreachable!(\"Unsupported block\")\n");
@@ -1720,6 +2162,105 @@ impl Database {
                     "        self.database.set_payment_status(&self.current_user.id.to_string(), {})?;",
                     rust_string(status)
                 );
+                self.tail(block, out, "        ");
+            }
+            "http_get" => {
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let _ = writeln!(out, "        let url = {url};");
+                out.push_str("        self.api_call(\"GET\", &url, \"\", \"\", \"none\").await;\n");
+                self.tail(block, out, "        ");
+            }
+            "http_post" => {
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let body = self.value_call_or(block, "body", SocketType::Text);
+                let _ = writeln!(out, "        let url = {url};");
+                let _ = writeln!(out, "        let body = {body};");
+                out.push_str(
+                    "        self.api_call(\"POST\", &url, &body, \"\", \"none\").await;\n",
+                );
+                self.tail(block, out, "        ");
+            }
+            "http_request_advanced" => {
+                let method = field_str(block, "method");
+                let headers = field_str(block, "headers");
+                let auth_env = field_str(block, "auth_env");
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let body = self.value_call_or(block, "body", SocketType::Text);
+                let _ = writeln!(out, "        let url = {url};");
+                let _ = writeln!(out, "        let body = {body};");
+                let _ = writeln!(
+                    out,
+                    "        self.api_call({}, &url, &body, {}, {}).await;",
+                    rust_string(method),
+                    rust_string(headers),
+                    rust_string(auth_env)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_chat" => {
+                let model = field_str(block, "model");
+                let prompt = self.value_call_or(block, "prompt", SocketType::Text);
+                let _ = writeln!(out, "        let prompt = {prompt};");
+                let _ = writeln!(
+                    out,
+                    "        let _ = self.ai_call(\"chat\", &prompt, {}, \"\").await;",
+                    rust_string(model)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_summarize" => {
+                let model = field_str(block, "model");
+                let max_words = rust_number(field_number(block, "max_words"));
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        let _ = self.ai_call(\"summarize\", &text, {}, {}).await;",
+                    rust_string(model),
+                    rust_string(&max_words)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_translate" => {
+                let model = field_str(block, "model");
+                let language = field_str(block, "language");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        let _ = self.ai_call(\"translate\", &text, {}, {}).await;",
+                    rust_string(model),
+                    rust_string(language)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_classify" => {
+                let model = field_str(block, "model");
+                let labels = field_str(block, "labels");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        let _ = self.ai_call(\"classify\", &text, {}, {}).await;",
+                    rust_string(model),
+                    rust_string(labels)
+                );
+                self.tail(block, out, "        ");
+            }
+            "rss_fetch" => {
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let _ = writeln!(out, "        let url = {url};");
+                out.push_str("        self.rss_fetch(&url).await;\n");
+                self.tail(block, out, "        ");
+            }
+            "send_email" => {
+                let to = self.value_call_or(block, "to", SocketType::Text);
+                let subject = self.value_call_or(block, "subject", SocketType::Text);
+                let body = self.value_call_or(block, "body", SocketType::Text);
+                let _ = writeln!(out, "        let to = {to};");
+                let _ = writeln!(out, "        let subject = {subject};");
+                let _ = writeln!(out, "        let body = {body};");
+                out.push_str("        self.send_email(&to, &subject, &body).await;\n");
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -2321,6 +2862,7 @@ async fn run() -> BotResult<()> {
             )
         );
         let db_enabled = database_enabled(self.ir);
+        let external = has_external_blocks(self.ir);
         if db_enabled {
             let _ = writeln!(
                 out,
@@ -2485,6 +3027,45 @@ fn economy_is_atomic_and_replay_safe() {
             );
         }
 
+        if external {
+            let external_event = self
+                .events
+                .iter()
+                .copied()
+                .find(|event| self.event_reaches_external(event))
+                .or_else(|| self.events.first().copied());
+            let (input_text, is_button) = match external_event {
+                Some(event) => match event.block_type.as_str() {
+                    "event_command" => (field_str(event, "command").to_string(), false),
+                    "event_button" => (field_str(event, "payload").to_string(), true),
+                    "event_photo" => ("[photo]".to_string(), false),
+                    "event_file" => ("[file]".to_string(), false),
+                    "event_join" => ("[join]".to_string(), false),
+                    "event_reaction" => {
+                        (format!("[reaction] {}", field_str(event, "emoji")), false)
+                    }
+                    "event_poll" => ("[poll]".to_string(), false),
+                    "event_schedule" => {
+                        (format!("[schedule:{}]", field_str(event, "every")), false)
+                    }
+                    _ => ("hello".to_string(), false),
+                },
+                None => ("hello".to_string(), false),
+            };
+            out.push_str("\n#[tokio::test]\nasync fn external_services_fail_safely() {\n");
+            out.push_str("    std::env::set_var(\"BOTFORGE_OFFLINE\", \"1\");\n");
+            let _ = writeln!(out, "    let mut logic = {logic_expr};");
+            out.push_str("    let transport = FakeTelegramTransport::new();\n");
+            out.push_str("    let user = User {\n        id: 1,\n        name: \"Mina\".to_string(),\n        username: \"mina_test\".to_string(),\n        is_admin: false,\n    };\n");
+            let _ = writeln!(
+                out,
+                "    logic\n        .handle_message({}, user, &transport, {})\n        .await\n        .expect(\"handler\");",
+                rust_string(&input_text),
+                is_button
+            );
+            out.push_str("    let _messages = transport.messages();\n}\n");
+        }
+
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => (field_str(event, "command").to_string(), false),
@@ -2506,6 +3087,9 @@ fn economy_is_atomic_and_replay_safe() {
                 sanitize_identifier(&event.id, "")
             );
             let _ = writeln!(out, "    let mut logic = {logic_expr};");
+            if external {
+                out.push_str("    std::env::set_var(\"BOTFORGE_OFFLINE\", \"1\");\n");
+            }
             out.push_str("    let transport = FakeTelegramTransport::new();\n");
             out.push_str("    let user = User {\n");
             out.push_str("        id: 1,\n");
@@ -2537,6 +3121,32 @@ fn economy_is_atomic_and_replay_safe() {
             out.push_str("}\n");
         }
         out
+    }
+
+    fn event_reaches_external(&self, event: &IrBlock) -> bool {
+        let mut stack: Vec<String> = Vec::new();
+        if let Some(next) = event.next.as_deref() {
+            stack.push(next.to_string());
+        }
+        let mut seen: HashSet<String> = HashSet::new();
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            let Some(block) = self.by_id.get(id.as_str()).copied() else {
+                continue;
+            };
+            if is_external_block(&block.block_type) {
+                return true;
+            }
+            for target in block.statements.values() {
+                stack.push(target.clone());
+            }
+            if let Some(next) = block.next.as_deref() {
+                stack.push(next.to_string());
+            }
+        }
+        false
     }
 
     fn expected_messages(&self, event: &IrBlock) -> (Vec<String>, bool) {
@@ -2583,7 +3193,16 @@ fn economy_is_atomic_and_replay_safe() {
                 | "shop_buy"
                 | "shop_inventory_add"
                 | "shop_inventory_remove"
-                | "shop_set_payment_status" => {}
+                | "shop_set_payment_status"
+                | "http_get"
+                | "http_post"
+                | "http_request_advanced"
+                | "ai_chat"
+                | "ai_summarize"
+                | "ai_translate"
+                | "ai_classify"
+                | "rss_fetch"
+                | "send_email" => {}
                 _ => {
                     has_dynamic = true;
                 }
@@ -2635,6 +3254,10 @@ fn economy_is_atomic_and_replay_safe() {
         if database_enabled(self.ir) {
             out.push_str("rusqlite = { version = \"0.32\", features = [\"bundled\"] }\n");
         }
+        if has_external_blocks(self.ir) {
+            out.push_str("reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] }\n");
+            out.push_str("serde_json = \"1\"\n");
+        }
         out
     }
 
@@ -2647,6 +3270,33 @@ fn economy_is_atomic_and_replay_safe() {
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
+        }
+        if has_external_blocks(self.ir) {
+            out.push_str("# External service names only. Real keys belong in your own .env, never in blocks or exports.\n");
+            out.push_str("BOTFORGE_OFFLINE=0\n");
+            out.push_str("BOTFORGE_EXTERNAL_MIN_INTERVAL=0.25\n");
+            if has_ai_blocks(self.ir) {
+                out.push_str("BOTFORGE_AI_API_KEY=replace-me\n");
+                out.push_str("BOTFORGE_AI_BASE_URL=https://api.openai.com/v1\n");
+            }
+            if has_email_blocks(self.ir) {
+                out.push_str("BOTFORGE_EMAIL_API_KEY=replace-me\n");
+                out.push_str("BOTFORGE_EMAIL_FROM=bot@example.com\n");
+                out.push_str("BOTFORGE_EMAIL_API_URL=https://api.resend.com/emails\n");
+            }
+            for name in external_env_names(self.ir) {
+                if ![
+                    "BOTFORGE_AI_API_KEY",
+                    "BOTFORGE_AI_BASE_URL",
+                    "BOTFORGE_EMAIL_API_KEY",
+                    "BOTFORGE_EMAIL_FROM",
+                    "BOTFORGE_EMAIL_API_URL",
+                ]
+                .contains(&name.as_str())
+                {
+                    let _ = writeln!(out, "{name}=replace-me");
+                }
+            }
         }
         if self.options.transport == TransportMode::Webhook {
             out.push_str("WEBHOOK_BASE_URL=https://example.com\n");
@@ -2737,6 +3387,13 @@ fn economy_is_atomic_and_replay_safe() {
                 out.push_str("- SQLite بدون تنظیم آماده است و فایل محلی با `BOTFORGE_DB_PATH` (پیش‌فرض `botforge.db`) مشخص می‌شود. اگر PostgreSQL را در طراح انتخاب کنی، فایل‌های SQL مایگریشن در `migrations/` با لهجه PostgreSQL ساخته می‌شوند.\n");
                 out.push_str("- مایگریشن‌ها هنگام شروع خودکار و تکرارپذیر اجرا می‌شوند و تغییر جدول‌ها داده‌های قبلی را پاک نمی‌کند. داده نمونه در طراح دیتابیس دیده می‌شود و می‌توانی از طراحی پشتیبان بگیری.\n\n");
             }
+            if has_external_blocks(self.ir) {
+                out.push_str("## سرویس‌های بیرونی و کلیدها\n");
+                out.push_str("- کلیدها فقط در `.env` خودت می‌مانند و هرگز در بلوک‌ها، پروژه یا خروجی نوشته نمی‌شوند؛ بلوک‌ها فقط نام متغیر محیطی را نگه می‌دارند.\n");
+                out.push_str("- برای هوش مصنوعی سازگار با OpenAI، `BOTFORGE_AI_API_KEY` و در صورت نیاز `BOTFORGE_AI_BASE_URL` را در `.env` بگذار.\n");
+                out.push_str("- برای ایمیل، `BOTFORGE_EMAIL_API_KEY`، `BOTFORGE_EMAIL_FROM` و در صورت نیاز `BOTFORGE_EMAIL_API_URL` را تنظیم کن.\n");
+                out.push_str("- اگر سرویس بیرونی قطع باشد ربات خطا نمی‌خوابد؛ پاسخ جایگزین یا پیام خطای ساده برمی‌گردد. محدودیت نرخ با `BOTFORGE_EXTERNAL_MIN_INTERVAL` و تلاش دوباره خودکار است. برای تست آفلاین `BOTFORGE_OFFLINE=1` بگذار.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## داکر\n");
                 let _ = writeln!(
@@ -2780,6 +3437,13 @@ fn economy_is_atomic_and_replay_safe() {
                 out.push_str("## Database & migrations\n");
                 out.push_str("- SQLite works with no setup and stores its local file at `BOTFORGE_DB_PATH` (default `botforge.db`). If you pick PostgreSQL in the designer, the SQL files in `migrations/` use PostgreSQL syntax.\n");
                 out.push_str("- Migrations run automatically on startup and are idempotent; changing a table keeps existing rows safe. Sample data is visible in the database designer and you can back up the design there.\n\n");
+            }
+            if has_external_blocks(self.ir) {
+                out.push_str("## External services & secrets\n");
+                out.push_str("- Real keys stay only in your own `.env` and never enter blocks, project files or exports; blocks store only environment variable names.\n");
+                out.push_str("- For OpenAI-compatible AI set `BOTFORGE_AI_API_KEY` and optionally `BOTFORGE_AI_BASE_URL` in `.env`.\n");
+                out.push_str("- For email set `BOTFORGE_EMAIL_API_KEY`, `BOTFORGE_EMAIL_FROM` and optionally `BOTFORGE_EMAIL_API_URL`.\n");
+                out.push_str("- If an external service is down the bot never crashes: it returns a fallback or a plain-language error. Requests are paced by `BOTFORGE_EXTERNAL_MIN_INTERVAL`, retried once, and time out after 10 seconds. Set `BOTFORGE_OFFLINE=1` for offline tests.\n\n");
             }
             if self.options.docker {
                 out.push_str("## Docker\n");

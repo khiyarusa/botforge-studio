@@ -11,8 +11,10 @@ import {
   type ChatMessage,
   type GameState,
   type SavedDataRow,
+  type ServiceState,
   type SimulationResult,
   createGameState,
+  createServiceState,
 } from "../simulator/engine";
 
 interface SimulatorPanelProps {
@@ -39,6 +41,7 @@ export function SimulatorPanel({
   const [tables, setTables] = useState<Record<string, string>>({});
   const [savedData, setSavedData] = useState<Record<string, SavedDataRow>>({});
   const [game, setGame] = useState<GameState>(() => createGameState());
+  const [service, setService] = useState<ServiceState>(() => createServiceState());
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingRun | null>(null);
   const nextIdRef = useRef(1);
@@ -59,6 +62,7 @@ export function SimulatorPanel({
       tables,
       data: savedData,
       game,
+      service,
       nextMessageId: nextIdRef.current,
     };
   }
@@ -95,6 +99,7 @@ export function SimulatorPanel({
       setTables({ ...base.tables });
       setSavedData({ ...base.data });
       setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
+      setService({ ...base.service });
       setPending(null);
       onActiveBlockChange(null);
       return;
@@ -105,6 +110,7 @@ export function SimulatorPanel({
     setTables({ ...base.tables });
     setSavedData({ ...base.data });
     setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
+    setService({ ...base.service });
     setPending({ result, index: 0 });
     onActiveBlockChange(null);
   }
@@ -161,6 +167,9 @@ export function SimulatorPanel({
     if (step.game) {
       setGame(step.game);
     }
+    if (step.service) {
+      setService(step.service);
+    }
     onActiveBlockChange(step.blockId);
   }
 
@@ -192,6 +201,7 @@ export function SimulatorPanel({
     setTables({ ...result.finalState.tables });
     setSavedData({ ...result.finalState.data });
     setGame(result.finalState.game);
+    setService(result.finalState.service);
     nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
     const lastStep = result.steps[result.steps.length - 1];
     onActiveBlockChange(lastStep?.blockId ?? null);
@@ -204,6 +214,7 @@ export function SimulatorPanel({
     setTables({});
     setSavedData({});
     setGame(createGameState());
+    setService(createServiceState());
     setPending(null);
     nextIdRef.current = createSimulatorState().nextMessageId;
     onActiveBlockChange(null);
@@ -375,6 +386,29 @@ export function SimulatorPanel({
             <span>{t.simulator.lives}</span>
             <strong>{number(wallet.lives)}</strong>
           </li>
+        </ul>
+        <h3>{t.simulator.apiState}</h3>
+        <ul className="value-list">
+          <li>
+            <span>{t.simulator.apiStatusLabel}</span>
+            <strong>{service.ok ? t.simulator.apiOk : t.simulator.apiFailed}</strong>
+          </li>
+          <li>
+            <span>{t.simulator.apiStatus}</span>
+            <strong>{number(service.status)}</strong>
+          </li>
+          {service.response.length > 0 ? (
+            <li>
+              <span>{t.simulator.apiResponse}</span>
+              <strong>{service.response}</strong>
+            </li>
+          ) : null}
+          {service.error.length > 0 ? (
+            <li>
+              <span>{t.simulator.apiError}</span>
+              <strong>{service.error}</strong>
+            </li>
+          ) : null}
         </ul>
         <h3>{t.simulator.inventory}</h3>
         {inventoryEntries.length === 0 ? (

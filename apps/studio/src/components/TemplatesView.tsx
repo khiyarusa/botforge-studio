@@ -83,6 +83,20 @@ export function TemplatesView({ onBack, onUse }: TemplatesViewProps) {
       icon: "template",
       tone: "shop-payments",
     },
+    {
+      id: "ai-assistant",
+      name: t.templates.aiAssistantName,
+      description: t.templates.aiAssistantDescription,
+      icon: "sparkles",
+      tone: "ai",
+    },
+    {
+      id: "api-hub",
+      name: t.templates.apiHubName,
+      description: t.templates.apiHubDescription,
+      icon: "template",
+      tone: "internet-api",
+    },
   ];
 
   return (

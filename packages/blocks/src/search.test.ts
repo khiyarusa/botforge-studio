@@ -115,6 +115,23 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   shop_receipt: { name: "Last receipt", description: "Shows receipt" },
   shop_payment_status: { name: "Payment status", description: "Shows payment status" },
   shop_set_payment_status: { name: "Set payment status", description: "Sets payment status" },
+  http_get: { name: "Call API GET", description: "Calls a web address" },
+  http_post: { name: "Call API POST", description: "Sends text to a web address" },
+  http_request_advanced: {
+    name: "Advanced API request",
+    description: "Calls with method headers and env",
+  },
+  api_response: { name: "API reply", description: "Text returned by the last call" },
+  api_ok: { name: "API succeeded", description: "True when the call worked" },
+  api_status: { name: "API status", description: "HTTP status number" },
+  api_error: { name: "API error", description: "Friendly error text" },
+  rss_fetch: { name: "Read RSS feed", description: "Reads a news feed" },
+  rss_latest: { name: "Latest RSS title", description: "Newest feed title" },
+  send_email: { name: "Send email", description: "Sends an email" },
+  ai_chat: { name: "Ask AI", description: "Asks an AI model" },
+  ai_summarize: { name: "AI summarize", description: "Summarizes text" },
+  ai_translate: { name: "AI translate", description: "Translates text" },
+  ai_classify: { name: "AI classify", description: "Picks a label" },
 };
 
 describe("@botforge/blocks catalog", () => {

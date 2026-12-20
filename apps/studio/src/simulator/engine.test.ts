@@ -278,6 +278,7 @@ describe("simulator engine", () => {
         nextOrderId: 1,
         lastPurchaseOk: false,
       },
+      service: { ok: false, status: 0, response: "", error: "", rssLatest: "", requests: 0 },
       nextMessageId: 1,
     };
     const result = runSimulation(welcomeBot, { text: "/start" }, { previousState: state });
@@ -693,5 +694,44 @@ describe("scenario runner", () => {
     expect(result.finalState.game.wallets["1001"]?.coins).toBe(10);
     expect(result.finalState.game.inventory["1001"]?.Potion).toBe(4);
     expect(result.newMessages[0]?.text).toBe("Not enough coins for Potion.");
+  });
+
+  it("simulates AI chat, summary, translation and classification locally", () => {
+    const assistant = templateIr("ai-assistant");
+    expect(assistant).not.toBeNull();
+    const ask = runSimulation(assistant!, { text: "/ask hello" });
+    expect(ask.newMessages[0]?.text).toBe("AI reply: /ask hello");
+    expect(ask.finalState.service.ok).toBe(true);
+    expect(ask.finalState.service.status).toBe(200);
+    const summarize = runSimulation(assistant!, { text: "/summary one two three" });
+    expect(summarize.newMessages[0]?.text).toBe("Summary: /summary one two three");
+    const translate = runSimulation(assistant!, { text: "/translate hello" });
+    expect(translate.newMessages[0]?.text).toContain("[Persian]");
+    const classify = runSimulation(assistant!, { text: "/classify nice work" });
+    expect(classify.newMessages[0]?.text).toBe("positive");
+  });
+
+  it("keeps the bot calm when an AI or API service is offline", () => {
+    const assistant = templateIr("ai-assistant");
+    expect(assistant).not.toBeNull();
+    const offlineAi = runSimulation(assistant!, { text: "/ask [offline]" });
+    expect(offlineAi.finalState.service.ok).toBe(false);
+    expect(offlineAi.newMessages[0]?.text).toContain("AI is unavailable right now.");
+    expect(offlineAi.newMessages[0]?.text).toContain("Could not reach the AI service");
+
+    const hub = templateIr("api-hub");
+    expect(hub).not.toBeNull();
+    const weather = runSimulation(hub!, { text: "/weather" });
+    expect(weather.finalState.service.ok).toBe(true);
+    expect(weather.newMessages[0]?.text).toContain("open-meteo.com");
+    const news = runSimulation(hub!, { text: "/news" });
+    expect(news.finalState.service.rssLatest).toContain("feeds.bbci.co.uk");
+    expect(news.newMessages[0]?.text).toContain("feeds.bbci.co.uk");
+    const email = runSimulation(hub!, { text: "/subscribe" });
+    expect(email.newMessages[0]?.text).toBe("Email sent.");
+    const offlineWebhook = runSimulation(hub!, { text: "/notify [offline]" });
+    expect(offlineWebhook.finalState.service.ok).toBe(false);
+    expect(offlineWebhook.newMessages[0]?.text).toContain("Webhook could not be sent.");
+    expect(offlineWebhook.newMessages[0]?.text).toContain("Could not reach the service");
   });
 });

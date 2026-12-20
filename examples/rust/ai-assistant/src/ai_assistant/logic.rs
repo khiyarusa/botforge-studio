@@ -1,0 +1,650 @@
+// Bot logic generated from BotForge Studio IR. Edit it freely.
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+use crate::ai_assistant::runtime::{BotResult, IncomingMessage, SendOptions, Transport, User};
+
+pub struct Logic {
+    #[allow(dead_code)]
+    api_ok: bool,
+    #[allow(dead_code)]
+    api_status: f64,
+    #[allow(dead_code)]
+    api_response: String,
+    #[allow(dead_code)]
+    api_error: String,
+    #[allow(dead_code)]
+    rss_latest: String,
+    #[allow(dead_code)]
+    last_external_at: Option<Instant>,
+    pub variables: BTreeMap<String, f64>,
+    pub tables: BTreeMap<String, String>,
+    current_user: User,
+    incoming: IncomingMessage,
+    message_counter: u64,
+}
+
+impl Default for Logic {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Logic {
+    pub fn new() -> Self {
+        let current_user = User {
+            id: 0,
+            name: String::new(),
+            username: String::new(),
+            is_admin: false,
+        };
+        let incoming = IncomingMessage {
+            id: String::new(),
+            text: String::new(),
+            sender: current_user.clone(),
+        };
+        Self {
+            api_ok: false,
+            api_status: 0.0,
+            api_response: String::new(),
+            api_error: String::new(),
+            rss_latest: String::new(),
+            last_external_at: None,
+            variables: BTreeMap::new(),
+            tables: BTreeMap::new(),
+            current_user,
+            incoming,
+            message_counter: 0,
+        }
+    }
+
+    #[allow(dead_code)]
+    fn set_external_result(&mut self, ok: bool, status: f64, response: String, error: String) {
+        self.api_ok = ok;
+        self.api_status = status;
+        self.api_response = response;
+        self.api_error = error;
+    }
+
+    #[allow(dead_code)]
+    async fn external_http(
+        &mut self,
+        method: &str,
+        url: &str,
+        body: &str,
+        headers_text: &str,
+        bearer_env: &str,
+    ) -> (bool, u16, String, String) {
+        if std::env::var("BOTFORGE_OFFLINE")
+            .map(|value| value.trim() == "1")
+            .unwrap_or(false)
+        {
+            return (
+                false,
+                0,
+                String::new(),
+                "Offline mode is on. Turn off BOTFORGE_OFFLINE in .env to call external services."
+                    .to_string(),
+            );
+        }
+        let interval = std::env::var("BOTFORGE_EXTERNAL_MIN_INTERVAL")
+            .ok()
+            .and_then(|value| value.trim().parse::<f64>().ok())
+            .unwrap_or(0.25)
+            .max(0.0);
+        if let Some(last) = self.last_external_at {
+            let elapsed = last.elapsed().as_secs_f64();
+            if elapsed < interval {
+                tokio::time::sleep(Duration::from_secs_f64(interval - elapsed)).await;
+            }
+        }
+        self.last_external_at = Some(Instant::now());
+        let mut headers: Vec<(String, String)> = Vec::new();
+        for raw_line in headers_text.lines() {
+            let line = raw_line.trim();
+            if line.is_empty() || line.eq_ignore_ascii_case("none") {
+                continue;
+            }
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            headers.push((name.trim().to_string(), value.trim().to_string()));
+        }
+        let auth_env = bearer_env.trim();
+        let has_auth = !auth_env.is_empty() && !auth_env.eq_ignore_ascii_case("none");
+        if has_auth {
+            let token = std::env::var(auth_env).unwrap_or_default();
+            let token = token.trim();
+            if token.is_empty() || token.starts_with("replace-me") {
+                return (
+                    false,
+                    0,
+                    String::new(),
+                    format!("Missing API key. Set {auth_env} in .env."),
+                );
+            }
+            headers.push(("Authorization".to_string(), format!("Bearer {token}")));
+        }
+        let normalized_method = method.to_uppercase();
+        let has_body =
+            normalized_method != "GET" && normalized_method != "HEAD" && !body.is_empty();
+        if has_body
+            && !headers
+                .iter()
+                .any(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+        {
+            headers.push(("Content-Type".to_string(), "application/json".to_string()));
+        }
+        let client = match reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+        {
+            Ok(client) => client,
+            Err(_) => {
+                return (
+                    false,
+                    0,
+                    String::new(),
+                    "Could not reach the service. Check your internet connection and the URL."
+                        .to_string(),
+                )
+            }
+        };
+        let method_value = reqwest::Method::from_bytes(normalized_method.as_bytes())
+            .unwrap_or(reqwest::Method::GET);
+        let last_error =
+            "Could not reach the service. Check your internet connection and the URL.".to_string();
+        let mut last_status = 0u16;
+        for attempt in 0..2 {
+            let mut request = client.request(method_value.clone(), url);
+            for (name, value) in &headers {
+                request = request.header(name.as_str(), value.as_str());
+            }
+            if has_body {
+                request = request.body(body.to_string());
+            }
+            match request.send().await {
+                Ok(response) => {
+                    last_status = response.status().as_u16();
+                    let response_text = response.text().await.unwrap_or_default();
+                    let text: String = response_text.chars().take(50000).collect();
+                    if (200..300).contains(&last_status) {
+                        return (true, last_status, text, String::new());
+                    }
+                    if (last_status == 429 || last_status >= 500) && attempt == 0 {
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        continue;
+                    }
+                    if last_status == 401 || last_status == 403 {
+                        let key_name = if has_auth { auth_env } else { "API_KEY" };
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            format!("The service rejected the key. Check {key_name} in .env."),
+                        );
+                    }
+                    if last_status == 404 {
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            "The service address was not found. Check the URL.".to_string(),
+                        );
+                    }
+                    if last_status == 429 {
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            "The service is busy right now. Please try again shortly.".to_string(),
+                        );
+                    }
+                    if last_status >= 500 {
+                        return (
+                            false,
+                            last_status,
+                            String::new(),
+                            "The service is temporarily unavailable. Please try again shortly."
+                                .to_string(),
+                        );
+                    }
+                    return (
+                        false,
+                        last_status,
+                        String::new(),
+                        format!("The service returned status {last_status}."),
+                    );
+                }
+                Err(_) => {
+                    if attempt == 0 {
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        continue;
+                    }
+                    return (false, last_status, String::new(), last_error);
+                }
+            }
+        }
+        (false, last_status, String::new(), last_error)
+    }
+
+    #[allow(dead_code)]
+    async fn api_call(
+        &mut self,
+        method: &str,
+        url: &str,
+        body: &str,
+        headers: &str,
+        auth_env: &str,
+    ) {
+        let (ok, status, response, error) = self
+            .external_http(method, url, body, headers, auth_env)
+            .await;
+        self.set_external_result(ok, status as f64, response, error);
+    }
+
+    #[allow(dead_code)]
+    async fn ai_call(&mut self, kind: &str, text: &str, model: &str, option: &str) -> String {
+        let first_label = option.split(',').next().unwrap_or("").trim().to_string();
+        let (fallback, prompt): (String, String) = if kind == "chat" {
+            (String::new(), text.to_string())
+        } else if kind == "summarize" {
+            (
+                text.to_string(),
+                format!("Summarize in at most {option} words. Reply with only the summary:\n{text}"),
+            )
+        } else if kind == "translate" {
+            (
+                text.to_string(),
+                format!("Translate to {option}. Reply with only the translation:\n{text}"),
+            )
+        } else {
+            let fallback = if first_label.is_empty() {
+                "unknown".to_string()
+            } else {
+                first_label
+            };
+            (
+                fallback,
+                format!(
+                    "Classify into one of these labels: {option}. Reply with only the label:\n{text}"
+                ),
+            )
+        };
+        let api_key = std::env::var("BOTFORGE_AI_API_KEY")
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if api_key.is_empty() || api_key.starts_with("replace-me") {
+            self.set_external_result(
+                false,
+                0.0,
+                fallback.clone(),
+                "AI is not configured. Add BOTFORGE_AI_API_KEY to .env.".to_string(),
+            );
+            return fallback;
+        }
+        let base_url = std::env::var("BOTFORGE_AI_BASE_URL")
+            .unwrap_or_else(|_| "https://api.openai.com/v1".to_string())
+            .trim()
+            .trim_end_matches('/')
+            .to_string();
+        let base_url = if base_url.is_empty() {
+            "https://api.openai.com/v1".to_string()
+        } else {
+            base_url
+        };
+        let payload = serde_json::json!({
+            "model": if model.is_empty() { "gpt-4o-mini" } else { model },
+            "messages": [
+                {"role": "system", "content": "You are a helpful assistant for a Telegram bot."},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0,
+        })
+        .to_string();
+        let (ok, status, response, error) = self
+            .external_http(
+                "POST",
+                &format!("{base_url}/chat/completions"),
+                &payload,
+                "Accept: application/json",
+                "BOTFORGE_AI_API_KEY",
+            )
+            .await;
+        if !ok {
+            self.set_external_result(false, status as f64, fallback.clone(), error);
+            return fallback;
+        }
+        let content = serde_json::from_str::<serde_json::Value>(&response)
+            .ok()
+            .and_then(|value| {
+                value
+                    .pointer("/choices/0/message/content")
+                    .and_then(|item| item.as_str())
+                    .map(|item| item.trim().to_string())
+            });
+        match content {
+            Some(value) if !value.is_empty() => {
+                self.set_external_result(true, status as f64, value.clone(), String::new());
+                value
+            }
+            _ => {
+                self.set_external_result(
+                    false,
+                    status as f64,
+                    fallback.clone(),
+                    "AI returned an unexpected answer. Try again.".to_string(),
+                );
+                fallback
+            }
+        }
+    }
+
+    #[allow(dead_code)]
+    async fn send_email(&mut self, to: &str, subject: &str, body_text: &str) {
+        let api_key = std::env::var("BOTFORGE_EMAIL_API_KEY")
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if api_key.is_empty() || api_key.starts_with("replace-me") {
+            self.set_external_result(
+                false,
+                0.0,
+                String::new(),
+                "Email is not configured. Add BOTFORGE_EMAIL_API_KEY to .env.".to_string(),
+            );
+            return;
+        }
+        let sender = std::env::var("BOTFORGE_EMAIL_FROM")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "bot@example.com".to_string());
+        let api_url = std::env::var("BOTFORGE_EMAIL_API_URL")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "https://api.resend.com/emails".to_string());
+        let payload = serde_json::json!({
+            "from": sender,
+            "to": to,
+            "subject": subject,
+            "text": body_text,
+        })
+        .to_string();
+        let (ok, status, response, error) = self
+            .external_http(
+                "POST",
+                &api_url,
+                &payload,
+                "Accept: application/json",
+                "BOTFORGE_EMAIL_API_KEY",
+            )
+            .await;
+        self.set_external_result(ok, status as f64, response, error);
+    }
+
+    #[allow(dead_code)]
+    async fn rss_fetch(&mut self, url: &str) {
+        let (ok, status, response, error) = self
+            .external_http(
+                "GET",
+                url,
+                "",
+                "Accept: application/rss+xml, application/xml, text/xml",
+                "none",
+            )
+            .await;
+        self.set_external_result(ok, status as f64, response.clone(), error);
+        self.rss_latest = if ok {
+            Self::parse_rss_title(&response)
+        } else {
+            String::new()
+        };
+    }
+
+    #[allow(dead_code)]
+    fn parse_rss_title(response: &str) -> String {
+        let lower = response.to_ascii_lowercase();
+        let start = lower
+            .find("<item")
+            .or_else(|| lower.find("<entry"))
+            .unwrap_or(0);
+        let rest = &response[start..];
+        let rest_lower = rest.to_ascii_lowercase();
+        let Some(title_start) = rest_lower.find("<title") else {
+            return String::new();
+        };
+        let Some(open_offset) = rest_lower[title_start..].find('>') else {
+            return String::new();
+        };
+        let content_start = title_start + open_offset + 1;
+        let Some(close_offset) = rest_lower[content_start..].find("</title>") else {
+            return String::new();
+        };
+        let mut title = rest[content_start..content_start + close_offset]
+            .trim()
+            .to_string();
+        if title.starts_with("<![CDATA[") && title.ends_with("]]>") && title.len() >= 12 {
+            title = title[9..title.len() - 3].trim().to_string();
+        }
+        let mut cleaned = String::new();
+        let mut inside = false;
+        for character in title.chars() {
+            if character == '<' {
+                inside = true;
+            } else if character == '>' {
+                inside = false;
+            } else if !inside {
+                cleaned.push(character);
+            }
+        }
+        cleaned.trim().to_string()
+    }
+
+    pub async fn handle_message(
+        &mut self,
+        text: &str,
+        user: User,
+        transport: &dyn Transport,
+        is_button: bool,
+    ) -> BotResult<()> {
+        self.message_counter += 1;
+        self.current_user = user.clone();
+        self.incoming = IncomingMessage {
+            id: format!("msg-{}", self.message_counter),
+            text: text.to_string(),
+            sender: user,
+        };
+        let stripped = text.trim();
+        let command = stripped.split_whitespace().next().unwrap_or("");
+        if !is_button && command == "/start" {
+            self.run_b_start_send(transport).await?;
+        }
+        if !is_button && command == "/ask" {
+            self.run_b_ask_ai(transport).await?;
+        }
+        if !is_button && command == "/summary" {
+            self.run_b_summary_ai(transport).await?;
+        }
+        if !is_button && command == "/translate" {
+            self.run_b_translate_ai(transport).await?;
+        }
+        if !is_button && command == "/classify" {
+            self.run_b_classify_ai(transport).await?;
+        }
+        Ok(())
+    }
+
+    async fn run_b_start_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_start_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_start_text(&self) -> String {
+        "AI assistant ready. Try /ask, /summary, /translate or /classify.".to_string()
+    }
+
+    fn value_b_ask_in(&self) -> IncomingMessage {
+        self.incoming.clone()
+    }
+
+    fn value_b_ask_prompt(&self) -> String {
+        let message = self.value_b_ask_in();
+        message.text
+    }
+
+    async fn run_b_ask_ai(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let prompt = self.value_b_ask_prompt();
+        let _ = self.ai_call("chat", &prompt, "gpt-4o-mini", "").await;
+        self.run_b_ask_ok_if(transport).await?;
+        Ok(())
+    }
+
+    async fn run_b_ask_ok_if(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        if self.value_b_ask_ok() {
+            self.run_b_ask_send_ok(transport).await?;
+        }
+        self.run_b_ask_fail_if(transport).await?;
+        Ok(())
+    }
+
+    fn value_b_ask_ok(&self) -> bool {
+        self.api_ok
+    }
+
+    async fn run_b_ask_send_ok(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_ask_reply();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_ask_reply(&self) -> String {
+        self.api_response.clone()
+    }
+
+    async fn run_b_ask_fail_if(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        if self.value_b_ask_fail_not() {
+            self.run_b_ask_send_fail(transport).await?;
+        }
+        Ok(())
+    }
+
+    fn value_b_ask_fail_not(&self) -> bool {
+        !(self.value_b_ask_ok_2())
+    }
+
+    fn value_b_ask_ok_2(&self) -> bool {
+        self.api_ok
+    }
+
+    async fn run_b_ask_send_fail(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_ask_fail_text();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_ask_fail_text(&self) -> String {
+        format!("{}{}", self.value_b_ask_fail_prefix(), self.value_b_ask_error())
+    }
+
+    fn value_b_ask_fail_prefix(&self) -> String {
+        "AI is unavailable right now. ".to_string()
+    }
+
+    fn value_b_ask_error(&self) -> String {
+        self.api_error.clone()
+    }
+
+    fn value_b_summary_in_text(&self) -> String {
+        let message = self.value_b_summary_in();
+        message.text
+    }
+
+    fn value_b_summary_in(&self) -> IncomingMessage {
+        self.incoming.clone()
+    }
+
+    async fn run_b_summary_ai(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_summary_in_text();
+        let _ = self.ai_call("summarize", &text, "gpt-4o-mini", "40.0").await;
+        self.run_b_summary_send(transport).await?;
+        Ok(())
+    }
+
+    async fn run_b_summary_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_summary_reply();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_summary_reply(&self) -> String {
+        self.api_response.clone()
+    }
+
+    fn value_b_translate_in(&self) -> IncomingMessage {
+        self.incoming.clone()
+    }
+
+    fn value_b_translate_text(&self) -> String {
+        let message = self.value_b_translate_in();
+        message.text
+    }
+
+    async fn run_b_translate_ai(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_translate_text();
+        let _ = self.ai_call("translate", &text, "gpt-4o-mini", "Persian").await;
+        self.run_b_translate_send(transport).await?;
+        Ok(())
+    }
+
+    async fn run_b_translate_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_translate_reply();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_translate_reply(&self) -> String {
+        self.api_response.clone()
+    }
+
+    fn value_b_classify_in(&self) -> IncomingMessage {
+        self.incoming.clone()
+    }
+
+    fn value_b_classify_text(&self) -> String {
+        let message = self.value_b_classify_in();
+        message.text
+    }
+
+    async fn run_b_classify_ai(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_classify_text();
+        let _ = self.ai_call("classify", &text, "gpt-4o-mini", "positive, negative, question").await;
+        self.run_b_classify_send(transport).await?;
+        Ok(())
+    }
+
+    async fn run_b_classify_send(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
+        let text = self.value_b_classify_reply();
+        transport.send_message(&text, &SendOptions::default()).await?;
+        Ok(())
+    }
+
+    fn value_b_classify_reply(&self) -> String {
+        self.api_response.clone()
+    }
+
+}

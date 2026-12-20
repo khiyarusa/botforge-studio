@@ -212,6 +212,50 @@ function validateFields(block: IrBlock, schema: BlockSchema, diagnostics: Diagno
   }
 }
 
+function isEnvName(value: string): boolean {
+  return /^[A-Z_][A-Z0-9_]*$/.test(value);
+}
+
+function validateSecrets(block: IrBlock, diagnostics: Diagnostic[]) {
+  const fields = block.fields ?? {};
+  const authEnv = fields.auth_env;
+  if (typeof authEnv === "string") {
+    const trimmed = authEnv.trim();
+    if (trimmed !== "none" && !isEnvName(trimmed)) {
+      diagnostics.push(
+        makeDiagnostic("ir.invalid_env_name", "error", {
+          blockId: block.id,
+          field: "auth_env",
+          expected: "ENV_VAR_NAME or none",
+          found: trimmed,
+        }),
+      );
+    }
+  }
+  const headers = fields.headers;
+  if (typeof headers === "string") {
+    const lower = headers.toLowerCase();
+    const secretHeader = [
+      "authorization:",
+      "x-api-key:",
+      "api-key:",
+      "x-auth-token:",
+      "token:",
+      "secret:",
+      "bearer ",
+    ].some((needle) => lower.includes(needle));
+    if (secretHeader) {
+      diagnostics.push(
+        makeDiagnostic("ir.secret_in_block", "error", {
+          blockId: block.id,
+          field: "headers",
+          expected: "share the env variable name in auth_env instead",
+        }),
+      );
+    }
+  }
+}
+
 function validateConnections(
   block: IrBlock,
   schema: BlockSchema,
@@ -477,6 +521,7 @@ export function validateIr(ir: ProjectIr): ValidationReport {
       continue;
     }
     validateFields(block, schema, diagnostics);
+    validateSecrets(block, diagnostics);
     validateConnections(block, schema, byId, diagnostics);
   }
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۱۰ — هوش مصنوعی، API و اتوماسیون:**
+  - ۱۴ بلوک جدید (مجموع ۹۰) در دسته‌های جدید API و اینترنت و هوش مصنوعی: `http_get`, `http_post`, `http_request_advanced`, `api_response`, `api_ok`, `api_status`, `api_error`, `ai_chat`, `ai_summarize`, `ai_translate`, `ai_classify`, `rss_fetch`, `rss_latest`, `send_email` در IR، کاتالوگ، شبیه‌ساز و هر سه خروجی.
+  - مدیریت امن سکرت: بلوک‌ها فقط نام متغیر محیطی را نگه می‌دارند؛ اعتبارسنج IR و UI نام متغیر نامعتبر (`ir.invalid_env_name`) و هدر شبیه کلید (`ir.secret_in_block`) را رد می‌کند؛ `.env.example` فقط جای‌نگهدار دارد.
+  - تماس بیرونی مقاوم در Python/TypeScript/Rust: مهلت ۱۰ ثانیه، تلاش دوباره برای شبکه/۴۲۹/۵xx، فاصله حداقلی `BOTFORGE_EXTERNAL_MIN_INTERVAL`، خطای ساده ۴۰۱/۴۰۴/۴۲۹/۵xx و پاسخ جایگزین امن برای AI؛ قطع سرویس ربات را نمی‌خواباند.
+  - شبیه‌ساز آخرین نتیجه API/AI/RSS/ایمیل را با موفق/ناموفق، کد وضعیت، پاسخ و خطا نشان می‌دهد؛ URL یا متن حاوی `offline` مسیر خطای امن را تمرین می‌دهد.
+  - قالب‌های کامل `ai-assistant` و `api-hub` فقط با بلوک (چت/خلاصه/ترجمه/دسته‌بندی، API آب‌وهوا، وب‌هوک خروجی با کلید .env، RSS و ایمیل)؛ نمونه‌های طلایی سه‌زبانه با تست `external_services_fail_safely` و `BOTFORGE_OFFLINE=1` در CI؛ به‌روزرسانی کاتالوگ ۹۰ بلوکی و مستندات.
 - **مرحله ۰۹ — بازی و اقتصاد و فروشگاه:**
   - ۱۹ بلوک جدید (مجموع ۷۶) برای اقتصاد بازی (`game_coins`, `game_xp`, `game_level`, `game_lives`, `game_set_lives`, `game_add_xp`, `game_reward_once`, `game_daily_reward`)، فروشگاه (`shop_buy`, `shop_purchase_ok`, `shop_inventory_count`, `shop_inventory_add`, `shop_inventory_remove`, `shop_sales_report`, `shop_receipt`, `shop_payment_status`, `shop_set_payment_status`) و کمکی‌های متنی (`text_equals`, `number_to_text`) در Rust IR، کاتالوگ TS، شبیه‌ساز و هر سه خروجی.
   - مایگریشن اقتصاد تولیدی برای پروژه‌های دارای بلوک بازی/فروشگاه با جدول‌های `wallets`, `inventory`, `reward_claims`, `orders`؛ جایزه یک‌بار/روزانه با کلید یکتا و `BEGIN IMMEDIATE`، خرید اتمی با کم‌کردن شرطی سکه، جلوگیری از سکه منفی و دوباره‌خرج‌کردن، حذف شرطی از کوله.

@@ -7,7 +7,13 @@ export interface StarterSource {
 }
 
 export type StarterTone =
-  "messages" | "shop-payments" | "ai" | "variables-lists" | "users-groups" | "games-economy";
+  | "messages"
+  | "shop-payments"
+  | "ai"
+  | "internet-api"
+  | "variables-lists"
+  | "users-groups"
+  | "games-economy";
 
 export interface StarterViewItem {
   id: string;

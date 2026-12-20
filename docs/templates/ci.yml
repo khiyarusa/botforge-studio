@@ -96,6 +96,8 @@ jobs:
           python -m unittest discover -s examples/python/score-game/tests -v
           python -m unittest discover -s examples/python/quiz-game/tests -v
           python -m unittest discover -s examples/python/shop-store/tests -v
+          python -m unittest discover -s examples/python/ai-assistant/tests -v
+          python -m unittest discover -s examples/python/api-hub/tests -v
       - name: Compile generated Python examples
         run: python -m compileall -q examples/python
       - name: Install generated bot runtime and check aiogram adapter
@@ -159,9 +161,9 @@ jobs:
           npm install --no-audit --no-fund --no-package-lock
           npm run typecheck
           npm test
-      - name: Install, typecheck and test quiz-game and shop-store TS examples
+      - name: Install, typecheck and test quiz-game, shop-store, AI and API TS examples
         run: |
-          for example in quiz-game shop-store; do
+          for example in quiz-game shop-store ai-assistant api-hub; do
             (cd "examples/typescript/$example" && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
           done
       - name: Shared Python/TypeScript behavioral scenario
@@ -199,9 +201,9 @@ jobs:
         run: |
           cargo clippy --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path examples/rust/score-game/Cargo.toml
-      - name: Lint and test generated Rust quiz-game and shop-store examples
+      - name: Lint and test generated Rust quiz-game, shop-store, AI and API examples
         run: |
-          for example in quiz-game shop-store; do
+          for example in quiz-game shop-store ai-assistant api-hub; do
             cargo clippy --manifest-path "examples/rust/$example/Cargo.toml" --all-targets -- -D warnings
             cargo test --manifest-path "examples/rust/$example/Cargo.toml"
           done

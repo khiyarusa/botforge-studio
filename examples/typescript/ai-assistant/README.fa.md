@@ -1,0 +1,37 @@
+# AI assistant
+
+تولیدشده با **BotForge Studio** برای TypeScript و grammY.
+
+## شروع سریع
+۱. فایل `.env.example` را به `.env` کپی کن و `TELEGRAM_BOT_TOKEN` را از @BotFather بگذار.
+۲. نصب و بیلد:
+
+```bash
+npm install
+npm run build
+```
+
+۳. اجرای ربات:
+- لینوکس/مک: `npm start` یا `./run.sh`
+- ویندوز: `npm start` یا `run.bat`
+
+## بررسی نوع و تست‌ها (بدون توکن)
+```bash
+npm run typecheck
+npm test
+```
+تست‌ها با ترابری فرضی تلگرام اجرا می‌شوند و هرگز به تلگرام وصل نمی‌شوند.
+
+## سرویس‌های بیرونی و کلیدها
+- کلیدها فقط در `.env` خودت می‌مانند و هرگز در بلوک‌ها، پروژه یا خروجی نوشته نمی‌شوند؛ بلوک‌ها فقط نام متغیر محیطی را نگه می‌دارند.
+- برای هوش مصنوعی سازگار با OpenAI، `BOTFORGE_AI_API_KEY` و در صورت نیاز `BOTFORGE_AI_BASE_URL` را در `.env` بگذار.
+- برای ایمیل، `BOTFORGE_EMAIL_API_KEY`، `BOTFORGE_EMAIL_FROM` و در صورت نیاز `BOTFORGE_EMAIL_API_URL` را تنظیم کن.
+- اگر سرویس بیرونی قطع باشد ربات خطا نمی‌خوابد؛ پاسخ جایگزین یا پیام خطای ساده برمی‌گردد. محدودیت نرخ با `BOTFORGE_EXTERNAL_MIN_INTERVAL` و تلاش دوباره خودکار است. برای تست آفلاین `BOTFORGE_OFFLINE=1` بگذار.
+
+## فایل‌های پروژه
+- `tests/` تست‌های رفتاری با تلگرام فرضی
+- `.env.example` نمونه بدون سکرت
+- `run.sh` و `run.bat`
+- `tsconfig.json` با حالت strict
+
+توکن فقط در `.env` خودت می‌ماند و هیچ‌وقت داخل پروژه ذخیره نمی‌شود.

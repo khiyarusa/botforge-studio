@@ -63,7 +63,11 @@
     "quizGameName": "بازی مسابقه‌ای",
     "quizGameDescription": "به سؤال‌ها جواب بده، سکه و تجربه بگیر، جایزه روزانه بگیر و رتبه‌ات را بالا ببر.",
     "storeName": "فروشگاه کامل",
-    "storeDescription": "سکه روزانه، خرید امن، کوله، رسید، وضعیت پرداخت و گزارش فروش."
+    "storeDescription": "سکه روزانه، خرید امن، کوله، رسید، وضعیت پرداخت و گزارش فروش.",
+    "aiAssistantName": "دستیار هوش مصنوعی",
+    "aiAssistantDescription": "چت سازگار با OpenAI، خلاصه، ترجمه و دسته‌بندی با پاسخ جایگزین امن و کلید در .env.",
+    "apiHubName": "مرکز سرویس‌ها",
+    "apiHubDescription": "API آب‌وهوا، وب‌هوک خروجی، خبر RSS و ایمیل با خطای ساده و بدون لو رفتن کلید."
   },
   "examples": {
     "eyebrow": "بازی و یادگیری",
@@ -145,7 +149,9 @@
     "users-groups": "کاربر و گروه",
     "database": "دیتابیس",
     "games-economy": "بازی و اقتصاد",
-    "shop-payments": "فروشگاه و پرداخت"
+    "shop-payments": "فروشگاه و پرداخت",
+    "internet-api": "API و اینترنت",
+    "ai": "هوش مصنوعی"
   },
   "sockets": {
     "text": "متن",
@@ -632,6 +638,103 @@
         "statusPaid": "پرداخت‌شده",
         "statusFailed": "ناموفق"
       }
+    },
+    "http_get": {
+      "name": "درخواست API (GET)",
+      "description": "یک آدرس وب را صدا می‌زند و پاسخ را ذخیره می‌کند تا بلوک‌های دیگر بخوانند. هرگز ربات را نمی‌خواباند.",
+      "sentence": "درخواست GET به %1"
+    },
+    "http_post": {
+      "name": "درخواست API (POST)",
+      "description": "متنی را به یک آدرس وب می‌فرستد و پاسخ را ذخیره می‌کند. هرگز ربات را نمی‌خواباند.",
+      "sentence": "درخواست POST به %1 با بدنه %2"
+    },
+    "http_request_advanced": {
+      "name": "درخواست پیشرفته API",
+      "description": "درخواست به هر آدرس با متد، هدرهای اضافه و نام کلید از .env. هرگز کلید واقعی را در هدر نگذار.",
+      "sentence": "درخواست پیشرفته %1 به %2 با بدنه %3 هدر %4 کلید از .env %5",
+      "defaults": {
+        "method": "GET",
+        "headers": "Accept: application/json",
+        "auth_env": "none"
+      },
+      "options": {
+        "methodGet": "GET",
+        "methodPost": "POST",
+        "methodPut": "PUT",
+        "methodPatch": "PATCH",
+        "methodDelete": "DELETE"
+      }
+    },
+    "api_response": {
+      "name": "پاسخ API",
+      "description": "متن برگشتی آخرین بلوک API، هوش مصنوعی، RSS یا ایمیل.",
+      "sentence": "پاسخ API"
+    },
+    "api_ok": {
+      "name": "API موفق بود",
+      "description": "وقتی آخرین اتصال بیرونی درست کار کرد درست است.",
+      "sentence": "API موفق بود"
+    },
+    "api_status": {
+      "name": "وضعیت API",
+      "description": "شماره وضعیت HTTP آخرین اتصال بیرونی.",
+      "sentence": "وضعیت API"
+    },
+    "api_error": {
+      "name": "خطای API",
+      "description": "توضیح ساده وقتی آخرین اتصال بیرونی خطا داد.",
+      "sentence": "خطای API"
+    },
+    "rss_fetch": {
+      "name": "خواندن خوراک RSS",
+      "description": "یک خوراک خبری را می‌خواند و جدیدترین عنوانش را نگه می‌دارد. هرگز ربات را نمی‌خواباند.",
+      "sentence": "خواندن خوراک RSS %1"
+    },
+    "rss_latest": {
+      "name": "جدیدترین عنوان RSS",
+      "description": "جدیدترین عنوان از آخرین خوراک RSS.",
+      "sentence": "جدیدترین عنوان RSS"
+    },
+    "send_email": {
+      "name": "ارسال ایمیل",
+      "description": "ایمیل را با سرویس ایمیل تنظیم‌شده در .env می‌فرستد. کلیدها هرگز وارد پروژه نمی‌شوند.",
+      "sentence": "ارسال ایمیل به %1 با موضوع %2 و متن %3"
+    },
+    "ai_chat": {
+      "name": "پرسش از هوش مصنوعی",
+      "description": "از مدل سازگار با OpenAI سؤال می‌پرسد و جواب را در پاسخ API ذخیره می‌کند.",
+      "sentence": "پرسش از هوش مصنوعی مدل %1: %2",
+      "defaults": {
+        "model": "gpt-4o-mini"
+      }
+    },
+    "ai_summarize": {
+      "name": "خلاصه با هوش مصنوعی",
+      "description": "متن را با هوش مصنوعی در حداکثر تعداد کلمه انتخاب‌شده خلاصه می‌کند. اگر سرویس قطع باشد متن اصلی برمی‌گردد.",
+      "sentence": "خلاصه با هوش مصنوعی مدل %1 در %2 کلمه: %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "max_words": 60
+      }
+    },
+    "ai_translate": {
+      "name": "ترجمه با هوش مصنوعی",
+      "description": "متن را با هوش مصنوعی به زبان انتخاب‌شده ترجمه می‌کند. اگر سرویس قطع باشد متن اصلی برمی‌گردد.",
+      "sentence": "ترجمه با هوش مصنوعی مدل %1 به %2: %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "language": "English"
+      }
+    },
+    "ai_classify": {
+      "name": "دسته‌بندی با هوش مصنوعی",
+      "description": "با هوش مصنوعی یک برچسب از فهرست جداشده با ویرگول انتخاب می‌کند. اگر سرویس قطع باشد اولین برچسب برمی‌گردد.",
+      "sentence": "دسته‌بندی با هوش مصنوعی مدل %1 برچسب‌ها %2: %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "labels": "positive, negative, question"
+      }
     }
   },
   "editor": {
@@ -851,6 +954,14 @@
       "ir.internal_error": {
         "message": "هنگام بررسی پروژه یک اتفاق غیرمنتظره افتاد.",
         "fix": "پروژه را ذخیره و دوباره باز کن و بعد امتحان کن."
+      },
+      "ir.invalid_env_name": {
+        "message": "مرجع کلید «{{found}}» نام متغیر محیطی نیست.",
+        "fix": "یک نام بزرگ انگلیسی از .env مثل OPENAI_API_KEY یا none بنویس."
+      },
+      "ir.secret_in_block": {
+        "message": "یک هدر شبیه کلید مخفی داخل بلوک نوشته شده است.",
+        "fix": "کلید واقعی را از هدرها پاک کن و فقط نام متغیرش را در فیلد کلید از .env بگذار."
       }
     },
     "title": "بررسی پروژه"
@@ -887,7 +998,14 @@
     "level": "سطح",
     "lives": "جان‌ها",
     "inventory": "کوله",
-    "inventoryEmpty": "کوله خالی است."
+    "inventoryEmpty": "کوله خالی است.",
+    "apiState": "آخرین درخواست API",
+    "apiStatusLabel": "نتیجه",
+    "apiOk": "موفق",
+    "apiFailed": "با خطای امن",
+    "apiStatus": "وضعیت HTTP",
+    "apiResponse": "پاسخ",
+    "apiError": "پیام"
   },
   "scenarios": {
     "title": "تست‌های سناریویی",

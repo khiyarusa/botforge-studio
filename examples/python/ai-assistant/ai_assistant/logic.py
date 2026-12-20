@@ -1,0 +1,347 @@
+from .runtime import Button, IncomingMessage, TableRow, Transport, User
+import asyncio
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+
+# Bot logic generated from BotForge Studio IR. Edit it freely.
+class Logic:
+    def __init__(self) -> None:
+        self.variables: dict[str, int | float] = {}
+        self.tables: dict[str, str] = {}
+        self._current_user = User(id=0, name="")
+        self._incoming = IncomingMessage(id="", text="", sender=self._current_user)
+        self._message_counter = 0
+        self._api_ok = False
+        self._api_status = 0
+        self._api_response = ""
+        self._api_error = ""
+        self._rss_latest = ""
+        self._last_external_at = 0.0
+
+    def _set_external_result(self, ok: bool, status: int, response: str, error: str) -> None:
+        self._api_ok = ok
+        self._api_status = status
+        self._api_response = response
+        self._api_error = error
+
+    async def _external_http(
+        self,
+        method: str,
+        url: str,
+        body: str = "",
+        headers_text: str = "",
+        bearer_env: str = "none",
+    ) -> tuple[bool, int, str, str]:
+        if os.environ.get("BOTFORGE_OFFLINE", "").strip() == "1":
+            return (
+                False,
+                0,
+                "",
+                "Offline mode is on. Turn off BOTFORGE_OFFLINE in .env to call external services.",
+            )
+        try:
+            min_interval = max(
+                0.0, float(os.environ.get("BOTFORGE_EXTERNAL_MIN_INTERVAL", "0.25"))
+            )
+        except ValueError:
+            min_interval = 0.25
+        now = time.monotonic()
+        if self._last_external_at and now - self._last_external_at < min_interval:
+            await asyncio.sleep(min_interval - (now - self._last_external_at))
+        self._last_external_at = time.monotonic()
+        headers: dict[str, str] = {}
+        for raw_line in headers_text.splitlines():
+            line = raw_line.strip()
+            if not line or line.lower() == "none" or ":" not in line:
+                continue
+            name, value = line.split(":", 1)
+            headers[name.strip()] = value.strip()
+        auth_env = bearer_env.strip()
+        if auth_env and auth_env.lower() != "none":
+            token = os.environ.get(auth_env, "").strip()
+            if not token or token.startswith("replace-me"):
+                return False, 0, "", f"Missing API key. Set {auth_env} in .env."
+            headers["Authorization"] = f"Bearer {token}"
+        data = body.encode("utf-8") if method not in ("GET", "HEAD") and body else None
+        if data is not None and not any(name.lower() == "content-type" for name in headers):
+            headers["Content-Type"] = "application/json"
+        last_status = 0
+        last_error = "Could not reach the service. Check your internet connection and the URL."
+        for attempt in range(2):
+            request = urllib.request.Request(url, data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    status = int(response.status)
+                    text = response.read(50000).decode("utf-8", errors="replace")
+                    return True, status, text, ""
+            except urllib.error.HTTPError as error:
+                last_status = int(error.code)
+                if (last_status == 429 or last_status >= 500) and attempt == 0:
+                    await asyncio.sleep(0.3)
+                    continue
+                if last_status in (401, 403):
+                    key_name = auth_env if auth_env else "API_KEY"
+                    return False, last_status, "", f"The service rejected the key. Check {key_name} in .env."
+                if last_status == 404:
+                    return False, last_status, "", "The service address was not found. Check the URL."
+                if last_status == 429:
+                    return False, last_status, "", "The service is busy right now. Please try again shortly."
+                if last_status >= 500:
+                    return False, last_status, "", "The service is temporarily unavailable. Please try again shortly."
+                return False, last_status, "", f"The service returned status {last_status}."
+            except Exception:
+                if attempt == 0:
+                    await asyncio.sleep(0.3)
+                    continue
+                return False, last_status, "", last_error
+        return False, last_status, "", last_error
+
+    async def _api_call(
+        self,
+        method: str,
+        url: str,
+        body: str = "",
+        headers: str = "",
+        auth_env: str = "none",
+    ) -> None:
+        ok, status, response, error = await self._external_http(
+            method.upper(), url, body, headers, auth_env
+        )
+        self._set_external_result(ok, status, response, error)
+
+    async def _ai_call(self, kind: str, text: str, model: str, option: str = "") -> str:
+        first_label = option.split(",")[0].strip() if option else ""
+        if kind == "chat":
+            fallback = ""
+            prompt = text
+        elif kind == "summarize":
+            fallback = text
+            prompt = f"Summarize in at most {option} words. Reply with only the summary:\n{text}"
+        elif kind == "translate":
+            fallback = text
+            prompt = f"Translate to {option}. Reply with only the translation:\n{text}"
+        else:
+            fallback = first_label or "unknown"
+            prompt = f"Classify into one of these labels: {option}. Reply with only the label:\n{text}"
+        api_key = os.environ.get("BOTFORGE_AI_API_KEY", "").strip()
+        if not api_key or api_key.startswith("replace-me"):
+            self._set_external_result(
+                False, 0, fallback, "AI is not configured. Add BOTFORGE_AI_API_KEY to .env."
+            )
+            return fallback
+        base_url = (
+            os.environ.get("BOTFORGE_AI_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
+            or "https://api.openai.com/v1"
+        )
+        payload = json.dumps(
+            {
+                "model": model or "gpt-4o-mini",
+                "messages": [
+                    {"role": "system", "content": "You are a helpful assistant for a Telegram bot."},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0,
+            }
+        )
+        ok, status, response, error = await self._external_http(
+            "POST",
+            f"{base_url}/chat/completions",
+            payload,
+            "Accept: application/json",
+            "BOTFORGE_AI_API_KEY",
+        )
+        if not ok:
+            self._set_external_result(False, status, fallback, error)
+            return fallback
+        try:
+            parsed = json.loads(response)
+            content = parsed["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise ValueError("content")
+            content = content.strip()
+            self._set_external_result(True, status, content, "")
+            return content
+        except Exception:
+            self._set_external_result(
+                False, status, fallback, "AI returned an unexpected answer. Try again."
+            )
+            return fallback
+
+    async def _send_email(self, to: str, subject: str, body_text: str) -> None:
+        api_key = os.environ.get("BOTFORGE_EMAIL_API_KEY", "").strip()
+        if not api_key or api_key.startswith("replace-me"):
+            self._set_external_result(
+                False, 0, "", "Email is not configured. Add BOTFORGE_EMAIL_API_KEY to .env."
+            )
+            return
+        sender = (
+            os.environ.get("BOTFORGE_EMAIL_FROM", "bot@example.com").strip() or "bot@example.com"
+        )
+        api_url = (
+            os.environ.get("BOTFORGE_EMAIL_API_URL", "https://api.resend.com/emails").strip()
+            or "https://api.resend.com/emails"
+        )
+        payload = json.dumps({"from": sender, "to": to, "subject": subject, "text": body_text})
+        ok, status, response, error = await self._external_http(
+            "POST", api_url, payload, "Accept: application/json", "BOTFORGE_EMAIL_API_KEY"
+        )
+        self._set_external_result(ok, status, response, error)
+
+    async def _rss_fetch(self, url: str) -> None:
+        ok, status, response, error = await self._external_http(
+            "GET", url, "", "Accept: application/rss+xml, application/xml, text/xml", "none"
+        )
+        self._set_external_result(ok, status, response, error)
+        if not ok:
+            self._rss_latest = ""
+            return
+        match = re.search(
+            r"<(?:item|entry)[^>]*>.*?<title[^>]*>(.*?)</title>",
+            response,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if not match:
+            self._rss_latest = ""
+            return
+        title = match.group(1).strip()
+        title = re.sub(r"^<!\[CDATA\[(.*?)\]\]>$", r"\1", title, flags=re.DOTALL)
+        title = re.sub(r"<[^>]+>", "", title).strip()
+        self._rss_latest = title
+
+
+    async def handle_message(
+        self,
+        text: str,
+        user: User,
+        transport: Transport,
+        *,
+        is_button: bool = False,
+    ) -> None:
+        self._message_counter += 1
+        self._current_user = user
+        self._incoming = IncomingMessage(
+            id=f"msg-{self._message_counter}",
+            text=text,
+            sender=user,
+        )
+        stripped = text.strip()
+        command = stripped.split()[0] if stripped else ""
+        if (not is_button) and command == "/start":
+            await self._run_b_start_send(transport)
+        if (not is_button) and command == "/ask":
+            await self._run_b_ask_ai(transport)
+        if (not is_button) and command == "/summary":
+            await self._run_b_summary_ai(transport)
+        if (not is_button) and command == "/translate":
+            await self._run_b_translate_ai(transport)
+        if (not is_button) and command == "/classify":
+            await self._run_b_classify_ai(transport)
+
+    async def _run_b_start_send(self, transport: Transport) -> None:
+        await transport.send_message(self._value_b_start_text())
+
+    def _value_b_start_text(self) -> str:
+        return "AI assistant ready. Try /ask, /summary, /translate or /classify."
+
+    def _value_b_ask_in(self) -> IncomingMessage:
+        return self._incoming
+
+    def _value_b_ask_prompt(self) -> str:
+        message = self._value_b_ask_in()
+        return message.text if message is not None else ""
+
+    async def _run_b_ask_ai(self, transport: Transport) -> None:
+        await self._ai_call("chat", self._value_b_ask_prompt(), "gpt-4o-mini")
+        await self._run_b_ask_ok_if(transport)
+
+    async def _run_b_ask_ok_if(self, transport: Transport) -> None:
+        if self._value_b_ask_ok():
+            await self._run_b_ask_send_ok(transport)
+        await self._run_b_ask_fail_if(transport)
+
+    def _value_b_ask_ok(self) -> bool:
+        return self._api_ok
+
+    async def _run_b_ask_send_ok(self, transport: Transport) -> None:
+        await transport.send_message(self._value_b_ask_reply())
+
+    def _value_b_ask_reply(self) -> str:
+        return self._api_response
+
+    async def _run_b_ask_fail_if(self, transport: Transport) -> None:
+        if self._value_b_ask_fail_not():
+            await self._run_b_ask_send_fail(transport)
+
+    def _value_b_ask_fail_not(self) -> bool:
+        return not (self._value_b_ask_ok_2())
+
+    def _value_b_ask_ok_2(self) -> bool:
+        return self._api_ok
+
+    async def _run_b_ask_send_fail(self, transport: Transport) -> None:
+        await transport.send_message(self._value_b_ask_fail_text())
+
+    def _value_b_ask_fail_text(self) -> str:
+        return str(self._value_b_ask_fail_prefix()) + str(self._value_b_ask_error())
+
+    def _value_b_ask_fail_prefix(self) -> str:
+        return "AI is unavailable right now. "
+
+    def _value_b_ask_error(self) -> str:
+        return self._api_error
+
+    def _value_b_summary_in_text(self) -> str:
+        message = self._value_b_summary_in()
+        return message.text if message is not None else ""
+
+    def _value_b_summary_in(self) -> IncomingMessage:
+        return self._incoming
+
+    async def _run_b_summary_ai(self, transport: Transport) -> None:
+        await self._ai_call("summarize", self._value_b_summary_in_text(), "gpt-4o-mini", "40")
+        await self._run_b_summary_send(transport)
+
+    async def _run_b_summary_send(self, transport: Transport) -> None:
+        await transport.send_message(self._value_b_summary_reply())
+
+    def _value_b_summary_reply(self) -> str:
+        return self._api_response
+
+    def _value_b_translate_in(self) -> IncomingMessage:
+        return self._incoming
+
+    def _value_b_translate_text(self) -> str:
+        message = self._value_b_translate_in()
+        return message.text if message is not None else ""
+
+    async def _run_b_translate_ai(self, transport: Transport) -> None:
+        await self._ai_call("translate", self._value_b_translate_text(), "gpt-4o-mini", "Persian")
+        await self._run_b_translate_send(transport)
+
+    async def _run_b_translate_send(self, transport: Transport) -> None:
+        await transport.send_message(self._value_b_translate_reply())
+
+    def _value_b_translate_reply(self) -> str:
+        return self._api_response
+
+    def _value_b_classify_in(self) -> IncomingMessage:
+        return self._incoming
+
+    def _value_b_classify_text(self) -> str:
+        message = self._value_b_classify_in()
+        return message.text if message is not None else ""
+
+    async def _run_b_classify_ai(self, transport: Transport) -> None:
+        await self._ai_call("classify", self._value_b_classify_text(), "gpt-4o-mini", "positive, negative, question")
+        await self._run_b_classify_send(transport)
+
+    async def _run_b_classify_send(self, transport: Transport) -> None:
+        await transport.send_message(self._value_b_classify_reply())
+
+    def _value_b_classify_reply(self) -> str:
+        return self._api_response
+

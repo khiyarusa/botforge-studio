@@ -213,6 +213,14 @@ fn committed_examples_match_generator() {
             "shop-store",
             include_str!("../../../fixtures/templates/shop-store.json"),
         ),
+        (
+            "ai-assistant",
+            include_str!("../../../fixtures/templates/ai-assistant.json"),
+        ),
+        (
+            "api-hub",
+            include_str!("../../../fixtures/templates/api-hub.json"),
+        ),
     ] {
         let template_ir = migrate_json(template).unwrap();
         assert_eq!(

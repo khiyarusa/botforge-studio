@@ -50,12 +50,22 @@ export interface GameState {
   lastPurchaseOk: boolean;
 }
 
+export interface ServiceState {
+  ok: boolean;
+  status: number;
+  response: string;
+  error: string;
+  rssLatest: string;
+  requests: number;
+}
+
 export interface SimulatorState {
   messages: ChatMessage[];
   variables: Record<string, number>;
   tables: Record<string, string>;
   data: Record<string, SavedDataRow>;
   game: GameState;
+  service: ServiceState;
   nextMessageId: number;
 }
 
@@ -67,6 +77,17 @@ export function createGameState(): GameState {
     orders: [],
     nextOrderId: 1,
     lastPurchaseOk: false,
+  };
+}
+
+export function createServiceState(): ServiceState {
+  return {
+    ok: false,
+    status: 0,
+    response: "",
+    error: "",
+    rssLatest: "",
+    requests: 0,
   };
 }
 
@@ -92,6 +113,7 @@ export interface SimulationStep {
   dataRemoved?: string;
   dataCleared?: boolean;
   game?: GameState;
+  service?: ServiceState;
 }
 
 export interface SimulationResult {
@@ -109,6 +131,7 @@ export function createSimulatorState(): SimulatorState {
     tables: {},
     data: {},
     game: createGameState(),
+    service: createServiceState(),
     nextMessageId: 1,
   };
 }
@@ -120,6 +143,7 @@ export function cloneSimulatorState(state: SimulatorState): SimulatorState {
     tables: { ...state.tables },
     data: JSON.parse(JSON.stringify(state.data)) as Record<string, SavedDataRow>,
     game: JSON.parse(JSON.stringify(state.game)) as GameState,
+    service: { ...state.service },
     nextMessageId: state.nextMessageId,
   };
 }
@@ -257,6 +281,51 @@ function formatGameNumber(value: number): string {
     return String(value);
   }
   return String(Number(value.toFixed(4)));
+}
+
+function recordService(context: EvalContext, block: IrBlock, service: ServiceState) {
+  context.steps.push({ blockId: block.id, service: { ...service } });
+}
+
+function simulateApiCall(
+  context: EvalContext,
+  block: IrBlock,
+  method: string,
+  url: string,
+  body: string,
+  authEnv = "none",
+): ServiceState {
+  const service = context.state.service;
+  service.requests += 1;
+  const lowerUrl = url.toLowerCase();
+  const missingKey =
+    authEnv.trim() !== "" && authEnv.trim() !== "none" && authEnv.trim().startsWith("MISSING_");
+  if (missingKey) {
+    service.ok = false;
+    service.status = 0;
+    service.response = "";
+    service.error = `Missing API key. Set ${authEnv.trim()} in .env.`;
+    recordService(context, block, service);
+    return service;
+  }
+  if (
+    lowerUrl.includes("offline") ||
+    lowerUrl.includes("fail") ||
+    body.toLowerCase().includes("[offline]")
+  ) {
+    service.ok = false;
+    service.status = 0;
+    service.response = "";
+    service.error = "Could not reach the service. Check your internet connection and the URL.";
+    recordService(context, block, service);
+    return service;
+  }
+  service.ok = true;
+  service.status = 200;
+  service.error = "";
+  service.response = JSON.stringify({ ok: true, method, url });
+  recordService(context, block, service);
+  return service;
 }
 
 function cloneGame(game: GameState): GameState {
@@ -502,6 +571,26 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
         .find((order) => order.userId === currentUserId(context));
       recordStep();
       return { kind: "text", value: latest?.status ?? "none" };
+    }
+    case "api_response": {
+      recordStep();
+      return { kind: "text", value: context.state.service.response };
+    }
+    case "api_ok": {
+      recordStep();
+      return { kind: "boolean", value: context.state.service.ok };
+    }
+    case "api_status": {
+      recordStep();
+      return { kind: "number", value: context.state.service.status };
+    }
+    case "api_error": {
+      recordStep();
+      return { kind: "text", value: context.state.service.error };
+    }
+    case "rss_latest": {
+      recordStep();
+      return { kind: "text", value: context.state.service.rssLatest };
     }
     default:
       return undefined;
@@ -837,6 +926,129 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
       pushBotMessage(context, block, {
         text: `Role of ${user?.name ?? "user"} set to ${role}.`,
       });
+      break;
+    }
+    case "http_get": {
+      const url = asText(evaluateInput(block, "url", context));
+      simulateApiCall(context, block, "GET", url, "");
+      break;
+    }
+    case "http_post": {
+      const url = asText(evaluateInput(block, "url", context));
+      const body = asText(evaluateInput(block, "body", context));
+      simulateApiCall(context, block, "POST", url, body);
+      break;
+    }
+    case "http_request_advanced": {
+      const method = fieldText(block, "method") || "GET";
+      const url = asText(evaluateInput(block, "url", context));
+      const body = asText(evaluateInput(block, "body", context));
+      const authEnv = fieldText(block, "auth_env") || "none";
+      simulateApiCall(context, block, method, url, body, authEnv);
+      break;
+    }
+    case "rss_fetch": {
+      const url = asText(evaluateInput(block, "url", context));
+      const service = simulateApiCall(context, block, "GET", url, "");
+      context.state.service.rssLatest = service.ok ? `Latest from ${url}` : "";
+      break;
+    }
+    case "send_email": {
+      const to = asText(evaluateInput(block, "to", context));
+      const subject = asText(evaluateInput(block, "subject", context));
+      const body = asText(evaluateInput(block, "body", context));
+      const service = context.state.service;
+      service.requests += 1;
+      if (`${to} ${subject} ${body}`.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = "";
+        service.error = "Could not reach the email service. Please try again shortly.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = `Email sent to ${to}`;
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "ai_chat": {
+      const prompt = asText(evaluateInput(block, "prompt", context));
+      const service = context.state.service;
+      service.requests += 1;
+      if (prompt.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = "";
+        service.error = "Could not reach the AI service. Please try again shortly.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = `AI reply: ${prompt}`;
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "ai_summarize": {
+      const text = asText(evaluateInput(block, "text", context));
+      const maxWords = Math.max(1, Math.round(fieldNumber(block, "max_words") || 60));
+      const service = context.state.service;
+      service.requests += 1;
+      if (text.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = text;
+        service.error = "Could not reach the AI service. Please try again shortly.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = `Summary: ${text.split(/\s+/).slice(0, maxWords).join(" ")}`;
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "ai_translate": {
+      const text = asText(evaluateInput(block, "text", context));
+      const language = fieldText(block, "language");
+      const service = context.state.service;
+      service.requests += 1;
+      if (text.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = text;
+        service.error = "Could not reach the AI service. Please try again shortly.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = `[${language}] ${text}`;
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "ai_classify": {
+      const text = asText(evaluateInput(block, "text", context));
+      const labels = fieldText(block, "labels")
+        .split(",")
+        .map((label) => label.trim())
+        .filter((label) => label.length > 0);
+      const service = context.state.service;
+      service.requests += 1;
+      if (text.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = labels[0] ?? "unknown";
+        service.error = "Could not reach the AI service. Please try again shortly.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = labels[0] ?? "unknown";
+        service.error = "";
+      }
+      recordService(context, block, service);
       break;
     }
     default:

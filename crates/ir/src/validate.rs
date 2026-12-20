@@ -320,6 +320,56 @@ fn detect_cycles(
     }
 }
 
+fn is_env_name(value: &str) -> bool {
+    let mut characters = value.chars();
+    let Some(first) = characters.next() else {
+        return false;
+    };
+    if !(first.is_ascii_uppercase() || first == '_') {
+        return false;
+    }
+    characters.all(|character| {
+        character.is_ascii_uppercase() || character.is_ascii_digit() || character == '_'
+    })
+}
+
+fn validate_secrets(block: &IrBlock, diagnostics: &mut Vec<Diagnostic>) {
+    if let Some(value) = block.fields.get("auth_env").and_then(Value::as_str) {
+        let trimmed = value.trim();
+        if trimmed != "none" && !is_env_name(trimmed) {
+            diagnostics.push(
+                Diagnostic::error("ir.invalid_env_name")
+                    .block_id(&block.id)
+                    .field("auth_env")
+                    .expected("ENV_VAR_NAME or none")
+                    .found(trimmed.to_string()),
+            );
+        }
+    }
+    if let Some(value) = block.fields.get("headers").and_then(Value::as_str) {
+        let lower = value.to_ascii_lowercase();
+        let secret_header = [
+            "authorization:",
+            "x-api-key:",
+            "api-key:",
+            "x-auth-token:",
+            "token:",
+            "secret:",
+            "bearer ",
+        ]
+        .iter()
+        .any(|needle| lower.contains(needle));
+        if secret_header {
+            diagnostics.push(
+                Diagnostic::error("ir.secret_in_block")
+                    .block_id(&block.id)
+                    .field("headers")
+                    .expected("share the env variable name in auth_env instead"),
+            );
+        }
+    }
+}
+
 pub fn validate_project(ir: &ProjectIr) -> ValidationReport {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
 
@@ -380,6 +430,7 @@ pub fn validate_project(ir: &ProjectIr) -> ValidationReport {
         };
 
         validate_fields(block, &spec, &mut diagnostics);
+        validate_secrets(block, &mut diagnostics);
         validate_connections(block, &spec, &by_id, &mut diagnostics);
     }
 

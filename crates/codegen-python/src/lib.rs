@@ -4,6 +4,9 @@ use std::fmt::Write as _;
 use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
+use botforge_export_common::services::{
+    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, is_external_block,
+};
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
 };
@@ -89,6 +92,20 @@ pub fn supports_block(block_type: &str) -> bool {
         "shop_receipt",
         "shop_payment_status",
         "shop_set_payment_status",
+        "http_get",
+        "http_post",
+        "http_request_advanced",
+        "api_response",
+        "api_ok",
+        "api_status",
+        "api_error",
+        "ai_chat",
+        "ai_summarize",
+        "ai_translate",
+        "ai_classify",
+        "rss_fetch",
+        "rss_latest",
+        "send_email",
     ];
     supported.contains(&block_type)
 }
@@ -115,6 +132,199 @@ fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -
         format!("'{}'", column.name.replace('\'', "''"))
     }
 }
+
+const PYTHON_EXTERNAL_HELPERS: &str = r##"    def _set_external_result(self, ok: bool, status: int, response: str, error: str) -> None:
+        self._api_ok = ok
+        self._api_status = status
+        self._api_response = response
+        self._api_error = error
+
+    async def _external_http(
+        self,
+        method: str,
+        url: str,
+        body: str = "",
+        headers_text: str = "",
+        bearer_env: str = "none",
+    ) -> tuple[bool, int, str, str]:
+        if os.environ.get("BOTFORGE_OFFLINE", "").strip() == "1":
+            return (
+                False,
+                0,
+                "",
+                "Offline mode is on. Turn off BOTFORGE_OFFLINE in .env to call external services.",
+            )
+        try:
+            min_interval = max(
+                0.0, float(os.environ.get("BOTFORGE_EXTERNAL_MIN_INTERVAL", "0.25"))
+            )
+        except ValueError:
+            min_interval = 0.25
+        now = time.monotonic()
+        if self._last_external_at and now - self._last_external_at < min_interval:
+            await asyncio.sleep(min_interval - (now - self._last_external_at))
+        self._last_external_at = time.monotonic()
+        headers: dict[str, str] = {}
+        for raw_line in headers_text.splitlines():
+            line = raw_line.strip()
+            if not line or line.lower() == "none" or ":" not in line:
+                continue
+            name, value = line.split(":", 1)
+            headers[name.strip()] = value.strip()
+        auth_env = bearer_env.strip()
+        if auth_env and auth_env.lower() != "none":
+            token = os.environ.get(auth_env, "").strip()
+            if not token or token.startswith("replace-me"):
+                return False, 0, "", f"Missing API key. Set {auth_env} in .env."
+            headers["Authorization"] = f"Bearer {token}"
+        data = body.encode("utf-8") if method not in ("GET", "HEAD") and body else None
+        if data is not None and not any(name.lower() == "content-type" for name in headers):
+            headers["Content-Type"] = "application/json"
+        last_status = 0
+        last_error = "Could not reach the service. Check your internet connection and the URL."
+        for attempt in range(2):
+            request = urllib.request.Request(url, data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    status = int(response.status)
+                    text = response.read(50000).decode("utf-8", errors="replace")
+                    return True, status, text, ""
+            except urllib.error.HTTPError as error:
+                last_status = int(error.code)
+                if (last_status == 429 or last_status >= 500) and attempt == 0:
+                    await asyncio.sleep(0.3)
+                    continue
+                if last_status in (401, 403):
+                    key_name = auth_env if auth_env else "API_KEY"
+                    return False, last_status, "", f"The service rejected the key. Check {key_name} in .env."
+                if last_status == 404:
+                    return False, last_status, "", "The service address was not found. Check the URL."
+                if last_status == 429:
+                    return False, last_status, "", "The service is busy right now. Please try again shortly."
+                if last_status >= 500:
+                    return False, last_status, "", "The service is temporarily unavailable. Please try again shortly."
+                return False, last_status, "", f"The service returned status {last_status}."
+            except Exception:
+                if attempt == 0:
+                    await asyncio.sleep(0.3)
+                    continue
+                return False, last_status, "", last_error
+        return False, last_status, "", last_error
+
+    async def _api_call(
+        self,
+        method: str,
+        url: str,
+        body: str = "",
+        headers: str = "",
+        auth_env: str = "none",
+    ) -> None:
+        ok, status, response, error = await self._external_http(
+            method.upper(), url, body, headers, auth_env
+        )
+        self._set_external_result(ok, status, response, error)
+
+    async def _ai_call(self, kind: str, text: str, model: str, option: str = "") -> str:
+        first_label = option.split(",")[0].strip() if option else ""
+        if kind == "chat":
+            fallback = ""
+            prompt = text
+        elif kind == "summarize":
+            fallback = text
+            prompt = f"Summarize in at most {option} words. Reply with only the summary:\n{text}"
+        elif kind == "translate":
+            fallback = text
+            prompt = f"Translate to {option}. Reply with only the translation:\n{text}"
+        else:
+            fallback = first_label or "unknown"
+            prompt = f"Classify into one of these labels: {option}. Reply with only the label:\n{text}"
+        api_key = os.environ.get("BOTFORGE_AI_API_KEY", "").strip()
+        if not api_key or api_key.startswith("replace-me"):
+            self._set_external_result(
+                False, 0, fallback, "AI is not configured. Add BOTFORGE_AI_API_KEY to .env."
+            )
+            return fallback
+        base_url = (
+            os.environ.get("BOTFORGE_AI_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
+            or "https://api.openai.com/v1"
+        )
+        payload = json.dumps(
+            {
+                "model": model or "gpt-4o-mini",
+                "messages": [
+                    {"role": "system", "content": "You are a helpful assistant for a Telegram bot."},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0,
+            }
+        )
+        ok, status, response, error = await self._external_http(
+            "POST",
+            f"{base_url}/chat/completions",
+            payload,
+            "Accept: application/json",
+            "BOTFORGE_AI_API_KEY",
+        )
+        if not ok:
+            self._set_external_result(False, status, fallback, error)
+            return fallback
+        try:
+            parsed = json.loads(response)
+            content = parsed["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise ValueError("content")
+            content = content.strip()
+            self._set_external_result(True, status, content, "")
+            return content
+        except Exception:
+            self._set_external_result(
+                False, status, fallback, "AI returned an unexpected answer. Try again."
+            )
+            return fallback
+
+    async def _send_email(self, to: str, subject: str, body_text: str) -> None:
+        api_key = os.environ.get("BOTFORGE_EMAIL_API_KEY", "").strip()
+        if not api_key or api_key.startswith("replace-me"):
+            self._set_external_result(
+                False, 0, "", "Email is not configured. Add BOTFORGE_EMAIL_API_KEY to .env."
+            )
+            return
+        sender = (
+            os.environ.get("BOTFORGE_EMAIL_FROM", "bot@example.com").strip() or "bot@example.com"
+        )
+        api_url = (
+            os.environ.get("BOTFORGE_EMAIL_API_URL", "https://api.resend.com/emails").strip()
+            or "https://api.resend.com/emails"
+        )
+        payload = json.dumps({"from": sender, "to": to, "subject": subject, "text": body_text})
+        ok, status, response, error = await self._external_http(
+            "POST", api_url, payload, "Accept: application/json", "BOTFORGE_EMAIL_API_KEY"
+        )
+        self._set_external_result(ok, status, response, error)
+
+    async def _rss_fetch(self, url: str) -> None:
+        ok, status, response, error = await self._external_http(
+            "GET", url, "", "Accept: application/rss+xml, application/xml, text/xml", "none"
+        )
+        self._set_external_result(ok, status, response, error)
+        if not ok:
+            self._rss_latest = ""
+            return
+        match = re.search(
+            r"<(?:item|entry)[^>]*>.*?<title[^>]*>(.*?)</title>",
+            response,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if not match:
+            self._rss_latest = ""
+            return
+        title = match.group(1).strip()
+        title = re.sub(r"^<!\[CDATA\[(.*?)\]\]>$", r"\1", title, flags=re.DOTALL)
+        title = re.sub(r"<[^>]+>", "", title).strip()
+        self._rss_latest = title
+
+
+"##;
 
 struct Generator<'a> {
     ir: &'a ProjectIr,
@@ -719,10 +929,15 @@ impl<'a> Generator<'a> {
     fn logic_code(&self, runtime_import: Option<&str>) -> String {
         let mut out = String::new();
         let db_enabled = database_enabled(self.ir);
+        let external = has_external_blocks(self.ir);
         if let Some(import) = runtime_import {
             let _ = writeln!(out, "{import}");
-            if db_enabled {
+            if external {
+                out.push_str("import asyncio\nimport json\nimport os\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n");
+            } else if db_enabled {
                 out.push_str("import os\n");
+            }
+            if db_enabled {
                 match self.options.output_mode {
                     OutputMode::SingleFile => {}
                     OutputMode::MultiFile => match self.options.structure {
@@ -755,7 +970,19 @@ impl<'a> Generator<'a> {
         out.push_str("        self.tables: dict[str, str] = {}\n");
         out.push_str("        self._current_user = User(id=0, name=\"\")\n");
         out.push_str("        self._incoming = IncomingMessage(id=\"\", text=\"\", sender=self._current_user)\n");
-        out.push_str("        self._message_counter = 0\n\n");
+        out.push_str("        self._message_counter = 0\n");
+        if external {
+            out.push_str("        self._api_ok = False\n");
+            out.push_str("        self._api_status = 0\n");
+            out.push_str("        self._api_response = \"\"\n");
+            out.push_str("        self._api_error = \"\"\n");
+            out.push_str("        self._rss_latest = \"\"\n");
+            out.push_str("        self._last_external_at = 0.0\n");
+        }
+        out.push('\n');
+        if external {
+            out.push_str(PYTHON_EXTERNAL_HELPERS);
+        }
         out.push_str("    async def handle_message(\n        self,\n        text: str,\n        user: User,\n        transport: Transport,\n        *,\n        is_button: bool = False,\n    ) -> None:\n");
         out.push_str("        self._message_counter += 1\n");
         out.push_str("        self._current_user = user\n");
@@ -1048,6 +1275,21 @@ impl<'a> Generator<'a> {
             }
             "shop_payment_status" => {
                 out.push_str("        return self._database.last_payment_status(str(self._current_user.id))\n\n");
+            }
+            "api_response" => {
+                out.push_str("        return self._api_response\n\n");
+            }
+            "api_ok" => {
+                out.push_str("        return self._api_ok\n\n");
+            }
+            "api_status" => {
+                out.push_str("        return self._api_status\n\n");
+            }
+            "api_error" => {
+                out.push_str("        return self._api_error\n\n");
+            }
+            "rss_latest" => {
+                out.push_str("        return self._rss_latest\n\n");
             }
             _ => {
                 out.push_str("        raise NotImplementedError\n\n");
@@ -1367,6 +1609,93 @@ impl<'a> Generator<'a> {
                     out,
                     "        self._database.set_payment_status(str(self._current_user.id), {})",
                     py_string(status)
+                );
+                self.tail(block, out, "        ");
+            }
+            "http_get" => {
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let _ = writeln!(out, "        await self._api_call(\"GET\", {url})");
+                self.tail(block, out, "        ");
+            }
+            "http_post" => {
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let body = self.value_call_or(block, "body", SocketType::Text);
+                let _ = writeln!(out, "        await self._api_call(\"POST\", {url}, {body})");
+                self.tail(block, out, "        ");
+            }
+            "http_request_advanced" => {
+                let method = field_str(block, "method");
+                let headers = field_str(block, "headers");
+                let auth_env = field_str(block, "auth_env");
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let body = self.value_call_or(block, "body", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._api_call({}, {url}, {body}, {}, {})",
+                    py_string(method),
+                    py_string(headers),
+                    py_string(auth_env)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_chat" => {
+                let model = field_str(block, "model");
+                let prompt = self.value_call_or(block, "prompt", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_call(\"chat\", {prompt}, {})",
+                    py_string(model)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_summarize" => {
+                let model = field_str(block, "model");
+                let max_words = format_number(field_number(block, "max_words"));
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_call(\"summarize\", {text}, {}, {})",
+                    py_string(model),
+                    py_string(&max_words)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_translate" => {
+                let model = field_str(block, "model");
+                let language = field_str(block, "language");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_call(\"translate\", {text}, {}, {})",
+                    py_string(model),
+                    py_string(language)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_classify" => {
+                let model = field_str(block, "model");
+                let labels = field_str(block, "labels");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_call(\"classify\", {text}, {}, {})",
+                    py_string(model),
+                    py_string(labels)
+                );
+                self.tail(block, out, "        ");
+            }
+            "rss_fetch" => {
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let _ = writeln!(out, "        await self._rss_fetch({url})");
+                self.tail(block, out, "        ");
+            }
+            "send_email" => {
+                let to = self.value_call_or(block, "to", SocketType::Text);
+                let subject = self.value_call_or(block, "subject", SocketType::Text);
+                let body = self.value_call_or(block, "body", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._send_email({to}, {subject}, {body})"
                 );
                 self.tail(block, out, "        ");
             }
@@ -1694,6 +2023,11 @@ def build_aiogram_app(token: str):
         if database_enabled(self.ir) {
             out.push_str("import sqlite3\n");
         }
+        if has_external_blocks(self.ir) {
+            out.push_str(
+                "import json\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n",
+            );
+        }
         out.push_str(
             "from dataclasses import dataclass\nfrom typing import Protocol, Sequence\n\n\n",
         );
@@ -1735,15 +2069,22 @@ def build_aiogram_app(token: str):
             )
         );
         let db_enabled = database_enabled(self.ir);
+        let external = has_external_blocks(self.ir);
         out.push_str("import sys\nimport unittest\nfrom pathlib import Path\n");
-        if db_enabled {
+        if db_enabled || external {
             out.push_str("import os\n");
         }
         out.push('\n');
         out.push_str("ROOT = Path(__file__).resolve().parents[1]\n");
         out.push_str("if str(ROOT) not in sys.path:\n    sys.path.insert(0, str(ROOT))\n\n");
         if db_enabled {
-            out.push_str("os.environ[\"BOTFORGE_DB_PATH\"] = \":memory:\"\n\n");
+            out.push_str("os.environ[\"BOTFORGE_DB_PATH\"] = \":memory:\"\n");
+        }
+        if external {
+            out.push_str("os.environ[\"BOTFORGE_OFFLINE\"] = \"1\"\n");
+        }
+        if db_enabled || external {
+            out.push('\n');
         }
         match import_mode {
             TestImport::SingleFile => {
@@ -1947,6 +2288,52 @@ def build_aiogram_app(token: str):
             out.push_str("        self.assertEqual(db.last_payment_status(\"u1\"), \"pending\")\n");
         }
 
+        if external {
+            let external_event = self
+                .events
+                .iter()
+                .copied()
+                .find(|event| self.event_reaches_external(event))
+                .or_else(|| self.events.first().copied());
+            let (input_text, is_button) = match external_event {
+                Some(event) => match event.block_type.as_str() {
+                    "event_command" => (field_str(event, "command").to_string(), false),
+                    "event_button" => (field_str(event, "payload").to_string(), true),
+                    "event_photo" => ("[photo]".to_string(), false),
+                    "event_file" => ("[file]".to_string(), false),
+                    "event_join" => ("[join]".to_string(), false),
+                    "event_reaction" => {
+                        (format!("[reaction] {}", field_str(event, "emoji")), false)
+                    }
+                    "event_poll" => ("[poll]".to_string(), false),
+                    "event_schedule" => {
+                        (format!("[schedule:{}]", field_str(event, "every")), false)
+                    }
+                    _ => ("hello".to_string(), false),
+                },
+                None => ("hello".to_string(), false),
+            };
+            let _ = writeln!(
+                out,
+                "\n    async def test_external_services_fail_safely(self) -> None:"
+            );
+            let _ = writeln!(out, "        logic = {logic_expr}");
+            out.push_str("        transport = FakeTelegramTransport()\n");
+            let call = if is_button {
+                format!(
+                    "await logic.handle_message({}, {user_expr}, transport, is_button=True)",
+                    py_string(&input_text)
+                )
+            } else {
+                format!(
+                    "await logic.handle_message({}, {user_expr}, transport)",
+                    py_string(&input_text)
+                )
+            };
+            let _ = writeln!(out, "        {call}");
+            out.push_str("        self.assertIsInstance(transport.messages, list)\n");
+        }
+
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => {
@@ -2001,6 +2388,32 @@ def build_aiogram_app(token: str):
         out
     }
 
+    fn event_reaches_external(&self, event: &IrBlock) -> bool {
+        let mut stack: Vec<String> = Vec::new();
+        if let Some(next) = event.next.as_deref() {
+            stack.push(next.to_string());
+        }
+        let mut seen: HashSet<String> = HashSet::new();
+        while let Some(id) = stack.pop() {
+            if !seen.insert(id.clone()) {
+                continue;
+            }
+            let Some(block) = self.by_id.get(id.as_str()).copied() else {
+                continue;
+            };
+            if is_external_block(&block.block_type) {
+                return true;
+            }
+            for target in block.statements.values() {
+                stack.push(target.clone());
+            }
+            if let Some(next) = block.next.as_deref() {
+                stack.push(next.to_string());
+            }
+        }
+        false
+    }
+
     fn expected_messages(&self, event: &IrBlock) -> (Vec<String>, bool) {
         let mut messages = Vec::new();
         let mut has_dynamic = false;
@@ -2052,7 +2465,16 @@ def build_aiogram_app(token: str):
                 | "shop_buy"
                 | "shop_inventory_add"
                 | "shop_inventory_remove"
-                | "shop_set_payment_status" => {}
+                | "shop_set_payment_status"
+                | "http_get"
+                | "http_post"
+                | "http_request_advanced"
+                | "ai_chat"
+                | "ai_summarize"
+                | "ai_translate"
+                | "ai_classify"
+                | "rss_fetch"
+                | "send_email" => {}
                 _ => {
                     has_dynamic = true;
                 }
@@ -2088,6 +2510,33 @@ def build_aiogram_app(token: str):
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
+        }
+        if has_external_blocks(self.ir) {
+            out.push_str("# External service names only. Real keys belong in your own .env, never in blocks or exports.\n");
+            out.push_str("BOTFORGE_OFFLINE=0\n");
+            out.push_str("BOTFORGE_EXTERNAL_MIN_INTERVAL=0.25\n");
+            if has_ai_blocks(self.ir) {
+                out.push_str("BOTFORGE_AI_API_KEY=replace-me\n");
+                out.push_str("BOTFORGE_AI_BASE_URL=https://api.openai.com/v1\n");
+            }
+            if has_email_blocks(self.ir) {
+                out.push_str("BOTFORGE_EMAIL_API_KEY=replace-me\n");
+                out.push_str("BOTFORGE_EMAIL_FROM=bot@example.com\n");
+                out.push_str("BOTFORGE_EMAIL_API_URL=https://api.resend.com/emails\n");
+            }
+            for name in external_env_names(self.ir) {
+                if ![
+                    "BOTFORGE_AI_API_KEY",
+                    "BOTFORGE_AI_BASE_URL",
+                    "BOTFORGE_EMAIL_API_KEY",
+                    "BOTFORGE_EMAIL_FROM",
+                    "BOTFORGE_EMAIL_API_URL",
+                ]
+                .contains(&name.as_str())
+                {
+                    let _ = writeln!(out, "{name}=replace-me");
+                }
+            }
         }
         if self.options.transport == TransportMode::Webhook {
             out.push_str("WEBHOOK_BASE_URL=https://example.com\n");
@@ -2213,6 +2662,13 @@ impl Generator<'_> {
                 out.push_str("- SQLite بدون تنظیم آماده است و فایل محلی با `BOTFORGE_DB_PATH` (پیش‌فرض `botforge.db`) مشخص می‌شود. اگر PostgreSQL را در طراح انتخاب کنی، فایل‌های SQL مایگریشن در `migrations/` با لهجه PostgreSQL ساخته می‌شوند.\n");
                 out.push_str("- مایگریشن‌ها هنگام شروع خودکار و تکرارپذیر اجرا می‌شوند و تغییر جدول‌ها داده‌های قبلی را پاک نمی‌کند. داده نمونه در طراح دیتابیس دیده می‌شود و می‌توانی از طراحی پشتیبان بگیری.\n\n");
             }
+            if has_external_blocks(self.ir) {
+                out.push_str("## سرویس‌های بیرونی و کلیدها\n");
+                out.push_str("- کلیدها فقط در `.env` خودت می‌مانند و هرگز در بلوک‌ها، پروژه یا خروجی نوشته نمی‌شوند؛ بلوک‌ها فقط نام متغیر محیطی را نگه می‌دارند.\n");
+                out.push_str("- برای هوش مصنوعی سازگار با OpenAI، `BOTFORGE_AI_API_KEY` و در صورت نیاز `BOTFORGE_AI_BASE_URL` را در `.env` بگذار.\n");
+                out.push_str("- برای ایمیل، `BOTFORGE_EMAIL_API_KEY`، `BOTFORGE_EMAIL_FROM` و در صورت نیاز `BOTFORGE_EMAIL_API_URL` را تنظیم کن.\n");
+                out.push_str("- اگر سرویس بیرونی قطع باشد ربات خطا نمی‌خوابد؛ پاسخ جایگزین یا پیام خطای ساده برمی‌گردد. محدودیت نرخ با `BOTFORGE_EXTERNAL_MIN_INTERVAL` و تلاش دوباره خودکار است. برای تست آفلاین `BOTFORGE_OFFLINE=1` بگذار.\n\n");
+            }
             if self.options.docker {
                 out.push_str("## داکر\n");
                 let _ = writeln!(
@@ -2269,6 +2725,13 @@ impl Generator<'_> {
                 out.push_str("## Database & migrations\n");
                 out.push_str("- SQLite works with no setup and stores its local file at `BOTFORGE_DB_PATH` (default `botforge.db`). If you pick PostgreSQL in the designer, the SQL files in `migrations/` use PostgreSQL syntax.\n");
                 out.push_str("- Migrations run automatically on startup and are idempotent; changing a table keeps existing rows safe. Sample data is visible in the database designer and you can back up the design there.\n\n");
+            }
+            if has_external_blocks(self.ir) {
+                out.push_str("## External services & secrets\n");
+                out.push_str("- Real keys stay only in your own `.env` and never enter blocks, project files or exports; blocks store only environment variable names.\n");
+                out.push_str("- For OpenAI-compatible AI set `BOTFORGE_AI_API_KEY` and optionally `BOTFORGE_AI_BASE_URL` in `.env`.\n");
+                out.push_str("- For email set `BOTFORGE_EMAIL_API_KEY`, `BOTFORGE_EMAIL_FROM` and optionally `BOTFORGE_EMAIL_API_URL`.\n");
+                out.push_str("- If an external service is down the bot never crashes: it returns a fallback or a plain-language error. Requests are paced by `BOTFORGE_EXTERNAL_MIN_INTERVAL`, retried once, and time out after 10 seconds. Set `BOTFORGE_OFFLINE=1` for offline tests.\n\n");
             }
             if self.options.docker {
                 out.push_str("## Docker\n");

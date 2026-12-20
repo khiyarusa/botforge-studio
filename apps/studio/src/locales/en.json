@@ -63,7 +63,11 @@
     "quizGameName": "Quiz game",
     "quizGameDescription": "Answer quizzes, earn coins and XP, claim daily rewards and climb the rank.",
     "storeName": "Shop store",
-    "storeDescription": "Daily coins, safe purchases, bag, receipts, payment status and sales report."
+    "storeDescription": "Daily coins, safe purchases, bag, receipts, payment status and sales report.",
+    "aiAssistantName": "AI assistant",
+    "aiAssistantDescription": "OpenAI-compatible chat, summary, translation and classification with safe fallbacks and .env keys.",
+    "apiHubName": "API hub",
+    "apiHubDescription": "Weather API, outgoing webhook, RSS news and email with friendly errors and no leaked keys."
   },
   "examples": {
     "eyebrow": "Play and learn",
@@ -145,7 +149,9 @@
     "users-groups": "Users & groups",
     "database": "Database",
     "games-economy": "Games & economy",
-    "shop-payments": "Shop & payments"
+    "shop-payments": "Shop & payments",
+    "internet-api": "API & internet",
+    "ai": "AI"
   },
   "sockets": {
     "text": "text",
@@ -632,6 +638,103 @@
         "statusPaid": "paid",
         "statusFailed": "failed"
       }
+    },
+    "http_get": {
+      "name": "Call API (GET)",
+      "description": "Calls a web address and saves the reply so blocks can read it. Never crashes the bot.",
+      "sentence": "call GET %1"
+    },
+    "http_post": {
+      "name": "Call API (POST)",
+      "description": "Sends text to a web address and saves the reply. Never crashes the bot.",
+      "sentence": "call POST %1 with body %2"
+    },
+    "http_request_advanced": {
+      "name": "Advanced API request",
+      "description": "Calls any web address with a method, extra headers and a key name from .env. Never put a real key in a header.",
+      "sentence": "advanced %1 request to %2 with body %3 headers %4 key from .env %5",
+      "defaults": {
+        "method": "GET",
+        "headers": "Accept: application/json",
+        "auth_env": "none"
+      },
+      "options": {
+        "methodGet": "GET",
+        "methodPost": "POST",
+        "methodPut": "PUT",
+        "methodPatch": "PATCH",
+        "methodDelete": "DELETE"
+      }
+    },
+    "api_response": {
+      "name": "API reply",
+      "description": "Text returned by the last API, AI, RSS or email block.",
+      "sentence": "API reply"
+    },
+    "api_ok": {
+      "name": "API succeeded",
+      "description": "True when the last external call worked.",
+      "sentence": "API succeeded"
+    },
+    "api_status": {
+      "name": "API status",
+      "description": "HTTP status number of the last external call.",
+      "sentence": "API status"
+    },
+    "api_error": {
+      "name": "API error",
+      "description": "A friendly explanation when the last external call failed.",
+      "sentence": "API error"
+    },
+    "rss_fetch": {
+      "name": "Read RSS feed",
+      "description": "Reads a news feed and remembers its newest title. Never crashes the bot.",
+      "sentence": "read RSS feed %1"
+    },
+    "rss_latest": {
+      "name": "Latest RSS title",
+      "description": "Newest title from the last RSS feed.",
+      "sentence": "latest RSS title"
+    },
+    "send_email": {
+      "name": "Send email",
+      "description": "Sends an email through your email service configured in .env. Keys never enter the project.",
+      "sentence": "send email to %1 subject %2 body %3"
+    },
+    "ai_chat": {
+      "name": "Ask AI",
+      "description": "Asks an OpenAI-compatible AI model a question and saves the answer in API reply.",
+      "sentence": "ask AI model %1 with %2",
+      "defaults": {
+        "model": "gpt-4o-mini"
+      }
+    },
+    "ai_summarize": {
+      "name": "AI summarize",
+      "description": "Summarizes text with AI in at most the chosen number of words. Falls back to the original text if AI is offline.",
+      "sentence": "summarize with AI model %1 in %2 words: %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "max_words": 60
+      }
+    },
+    "ai_translate": {
+      "name": "AI translate",
+      "description": "Translates text with AI into the chosen language. Falls back to the original text if AI is offline.",
+      "sentence": "translate with AI model %1 to %2: %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "language": "English"
+      }
+    },
+    "ai_classify": {
+      "name": "AI classify",
+      "description": "Picks one label from a comma-separated list using AI. Falls back to the first label if AI is offline.",
+      "sentence": "classify with AI model %1 labels %2: %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "labels": "positive, negative, question"
+      }
     }
   },
   "editor": {
@@ -851,6 +954,14 @@
       "ir.internal_error": {
         "message": "Something unexpected happened while checking the project.",
         "fix": "Save and reopen the project, then try again."
+      },
+      "ir.invalid_env_name": {
+        "message": "The key reference “{{found}}” is not an environment variable name.",
+        "fix": "Type an uppercase name from .env like OPENAI_API_KEY, or none."
+      },
+      "ir.secret_in_block": {
+        "message": "A secret-looking header was written inside the block.",
+        "fix": "Remove the real key from headers and put only its variable name in the key-from-.env field."
       }
     },
     "title": "Project check"
@@ -887,7 +998,14 @@
     "level": "Level",
     "lives": "Lives",
     "inventory": "Bag",
-    "inventoryEmpty": "Bag is empty."
+    "inventoryEmpty": "Bag is empty.",
+    "apiState": "Last API call",
+    "apiStatusLabel": "Result",
+    "apiOk": "Succeeded",
+    "apiFailed": "Failed safely",
+    "apiStatus": "HTTP status",
+    "apiResponse": "Reply",
+    "apiError": "Message"
   },
   "scenarios": {
     "title": "Scenario tests",

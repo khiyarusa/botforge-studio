@@ -472,3 +472,30 @@
 - درگاه پرداخت واقعی، بازی‌های چندنفره/نوبتی پیشرفته و پک‌های غیرتلگرام (Discord، اتوماسیون، API، بازی دوبعدی) → مراحل بعد طبق نقشه راه؛ این مرحله هسته بازی/اقتصاد/فروشگاه، امنیت ضد تقلب، قالب‌های کامل و تست‌های سه‌زبانه را تحویل داد.
 - هوش مصنوعی و API/اتوماسیون → مرحله ۱۰.
 - آموزش تعاملی/قالب‌های بیشتر، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.
+
+## مرحله ۱۰ — هوش مصنوعی، API و اتوماسیون
+
+### کارهای انجام‌شده
+- **بلوک‌ها و اعتبارسنجی:** ۱۴ بلوک جدید (مجموع ۹۰) در دسته‌های `internet-api` و `ai` از طریق `crates/ir`, `packages/blocks`, localeها، `fixtures/ir/block-types.json` و شبیه‌ساز. قوانین `ir.invalid_env_name` و `ir.secret_in_block` در Rust و TS جلوی کلید داخل هدر و نام متغیر نامعتبر را می‌گیرند؛ پیام‌های ساده انگلیسی/فارسی اضافه شد.
+- **لایه سرویس بیرونی مشترک:** ماژول `crates/export-common/src/services.rs` برای تشخیص بلوک‌های بیرونی، AI/ایمیل/RSS و جمع‌آوری نام متغیرهای `auth_env`؛ `.env.example` در هر سه زبان فقط نام متغیر + جای‌نگهدار `replace-me` دارد.
+- **تولیدکننده‌ها:** پیاده‌سازی `http_get`, `http_post`, `http_request_advanced`, `api_*`, `ai_*`, `rss_fetch`, `rss_latest`, `send_email` در `crates/codegen-{python,typescript,rust}` با مهلت ۱۰ ثانیه، تلاش دوباره، محدودیت نرخ `BOTFORGE_EXTERNAL_MIN_INTERVAL`، پاسخ جایگزین امن، خطای ساده و حالت `BOTFORGE_OFFLINE=1`. Rust از `reqwest` (rustls، از قبل در قفل teloxide) و `serde_json` استفاده می‌کند؛ TS از `fetch`/`AbortController` داخلی و Python از `urllib.request` استاندارد.
+- **تست‌های تولیدی:** وقتی بلوک بیرونی وجود دارد تست `external_services_fail_safely`/`external services fail safely offline`/`test_external_services_fail_safely` روی اولین رویداد متصل به بلوک بیرونی اجرا می‌شود و تست‌های رویدادها هم با `BOTFORGE_OFFLINE=1` بدون شبکه سبز می‌شوند.
+- **شبیه‌ساز و UI:** `ServiceState` با موفق/ناموفق، کد وضعیت، پاسخ، خطا، آخرین RSS و تعداد درخواست؛ همه بلوک‌های جدید محلی شبیه‌سازی می‌شوند؛ URL/متن حاوی `offline` مسیر خطای امن را تمرین می‌دهد. پنل شبیه‌ساز بخش «آخرین درخواست API» و localeهای دوزبانه را دارد.
+- **قالب‌ها و نمونه‌ها:** `fixtures/templates/ai-assistant.json` و `fixtures/templates/api-hub.json` فقط با بلوک؛ ثبت در `templates.ts`, `TemplatesView` و localeها؛ نمونه‌های طلایی `examples/{python,typescript,rust}/{ai-assistant,api-hub}` با تست هم‌گامی Rust و CI.
+- **CI و مستندات:** جاب‌های Python/TypeScript/Rust اکنون `ai-assistant` و `api-hub` را هم تست می‌کنند؛ `.github/workflows/ci.yml` و `docs/templates/ci.yml` همگام‌اند. `docs/03-block-catalog.md` برای ۹۰ بلوک، `docs/23-ai-api-automation.md`، `README.md`, `README.fa.md`, `CHANGELOG.md`, `DECISIONS.md` و `examples/README.md` به‌روز شدند.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۰۸ تست TS پاس (۹۸ `apps/studio` شامل ۲ تست جدید شبیه‌ساز AI/API، ۲ تست جدید اعتبارسنجی سکرت و ۱ تست هر بلوک؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۳ تست Rust پاس (شامل هم‌گامی نمونه‌های `ai-assistant` و `api-hub`).
+- نمونه‌های طلایی Python (۷ نمونه، `compileall`) ✅؛ TypeScript (typecheck و ۲+۲+۹+۱۲+۱۳+۷+۷ تست) ✅؛ Rust (clippy `-D warnings` و همان شمارش تست) ✅.
+- هم‌ارزی سه‌زبانه روی نمونه‌های welcome: ✅ (پس از بازسازی runner).
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

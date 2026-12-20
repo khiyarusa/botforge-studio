@@ -1,0 +1,121 @@
+// Behavior tests generated from the project IR. They use a fake Telegram transport.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Logic } from "../api_hub/logic.js";
+import type { SendOptions, Transport, User } from "../api_hub/runtime.js";
+process.env["BOTFORGE_OFFLINE"] = "1";
+
+interface SentMessage {
+  text: string;
+  buttons: string[];
+  replyTo: string | undefined;
+}
+
+class FakeTelegramTransport implements Transport {
+  messages: SentMessage[] = [];
+
+  async sendMessage(text: string, options?: SendOptions): Promise<void> {
+    this.messages.push({
+      text,
+      buttons: (options?.buttons ?? []).map((button) => button.text),
+      replyTo: options?.replyTo,
+    });
+  }
+
+  async sendMedia(kind: string, url: string, caption: string): Promise<void> {
+    this.messages.push({
+      text: caption || `[${kind}] ${url}`,
+      buttons: [],
+      replyTo: undefined,
+    });
+  }
+
+  async sendKeyboard(text: string, buttons: string[]): Promise<void> {
+    this.messages.push({ text, buttons: [...buttons], replyTo: undefined });
+  }
+
+  async editMessage(messageId: string, text: string): Promise<void> {
+    this.messages.push({ text, buttons: [], replyTo: messageId });
+  }
+
+  async deleteMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `deleted ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async pinMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `pinned ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async sendToChannel(chatId: string, text: string): Promise<void> {
+    this.messages.push({ text: `[${chatId}] ${text}`, buttons: [], replyTo: undefined });
+  }
+
+  async warnUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `warn ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async muteUser(user: User, minutes: number): Promise<void> {
+    this.messages.push({ text: `mute ${user.name} ${minutes}`, buttons: [], replyTo: undefined });
+  }
+
+  async banUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `ban ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async setRole(user: User, role: string): Promise<void> {
+    this.messages.push({ text: `role ${user.name} ${role}`, buttons: [], replyTo: undefined });
+  }
+}
+
+test("project logic starts", () => {
+  const logic = new Logic();
+  assert.ok(logic);
+});
+
+test("external services fail safely offline", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/weather", user, transport);
+  assert.ok(Array.isArray(transport.messages));
+});
+
+test("event 1_evt_start", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/start", user, transport);
+  assert.deepEqual(transport.messages.map((message) => message.text), ["Service hub ready. Try /weather, /notify, /news or /subscribe."]);
+});
+
+test("event 2_evt_weather", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/weather", user, transport);
+  assert.ok(Array.isArray(transport.messages));
+});
+
+test("event 3_evt_notify", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/notify", user, transport);
+  assert.ok(Array.isArray(transport.messages));
+});
+
+test("event 4_evt_news", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/news", user, transport);
+  assert.ok(Array.isArray(transport.messages));
+});
+
+test("event 5_evt_subscribe", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/subscribe", user, transport);
+  assert.ok(Array.isArray(transport.messages));
+});

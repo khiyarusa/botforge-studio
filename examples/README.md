@@ -107,3 +107,19 @@ CI for all three languages.
 
 هر سه قالب مرحله ۰۹ فقط از بلوک ساخته شده‌اند و تست‌های تولیدشدهٔ آن‌ها اتمی‌بودن اقتصاد،
 ضد تکرار جایزه و ضد دوباره‌خرج‌کردن را در Python، TypeScript و Rust بررسی می‌کنند.
+
+## AI and API examples (stage 10)
+
+- [`python/ai-assistant`](python/ai-assistant), [`typescript/ai-assistant`](typescript/ai-assistant)
+  and [`rust/ai-assistant`](rust/ai-assistant) — OpenAI-compatible chat, summary, translation
+  and classification with safe fallbacks and keys only in `.env`.
+- [`python/api-hub`](python/api-hub), [`typescript/api-hub`](typescript/api-hub) and
+  [`rust/api-hub`](rust/api-hub) — weather API, outgoing webhook with an `.env` key name, RSS
+  news and email.
+
+Generated tests turn on `BOTFORGE_OFFLINE=1` and include an explicit
+`external_services_fail_safely` test (or equivalent), proving an unreachable external service or
+missing key never crashes the bot. `.env.example` contains placeholders only.
+
+نمونه‌های مرحله ۱۰ در هر سه زبان تست آفلاین مقاومت سرویس بیرونی دارند و هیچ کلید واقعی در
+پروژه یا خروجی نیست.

@@ -1,0 +1,453 @@
+{
+  "irVersion": 1,
+  "projectId": "template-api-hub",
+  "name": "API hub",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "start-send"
+    },
+    {
+      "id": "start-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "start-text"
+      }
+    },
+    {
+      "id": "start-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Service hub ready. Try /weather, /notify, /news or /subscribe."
+      }
+    },
+    {
+      "id": "evt-weather",
+      "type": "event_command",
+      "fields": {
+        "command": "/weather"
+      },
+      "next": "weather-get"
+    },
+    {
+      "id": "weather-get",
+      "type": "http_get",
+      "inputs": {
+        "url": "weather-url"
+      },
+      "next": "weather-ok-if"
+    },
+    {
+      "id": "weather-url",
+      "type": "text_literal",
+      "fields": {
+        "value": "https://api.open-meteo.com/v1/forecast?latitude=35.6892&longitude=51.3890&current_weather=true"
+      }
+    },
+    {
+      "id": "weather-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Weather service is unavailable. "
+      }
+    },
+    {
+      "id": "weather-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "weather-ok"
+      },
+      "statements": {
+        "do": "weather-send-ok"
+      },
+      "next": "weather-fail-if"
+    },
+    {
+      "id": "weather-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "weather-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "weather-reply"
+      }
+    },
+    {
+      "id": "weather-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "weather-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "weather-fail-not"
+      },
+      "statements": {
+        "do": "weather-send-fail"
+      }
+    },
+    {
+      "id": "weather-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "weather-ok-2"
+      }
+    },
+    {
+      "id": "weather-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "weather-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "weather-fail-text"
+      }
+    },
+    {
+      "id": "weather-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "weather-fail-prefix",
+        "b": "weather-error"
+      }
+    },
+    {
+      "id": "weather-error",
+      "type": "api_error"
+    },
+    {
+      "id": "evt-notify",
+      "type": "event_command",
+      "fields": {
+        "command": "/notify"
+      },
+      "next": "notify-advanced"
+    },
+    {
+      "id": "notify-in",
+      "type": "received_message"
+    },
+    {
+      "id": "notify-body",
+      "type": "message_text",
+      "inputs": {
+        "message": "notify-in"
+      }
+    },
+    {
+      "id": "notify-advanced",
+      "type": "http_request_advanced",
+      "fields": {
+        "method": "POST",
+        "headers": "Content-Type: application/json",
+        "auth_env": "WEBHOOK_SECRET"
+      },
+      "inputs": {
+        "url": "notify-url",
+        "body": "notify-body"
+      },
+      "next": "notify-ok-if"
+    },
+    {
+      "id": "notify-url",
+      "type": "text_literal",
+      "fields": {
+        "value": "https://example.com/webhook"
+      }
+    },
+    {
+      "id": "notify-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Webhook could not be sent. "
+      }
+    },
+    {
+      "id": "notify-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "notify-ok"
+      },
+      "statements": {
+        "do": "notify-send-ok"
+      },
+      "next": "notify-fail-if"
+    },
+    {
+      "id": "notify-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "notify-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "notify-reply"
+      }
+    },
+    {
+      "id": "notify-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "notify-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "notify-fail-not"
+      },
+      "statements": {
+        "do": "notify-send-fail"
+      }
+    },
+    {
+      "id": "notify-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "notify-ok-2"
+      }
+    },
+    {
+      "id": "notify-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "notify-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "notify-fail-text"
+      }
+    },
+    {
+      "id": "notify-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "notify-fail-prefix",
+        "b": "notify-error"
+      }
+    },
+    {
+      "id": "notify-error",
+      "type": "api_error"
+    },
+    {
+      "id": "evt-news",
+      "type": "event_command",
+      "fields": {
+        "command": "/news"
+      },
+      "next": "news-fetch"
+    },
+    {
+      "id": "news-fetch",
+      "type": "rss_fetch",
+      "inputs": {
+        "url": "news-url"
+      },
+      "next": "news-ok-if"
+    },
+    {
+      "id": "news-url",
+      "type": "text_literal",
+      "fields": {
+        "value": "https://feeds.bbci.co.uk/news/rss.xml"
+      }
+    },
+    {
+      "id": "news-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "news-ok"
+      },
+      "statements": {
+        "do": "news-send-ok"
+      },
+      "next": "news-fail-if"
+    },
+    {
+      "id": "news-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "news-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "news-title"
+      }
+    },
+    {
+      "id": "news-title",
+      "type": "rss_latest"
+    },
+    {
+      "id": "news-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "news-fail-not"
+      },
+      "statements": {
+        "do": "news-send-fail"
+      }
+    },
+    {
+      "id": "news-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "news-ok-2"
+      }
+    },
+    {
+      "id": "news-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "news-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "news-fail-text"
+      }
+    },
+    {
+      "id": "news-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "news-fail-prefix",
+        "b": "news-error"
+      }
+    },
+    {
+      "id": "news-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "News feed is unavailable. "
+      }
+    },
+    {
+      "id": "news-error",
+      "type": "api_error"
+    },
+    {
+      "id": "evt-subscribe",
+      "type": "event_command",
+      "fields": {
+        "command": "/subscribe"
+      },
+      "next": "subscribe-email"
+    },
+    {
+      "id": "subscribe-in",
+      "type": "received_message"
+    },
+    {
+      "id": "subscribe-body",
+      "type": "message_text",
+      "inputs": {
+        "message": "subscribe-in"
+      }
+    },
+    {
+      "id": "subscribe-email",
+      "type": "send_email",
+      "inputs": {
+        "to": "subscribe-to",
+        "subject": "subscribe-subject",
+        "body": "subscribe-body"
+      },
+      "next": "subscribe-ok-if"
+    },
+    {
+      "id": "subscribe-to",
+      "type": "text_literal",
+      "fields": {
+        "value": "admin@example.com"
+      }
+    },
+    {
+      "id": "subscribe-subject",
+      "type": "text_literal",
+      "fields": {
+        "value": "New subscriber"
+      }
+    },
+    {
+      "id": "subscribe-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "subscribe-ok"
+      },
+      "statements": {
+        "do": "subscribe-send-ok"
+      },
+      "next": "subscribe-fail-if"
+    },
+    {
+      "id": "subscribe-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "subscribe-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "subscribe-ok-text"
+      }
+    },
+    {
+      "id": "subscribe-ok-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Email sent."
+      }
+    },
+    {
+      "id": "subscribe-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "subscribe-fail-not"
+      },
+      "statements": {
+        "do": "subscribe-send-fail"
+      }
+    },
+    {
+      "id": "subscribe-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "subscribe-ok-2"
+      }
+    },
+    {
+      "id": "subscribe-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "subscribe-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "subscribe-fail-text"
+      }
+    },
+    {
+      "id": "subscribe-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "subscribe-fail-prefix",
+        "b": "subscribe-error"
+      }
+    },
+    {
+      "id": "subscribe-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Email could not be sent. "
+      }
+    },
+    {
+      "id": "subscribe-error",
+      "type": "api_error"
+    }
+  ]
+}
