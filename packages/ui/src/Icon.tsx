@@ -28,7 +28,8 @@ export type IconName =
   | "tidy"
   | "save"
   | "folder"
-  | "export";
+  | "export"
+  | "bug";
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
   name: IconName;
@@ -364,6 +365,19 @@ const paths: Record<IconName, ReactNode> = {
         fill="none"
         stroke="currentColor"
         strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  bug: (
+    <>
+      <rect x="7" y="8" width="10" height="11" rx="5" fill="currentColor" opacity="0.25" />
+      <path
+        d="M9 8.5a3 3 0 016 0v10a3 3 0 01-6 0v-10zM4 11h3M17 11h3M4 16h3M17 16h3M5 6l3 2M19 6l-3 2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

@@ -551,3 +551,27 @@
 
 ### عمداً به مرحله بعد ماند
 - سخت‌گیری کیفیت و شکار باگ (fuzzing، لبه‌ها، کارایی)، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۲ تا ۱۵؛ در این مرحله مسیر یادگیری تعاملی، قالب/مثال‌های بازی‌پذیر و دکمه‌های توضیح روی بلوک/خطا/تنظیمات تحویل شد.
+
+## مرحله ۱۲ — سخت‌گیری کیفیت و شکار باگ
+
+### کارهای انجام‌شده
+- **فازینگ TS:** `apps/studio/src/quality/fuzz.test.ts` با PRNG قطعی: ۳۰۰ فایل پروژه جهش‌یافته/بریده/تصادفی، ۳۰۰ IR تصادفی/جهشی، فایل خراب ۲۰۰KB در localStorage، ۱۲۰ workspace تصادفی و ۲۴۰ اجرای شبیه‌ساز با ورودی تصادفی؛ همه خطاها `ProjectFileError` با کد مجاز یا گزارش `validateIrJson` ساختاریافته‌اند.
+- **فازینگ Rust:** `crates/ir/tests/fuzz.rs` با ۲۵۰ متن تصادفی، ۲۵۰ IR جهش‌یافته و ۲۵۰ مقدار شبیه‌JSON؛ `validate_json`/`migrate_json` هرگز panic نمی‌کنند و همیشه گزارش ساختاریافته می‌دهند.
+- **گزارش باگ داخل اپ:** `app-info.ts`، `quality/bug-report.ts` (با `scrubSecrets`), `components/BugReportDialog.tsx` و دکمه «گزارش باگ» در پنل حرفه‌ای؛ پیش‌نمایش گزارش بدون محتوای پروژه/چت/توکن، کپی/دانلود و Escape بدون بستن پنل حرفه‌ای. آیکون `bug` به `@botforge/ui` اضافه شد.
+- **چک‌لیست و سیاست کیفیت:** `docs/24-release-checklist.md` (انگلیسی/فارسی) شامل چک‌لیست انتشار، مهاجرت نسخه‌ها، امنیت، دسترسی‌پذیری، بنچمارک و مسیر برگشت؛ `docs/08-quality-no-bugs.md`, `docs/12-performance-and-ci.md`, `docs/18-risk-register.md` به‌روز شدند.
+- **بنچمارک و روند:** `BENCHMARKS.md` بخش مرحله ۱۲ شامل باندل فرانت‌اند (JS خام ۱٬۲۸۳٬۰۷۲ / gzip ۳۴۴٬۷۵۱ بایت؛ CSS ۶۶٬۶۲۰ / gzip ۱۶٬۲۷۸)، زمان خروجی CLI (میانگین Python ۱۱٫۳ms، TS ۸٫۹ms، Rust ۷٫۵ms؛ شش قالب با فایل/بایت)، شروع/حافظه سناریوی مشترک (Python ۱۱۸٫۶ms/۲۰٬۷۹۲KB، TS ۱۶۰٫۶ms/۷۲٬۹۰۰KB، Rust ۳٫۲ms/۲٬۹۴۰KB)، کارایی ۵٬۰۰۰ بلوک (بارگذاری ۴۰۹٫۹ms، ذخیره ۵۶٫۱ms، رفت‌وبرگشت ۳۴ms، ۲۰٬۰۰۰ سوکت ۱۱۷ms) و آرتیفکت ویندوز (۲٬۳۷۱٬۰۴۷ بایت). اسکریپت `scripts/bench/export_bench.py` اضافه شد.
+- **مستندات:** `README.md`, `README.fa.md`, `CHANGELOG.md`, `DECISIONS.md` و `docs/24-release-checklist.md` به‌روز شدند.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۲۱ تست TS پاس (۱۱۱ `apps/studio` شامل ۵ تست فازینگ و ۲ تست گزارش باگ؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس (شامل ۳ تست فازینگ `crates/ir/tests/fuzz.rs`).
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

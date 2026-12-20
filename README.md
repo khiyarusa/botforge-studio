@@ -55,6 +55,7 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest, Score game, Quiz game, Shop store, AI assistant, API hub). Templates are built from real blocks and validate before you edit them.
 - **Learn** opens a six-lesson interactive path: first bot in 15 minutes, group guardian, database, games, shop and publishing. Starting a lesson creates a real project from its template and shows a guided coach with step-by-step instructions, focused-block highlighting, tips, progress dots and a badge at the end. Progress is saved locally (`botforge.learning-progress.v1`) so **Continue lesson** resumes the exact step and project after closing the app. Every lesson has a clear next step and the final badge celebrates finishing the whole path.
 - **Examples** (Echo bot, Daily reminder, Mini shop) are real block projects stored in `fixtures/templates/`; one click turns any example into an editable project in the editor.
+- **Advanced → Report a bug** opens a private diagnostic report (app version, settings, project count, user note) with secrets automatically scrubbed. Nothing from your project blocks, chats or tokens is included; copy or download the text and attach it to an issue.
 - **Explain** buttons sit on blocks (toolbar, selected-block bar, search results and lesson focus cards), on every **Project check** error and on every export setting. Each block explanation includes what it does, a real example sentence, a common mistake, clickable related blocks and a category mini lesson, all in English and Persian.
 - Drag blocks from the colored toolbox or search with plain words in English or Persian. The toolbox now has 90 blocks: the core blocks, the Telegram mega pack, database blocks, game economy blocks, shop blocks, API/internet blocks (GET/POST, advanced headers and .env key names, RSS, email) and AI blocks (OpenAI-compatible chat, summarize, translate, classify). Search results are added at the center of the canvas.
 - Round value sockets are typed (text, number, true/false, user, message, list, table). Wrong pieces refuse to connect and show a plain-language explanation with the right fix.
@@ -134,9 +135,10 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Security](docs/09-security-privacy.md) · [Roadmap](docs/10-roadmap.md) · [Advanced Telegram](docs/11-advanced-telegram.md)
 - [Performance](docs/12-performance-and-ci.md) · [AI copilot](docs/13-ai-copilot.md) · [Deployment & observability](docs/14-deployment-observability.md)
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
+- [Release checklist & regression policy](docs/24-release-checklist.md) · [Benchmarks](BENCHMARKS.md)
 
 ## Status
-Stage 11 is in place: a six-lesson interactive learning path (first bot in 15 minutes, group, database, games, shop, publish) with a guided LessonCoach, focused-block highlighting on the canvas, progress dots, badges, resumable progress in localStorage, one-click playable examples (echo, reminder, mini-shop) and Explain buttons on every block, every Project check error and every export setting in English and Persian. See [PROGRESS.md](PROGRESS.md).
+Stage 12 is in place: deterministic fuzzing for `.botforge` files, IR and simulator inputs in TypeScript and Rust (corrupted or truncated files always return structured errors and never crash), in-app private bug reports with automatic secret scrubbing, a release checklist and regression policy, published benchmark numbers with trends (startup, memory, export time, 5,000-block performance, frontend bundle and Windows artifact size), and all quality gates green in CI. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

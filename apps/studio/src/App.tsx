@@ -204,6 +204,8 @@ function StudioFrame({
       {advancedOpen ? (
         <AdvancedPanel
           settings={settings}
+          projectCount={projects.length}
+          projectOpen={view.name === "workspace"}
           onChange={onUpdateSettings}
           onClose={onCloseAdvanced}
           onReset={onResetSettings}

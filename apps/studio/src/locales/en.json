@@ -1383,5 +1383,21 @@
     },
     "tryCommand": "Try this in the simulator:",
     "stepsCount": "{{count}} steps"
+  },
+  "bugReport": {
+    "open": "Report a bug",
+    "title": "Report a bug",
+    "subtitle": "Tell us what happened. The report keeps only app settings and your note — never tokens, chats or project blocks.",
+    "noteLabel": "What happened?",
+    "notePlaceholder": "I clicked … and expected …",
+    "previewLabel": "Bug report preview",
+    "copy": "Copy report",
+    "copied": "Report copied.",
+    "copyFailed": "Could not copy. Select the text and copy it manually.",
+    "download": "Download report",
+    "downloadFailed": "Could not download the report on this device.",
+    "close": "Close bug report",
+    "done": "Done",
+    "safeNote": "Secrets and personal data are automatically removed."
   }
 }

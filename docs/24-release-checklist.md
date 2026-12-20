@@ -1,0 +1,33 @@
+# Release checklist and regression policy
+
+## Before every release (checklist)
+
+- [ ] **CI green on Ubuntu:** docs/secret scan, frontend format/lint/typecheck/test/build, Rust fmt/clippy/test, generated Python/TypeScript/Rust example checks and three-language behavior parity.
+- [ ] **Windows build green:** `.github/workflows/windows-build.yml` uploads the fresh `botforge-studio-windows-x64` artifact.
+- [ ] **Version and notes:** version bumped per Semantic Versioning; `CHANGELOG.md`, `DECISIONS.md`, `PROGRESS.md` and `BENCHMARKS.md` updated. Every regression fix links to a regression test.
+- [ ] **Project migration fixtures:** every released `.botforge` version (v1, v2, v3) opens, migrates with a backup, restores the backup and exports cleanly.
+- [ ] **Quality gates:** fuzz tests (`apps/studio/src/quality/fuzz.test.ts`, `crates/ir/tests/fuzz.rs`) and performance budgets (`apps/studio/src/editor/performance.test.ts`) pass.
+- [ ] **Secrets:** local/CI secret scan is clean; `.env.example` contains placeholders only; bug reports contain no tokens/chats/project blocks.
+- [ ] **Docs and templates:** all `fixtures/templates/*.json` validate and export in all three languages; block catalog matches the catalog (90 blocks) and new blocks have examples.
+- [ ] **Accessibility and RTL:** English/Persian locale parity, RTL snapshot, keyboard escape/focus return, high contrast and reduced motion checks pass.
+- [ ] **Benchmarks:** startup, memory, export time, bundle/artifact size and 5,000-block timings recorded with trend vs the previous stage.
+- [ ] **Rollback:** previous artifact and migration backups are available; release notes say how to restore an old project backup and report a bug.
+
+## Regression policy
+
+1. A known regression is never closed without a failing-then-passing regression test (unit, integration, fuzz or generated-export test).
+2. New features must not bypass quality gates; if a gate fails, fix the cause instead of weakening the test or skipping the job.
+3. Flaky tests are bugs: make them deterministic or fix the timing cause, never ignore them in CI.
+4. Every bug report from the in-app button includes only settings and a user note with secrets scrubbed; reproducible reports become a test before the fix.
+5. Security fixes and data migrations ship with a test that proves the old project/data still opens.
+
+## چک‌لیست فارسی (خلاصه)
+
+- [ ] CI اوبونتو و بیلد ویندوز سبز باشد و آرتیفکت تازه ساخته شود.
+- [ ] نسخه، `CHANGELOG.md`، `DECISIONS.md`، `PROGRESS.md` و `BENCHMARKS.md` به‌روز باشند و هر رگرسیون تست برگشتی داشته باشد.
+- [ ] فایل‌های نسخه‌های قبلی `.botforge` باز، مایگریشن و با پشتیبان بازیابی شوند.
+- [ ] تست‌های فاز، کارایی ۵٬۰۰۰ بلوک و اسکن سکرت سبز باشند؛ گزارش باگ داخل اپ هیچ توکن یا محتوای پروژه‌ای ندارد.
+- [ ] همه قالب‌ها در سه زبان معتبر و قابل خروجی باشند و کاتالوگ ۹۰ بلوک با کاتالوگ اپ بخواند.
+- [ ] دسترسی‌پذیری، RTL فارسی، کنتراست و کاهش حرکت بررسی شده باشد.
+- [ ] عددهای بنچمارک شروع، حافظه، زمان خروجی، اندازه بسته و ۵٬۰۰۰ بلوک با روند ثبت شده باشند.
+- [ ] مسیر برگشت و آرتیفکت قبلی در دسترس باشد.

@@ -11,4 +11,7 @@
 | Small dev server | GitHub Actions for heavy/Windows builds, aggressive caching |
 | Plugin abuse | Signing, sandbox, permissions, review |
 | Beginner confusion | Simple mode, tutorials, simulator, plain-language errors, UX lint |
-| Data loss | Autosave, version history, backups, migration previews |
+| Data loss | Autosave, version history, backups, migration previews, legacy project fixtures |
+| Corrupt or hostile project files | Deterministic TS/Rust fuzzing, structured `ProjectFileError` codes, plain-language UI error, localStorage recovery |
+| Silent quality or performance regression | Performance budgets in tests, published benchmark trend, release checklist, regression requires a test |
+| Bug reports leaking secrets | In-app report includes settings/note only, `scrubSecrets` redacts tokens/keys before preview/copy/download |

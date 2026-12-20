@@ -1,12 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@botforge/ui";
 
 import { useI18n } from "../i18n";
 import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
+import { BugReportDialog } from "./BugReportDialog";
 
 interface AdvancedPanelProps {
   settings: AppSettings;
+  projectCount?: number;
+  projectOpen?: boolean;
   onChange: (patch: Partial<AppSettings>) => void;
   onClose: () => void;
   onReset: () => void;
@@ -39,8 +42,16 @@ const fontOptions: ReadonlyArray<{
   { value: "jetbrains-mono", labelKey: "fontJetBrains" },
 ];
 
-export function AdvancedPanel({ settings, onChange, onClose, onReset }: AdvancedPanelProps) {
+export function AdvancedPanel({
+  settings,
+  projectCount = 0,
+  projectOpen = false,
+  onChange,
+  onClose,
+  onReset,
+}: AdvancedPanelProps) {
   const { t } = useI18n();
+  const [bugReportOpen, setBugReportOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -49,6 +60,9 @@ export function AdvancedPanel({ settings, onChange, onClose, onReset }: Advanced
   }, []);
 
   useEffect(() => {
+    if (bugReportOpen) {
+      return;
+    }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -86,7 +100,7 @@ export function AdvancedPanel({ settings, onChange, onClose, onReset }: Advanced
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [onClose, bugReportOpen]);
 
   return (
     <div
@@ -241,6 +255,10 @@ export function AdvancedPanel({ settings, onChange, onClose, onReset }: Advanced
         </div>
 
         <div className="advanced-panel-footer">
+          <button type="button" className="secondary-button" onClick={() => setBugReportOpen(true)}>
+            <Icon name="bug" size={18} />
+            <span>{t.bugReport.open}</span>
+          </button>
           <button type="button" className="secondary-button" onClick={onReset}>
             {t.advanced.reset}
           </button>
@@ -249,6 +267,14 @@ export function AdvancedPanel({ settings, onChange, onClose, onReset }: Advanced
           </button>
         </div>
       </div>
+      {bugReportOpen ? (
+        <BugReportDialog
+          settings={settings}
+          projectCount={projectCount}
+          projectOpen={projectOpen}
+          onClose={() => setBugReportOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }
