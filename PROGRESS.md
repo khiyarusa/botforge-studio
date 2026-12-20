@@ -418,9 +418,15 @@
 ### شاهد بنچمارک (محلی)
 - بنچمارک عملکردی جدیدی لازم نبود؛ بنچمارک‌های مراحل ۰۲ تا ۰۶ پابرجا هستند. اولین بیلد `rusqlite` با SQLite داخلی روی سرور محلی حدود ۲۰ ثانیه اضافه کرد (فقط وابستگی دیتابیس؛ در پروژه‌های بدون دیتابیس اضافه نمی‌شود).
 
-### شاهد CI (commit `...`)
-- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
-- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+### شاهد CI (commit `79c674e`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50667570887](https://github.com/khiyarusa/botforge-studio/actions/runs/50667570887)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks (welcome + score-game database/migration tests) ✅
+  - Generated TypeScript export checks (welcome + score-game database/migration tests) ✅
+  - Generated Rust export checks (welcome + score-game database/migration tests + three-language scenario) ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50667570827](https://github.com/khiyarusa/botforge-studio/actions/runs/50667570827)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - اجرای زنده بلوک‌های داده روی سرور PostgreSQL (درگاه/درایور زنده) و استقرار واقعی → مرحله ۱۸؛ در این مرحله SQL مایگریشن/اسکیما با تایپ‌های PostgreSQL تولید و تست می‌شود و لایه محلی بدون تنظیم SQLite است.
