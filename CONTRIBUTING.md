@@ -19,7 +19,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ## Versioning / نسخه‌بندی
 
-BotForge Studio follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`), starting at `0.1.0` while in foundation development. Before `1.0.0`, breaking changes bump `MINOR` and must be recorded in [DECISIONS.md](DECISIONS.md) and [CHANGELOG.md](CHANGELOG.md). Every user-visible change gets a `CHANGELOG.md` entry.
+BotForge Studio follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Version `1.0.0` is the first Windows release; breaking changes before `1.0.0` bumped `MINOR` and are recorded in [DECISIONS.md](DECISIONS.md) and [CHANGELOG.md](CHANGELOG.md). Every user-visible change gets a `CHANGELOG.md` entry.
 
 ## Quality gates / گیت‌های کیفیت
 

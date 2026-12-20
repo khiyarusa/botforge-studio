@@ -11,6 +11,15 @@
 4. **English first, Persian fully at home.** Complete RTL Persian UI with proper fonts (Vazirmatn, IBM Plex Sans Arabic, Noto Naskh Arabic), Persian numerals option and Jalali calendar support.
 5. **Your code is yours.** Single-file or multi-file export, your database, your hosting, readable generated code a human can continue.
 
+## Download for Windows (version 1.0)
+
+1. Open the [download page](site/index.html) or [GitHub Releases](https://github.com/khiyarusa/botforge-studio/releases/latest).
+2. Download `BotForge Studio_1.0.0_x64-setup.exe` (and `SHA256SUMS.txt` if you want to verify it).
+3. Run the NSIS installer — it installs for the current user without Administrator and installs WebView2 automatically when missing. Unsigned builds may show SmartScreen: choose **More info → Run anyway**; the hash can be checked against `SHA256SUMS.txt`.
+4. **Advanced → Updates → Check for updates** checks GitHub Releases and links to the newest installer; upgrades keep local projects and migration backups intact. Old v1/v2 `.botforge` files migrate to v3 with a backup and restore button.
+
+See [docs/25-windows-install.md](docs/25-windows-install.md) and [docs/release-notes-1.0.md](docs/release-notes-1.0.md) for install, SmartScreen, update, rollback and migration details.
+
 ## How work is organized
 The project is built in numbered stages in [docs/stages](docs/stages). Continuous autonomous mode is the default: when every acceptance criterion, quality gate and CI check for a stage is green, the agent records the report in [PROGRESS.md](PROGRESS.md), commits, pushes, and starts the next stage automatically. Stages stay separate checkpoints and are never merged or skipped. The agent stops to ask the owner only on a real blocker, an irreversible choice, a needed secret/account, a direction change, or when all stages are complete. See [AGENTS.md](AGENTS.md).
 
@@ -55,7 +64,7 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest, Score game, Quiz game, Shop store, AI assistant, API hub). Templates are built from real blocks and validate before you edit them.
 - **Learn** opens a six-lesson interactive path: first bot in 15 minutes, group guardian, database, games, shop and publishing. Starting a lesson creates a real project from its template and shows a guided coach with step-by-step instructions, focused-block highlighting, tips, progress dots and a badge at the end. Progress is saved locally (`botforge.learning-progress.v1`) so **Continue lesson** resumes the exact step and project after closing the app. Every lesson has a clear next step and the final badge celebrates finishing the whole path.
 - **Examples** (Echo bot, Daily reminder, Mini shop) are real block projects stored in `fixtures/templates/`; one click turns any example into an editable project in the editor.
-- **Advanced → Report a bug** opens a private diagnostic report (app version, settings, project count, user note) with secrets automatically scrubbed. Nothing from your project blocks, chats or tokens is included; copy or download the text and attach it to an issue.
+- **Advanced → Updates** shows the current version, checks GitHub Releases safely (offline failure shows a calm message and manual download link) and never touches your projects. **Advanced → Report a bug** opens a private diagnostic report (app version, settings, project count, user note) with secrets automatically scrubbed. Nothing from your project blocks, chats or tokens is included; copy or download the text and attach it to an issue.
 - **Explain** buttons sit on blocks (toolbar, selected-block bar, search results and lesson focus cards), on every **Project check** error and on every export setting. Each block explanation includes what it does, a real example sentence, a common mistake, clickable related blocks and a category mini lesson, all in English and Persian.
 - Drag blocks from the colored toolbox or search with plain words in English or Persian. The toolbox now has 90 blocks: the core blocks, the Telegram mega pack, database blocks, game economy blocks, shop blocks, API/internet blocks (GET/POST, advanced headers and .env key names, RSS, email) and AI blocks (OpenAI-compatible chat, summarize, translate, classify). Search results are added at the center of the canvas.
 - Round value sockets are typed (text, number, true/false, user, message, list, table). Wrong pieces refuse to connect and show a plain-language explanation with the right fix.
@@ -135,10 +144,10 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Security](docs/09-security-privacy.md) · [Roadmap](docs/10-roadmap.md) · [Advanced Telegram](docs/11-advanced-telegram.md)
 - [Performance](docs/12-performance-and-ci.md) · [AI copilot](docs/13-ai-copilot.md) · [Deployment & observability](docs/14-deployment-observability.md)
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
-- [Release checklist & regression policy](docs/24-release-checklist.md) · [Benchmarks](BENCHMARKS.md)
+- [Release checklist & regression policy](docs/24-release-checklist.md) · [Windows install & updates](docs/25-windows-install.md) · [1.0 release notes](docs/release-notes-1.0.md) · [Benchmarks](BENCHMARKS.md) · [Download page](site/index.html)
 
 ## Status
-Stage 12 is in place: deterministic fuzzing for `.botforge` files, IR and simulator inputs in TypeScript and Rust (corrupted or truncated files always return structured errors and never crash), in-app private bug reports with automatic secret scrubbing, a release checklist and regression policy, published benchmark numbers with trends (startup, memory, export time, 5,000-block performance, frontend bundle and Windows artifact size), and all quality gates green in CI. See [PROGRESS.md](PROGRESS.md).
+Version 1.0 is ready for Windows: NSIS installer for Windows 10/11 x64 with current-user install, automatic WebView2 bootstrapper and silent clean-install smoke test in GitHub Actions; GitHub Releases update checker; bilingual download page and animated demo; tag-triggered release workflow with checksums; transparent SmartScreen guidance; automatic v1/v2 → v3 project migration with backup/restore; and the full 90-block studio, simulator, learning path, fuzzing and benchmark suite. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

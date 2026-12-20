@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@botforge/ui";
 
-import { useI18n } from "../i18n";
+import { APP_VERSION } from "../app-info";
+import { interpolate, useI18n } from "../i18n";
 import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
+import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
 import { BugReportDialog } from "./BugReportDialog";
 
 interface AdvancedPanelProps {
@@ -52,12 +54,23 @@ export function AdvancedPanel({
 }: AdvancedPanelProps) {
   const { t } = useI18n();
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
+
+  async function handleCheckUpdates() {
+    setUpdateChecking(true);
+    try {
+      setUpdateResult(await checkForUpdates(APP_VERSION));
+    } finally {
+      setUpdateChecking(false);
+    }
+  }
 
   useEffect(() => {
     if (bugReportOpen) {
@@ -251,6 +264,66 @@ export function AdvancedPanel({
                 <small>{t.advanced.persianNumeralsHint}</small>
               </span>
             </label>
+          </section>
+
+          <section className="settings-group" aria-labelledby="settings-updates">
+            <div className="settings-label-row">
+              <h3 id="settings-updates">{t.updates.title}</h3>
+              <span className="status-pill status-neutral">
+                {interpolate(t.updates.currentVersion, { version: APP_VERSION })}
+              </span>
+            </div>
+            <p className="field-hint">{t.updates.safe}</p>
+            <div className="update-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleCheckUpdates()}
+                disabled={updateChecking}
+              >
+                <Icon name="sparkles" size={18} />
+                <span>{updateChecking ? t.updates.checking : t.updates.check}</span>
+              </button>
+              {updateResult?.status === "up-to-date" ? (
+                <p className="field-hint" role="status">
+                  {interpolate(t.updates.upToDate, {
+                    version: updateResult.latestVersion ?? APP_VERSION,
+                  })}
+                </p>
+              ) : null}
+              {updateResult?.status === "available" ? (
+                <div className="update-result" role="status">
+                  <p>
+                    {interpolate(t.updates.available, {
+                      version: updateResult.latestVersion ?? "",
+                    })}
+                  </p>
+                  <a
+                    className="secondary-button"
+                    href={updateResult.downloadUrl ?? updateResult.releaseUrl ?? RELEASES_PAGE_URL}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    <Icon name="export" size={18} />
+                    <span>{t.updates.download}</span>
+                  </a>
+                </div>
+              ) : null}
+              {updateResult?.status === "error" ? (
+                <div className="update-result" role="status">
+                  <p>{t.updates.error}</p>
+                  <a
+                    className="secondary-button"
+                    href={RELEASES_PAGE_URL}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    <Icon name="export" size={18} />
+                    <span>{t.updates.download}</span>
+                  </a>
+                </div>
+              ) : null}
+            </div>
           </section>
         </div>
 

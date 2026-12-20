@@ -23,7 +23,12 @@ jobs:
           test -f README.md && test -f README.fa.md && test -f AGENTS.md
           test -f docs/stages/stage-00-foundation.md
           test -f .github/workflows/ci.yml
+          test -f .github/workflows/release.yml
+          test -f .github/workflows/windows-build.yml
           test -f docs/templates/ci.yml
+          test -f site/index.html
+          test -f docs/25-windows-install.md
+          test -f docs/release-notes-1.0.md
           ls docs/stages/stage-*.md | wc -l
       - name: Secret scan (basic)
         run: |

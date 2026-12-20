@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn exposes_package_version() {
-        assert_eq!(contract_version(), "0.1.0");
+        assert_eq!(contract_version(), "1.0.0");
     }
 
     #[test]

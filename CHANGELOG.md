@@ -1,6 +1,16 @@
 # تغییرات
 
-## Unreleased
+## 1.0.0 — انتشار ویندوز (۲۰ دسامبر ۲۰۲۶)
+
+**یادداشت انتشار ۱٫۰:** اولین انتشار ویندوز BotForge Studio با ۹۰ بلوک، خروجی Python/TypeScript/Rust، شبیه‌ساز، دیتابیس، بازی/فروشگاه، API/AI، آموزش تعاملی، نصبی NSIS با WebView2 خودکار، بررسی به‌روزرسانی از GitHub Releases و مهاجرت خودکار پروژه‌های قدیمی. جزئیات کامل در `docs/release-notes-1.0.md` و `docs/25-windows-install.md`.
+
+- **مرحله ۱۳ — انتشار ویندوز:**
+  - نسخه ۱٫۰٫۰ در Cargo workspace، packageها، `tauri.conf.json` و `app-info` هماهنگ شد؛ `APP_VERSION` و گزارش باگ به ۱٫۰ رسیدند.
+  - نصبی NSIS در `tauri.conf.json` (`targets: ["nsis"]`) با نصب `currentUser`، انتخاب زبان English/Farsi و `webviewInstallMode: embedBootstrapper` (نصب خودکار WebView2 هنگام نبود)؛ `publisher`, `shortDescription`, `longDescription` و `category` تنظیم شد.
+  - ورک‌فلوی `Windows build` اکنون `tauri build --bundles nsis` می‌سازد، نصب بی‌صدا در پوشه تمیز را آزمایش می‌کند و دو آرتیفکت `botforge-studio-windows-x64` و `botforge-studio-windows-installer` (شامل `SHA256SUMS.txt`) آپلود می‌کند. ورک‌فلوی جدید `release.yml` با تگ `v*` یا دستی، نصب‌کننده و checksum را در GitHub Release منتشر می‌کند.
+  - بررسی به‌روزرسانی داخل اپ (`src/updates.ts` و بخش Updates در پنل حرفه‌ای): مقایسه نسخه معنایی، خواندن آخرین GitHub Release، انتخاب فایل `setup.exe`، لینک دانلود/صفحه انتشار و پیام آرام در قطعی شبکه؛ اپ هرگز به‌خاطر خطای شبکه نمی‌خوابد.
+  - صفحه دانلود عمومی دوزبانه در `site/` با دکمه دانلود، توضیح SmartScreen، انیمیشن SVG (`demo.svg`) و راهنمای نصب؛ مستندات `docs/25-windows-install.md` و `docs/release-notes-1.0.md`؛ مسیر مهاجرت v1/v2→v3 با پشتیبان/بازگرداندن تست شد.
+  - تست‌های جدید `updates.test.tsx` (نسخه‌ها، موفق/هم‌نسخه/خطا، UI) و `quality/release.test.ts` (هم‌گامی نسخه‌ها، پیکربندی NSIS/WebView2، ورک‌فلوها، سایت و مهاجرت قدیمی)؛ مجموع ۱۲۹ تست TS و ۴۶ تست Rust پاس.
 
 - **مرحله ۱۲ — سخت‌گیری کیفیت و شکار باگ:**
   - فازینگ قطعی و بدون وابستگی جدید: ۳۰۰ فایل پروژه جهش‌یافته/بریده/تصادفی و ۳۰۰ IR در `apps/studio/src/quality/fuzz.test.ts`، تست فایل خراب ۲۰۰ کیلوبایتی در localStorage، ۲۴۰ ورودی تصادفی workspace/شبیه‌ساز، و ۷۵۰ ورودی تصادفی/جهشی `validate_json`/`migrate_json` در `crates/ir/tests/fuzz.rs`؛ همه ورودی‌های خراب خطای ساختاریافته برمی‌گردانند و هیچ کرشی رخ نمی‌دهد.

@@ -2879,3 +2879,28 @@ button.diagnostic-item:hover {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Stage 13: update checker */
+.update-actions {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.update-result {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-soft);
+}
+
+.update-result p {
+  margin: 0;
+}
+
+a.secondary-button {
+  text-decoration: none;
+}

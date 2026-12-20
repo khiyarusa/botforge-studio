@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-codegen-python"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "botforge-export-common",
  "botforge-ir",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-codegen-rust"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "botforge-export-common",
  "botforge-ir",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-codegen-typescript"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "botforge-export-common",
  "botforge-ir",
@@ -169,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "botforge-codegen-python",
  "botforge-codegen-rust",
@@ -180,7 +180,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-export-common"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "botforge-ir",
  "serde",
@@ -189,7 +189,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-ir"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -197,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "botforge-studio"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "botforge-core",
  "tauri",

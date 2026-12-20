@@ -1,0 +1,124 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  --bg: #fff8f2;
+  --card: #ffffff;
+  --text: #2b2140;
+  --muted: #5e5275;
+  --primary: #5b3fd6;
+  --accent: #ff8f70;
+  --border: #eadfd7;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: radial-gradient(circle at 12% 0%, #ffe0d5, transparent 30rem), var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+.site-header,
+main,
+footer {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 1.25rem;
+}
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.ghost {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+}
+.hero {
+  padding: 2.5rem 0 1.5rem;
+}
+.eyebrow {
+  color: var(--primary);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.1;
+  margin: 0.3rem 0 1rem;
+}
+.lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 44rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+.actions a,
+.install-card a {
+  text-decoration: none;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.4rem;
+  border-radius: 999px;
+  font-weight: 750;
+  min-height: 2.75rem;
+}
+.primary {
+  background: var(--primary);
+  color: #fff;
+}
+.secondary {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.note {
+  color: var(--muted);
+  max-width: 44rem;
+}
+.demo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1.5rem;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+  box-shadow: 0 10px 28px rgba(43, 33, 64, 0.08);
+}
+.demo img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 1rem;
+}
+.install-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+}
+footer {
+  color: var(--muted);
+  text-align: center;
+}

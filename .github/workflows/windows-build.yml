@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   windows-build:
-    name: Build Windows executable
+    name: Build Windows executable and NSIS installer
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,11 +32,48 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build frontend
         run: pnpm build
-      - name: Build Tauri app
-        run: cargo build --release --manifest-path apps/studio/src-tauri/Cargo.toml
+      - name: Build Tauri app and NSIS installer
+        run: pnpm --filter @botforge/studio exec tauri build --bundles nsis
+      - name: Smoke-test NSIS installer on a clean folder
+        shell: pwsh
+        run: |
+          $installers = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse -ErrorAction SilentlyContinue
+          if (-not $installers) { throw "NSIS installer not found" }
+          $installer = $installers | Sort-Object Length -Descending | Select-Object -First 1
+          $installDir = Join-Path $env:RUNNER_TEMP "BotForgeStudioSmoke"
+          if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
+          New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+          $proc = Start-Process -FilePath $installer.FullName -ArgumentList "/S", "/D=$installDir" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Installer exited with code $($proc.ExitCode)" }
+          $searchRoots = @($installDir, (Join-Path $env:LOCALAPPDATA "BotForge Studio"), (Join-Path $env:LOCALAPPDATA "Programs\BotForge Studio"))
+          $exe = $null
+          foreach ($root in $searchRoots) {
+            if (Test-Path $root) {
+              $found = Get-ChildItem -Path $root -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "botforge" } | Select-Object -First 1
+              if ($found) { $exe = $found; break }
+            }
+          }
+          if (-not $exe) { throw "Installed executable not found after silent install" }
+          if ($exe.Length -lt 1000000) { throw "Installed executable looks too small: $($exe.Length)" }
+          Write-Host "Clean silent install OK: $($exe.FullName) ($([math]::Round($exe.Length/1MB,2)) MiB)"
+      - name: Prepare installer checksum and copy executable
+        shell: pwsh
+        run: |
+          $installers = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse
+          if (-not $installers) { throw "NSIS installer not found" }
+          $installer = $installers | Sort-Object Length -Descending | Select-Object -First 1
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path target/release/bundle/nsis/SHA256SUMS.txt -Value "$hash  $($installer.Name)"
+          Copy-Item target/release/botforge-studio.exe target/release/bundle/nsis/botforge-studio.exe -Force
       - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
           name: botforge-studio-windows-x64
           path: target/release/botforge-studio.exe
+          if-no-files-found: error
+      - name: Upload NSIS installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: botforge-studio-windows-installer
+          path: target/release/bundle/nsis/*
           if-no-files-found: error

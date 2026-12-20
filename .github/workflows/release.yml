@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    name: Publish Windows 1.0 release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build frontend
+        run: pnpm build
+      - name: Build NSIS installer
+        run: pnpm --filter @botforge/studio exec tauri build --bundles nsis
+      - name: Collect release files and checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-files | Out-Null
+          $installer = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer not found" }
+          Copy-Item $installer.FullName "release-files/$($installer.Name)"
+          Copy-Item target/release/botforge-studio.exe release-files/botforge-studio.exe
+          $hash = (Get-FileHash "release-files/$($installer.Name)" -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path release-files/SHA256SUMS.txt -Value "$hash  $($installer.Name)"
+          Get-ChildItem release-files
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-files/*.exe
+            release-files/SHA256SUMS.txt
+          generate_release_notes: true
+          fail_on_unmatched_files: true

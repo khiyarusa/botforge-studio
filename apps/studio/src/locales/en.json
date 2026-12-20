@@ -1399,5 +1399,16 @@
     "close": "Close bug report",
     "done": "Done",
     "safeNote": "Secrets and personal data are automatically removed."
+  },
+  "updates": {
+    "title": "Updates",
+    "currentVersion": "Version {{version}}",
+    "check": "Check for updates",
+    "checking": "Checking GitHub Releases…",
+    "upToDate": "You have the newest version ({{version}}).",
+    "available": "Version {{version}} is ready to download.",
+    "download": "Open download page",
+    "error": "Could not check for updates right now. You can open the download page manually.",
+    "safe": "Updating keeps your projects and migration backups safe."
   }
 }

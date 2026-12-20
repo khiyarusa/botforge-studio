@@ -583,3 +583,28 @@
 
 ### عمداً به مرحله بعد ماند
 - نصب‌کننده ویندوز/انتشار رسمی، انتخابگر بومی پوشه و بهینه‌سازی شکستن باندل Blockly → مرحله‌های ۱۳ و ۱۹؛ در این مرحله فازینگ، گزارش باگ داخل اپ، چک‌لیست/سیاست رگرسیون و بنچمارک‌های روند تحویل شد.
+
+## مرحله ۱۳ — انتشار ویندوز
+
+### کارهای انجام‌شده
+- **نسخه ۱٫۰:** نسخه در `Cargo.toml`, `package.json`, `apps/studio/package.json`, `tauri.conf.json`, `apps/studio/src/app-info.ts` و تست‌های `contract_version` به `1.0.0` هماهنگ شد؛ یادداشت انتشار `docs/release-notes-1.0.md` و مسیر مهاجرت v1/v2→v3 با پشتیبان مستند شد.
+- **نصبی NSIS و WebView2:** `apps/studio/src-tauri/tauri.conf.json` با هدف `nsis`، `installMode: currentUser`، زبان‌های English/Farsi، `webviewInstallMode: embedBootstrapper` بی‌صدا، publisher/copyright/category و توضیحات؛ نصبی بدون Administrator و با نصب خودکار WebView2.
+- **ورک‌فلوهای ویندوز/انتشار:** `windows-build.yml` اکنون `tauri build --bundles nsis` می‌سازد، تست دود نصب بی‌صدا در پوشه تمیز (`/S /D=...`)، بررسی وجود فایل اجرایی، ساخت `SHA256SUMS.txt` و آپلود آرتیفکت‌های `botforge-studio-windows-x64` و `botforge-studio-windows-installer`. ورک‌فلوی جدید `release.yml` با تگ `v*` یا دستی، فایل‌های `.exe` و checksum را در GitHub Release منتشر می‌کند.
+- **به‌روزرسانی از GitHub Releases:** `apps/studio/src/updates.ts` با `parseVersion`/`compareVersions`/`isNewerVersion`/`checkForUpdates` و بخش Updates در پنل حرفه‌ای؛ نمایش نسخه فعلی، تشخیص نسخه جدید، انتخاب `setup.exe`، لینک دانلود و پیام آرام در خطای شبکه/آفلاین. تست‌های `updates.test.tsx` unit و UI.
+- **سایت/دانلود/راهنما:** صفحه دوزبانه `site/index.html` + `site/styles.css` + انیمیشن `site/demo.svg` با دکمه دانلود، توضیح SmartScreen و راهنمای نصب؛ `docs/25-windows-install.md` و `docs/release-notes-1.0.md`؛ به‌روزرسانی چک‌های `ci.yml`/`docs/templates/ci.yml` برای وجود این فایل‌ها.
+- **تست کیفیت انتشار:** `apps/studio/src/quality/release.test.ts` هم‌گامی نسخه‌ها، پیکربندی NSIS/WebView2/زبان‌ها، ورک‌فلوها، سایت/انیمیشن/مستندات و مسیر مهاجرت `.botforge` قدیمی را بررسی می‌کند.
+- **مستندات:** `README.md`, `README.fa.md`, `CHANGELOG.md`, `DECISIONS.md`، `docs/24-release-checklist.md` (لینک/به‌روزرسانی) و `docs/25-windows-install.md`/`docs/release-notes-1.0.md` به‌روز شدند.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۲۹ تست TS پاس (۱۱۹ `apps/studio` شامل ۴ تست به‌روزرسانی و ۴ تست بسته انتشار؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس (نسخه contract به ۱٫۰ به‌روز شد).
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI؛ وضعیت بیلد NSIS و تست نصب تمیز ویندوز در همان اجرا ثبت می‌شود.
