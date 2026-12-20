@@ -573,5 +573,13 @@
 - `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس (شامل ۳ تست فازینگ `crates/ir/tests/fuzz.rs`).
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `a440f93`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50691035831](https://github.com/khiyarusa/botforge-studio/actions/runs/50691035831)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅ (شامل فازینگ Rust)
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50691035821](https://github.com/khiyarusa/botforge-studio/actions/runs/50691035821)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
+
+### عمداً به مرحله بعد ماند
+- نصب‌کننده ویندوز/انتشار رسمی، انتخابگر بومی پوشه و بهینه‌سازی شکستن باندل Blockly → مرحله‌های ۱۳ و ۱۹؛ در این مرحله فازینگ، گزارش باگ داخل اپ، چک‌لیست/سیاست رگرسیون و بنچمارک‌های روند تحویل شد.
