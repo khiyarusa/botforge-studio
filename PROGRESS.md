@@ -365,9 +365,15 @@
 ### شاهد بنچمارک (محلی)
 - بنچمارک عملکردی جدیدی در این مرحله لازم نبود؛ بنچمارک‌های مراحل ۰۲ تا ۰۶ (از جمله اندازه/شروع/حافظه سه خروجی) پابرجا هستند و بیلد فرانت‌اند بدون رگرسیون انجام شد.
 
-### شاهد CI (commit `...`)
-- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
-- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+### شاهد CI (commit `b6d3b59`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50656715199](https://github.com/khiyarusa/botforge-studio/actions/runs/50656715199)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅
+  - Rust format, clippy and tests ✅
+  - Generated Python export checks ✅
+  - Generated TypeScript export checks ✅
+  - Generated Rust export checks (clippy/tests both examples + three-language shared scenario) ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50656715137](https://github.com/khiyarusa/botforge-studio/actions/runs/50656715137)؛ آرتیفکت `botforge-studio-windows-x64` ساخته شد.
 
 ### عمداً به مرحله بعد ماند
 - طراح بصری دیتابیس، SQLite/PostgreSQL، مایگریشن خودکار و بلوک‌های داده پیشرفته → مرحله ۰۸.
