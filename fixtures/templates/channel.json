@@ -1,0 +1,111 @@
+{
+  "irVersion": 1,
+  "projectId": "template-channel",
+  "name": "Channel planner",
+  "blocks": [
+    {
+      "id": "evt-queue",
+      "type": "event_command",
+      "fields": {
+        "command": "/queue"
+      },
+      "next": "queue-post"
+    },
+    {
+      "id": "queue-post",
+      "type": "queue_post",
+      "inputs": {
+        "channel": "queue-channel",
+        "text": "queue-text"
+      }
+    },
+    {
+      "id": "queue-channel",
+      "type": "text_literal",
+      "fields": {
+        "value": "@my_channel"
+      }
+    },
+    {
+      "id": "queue-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Hello channel!"
+      }
+    },
+    {
+      "id": "evt-approve",
+      "type": "event_command",
+      "fields": {
+        "command": "/approve"
+      },
+      "next": "approve-post"
+    },
+    {
+      "id": "approve-post",
+      "type": "approve_post",
+      "inputs": {
+        "key": "approve-key"
+      }
+    },
+    {
+      "id": "approve-key",
+      "type": "text_literal",
+      "fields": {
+        "value": "queue:1"
+      }
+    },
+    {
+      "id": "evt-stats",
+      "type": "event_command",
+      "fields": {
+        "command": "/stats"
+      },
+      "next": "send-stats"
+    },
+    {
+      "id": "send-stats",
+      "type": "send_message",
+      "inputs": {
+        "text": "stats-text"
+      }
+    },
+    {
+      "id": "stats-text",
+      "type": "content_stats"
+    },
+    {
+      "id": "evt-schedule",
+      "type": "event_schedule",
+      "fields": {
+        "every": "day"
+      },
+      "next": "schedule-post"
+    },
+    {
+      "id": "schedule-post",
+      "type": "schedule_post",
+      "fields": {
+        "when": "09:00"
+      },
+      "inputs": {
+        "channel": "sched-channel",
+        "text": "sched-text"
+      }
+    },
+    {
+      "id": "sched-channel",
+      "type": "text_literal",
+      "fields": {
+        "value": "@my_channel"
+      }
+    },
+    {
+      "id": "sched-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Daily reminder post"
+      }
+    }
+  ]
+}

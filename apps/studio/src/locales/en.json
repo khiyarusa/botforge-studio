@@ -48,8 +48,16 @@
     "welcomeDescription": "Greets new members with a warm hello.",
     "shopName": "Shop helper",
     "shopDescription": "Shows products and takes simple orders.",
-    "quizName": "Quiz maker",
-    "quizDescription": "Asks fun questions and keeps score."
+    "supportName": "Support desk",
+    "supportDescription": "Answers common questions and remembers who needs a reply.",
+    "groupName": "Group guardian",
+    "groupDescription": "Welcomes new members and removes links from the group.",
+    "channelName": "Channel planner",
+    "channelDescription": "Queues channel posts for approval and shows content stats.",
+    "appointmentName": "Booking helper",
+    "appointmentDescription": "Offers time slots with buttons and confirms the booking.",
+    "contestName": "Contest host",
+    "contestDescription": "Registers players and lets admins announce results."
   },
   "examples": {
     "eyebrow": "Play and learn",
@@ -306,6 +314,160 @@
         "button1": "Yes",
         "button2": "No"
       }
+    },
+    "event_photo": {
+      "name": "When photo arrives",
+      "description": "Runs the blocks below when someone sends a photo.",
+      "sentence": "when a photo arrives"
+    },
+    "event_file": {
+      "name": "When file arrives",
+      "description": "Runs the blocks below when someone sends a file or document.",
+      "sentence": "when a file arrives"
+    },
+    "event_join": {
+      "name": "When someone joins",
+      "description": "Runs the blocks below when a new member joins the group.",
+      "sentence": "when someone joins the group"
+    },
+    "event_reaction": {
+      "name": "When reaction added",
+      "description": "Runs when someone reacts with this emoji.",
+      "sentence": "when reaction %1",
+      "defaults": {
+        "emoji": "👍"
+      }
+    },
+    "event_poll": {
+      "name": "When poll answered",
+      "description": "Runs when someone answers a poll.",
+      "sentence": "when a poll is answered"
+    },
+    "event_schedule": {
+      "name": "On a schedule",
+      "description": "Runs on a timer in the background. Add BOTFORGE_ADMIN_CHAT_ID in .env.",
+      "sentence": "every %1",
+      "defaults": {
+        "every": "hour"
+      },
+      "options": {
+        "everyMinute": "minute",
+        "everyHour": "hour",
+        "everyDay": "day"
+      }
+    },
+    "send_media": {
+      "name": "Send media",
+      "description": "Sends a photo, video or file from a link with a caption.",
+      "sentence": "send %1 from %2 with caption %3",
+      "defaults": {
+        "kind": "photo"
+      },
+      "options": {
+        "mediaPhoto": "photo",
+        "mediaVideo": "video",
+        "mediaDocument": "document"
+      }
+    },
+    "send_reply_keyboard": {
+      "name": "Send reply keyboard",
+      "description": "Sends a message with a regular keyboard under the chat.",
+      "sentence": "send %1 with reply keys %2, %3, %4",
+      "defaults": {
+        "button1": "Yes",
+        "button2": "No",
+        "button3": "Help"
+      }
+    },
+    "edit_message": {
+      "name": "Edit message",
+      "description": "Changes the text of an earlier message.",
+      "sentence": "edit %1 to %2"
+    },
+    "delete_message": {
+      "name": "Delete message",
+      "description": "Deletes a message from the chat.",
+      "sentence": "delete %1"
+    },
+    "pin_message": {
+      "name": "Pin message",
+      "description": "Pins a message in the chat.",
+      "sentence": "pin %1"
+    },
+    "send_channel_post": {
+      "name": "Post to channel",
+      "description": "Sends a post to a channel id or @username.",
+      "sentence": "post to channel %1: %2"
+    },
+    "subscribe_user": {
+      "name": "Save subscriber",
+      "description": "Remembers the current user so broadcasts can reach them.",
+      "sentence": "remember me for updates"
+    },
+    "broadcast_message": {
+      "name": "Broadcast message",
+      "description": "Dangerous: sends to every saved subscriber. Asks for confirmation first.",
+      "sentence": "broadcast to all %1"
+    },
+    "queue_post": {
+      "name": "Queue post",
+      "description": "Adds a channel post to the publishing queue.",
+      "sentence": "queue for channel %1: %2"
+    },
+    "approve_post": {
+      "name": "Approve and publish",
+      "description": "Sends a queued post and removes it from the queue.",
+      "sentence": "approve and publish %1"
+    },
+    "schedule_post": {
+      "name": "Schedule post",
+      "description": "Stores a channel post for a date or time.",
+      "sentence": "at %1 post to channel %2: %3",
+      "defaults": {
+        "when": "09:00"
+      }
+    },
+    "content_stats": {
+      "name": "Content stats",
+      "description": "Gives a short summary of queued posts, scheduled posts and subscribers.",
+      "sentence": "content stats"
+    },
+    "warn_user": {
+      "name": "Warn user",
+      "description": "Sends a warning to a group member with a reason.",
+      "sentence": "warn %1: %2"
+    },
+    "mute_user": {
+      "name": "Mute user",
+      "description": "Restricts a group member from speaking for some minutes.",
+      "sentence": "mute %1 for %2 minutes"
+    },
+    "ban_user": {
+      "name": "Ban user",
+      "description": "Dangerous: removes a member from the group. Asks for confirmation first.",
+      "sentence": "ban %1: %2"
+    },
+    "set_role": {
+      "name": "Set member role",
+      "description": "Dangerous: changes a member role. Asks for confirmation first.",
+      "sentence": "set role %1 for %2",
+      "defaults": {
+        "role": "member"
+      },
+      "options": {
+        "roleMember": "member",
+        "roleAdmin": "admin"
+      }
+    },
+    "text_contains": {
+      "name": "Text contains",
+      "description": "Checks whether text contains a word or phrase.",
+      "sentence": "%1 contains %2"
+    },
+    "user_id": {
+      "name": "User id",
+      "description": "Gets the current user id as text.",
+      "sentence": "user id"
     }
   },
   "editor": {
@@ -352,7 +514,13 @@
       "unsupported-version": "This project was made with a newer version of BotForge Studio. Update the app, then try again.",
       "invalid-fields": "This project file is missing important parts. Try a backup or an older .botforge file.",
       "read": "We couldn't read that file. Please try again."
-    }
+    },
+    "dangerBadge": "Needs care",
+    "dangerTitle": "This block can affect real people",
+    "dangerText": "“{{name}}” can ban, promote or message many people. Only add it if you understand what it does.",
+    "dangerConfirm": "Add it anyway",
+    "dangerCancel": "Cancel",
+    "dangerProjectWarning": "This project includes dangerous blocks (ban, broadcast or role change). They ask for confirmation and need admin rights."
   },
   "validation": {
     "errorTitle": "Oops, something needs fixing",

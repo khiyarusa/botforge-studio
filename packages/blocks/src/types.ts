@@ -53,6 +53,8 @@ export interface BlockDefinition {
   parts?: readonly BlockPart[];
   /** Statement inputs rendered as additional rows (message1, message2, ...). */
   statementInputs?: readonly StatementInputDef[];
+  /** Dangerous blocks need an explicit confirmation and warning in the UI. */
+  dangerous?: boolean;
 }
 
 export function socketCheck(socket: SocketType): string {

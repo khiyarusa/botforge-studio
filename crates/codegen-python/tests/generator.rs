@@ -7,7 +7,7 @@ use botforge_codegen_python::{
     generate, generate_json, CommentsLanguage, ExportError, ExportFile, ExportOptions,
     FolderStructure, OutputMode, ReadmeLanguage, TransportMode,
 };
-use botforge_ir::{migrate_json, validate_project, IrBlock, ProjectIr};
+use botforge_ir::{migrate_json, validate_project, IrBlock, ProjectIr, ALL_BLOCK_TYPES};
 use serde_json::Value;
 
 const VALID_WELCOME: &str = include_str!("../../../fixtures/ir/valid-welcome.json");
@@ -567,4 +567,14 @@ asyncio.run(main())
         &["-m", "unittest", "discover", "-s", "tests", "-v"],
     );
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn supports_every_catalog_block_type() {
+    for block_type in ALL_BLOCK_TYPES {
+        assert!(
+            botforge_codegen_python::supports_block(block_type),
+            "missing {block_type}"
+        );
+    }
 }

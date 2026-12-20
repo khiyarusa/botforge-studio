@@ -1,0 +1,77 @@
+{
+  "irVersion": 1,
+  "projectId": "template-contest",
+  "name": "Contest host",
+  "blocks": [
+    {
+      "id": "evt-join",
+      "type": "event_command",
+      "fields": {
+        "command": "/join"
+      },
+      "next": "save-player"
+    },
+    {
+      "id": "save-player",
+      "type": "subscribe_user",
+      "next": "send-joined"
+    },
+    {
+      "id": "send-joined",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-joined"
+      }
+    },
+    {
+      "id": "txt-joined",
+      "type": "text_literal",
+      "fields": {
+        "value": "You are in the contest!"
+      }
+    },
+    {
+      "id": "evt-announce",
+      "type": "event_command",
+      "fields": {
+        "command": "/announce"
+      },
+      "next": "announce-if"
+    },
+    {
+      "id": "announce-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "announce-admin"
+      },
+      "statements": {
+        "do": "announce-all"
+      }
+    },
+    {
+      "id": "announce-admin",
+      "type": "user_is_admin",
+      "inputs": {
+        "user": "announce-admin-user"
+      }
+    },
+    {
+      "id": "announce-admin-user",
+      "type": "user_sender"
+    },
+    {
+      "id": "announce-all",
+      "type": "broadcast_message",
+      "inputs": {
+        "text": "announce-text"
+      }
+    },
+    {
+      "id": "announce-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Contest results are ready!"
+      }
+    }
+  ]
+}

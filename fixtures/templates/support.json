@@ -1,0 +1,53 @@
+{
+  "irVersion": 1,
+  "projectId": "template-support",
+  "name": "Support desk",
+  "blocks": [
+    {
+      "id": "evt-msg",
+      "type": "event_message",
+      "next": "save-user"
+    },
+    {
+      "id": "save-user",
+      "type": "subscribe_user",
+      "next": "send-ack"
+    },
+    {
+      "id": "send-ack",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-ack"
+      }
+    },
+    {
+      "id": "txt-ack",
+      "type": "text_literal",
+      "fields": {
+        "value": "Thanks, we saved your question for the support team."
+      }
+    },
+    {
+      "id": "evt-close",
+      "type": "event_button",
+      "fields": {
+        "payload": "Close ticket"
+      },
+      "next": "send-closed"
+    },
+    {
+      "id": "send-closed",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-closed"
+      }
+    },
+    {
+      "id": "txt-closed",
+      "type": "text_literal",
+      "fields": {
+        "value": "Ticket closed. Send /support anytime."
+      }
+    }
+  ]
+}

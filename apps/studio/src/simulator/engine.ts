@@ -46,6 +46,7 @@ export interface SimulationStep {
   message?: ChatMessage;
   variable?: { name: string; value: number };
   table?: { key: string; value: string };
+  tableRemoved?: string;
 }
 
 export interface SimulationResult {
@@ -298,6 +299,27 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
       recordStep();
       return { kind: "table", value: { key, value } };
     }
+    case "text_contains": {
+      const text = asText(evaluateInput(block, "text", context)).toLocaleLowerCase();
+      const fragment = asText(evaluateInput(block, "fragment", context)).toLocaleLowerCase();
+      recordStep();
+      return { kind: "boolean", value: fragment.length > 0 && text.includes(fragment) };
+    }
+    case "user_id": {
+      recordStep();
+      return { kind: "text", value: String(context.user.id) };
+    }
+    case "content_stats": {
+      const keys = Object.keys(context.state.tables);
+      const queued = keys.filter((key) => key.startsWith("queue:")).length;
+      const scheduled = keys.filter((key) => key.startsWith("schedule:")).length;
+      const subscribers = keys.filter((key) => key.startsWith("subscriber:")).length;
+      recordStep();
+      return {
+        kind: "text",
+        value: `queued=${queued}, scheduled=${scheduled}, subscribers=${subscribers}`,
+      };
+    }
     default:
       return undefined;
   }
@@ -373,6 +395,147 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
       }
       break;
     }
+    case "send_media": {
+      const kind = fieldText(block, "kind");
+      const url = asText(evaluateInput(block, "url", context));
+      const caption = asText(evaluateInput(block, "caption", context));
+      pushBotMessage(context, block, {
+        text: caption ? `${caption} (${kind}: ${url})` : `[${kind}] ${url}`,
+      });
+      break;
+    }
+    case "send_reply_keyboard": {
+      const text = asText(evaluateInput(block, "text", context));
+      const buttons: ChatButton[] = [];
+      for (const name of ["button1", "button2", "button3"]) {
+        const label = fieldText(block, name).trim();
+        if (label.length > 0) {
+          buttons.push({ text: label, payload: label });
+        }
+      }
+      pushBotMessage(context, block, buttons.length > 0 ? { text, buttons } : { text });
+      break;
+    }
+    case "edit_message": {
+      const message = asMessage(evaluateInput(block, "message", context));
+      const text = asText(evaluateInput(block, "text", context));
+      if (message) {
+        const existing = context.state.messages.find((item) => item.id === message.id);
+        if (existing) {
+          existing.text = text;
+        }
+      }
+      context.steps.push({ blockId: block.id });
+      break;
+    }
+    case "delete_message": {
+      const message = asMessage(evaluateInput(block, "message", context));
+      if (message) {
+        context.state.messages = context.state.messages.filter((item) => item.id !== message.id);
+      }
+      context.steps.push({ blockId: block.id });
+      break;
+    }
+    case "pin_message": {
+      const message = asMessage(evaluateInput(block, "message", context));
+      pushBotMessage(context, block, {
+        text: `Pinned message ${message?.id ?? ""}`.trim(),
+      });
+      break;
+    }
+    case "send_channel_post": {
+      const channel = asText(evaluateInput(block, "channel", context));
+      const text = asText(evaluateInput(block, "text", context));
+      pushBotMessage(context, block, { text: `[${channel}] ${text}` });
+      break;
+    }
+    case "subscribe_user": {
+      const key = `subscriber:${context.user.id}`;
+      context.state.tables[key] = context.user.name;
+      context.steps.push({ blockId: block.id, table: { key, value: context.user.name } });
+      break;
+    }
+    case "broadcast_message": {
+      const text = asText(evaluateInput(block, "text", context));
+      const recipients = Object.keys(context.state.tables)
+        .filter((key) => key.startsWith("subscriber:"))
+        .sort();
+      for (const recipient of recipients) {
+        pushBotMessage(context, block, { text });
+        void recipient;
+      }
+      if (recipients.length === 0) {
+        context.steps.push({ blockId: block.id });
+      }
+      break;
+    }
+    case "queue_post": {
+      const channel = asText(evaluateInput(block, "channel", context));
+      const text = asText(evaluateInput(block, "text", context));
+      let index = 1;
+      while (`queue:${index}` in context.state.tables) {
+        index += 1;
+      }
+      const key = `queue:${index}`;
+      const value = `${channel}\n${text}`;
+      context.state.tables[key] = value;
+      context.steps.push({ blockId: block.id, table: { key, value } });
+      break;
+    }
+    case "approve_post": {
+      const key = asText(evaluateInput(block, "key", context));
+      const value = context.state.tables[key];
+      if (value) {
+        const [channel = "", ...rest] = value.split("\n");
+        const text = rest.join("\n");
+        delete context.state.tables[key];
+        pushBotMessage(context, block, { text: `[${channel}] ${text}` });
+        context.steps.push({ blockId: block.id, tableRemoved: key });
+      } else {
+        context.steps.push({ blockId: block.id });
+      }
+      break;
+    }
+    case "schedule_post": {
+      const when = fieldText(block, "when");
+      const channel = asText(evaluateInput(block, "channel", context));
+      const text = asText(evaluateInput(block, "text", context));
+      const key = `schedule:${when}`;
+      const value = `${channel}\n${text}`;
+      context.state.tables[key] = value;
+      context.steps.push({ blockId: block.id, table: { key, value } });
+      break;
+    }
+    case "warn_user": {
+      const user = asUser(evaluateInput(block, "user", context));
+      const reason = asText(evaluateInput(block, "reason", context));
+      pushBotMessage(context, block, {
+        text: `Warning for ${user?.name ?? "user"}: ${reason}`,
+      });
+      break;
+    }
+    case "mute_user": {
+      const user = asUser(evaluateInput(block, "user", context));
+      const minutes = asNumber(evaluateInput(block, "minutes", context));
+      pushBotMessage(context, block, {
+        text: `Muted ${user?.name ?? "user"} for ${minutes} minute(s).`,
+      });
+      break;
+    }
+    case "ban_user": {
+      const user = asUser(evaluateInput(block, "user", context));
+      const reason = asText(evaluateInput(block, "reason", context));
+      pushBotMessage(context, block, { text: `Banned ${user?.name ?? "user"}: ${reason}` });
+      break;
+    }
+    case "set_role": {
+      const role = fieldText(block, "role");
+      const user = asUser(evaluateInput(block, "user", context));
+      pushBotMessage(context, block, {
+        text: `Role of ${user?.name ?? "user"} set to ${role}.`,
+      });
+      break;
+    }
     default:
       context.steps.push({ blockId: block.id });
   }
@@ -439,7 +602,26 @@ export function findMatchingEvents(ir: ProjectIr, input: SimulatorInput): IrBloc
         normalizeButtonValue(input.button.payload)
       );
     }
-    return false;
+    if (input.button) {
+      return false;
+    }
+    const text = normalizeButtonValue(input.text);
+    switch (block.type) {
+      case "event_photo":
+        return text === "[photo]";
+      case "event_file":
+        return text === "[file]";
+      case "event_join":
+        return text === "[join]";
+      case "event_reaction":
+        return text === normalizeButtonValue(`[reaction] ${fieldText(block, "emoji")}`);
+      case "event_poll":
+        return text === "[poll]";
+      case "event_schedule":
+        return text === `[schedule:${fieldText(block, "every").toLocaleLowerCase()}]`;
+      default:
+        return false;
+    }
   });
 }
 

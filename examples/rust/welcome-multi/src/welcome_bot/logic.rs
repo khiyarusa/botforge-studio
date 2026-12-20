@@ -61,6 +61,7 @@ impl Logic {
     }
 
     async fn run_b_send_1(&mut self, transport: &dyn Transport) -> BotResult<()> {
+        let _ = transport;
         let text = self.value_b_txt_1();
         transport.send_message(&text, &SendOptions::default()).await?;
         Ok(())

@@ -389,4 +389,97 @@ describe("scenario runner", () => {
     expect(result.steps[2]?.passed).toBe(true);
     expect(createScenarioStep().input).toBe("");
   });
+
+  it("simulates stage 07 events, channel queue, broadcasts and moderation", () => {
+    const bot = project([
+      { id: "evt-queue", type: "event_command", fields: { command: "/queue" }, next: "queue" },
+      {
+        id: "queue",
+        type: "queue_post",
+        inputs: { channel: "queue-channel", text: "queue-text" },
+      },
+      { id: "queue-channel", type: "text_literal", fields: { value: "@channel" } },
+      { id: "queue-text", type: "text_literal", fields: { value: "Queued hello" } },
+      {
+        id: "evt-approve",
+        type: "event_command",
+        fields: { command: "/approve" },
+        next: "approve",
+      },
+      { id: "approve", type: "approve_post", inputs: { key: "approve-key" } },
+      { id: "approve-key", type: "text_literal", fields: { value: "queue:1" } },
+      { id: "evt-stats", type: "event_command", fields: { command: "/stats" }, next: "stats" },
+      { id: "stats", type: "send_message", inputs: { text: "stats-text" } },
+      { id: "stats-text", type: "content_stats" },
+      { id: "evt-sub", type: "event_command", fields: { command: "/sub" }, next: "subscribe" },
+      { id: "subscribe", type: "subscribe_user" },
+      { id: "evt-cast", type: "event_command", fields: { command: "/cast" }, next: "cast" },
+      { id: "cast", type: "broadcast_message", inputs: { text: "cast-text" } },
+      { id: "cast-text", type: "text_literal", fields: { value: "Hi everyone" } },
+      { id: "evt-ban", type: "event_command", fields: { command: "/ban" }, next: "ban" },
+      { id: "ban", type: "ban_user", inputs: { user: "ban-user", reason: "ban-reason" } },
+      { id: "ban-user", type: "user_sender" },
+      { id: "ban-reason", type: "text_literal", fields: { value: "Rules" } },
+      { id: "evt-photo", type: "event_photo", next: "photo-reply" },
+      { id: "photo-reply", type: "send_message", inputs: { text: "photo-text" } },
+      { id: "photo-text", type: "text_literal", fields: { value: "Nice photo!" } },
+      { id: "evt-schedule", type: "event_schedule", fields: { every: "day" }, next: "schedule" },
+      {
+        id: "schedule",
+        type: "schedule_post",
+        fields: { when: "09:00" },
+        inputs: { channel: "sched-channel", text: "sched-text" },
+      },
+      { id: "sched-channel", type: "text_literal", fields: { value: "@channel" } },
+      { id: "sched-text", type: "text_literal", fields: { value: "Daily post" } },
+      { id: "evt-check", type: "event_command", fields: { command: "/check" }, next: "check-if" },
+      {
+        id: "check-if",
+        type: "logic_if",
+        inputs: { condition: "contains" },
+        statements: { do: "check-send" },
+      },
+      {
+        id: "contains",
+        type: "text_contains",
+        inputs: { text: "haystack", fragment: "needle" },
+      },
+      { id: "haystack", type: "text_literal", fields: { value: "Hello world" } },
+      { id: "needle", type: "text_literal", fields: { value: "world" } },
+      { id: "check-send", type: "send_message", inputs: { text: "check-text" } },
+      { id: "check-text", type: "text_literal", fields: { value: "Contains it!" } },
+    ]);
+
+    const steps = [
+      "/queue",
+      "/stats",
+      "/approve",
+      "/sub",
+      "/cast",
+      "/ban",
+      "/check",
+      "[photo]",
+      "[schedule:day]",
+    ];
+    const results = [];
+    let state = undefined;
+    for (const input of steps) {
+      const result = runSimulation(bot, { text: input }, { previousState: state });
+      results.push(result);
+      state = result.finalState;
+    }
+
+    expect(results[0]?.finalState.tables["queue:1"]).toBe("@channel\nQueued hello");
+    expect(results[1]?.newMessages[0]?.text).toBe("queued=1, scheduled=0, subscribers=0");
+    expect(results[2]?.newMessages[0]?.text).toContain("Queued hello");
+    expect(results[2]?.finalState.tables["queue:1"]).toBeUndefined();
+    expect(results[3]?.finalState.tables["subscriber:1001"]).toBe("Mina");
+    expect(results[4]?.newMessages[0]?.text).toBe("Hi everyone");
+    expect(results[5]?.newMessages[0]?.text).toContain("Banned Mina: Rules");
+    expect(results[6]?.newMessages[0]?.text).toBe("Contains it!");
+    expect(results[7]?.newMessages[0]?.text).toBe("Nice photo!");
+    expect(results[7]?.matchedEvent).toBe(true);
+    expect(results[8]?.finalState.tables["schedule:09:00"]).toBe("@channel\nDaily post");
+    expect(results[8]?.matchedEvent).toBe(true);
+  });
 });

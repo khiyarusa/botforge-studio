@@ -29,4 +29,14 @@ export interface SendOptions {
 
 export interface Transport {
   sendMessage(text: string, options?: SendOptions): Promise<void>;
+  sendMedia(kind: string, url: string, caption: string): Promise<void>;
+  sendKeyboard(text: string, buttons: string[]): Promise<void>;
+  editMessage(messageId: string, text: string): Promise<void>;
+  deleteMessage(messageId: string): Promise<void>;
+  pinMessage(messageId: string): Promise<void>;
+  sendToChannel(chatId: string, text: string): Promise<void>;
+  warnUser(user: User, reason: string): Promise<void>;
+  muteUser(user: User, minutes: number): Promise<void>;
+  banUser(user: User, reason: string): Promise<void>;
+  setRole(user: User, role: string): Promise<void>;
 }

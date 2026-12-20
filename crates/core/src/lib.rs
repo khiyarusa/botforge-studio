@@ -170,6 +170,48 @@ mod tests {
     }
 
     #[test]
+    fn every_ready_template_validates_and_exports_in_all_three_languages() {
+        let templates_dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/templates");
+        let mut template_files: Vec<_> = std::fs::read_dir(&templates_dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension == "json")
+            })
+            .collect();
+        template_files.sort();
+        assert!(template_files.len() >= 6);
+        for path in template_files {
+            let raw = std::fs::read_to_string(&path).unwrap();
+            let report: Value = serde_json::from_str(&validate_project_json(&raw)).unwrap();
+            assert_eq!(
+                report["valid"],
+                Value::Bool(true),
+                "template {} is invalid: {}",
+                path.display(),
+                report
+            );
+            for (language, generator) in [
+                ("python", generate_python_export as fn(&str, &str) -> String),
+                ("typescript", generate_typescript_export),
+                ("rust", generate_rust_export),
+            ] {
+                let response: Value = serde_json::from_str(&generator(&raw, "{}")).unwrap();
+                assert_eq!(
+                    response["ok"],
+                    Value::Bool(true),
+                    "{language} failed for template {}: {}",
+                    path.display(),
+                    response
+                );
+                assert!(response["files"].as_array().unwrap().len() >= 8);
+            }
+        }
+    }
+
+    #[test]
     fn writes_export_to_empty_folder_and_refuses_overwrites() {
         let root = std::env::temp_dir().join(format!(
             "botforge-core-export-{}-{}",

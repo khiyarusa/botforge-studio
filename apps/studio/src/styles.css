@@ -2109,3 +2109,64 @@ button.diagnostic-item:hover {
 .compat-no {
   color: var(--color-muted);
 }
+
+/* Stage 07: dangerous block confirmation and project warning */
+.editor-alert-danger {
+  border-color: #e5a15d;
+  background: #fff4e4;
+  color: #6b3a08;
+}
+
+[data-theme="dark"] .editor-alert-danger {
+  background: #35230f;
+  color: #ffd9b0;
+  border-color: #8a5a1f;
+}
+
+.danger-dialog {
+  max-width: 30rem;
+}
+
+.danger-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.danger-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #ffe0b8;
+  color: #7a3f00;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .danger-badge {
+  background: #5b3a13;
+  color: #ffd9b0;
+}
+
+.danger-button {
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 0.55rem 0.9rem;
+  background: #b3261e;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.danger-button:hover {
+  background: #8f1d17;
+}
+
+.danger-button:focus-visible {
+  outline: 3px solid #b3261e;
+  outline-offset: 2px;
+}

@@ -1,0 +1,77 @@
+{
+  "irVersion": 1,
+  "projectId": "template-appointment",
+  "name": "Booking helper",
+  "blocks": [
+    {
+      "id": "evt-book",
+      "type": "event_command",
+      "fields": {
+        "command": "/book"
+      },
+      "next": "send-slots"
+    },
+    {
+      "id": "send-slots",
+      "type": "send_buttons",
+      "fields": {
+        "button1": "10:00",
+        "button2": "11:00"
+      },
+      "inputs": {
+        "text": "slots-text"
+      }
+    },
+    {
+      "id": "slots-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Pick a time for your appointment."
+      }
+    },
+    {
+      "id": "evt-10",
+      "type": "event_button",
+      "fields": {
+        "payload": "10:00"
+      },
+      "next": "book-10"
+    },
+    {
+      "id": "book-10",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-10"
+      }
+    },
+    {
+      "id": "txt-10",
+      "type": "text_literal",
+      "fields": {
+        "value": "Booked at 10:00."
+      }
+    },
+    {
+      "id": "evt-11",
+      "type": "event_button",
+      "fields": {
+        "payload": "11:00"
+      },
+      "next": "book-11"
+    },
+    {
+      "id": "book-11",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-11"
+      }
+    },
+    {
+      "id": "txt-11",
+      "type": "text_literal",
+      "fields": {
+        "value": "Booked at 11:00."
+      }
+    }
+  ]
+}

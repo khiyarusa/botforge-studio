@@ -52,9 +52,10 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 ```
 
 ### Using the block editor
-- Create a project from **New project** on the home page.
-- Drag blocks from the colored toolbox or search with plain words in English or Persian. Search results are added at the center of the canvas.
+- Create a project from **New project** on the home page, or pick a ready template (Welcome, Shop, Support, Group guardian, Channel planner, Booking, Contest). Templates are built from real blocks and validate before you edit them.
+- Drag blocks from the colored toolbox or search with plain words in English or Persian. The stage 07 Telegram mega pack adds 49 blocks in total: commands, messages, buttons, photos, files, joins, reactions, polls, schedules, media, inline/reply keyboards, edit/delete/pin, channel posting, publishing queue with approval and content stats, moderation (warn/mute/ban/role) and helper blocks. Search results are added at the center of the canvas.
 - Round value sockets are typed (text, number, true/false, user, message, list, table). Wrong pieces refuse to connect and show a plain-language explanation with the right fix.
+- Dangerous blocks (`ban_user`, `broadcast_message`, `set_role`) ask for a clear confirmation before they are kept, and projects containing them show a friendly caution banner.
 - The toolbar has undo, redo, zoom in/out and fit. Open **Advanced → Show power tools** to reveal duplicate/copy, group & collapse, expand, tidy up and the workspace minimap.
 - Work autosaves locally and flushes before the tab hides or closes. **Save file** downloads a versioned `.botforge` project; **Open file** imports one and explains broken files in plain language.
 
@@ -69,6 +70,7 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - **Preview files** validates the project with the Rust core first — broken projects never reach export — then shows the generated file tree and lets you inspect each file. **Save to folder** writes into a new or empty folder only and never overwrites existing files.
 - The **Block compatibility** table inside the export panel lists every block and which language supports it. All three languages support all 25 core blocks, and any future gap is shown openly, never silently dropped.
 - Generated Python projects use **aiogram 3.34.0**; generated TypeScript projects use **grammY 1.48.0** with **strict** TypeScript, ESM/NodeNext and `node:test`; generated Rust projects use **teloxide 0.17.0** with Tokio, typed errors (`BotError`), logging via `env_logger`, `.env` settings and readable `Logic`/`Transport` code without macro soup. All three load secrets only from `.env`, include `.env.example` with placeholders, run scripts (`.sh`/`.bat`), a bilingual README (with step-by-step Windows setup for Rust) and behavior tests with a fake Telegram transport that need no token or network.
+- The stage 07 blocks are implemented in all three adapters too: media, reply keyboards, edit/delete/pin, channel posts, queued/approved/scheduled content, subscriber broadcasts and group moderation. Scheduled events (`event_schedule`) run in the background when the numeric `BOTFORGE_ADMIN_CHAT_ID` is set in `.env`; `[photo]`, `[file]`, `[join]`, `[reaction] <emoji>`, `[poll]` and `[schedule:<every>]` are the shared simulator triggers that adapters send to the logic. The full block catalog with a real example for every block lives in [docs/03-block-catalog.md](docs/03-block-catalog.md).
 - Golden examples live in [examples/python/welcome-single](examples/python/welcome-single), [examples/python/welcome-multi](examples/python/welcome-multi), [examples/typescript/welcome-single](examples/typescript/welcome-single), [examples/typescript/welcome-multi](examples/typescript/welcome-multi), [examples/rust/welcome-single](examples/rust/welcome-single) and [examples/rust/welcome-multi](examples/rust/welcome-multi). The shared scenario check compares all three languages with `node scripts/behavior/check_three_lang_parity.mjs examples/python/welcome-single examples/typescript/welcome-single/dist/bot.js fixtures/behavior/greeting-scenario.json target/rust-export/debug/botforge-parity-runner`.
 
 ### Quality gates
@@ -106,7 +108,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 06 is in place: Python/aiogram 3, TypeScript/grammY and Rust/teloxide exports from the same versioned IR with shared options, strict-mode TypeScript, typed-error Rust with beginner-friendly Windows README, a transparent in-app block compatibility table where all three languages support every block, shared three-language behavioral scenario parity, committed golden examples, CI checks for all three languages and published size/startup/memory benchmarks. See [PROGRESS.md](PROGRESS.md).
+Stage 07 is in place: the Telegram mega pack with 49 blocks across events, media, keyboards, channel content, moderation and helpers; seven ready-made templates built only from blocks; confirmation and caution warnings for dangerous blocks; full block documentation with examples; and all new blocks working in Python, TypeScript and Rust exports with shared templates validated in every language. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

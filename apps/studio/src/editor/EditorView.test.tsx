@@ -1,3 +1,4 @@
+import { CORE_BLOCKS } from "@botforge/blocks";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as BlocklyTypes from "blockly/core";
@@ -455,7 +456,7 @@ describe("block editor (stage 02)", () => {
     await user.click(dialog.querySelector("summary")!);
     const table = within(dialog).getByRole("table");
     expect(within(table).getByText(en.blocks.send_message.name)).toBeInTheDocument();
-    expect(within(table).getAllByText(en.export.supported)).toHaveLength(25 * 3);
+    expect(within(table).getAllByText(en.export.supported)).toHaveLength(CORE_BLOCKS.length * 3);
     expect(within(table).queryAllByLabelText(en.export.notSupported)).toHaveLength(0);
 
     const rustOption = within(dialog).getByRole("option", {
@@ -491,6 +492,56 @@ describe("block editor (stage 02)", () => {
     const dialog = screen.getByRole("dialog", { name: en.export.title });
     await user.click(within(dialog).getByRole("button", { name: en.export.generate }));
     expect(await within(dialog).findByText(en.export.invalidIr)).toBeInTheDocument();
+  });
+
+  it("asks for confirmation before keeping dangerous blocks and warns when a project has them", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openFreshProject(user, "Careful bot");
+
+    const search = screen.getByRole("searchbox", { name: en.editor.searchLabel });
+    await user.type(search, "ban");
+    const banResult = await screen.findByRole("button", {
+      name: new RegExp(en.blocks.ban_user.name),
+    });
+    await user.click(banResult);
+
+    const firstDialog = await screen.findByRole("dialog", { name: en.editor.dangerTitle });
+    expect(firstDialog).toHaveTextContent(en.blocks.ban_user.name);
+    const cancelButtons = within(firstDialog).getAllByRole("button", {
+      name: en.editor.dangerCancel,
+    });
+    await user.click(cancelButtons[0]!);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: en.editor.dangerTitle })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText(en.editor.dangerBadge)).not.toBeInTheDocument();
+
+    await user.type(search, "ban");
+    await user.click(
+      await screen.findByRole("button", { name: new RegExp(en.blocks.ban_user.name) }),
+    );
+    const secondDialog = await screen.findByRole("dialog", { name: en.editor.dangerTitle });
+    await user.click(within(secondDialog).getByRole("button", { name: en.editor.dangerConfirm }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: en.editor.dangerTitle })).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByText(en.editor.dangerBadge)).toBeInTheDocument();
+    expect(screen.getByText(/Blocks: 1/)).toBeInTheDocument();
+  });
+
+  it("opens a ready-made template built from blocks and warns about its dangerous block", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
+    const contestLabel = en.templates.useLabel.replace("{{name}}", en.templates.contestName);
+    await user.click(screen.getByRole("button", { name: contestLabel }));
+    await user.click(screen.getByRole("button", { name: en.newProject.create }));
+
+    expect(screen.getByRole("heading", { name: en.templates.contestName })).toBeInTheDocument();
+    expect(await screen.findByText(en.editor.dangerBadge)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: en.editor.dangerTitle })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Blocks: 10/)).toBeInTheDocument();
   });
 
   it("renders the editor in Persian RTL with Persian numerals", async () => {

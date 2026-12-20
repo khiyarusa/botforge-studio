@@ -118,6 +118,14 @@ export function SimulatorPanel({
       const table = step.table;
       setTables((current) => ({ ...current, [table.key]: table.value }));
     }
+    if (step.tableRemoved) {
+      const key = step.tableRemoved;
+      setTables((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+    }
     onActiveBlockChange(step.blockId);
   }
 

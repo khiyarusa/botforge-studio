@@ -324,3 +324,54 @@
 - طراح بصری دیتابیس، بازی/اقتصاد/فروشگاه، هوش مصنوعی/API/اتوماسیون → مراحل ۰۸ تا ۱۰.
 - آموزش تعاملی/قالب‌ها و بازارچه، سخت‌گیری کیفیت/شکار باگ، انتشار ویندوز/نصب‌کننده → مراحل ۱۱ تا ۱۵.
 - استقرار واقعی Docker/وب‌هوک، مشاهده‌پذیری و کارایی افراطی → مراحل ۱۴/۱۸/۱۹.
+
+## مرحله ۰۷ — پک غول تلگرام (تکمیل شد)
+
+### چه ساخته شد
+- **۲۴ بلوک جدید (مجموع ۴۹ بلوک)** هم‌زمان در `crates/ir`، `packages/blocks` و `fixtures/ir/block-types.json`:
+  - رویدادها: `event_photo`, `event_file`, `event_join`, `event_reaction`, `event_poll`, `event_schedule`.
+  - پیام‌ها و محتوا: `send_media`, `send_reply_keyboard`, `edit_message`, `delete_message`, `pin_message`, `send_channel_post`, `queue_post`, `approve_post`, `schedule_post`, `content_stats`, `subscribe_user`, `broadcast_message`.
+  - گروه و مدیریت: `warn_user`, `mute_user`, `ban_user`, `set_role`.
+  - کمکی‌ها: `text_contains`, `user_id`.
+- **قرارداد ترابری گسترده در هر سه خروجی:** `Transport` علاوه بر `send_message` عملیات `send_media`, `send_keyboard`, `edit_message`, `delete_message`, `pin_message`, `send_to_channel`, `warn_user`, `mute_user`, `ban_user`, `set_role` را دارد. آداپتورهای واقعی aiogram 3.34.0 (هندلر پیام ترکیبی برای متن/عکس/فایل/عضویت، callback، reaction، poll_answer و زمان‌بند)، grammY 1.48.0 (`bot.on("message")` ترکیبی، `callback_query:data`، `message_reaction`، `poll_answer` و زمان‌بند) و teloxide 0.17.0 (`Dispatcher` با فیلترهای message/callback/reaction/poll و زمان‌بند Tokio) همه عملیات را پیاده می‌کنند. `event_schedule` با `BOTFORGE_ADMIN_CHAT_ID` عددی در `.env` در پس‌زمینه اجرا می‌شود و triggerهای مشترک `[photo]`, `[file]`, `[join]`, `[reaction] <emoji>`, `[poll]`, `[schedule:<every>]` بین Logic، شبیه‌ساز و آداپتورها یکسان‌اند.
+- **بلوک‌های خطرناک:** `ban_user`, `broadcast_message`, `set_role` با پرچم `dangerous` در کاتالوگ؛ دیالوگ تأیید ساده هنگام افزودن (با لغو = حذف بلوک و تأیید = نگه‌داشتن)، بنر «نیاز به احتیاط» برای پروژه‌های دارای بلوک خطرناک و توضیح خطرناک در locale دوزبانه. هنگام بازکردن پروژه/قالب موجود دیالوگ اضافه مزاحم نمی‌شود.
+- **هفت قالب آماده فقط با بلوک** در `fixtures/templates/`: welcome، shop (فروشگاه)، support (پشتیبانی)، group (نگهبان گروه با خوش‌آمد، حذف لینک و بن ادمین‌محور)، channel (برنامه‌ریز کانال با صف/تأیید/زمان‌بندی/آمار)، appointment (رزرو نوبت) و contest (مسابقه با ثبت مشترک و اعلام همگانی). `templates.ts` آن‌ها را به workspace قابل بارگذاری Blockly تبدیل می‌کند و ساخت پروژه از قالب واقعاً همان بلوک‌ها را در ویرایشگر می‌آورد.
+- **شبیه‌ساز:** پشتیبانی از همه رویدادها و بلوک‌های جدید شامل صف/تأیید/زمان‌بندی، ذخیره مشترک و پیام همگانی، اخطار/سکوت/بن/نقش، رسانه/کیبورد، متن شامل و شناسه کاربر؛ حذف جدول هم در `SimulationStep` و پنل شبیه‌ساز پشتیبانی می‌شود.
+- **مستندات بلوک:** `docs/03-block-catalog.md` برای هر ۴۹ بلوک نام فارسی/انگلیسی، دسته، توضیح فیلدها و یک مثال واقعی دارد و بخش بلوک‌های خطرناک و نمونه ترکیب واقعی ضمیمه شد؛ تست `docs.test.ts` وجود همه انواع کاتالوگ در مستند را تضمین می‌کند.
+- **اعتبارسنجی/تولید:** `supports_block` در هر سه تولیدکننده همه ۴۹ نوع را می‌پذیرد و بلوک ناشناخته را به‌جای حذف بی‌صدا رد می‌کند؛ تست `crates/core` همه قالب‌ها را اعتبارسنجی و در هر سه زبان تولید می‌کند. همه ۷ قالب به‌صورت محلی در Python (تست‌ها + آداپتور aiogram)، TypeScript (`tsc --noEmit` + تست‌ها) و Rust (`cargo clippy -D warnings` + تست‌ها) بدون خطا کامپایل/اجرا شدند.
+- **README/README.fa/DECISIONS/CHANGELOG/examples/README** به‌روز شدند.
+
+### شاهد پذیرش
+- [x] هر قالب آماده بدون کد و فقط با بلوک ساخته شد: هر ۷ قالب IR معتبر با صفر تشخیص‌اند، رفت‌وبرگشت IR↔Blockly حفظ می‌شود، در تست `crates/core` در هر سه زبان تولید می‌شوند و همه در تست‌های TS/Python/Rust کامپایل و تست‌هایشان پاس شد.
+- [x] بلوک‌های خطرناک تأیید و هشدار ساده دارند: تست UI افزودن `ban_user` (لغو/تأیید) و بنر هشدار، تست قالب contest بدون دیالوگ مزاحم و تست کاتالوگ برای `dangerous`؛ locale دوزبانه.
+- [x] مستند هر بلوک مثال واقعی دارد: جدول ۴۹ بلوکی `docs/03-block-catalog.md` با مثال و تست `docs.test.ts`.
+- [x] تست‌ها اضافه/به‌روز شدند: `templates.test.ts` (۴ تست)، `docs.test.ts`، تست شبیه‌ساز مرحله ۰۷، دو تست UI (خطرناک و قالب contest)، تست `crates/core` برای همه قالب‌ها و سه زبان، تست `supports_every_catalog_block_type` در Python و به‌روزرسانی تست جست‌وجو/جدول سازگاری.
+- [x] مستندات و CHANGELOG به‌روز شدند.
+- [x] گزارش پایان مرحله ثبت شد.
+
+### شاهد تست و گیت‌ها (محلی)
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۹۵ تست TS پاس (۸۵ `apps/studio` شامل ۴ تست قالب، مستندات، شبیه‌ساز و ۱۵ تست ویرایشگر/UI؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅ و `cargo fmt --manifest-path scripts/behavior/rust_runner/Cargo.toml -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۱ تست Rust پاس (۶ core شامل همه قالب‌ها، ۱۳ ir/fixture، ۸ Python، ۷ TypeScript، ۷ Rust).
+- نمونه‌های طلایی Python (۲+۲ تست، `compileall`، ساخت آداپتور aiogram)، TypeScript (typecheck و ۲+۲ تست) و Rust (clippy `-D warnings` و ۲+۲ تست) ✅.
+- هم‌ارزی سه‌زبانه: `Shared behavior scenario matches across Python, TypeScript and Rust (2 steps).` ✅
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار در خروجی‌ها.
+
+### شاهد بنچمارک (محلی)
+- بنچمارک عملکردی جدیدی در این مرحله لازم نبود؛ بنچمارک‌های مراحل ۰۲ تا ۰۶ (از جمله اندازه/شروع/حافظه سه خروجی) پابرجا هستند و بیلد فرانت‌اند بدون رگرسیون انجام شد.
+
+### شاهد CI (commit `...`)
+- CI (`.github/workflows/ci.yml`): ⏳ در انتظار push.
+- Windows build (`.github/workflows/windows-build.yml`): ⏳ در انتظار push.
+
+### عمداً به مرحله بعد ماند
+- طراح بصری دیتابیس، SQLite/PostgreSQL، مایگریشن خودکار و بلوک‌های داده پیشرفته → مرحله ۰۸.
+- بازی/اقتصاد/فروشگاه کامل و پرداخت واقعی → مرحله ۰۹.
+- هوش مصنوعی، API و اتوماسیون → مرحله ۱۰.
+- آموزش تعاملی/قالب‌های بیشتر و بازارچه، سخت‌گیری کیفیت/شکار باگ، انتخابگر بومی پوشه و انتشار ویندوز → مراحل ۱۱ تا ۱۵.
+- اتصال واقعی به Telegram (توکن/شبکه) در تست‌ها هرگز انجام نمی‌شود؛ آداپتورها فقط با ساخت/کامپایل و ترابری فرضی بررسی می‌شوند.

@@ -61,3 +61,17 @@ Build the Rust runner first with:
 
 بررسی سه‌زبانه بالا یک سناریو را روی خروجی Python، TypeScript و Rust اجرا می‌کند و نتیجه را
 مقایسه می‌کند. نمونه‌های Rust هم با تولیدکننده قطعی Rust ساخته می‌شوند و تست هم‌گامی Rust دارند.
+
+
+## Ready-made block templates (stage 07)
+
+Seven validated projects live in [`fixtures/templates`](../fixtures/templates): welcome,
+shop, support, group guardian, channel planner, booking and contest. They contain only
+blocks (no hand-written code), are converted to Blockly workspace state by the studio and
+are checked by TS and Rust tests; every template exports successfully to Python, TypeScript
+and Rust.
+
+هفت قالب آماده فقط با بلوک در `fixtures/templates` هستند: خوش‌آمد، فروشگاه، پشتیبانی،
+نگهبان گروه، برنامه‌ریز کانال، رزرو نوبت و مسابقه. همه با تست‌های TS و Rust بررسی می‌شوند و
+در هر سه زبان خروجی موفق می‌گیرند. کاتالوگ کامل ۴۹ بلوک با مثال در
+[`docs/03-block-catalog.md`](../docs/03-block-catalog.md) است.

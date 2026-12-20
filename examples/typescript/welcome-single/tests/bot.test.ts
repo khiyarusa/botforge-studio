@@ -20,6 +20,50 @@ class FakeTelegramTransport implements Transport {
       replyTo: options?.replyTo,
     });
   }
+
+  async sendMedia(kind: string, url: string, caption: string): Promise<void> {
+    this.messages.push({
+      text: caption || `[${kind}] ${url}`,
+      buttons: [],
+      replyTo: undefined,
+    });
+  }
+
+  async sendKeyboard(text: string, buttons: string[]): Promise<void> {
+    this.messages.push({ text, buttons: [...buttons], replyTo: undefined });
+  }
+
+  async editMessage(messageId: string, text: string): Promise<void> {
+    this.messages.push({ text, buttons: [], replyTo: messageId });
+  }
+
+  async deleteMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `deleted ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async pinMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `pinned ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async sendToChannel(chatId: string, text: string): Promise<void> {
+    this.messages.push({ text: `[${chatId}] ${text}`, buttons: [], replyTo: undefined });
+  }
+
+  async warnUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `warn ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async muteUser(user: User, minutes: number): Promise<void> {
+    this.messages.push({ text: `mute ${user.name} ${minutes}`, buttons: [], replyTo: undefined });
+  }
+
+  async banUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `ban ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async setRole(user: User, role: string): Promise<void> {
+    this.messages.push({ text: `role ${user.name} ${role}`, buttons: [], replyTo: undefined });
+  }
 }
 
 test("project logic starts", () => {

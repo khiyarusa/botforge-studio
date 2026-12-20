@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { PositionedMinimap } from "@blockly/workspace-minimap";
-import { CORE_BLOCKS, searchBlocks, type ConnectionProblem } from "@botforge/blocks";
+import {
+  CORE_BLOCKS,
+  getBlockDefinition,
+  searchBlocks,
+  type ConnectionProblem,
+} from "@botforge/blocks";
 import { Icon } from "@botforge/ui";
 import type * as BlocklyTypes from "blockly/core";
 
@@ -117,6 +122,10 @@ export function EditorView({
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [migrationNotice, setMigrationNotice] = useState<{ backupKey: string } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [dangerousPrompt, setDangerousPrompt] = useState<{
+    blockId: string;
+    type: string;
+  } | null>(null);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -139,6 +148,7 @@ export function EditorView({
   const irRef = useRef<ProjectIr>(ir);
   const refreshAnalysisRef = useRef<() => void>(() => undefined);
   const schedulePersistRef = useRef<() => void>(() => undefined);
+  const allowedBlockIdsRef = useRef<Set<string>>(new Set());
 
   projectRef.current = project;
   settingsRef.current = settings;
@@ -317,6 +327,7 @@ export function EditorView({
       workspace.clear();
       setFileError({ code: "invalid-fields" });
     }
+    allowedBlockIdsRef.current = new Set(workspace.getAllBlocks(false).map((block) => block.id));
 
     workspace.clearUndo();
     setBlockCount(workspace.getAllBlocks(false).length);
@@ -350,6 +361,18 @@ export function EditorView({
           }
         }
         return;
+      }
+
+      if (typedEvent.type === Blockly.Events.BLOCK_CREATE) {
+        const createdBlock = typedEvent.blockId ? workspace.getBlockById(typedEvent.blockId) : null;
+        if (createdBlock) {
+          const definition = getBlockDefinition(createdBlock.type);
+          if (definition?.dangerous && !allowedBlockIdsRef.current.has(createdBlock.id)) {
+            setDangerousPrompt({ blockId: createdBlock.id, type: createdBlock.type });
+          } else {
+            allowedBlockIdsRef.current.add(createdBlock.id);
+          }
+        }
       }
 
       if (
@@ -614,6 +637,33 @@ export function EditorView({
     }
   }
 
+  function confirmDangerousBlock() {
+    if (dangerousPrompt) {
+      allowedBlockIdsRef.current.add(dangerousPrompt.blockId);
+    }
+    setDangerousPrompt(null);
+  }
+
+  function cancelDangerousBlock() {
+    if (dangerousPrompt) {
+      const workspace = workspaceRef.current;
+      const block = workspace?.getBlockById(dangerousPrompt.blockId);
+      if (block) {
+        block.dispose(false);
+      }
+      allowedBlockIdsRef.current.delete(dangerousPrompt.blockId);
+    }
+    setDangerousPrompt(null);
+  }
+
+  const blockTexts = t.blocks as unknown as Record<string, BlockSearchLocale>;
+  const hasDangerousBlocks = ir.blocks.some(
+    (block) => getBlockDefinition(block.type)?.dangerous === true,
+  );
+  const dangerousBlockName = dangerousPrompt
+    ? (blockTexts[dangerousPrompt.type]?.name ?? dangerousPrompt.type)
+    : "";
+
   const activeBlock = activeBlockId
     ? ir.blocks.find((block) => block.id === activeBlockId)
     : undefined;
@@ -719,6 +769,15 @@ export function EditorView({
             <button type="button" className="primary-button" onClick={handleKeepUpgraded}>
               {t.migration.keep}
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {hasDangerousBlocks ? (
+        <div className="editor-alert editor-alert-danger" role="note">
+          <div>
+            <strong>{t.editor.dangerBadge}</strong>
+            <p>{t.editor.dangerProjectWarning}</p>
           </div>
         </div>
       ) : null}
@@ -950,6 +1009,46 @@ export function EditorView({
           />
         </aside>
       </div>
+
+      {dangerousPrompt ? (
+        <div className="dialog-backdrop">
+          <div
+            className="advanced-panel danger-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="danger-title"
+            aria-describedby="danger-text"
+          >
+            <div className="advanced-panel-header">
+              <div>
+                <h2 id="danger-title">{t.editor.dangerTitle}</h2>
+                <p className="panel-subtitle" id="danger-text">
+                  {interpolate(t.editor.dangerText, { name: dangerousBlockName })}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={cancelDangerousBlock}
+                aria-label={t.editor.dangerCancel}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+            <div className="advanced-panel-body danger-dialog-actions">
+              <span className="danger-badge">{t.editor.dangerBadge}</span>
+              <div className="alert-actions">
+                <button type="button" className="secondary-button" onClick={cancelDangerousBlock}>
+                  {t.editor.dangerCancel}
+                </button>
+                <button type="button" className="danger-button" onClick={confirmDangerousBlock}>
+                  {t.editor.dangerConfirm}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {exportOpen ? (
         <ExportDialog

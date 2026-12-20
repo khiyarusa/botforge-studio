@@ -34,6 +34,16 @@ export interface SendOptions {
 
 export interface Transport {
   sendMessage(text: string, options?: SendOptions): Promise<void>;
+  sendMedia(kind: string, url: string, caption: string): Promise<void>;
+  sendKeyboard(text: string, buttons: string[]): Promise<void>;
+  editMessage(messageId: string, text: string): Promise<void>;
+  deleteMessage(messageId: string): Promise<void>;
+  pinMessage(messageId: string): Promise<void>;
+  sendToChannel(chatId: string, text: string): Promise<void>;
+  warnUser(user: User, reason: string): Promise<void>;
+  muteUser(user: User, minutes: number): Promise<void>;
+  banUser(user: User, reason: string): Promise<void>;
+  setRole(user: User, role: string): Promise<void>;
 }
 
 // Bot logic generated from BotForge Studio IR. Edit it freely.
@@ -117,51 +127,140 @@ export function buildBot(token: string): Bot {
   const logic = new Logic();
   const minInterval = Number(process.env["BOTFORGE_MIN_SEND_INTERVAL"] ?? "0.05");
 
-  const createTransport = (chatId: number): Transport => {
+  const resolveChat = (chatId: string): number | string => {
+    const trimmed = chatId.trim();
+    return /^-?\d+$/.test(trimmed) ? Number(trimmed) : trimmed;
+  };
+
+  const createTransport = (chatId: number | string, incomingMessageId?: number): Transport => {
     let lastSent = 0;
     let lock: Promise<void> = Promise.resolve();
+    const resolveMessageId = (messageId: string): number => {
+      if (/^-?\d+$/.test(messageId)) return Number(messageId);
+      return incomingMessageId ?? 0;
+    };
+    const runWithRetry = async (action: () => Promise<unknown>): Promise<void> => {
+      const run = async (): Promise<void> => {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const delay = minInterval - (Date.now() - lastSent) / 1000;
+          if (delay > 0) await sleep(delay * 1000);
+          try {
+            await action();
+            lastSent = Date.now();
+            return;
+          } catch (error) {
+            const retryAfter =
+              typeof error === "object" && error !== null && "parameters" in error
+                ? (error as { parameters?: { retry_after?: number } }).parameters?.retry_after
+                : undefined;
+            if (typeof retryAfter === "number") {
+              await sleep(Math.min(retryAfter, 30) * 1000);
+              continue;
+            }
+            console.error(
+              "Telegram could not send a message:",
+              error instanceof Error ? error.message : "unknown error",
+            );
+            return;
+          }
+        }
+      };
+      const next = lock.then(run, run);
+      lock = next;
+      await next;
+    };
     return {
       async sendMessage(text: string, options?: SendOptions): Promise<void> {
-        const run = async (): Promise<void> => {
-          for (let attempt = 0; attempt < 3; attempt += 1) {
-            const delay = minInterval - (Date.now() - lastSent) / 1000;
-            if (delay > 0) await sleep(delay * 1000);
-            try {
-              const keyboard = new InlineKeyboard();
-              for (const button of options?.buttons ?? []) {
-                keyboard.text(button.text, button.payload);
-              }
-              const replyMarkup = (options?.buttons ?? []).length > 0 ? keyboard : undefined;
-              await bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {});
-              lastSent = Date.now();
-              return;
-            } catch (error) {
-              const retryAfter =
-                typeof error === "object" && error !== null && "parameters" in error
-                  ? (error as { parameters?: { retry_after?: number } }).parameters?.retry_after
-                  : undefined;
-              if (typeof retryAfter === "number") {
-                await sleep(Math.min(retryAfter, 30) * 1000);
-                continue;
-              }
-              console.error("Telegram could not send a message:", error instanceof Error ? error.message : "unknown error");
-              return;
-            }
-          }
+        const keyboard = new InlineKeyboard();
+        for (const button of options?.buttons ?? []) {
+          keyboard.text(button.text, button.payload);
+        }
+        const replyMarkup = (options?.buttons ?? []).length > 0 ? keyboard : undefined;
+        await runWithRetry(() =>
+          bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {}),
+        );
+      },
+      async sendMedia(kind: string, url: string, caption: string): Promise<void> {
+        if (kind === "video") {
+          await runWithRetry(() => bot.api.sendVideo(chatId, url, { caption }));
+        } else if (kind === "document") {
+          await runWithRetry(() => bot.api.sendDocument(chatId, url, { caption }));
+        } else {
+          await runWithRetry(() => bot.api.sendPhoto(chatId, url, { caption }));
+        }
+      },
+      async sendKeyboard(text: string, buttons: string[]): Promise<void> {
+        const replyMarkup = {
+          keyboard: buttons.map((label) => [{ text: label }]),
+          resize_keyboard: true,
         };
-        const next = lock.then(run, run);
-        lock = next;
-        await next;
+        await runWithRetry(() => bot.api.sendMessage(chatId, text, { reply_markup: replyMarkup }));
+      },
+      async editMessage(messageId: string, text: string): Promise<void> {
+        await runWithRetry(() => bot.api.editMessageText(chatId, resolveMessageId(messageId), text));
+      },
+      async deleteMessage(messageId: string): Promise<void> {
+        await runWithRetry(() => bot.api.deleteMessage(chatId, resolveMessageId(messageId)));
+      },
+      async pinMessage(messageId: string): Promise<void> {
+        await runWithRetry(() => bot.api.pinChatMessage(chatId, resolveMessageId(messageId)));
+      },
+      async sendToChannel(target: string, text: string): Promise<void> {
+        await runWithRetry(() => bot.api.sendMessage(resolveChat(target), text));
+      },
+      async warnUser(user: User, reason: string): Promise<void> {
+        await runWithRetry(() => bot.api.sendMessage(chatId, `Warning for ${user.name}: ${reason}`));
+      },
+      async muteUser(user: User, minutes: number): Promise<void> {
+        const untilDate = Math.floor(Date.now() / 1000) + Math.max(1, Math.trunc(minutes)) * 60;
+        await runWithRetry(() =>
+          bot.api.restrictChatMember(
+            chatId,
+            user.id,
+            { can_send_messages: false },
+            { until_date: untilDate },
+          ),
+        );
+      },
+      async banUser(user: User, reason: string): Promise<void> {
+        void reason;
+        await runWithRetry(() => bot.api.banChatMember(chatId, user.id));
+      },
+      async setRole(user: User, role: string): Promise<void> {
+        if (role === "admin") {
+          await runWithRetry(() => bot.api.promoteChatMember(chatId, user.id));
+        } else {
+          console.info(`Role for ${user.name} set to ${role}`);
+        }
       },
     };
   };
 
-  bot.on("message:text", async (ctx): Promise<void> => {
+  bot.on("message", async (ctx): Promise<void> => {
     const message = ctx.message;
-    const from = ctx.from;
-    if (!message || !from) return;
+    if (!message) return;
+    let trigger: string | undefined;
+    let sender = ctx.from;
+    if (message.photo && message.photo.length > 0) {
+      trigger = "[photo]";
+    } else if (message.document) {
+      trigger = "[file]";
+    } else if (message.new_chat_members && message.new_chat_members.length > 0) {
+      const joined = message.new_chat_members[0];
+      if (joined) {
+        trigger = "[join]";
+        sender = joined;
+      }
+    } else if (message.text !== undefined) {
+      trigger = message.text;
+    }
+    if (!trigger || !sender) return;
     try {
-      await logic.handleMessage(message.text, buildUser(from), createTransport(message.chat.id));
+      await logic.handleMessage(
+        trigger,
+        buildUser(sender),
+        createTransport(message.chat.id, message.message_id),
+      );
     } catch (error) {
       console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
     }
@@ -172,11 +271,44 @@ export function buildBot(token: string): Bot {
     const from = ctx.from;
     const message = query?.message;
     const chatId = message && "chat" in message ? message.chat.id : ctx.chat?.id;
+    const messageId = message && "message_id" in message ? message.message_id : undefined;
     const data = query?.data;
     if (!query || !from || !data || chatId === undefined) return;
     await ctx.answerCallbackQuery();
     try {
-      await logic.handleMessage(data, buildUser(from), createTransport(chatId), { isButton: true });
+      await logic.handleMessage(data, buildUser(from), createTransport(chatId, messageId), {
+        isButton: true,
+      });
+    } catch (error) {
+      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
+
+  bot.on("message_reaction", async (ctx): Promise<void> => {
+    const reaction = ctx.messageReaction;
+    const from = reaction.user;
+    const emoji = reaction.new_reaction
+      .map((item) => ("emoji" in item ? item.emoji : undefined))
+      .find((value) => value !== undefined);
+    if (!from || !emoji) return;
+    try {
+      await logic.handleMessage(
+        `[reaction] ${emoji}`,
+        buildUser(from),
+        createTransport(reaction.chat.id, reaction.message_id),
+      );
+    } catch (error) {
+      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
+
+  bot.on("poll_answer", async (ctx): Promise<void> => {
+    const answer = ctx.pollAnswer;
+    const from = answer.user;
+    if (!from) return;
+    const user = buildUser(from);
+    try {
+      await logic.handleMessage("[poll]", user, createTransport(user.id));
     } catch (error) {
       console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
     }

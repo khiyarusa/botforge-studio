@@ -42,6 +42,30 @@ pub fn supports_block(block_type: &str) -> bool {
             | "user_is_admin"
             | "table_row"
             | "table_save"
+            | "event_photo"
+            | "event_file"
+            | "event_join"
+            | "event_reaction"
+            | "event_poll"
+            | "event_schedule"
+            | "send_media"
+            | "send_reply_keyboard"
+            | "edit_message"
+            | "delete_message"
+            | "pin_message"
+            | "send_channel_post"
+            | "subscribe_user"
+            | "broadcast_message"
+            | "queue_post"
+            | "approve_post"
+            | "schedule_post"
+            | "content_stats"
+            | "warn_user"
+            | "mute_user"
+            | "ban_user"
+            | "set_role"
+            | "text_contains"
+            | "user_id"
     )
 }
 
@@ -331,7 +355,19 @@ impl<'a> Generator<'a> {
         out.push_str(
             "export interface SendOptions {\n  buttons?: Button[];\n  replyTo?: string;\n}\n\n",
         );
-        out.push_str("export interface Transport {\n  sendMessage(text: string, options?: SendOptions): Promise<void>;\n}\n");
+        out.push_str("export interface Transport {\n");
+        out.push_str("  sendMessage(text: string, options?: SendOptions): Promise<void>;\n");
+        out.push_str("  sendMedia(kind: string, url: string, caption: string): Promise<void>;\n");
+        out.push_str("  sendKeyboard(text: string, buttons: string[]): Promise<void>;\n");
+        out.push_str("  editMessage(messageId: string, text: string): Promise<void>;\n");
+        out.push_str("  deleteMessage(messageId: string): Promise<void>;\n");
+        out.push_str("  pinMessage(messageId: string): Promise<void>;\n");
+        out.push_str("  sendToChannel(chatId: string, text: string): Promise<void>;\n");
+        out.push_str("  warnUser(user: User, reason: string): Promise<void>;\n");
+        out.push_str("  muteUser(user: User, minutes: number): Promise<void>;\n");
+        out.push_str("  banUser(user: User, reason: string): Promise<void>;\n");
+        out.push_str("  setRole(user: User, role: string): Promise<void>;\n");
+        out.push_str("}\n");
         out
     }
 
@@ -420,6 +456,34 @@ impl<'a> Generator<'a> {
                         out,
                         "    if (isButton && text.trim().toLowerCase() === {}) {{",
                         js_string(&payload)
+                    );
+                }
+                "event_photo" => {
+                    out.push_str("    if (!isButton && text.trim() === \"[photo]\") {\n");
+                }
+                "event_file" => {
+                    out.push_str("    if (!isButton && text.trim() === \"[file]\") {\n");
+                }
+                "event_join" => {
+                    out.push_str("    if (!isButton && text.trim() === \"[join]\") {\n");
+                }
+                "event_reaction" => {
+                    let emoji = field_str(event, "emoji").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "    if (!isButton && text.trim().toLowerCase() === {}) {{",
+                        js_string(&format!("[reaction] {emoji}"))
+                    );
+                }
+                "event_poll" => {
+                    out.push_str("    if (!isButton && text.trim() === \"[poll]\") {\n");
+                }
+                "event_schedule" => {
+                    let every = field_str(event, "every").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "    if (!isButton && text.trim().toLowerCase() === {}) {{",
+                        js_string(&format!("[schedule:{every}]"))
                     );
                 }
                 _ => {
@@ -545,6 +609,26 @@ impl<'a> Generator<'a> {
                 let value = self.value_call_or(block, "value", SocketType::Text);
                 let _ = writeln!(out, "    return {{ key: {key}, value: {value} }};");
             }
+            "text_contains" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let fragment = self.value_call_or(block, "fragment", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    return String({text}).toLowerCase().includes(String({fragment}).toLowerCase());"
+                );
+            }
+            "user_id" => {
+                out.push_str("    return String(this.currentUser.id);\n");
+            }
+            "content_stats" => {
+                out.push_str("    const keys = Object.keys(this.tables);\n");
+                out.push_str(
+                    "    const queued = keys.filter((key) => key.startsWith(\"queue:\")).length;\n",
+                );
+                out.push_str("    const scheduled = keys.filter((key) => key.startsWith(\"schedule:\")).length;\n");
+                out.push_str("    const subscribers = keys.filter((key) => key.startsWith(\"subscriber:\")).length;\n");
+                out.push_str("    return `queued=${queued}, scheduled=${scheduled}, subscribers=${subscribers}`;\n");
+            }
             _ => {
                 out.push_str("    throw new Error(\"Unsupported block\");\n");
             }
@@ -627,6 +711,138 @@ impl<'a> Generator<'a> {
                 out.push_str("    this.tables[row.key] = row.value;\n");
                 self.tail(block, out, "    ");
             }
+            "send_media" => {
+                let kind = field_str(block, "kind");
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let caption = self.value_call_or(block, "caption", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    await transport.sendMedia({}, {url}, {caption});",
+                    js_string(kind)
+                );
+                self.tail(block, out, "    ");
+            }
+            "send_reply_keyboard" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("    const keyboardButtons: string[] = [];\n");
+                for field in ["button1", "button2", "button3"] {
+                    let label = field_str(block, field).trim();
+                    if !label.is_empty() {
+                        let _ = writeln!(out, "    keyboardButtons.push({});", js_string(label));
+                    }
+                }
+                let _ = writeln!(
+                    out,
+                    "    await transport.sendKeyboard({text}, keyboardButtons);"
+                );
+                self.tail(block, out, "    ");
+            }
+            "edit_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    const message = {message};");
+                writeln!(out, "    await transport.editMessage(message.id, {text});").unwrap();
+                self.tail(block, out, "    ");
+            }
+            "delete_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "    const message = {message};");
+                out.push_str("    await transport.deleteMessage(message.id);\n");
+                self.tail(block, out, "    ");
+            }
+            "pin_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "    const message = {message};");
+                out.push_str("    await transport.pinMessage(message.id);\n");
+                self.tail(block, out, "    ");
+            }
+            "send_channel_post" => {
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    await transport.sendToChannel({channel}, {text});");
+                self.tail(block, out, "    ");
+            }
+            "subscribe_user" => {
+                out.push_str("    this.tables[`subscriber:${this.currentUser.id}`] = this.currentUser.name;\n");
+                self.tail(block, out, "    ");
+            }
+            "broadcast_message" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    const broadcastText = {text};");
+                out.push_str("    const recipients = Object.keys(this.tables).filter((key) => key.startsWith(\"subscriber:\")).sort();\n");
+                out.push_str("    for (const key of recipients) {\n");
+                out.push_str("      await transport.sendToChannel(key.slice(\"subscriber:\".length), broadcastText);\n");
+                out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "queue_post" => {
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    const queueChannel = {channel};");
+                let _ = writeln!(out, "    const queueText = {text};");
+                out.push_str("    let queueIndex = 1;\n");
+                out.push_str("    while (`queue:${queueIndex}` in this.tables) {\n");
+                out.push_str("      queueIndex += 1;\n");
+                out.push_str("    }\n");
+                out.push_str(
+                    "    this.tables[`queue:${queueIndex}`] = `${queueChannel}\\n${queueText}`;\n",
+                );
+                self.tail(block, out, "    ");
+            }
+            "approve_post" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "    const postKey = {key};");
+                out.push_str("    const postValue = this.tables[postKey];\n");
+                out.push_str("    if (postValue !== undefined) {\n");
+                out.push_str("      delete this.tables[postKey];\n");
+                out.push_str("      const newline = postValue.indexOf(\"\\n\");\n");
+                out.push_str("      const postChannel = newline >= 0 ? postValue.slice(0, newline) : postValue;\n");
+                out.push_str(
+                    "      const postText = newline >= 0 ? postValue.slice(newline + 1) : \"\";\n",
+                );
+                out.push_str("      await transport.sendToChannel(postChannel, postText);\n");
+                out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "schedule_post" => {
+                let when = field_str(block, "when");
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    this.tables[{}] = `${{{channel}}}\\n{{{text}}}`;",
+                    js_string(&format!("schedule:{when}"))
+                );
+                self.tail(block, out, "    ");
+            }
+            "warn_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "    await transport.warnUser({user}, {reason});");
+                self.tail(block, out, "    ");
+            }
+            "mute_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let minutes = self.value_call_or(block, "minutes", SocketType::Number);
+                let _ = writeln!(out, "    await transport.muteUser({user}, {minutes});");
+                self.tail(block, out, "    ");
+            }
+            "ban_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "    await transport.banUser({user}, {reason});");
+                self.tail(block, out, "    ");
+            }
+            "set_role" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let role = field_str(block, "role");
+                let _ = writeln!(
+                    out,
+                    "    await transport.setRole({user}, {});",
+                    js_string(role)
+                );
+                self.tail(block, out, "    ");
+            }
             _ => {
                 self.tail(block, out, "    ");
                 if block.next.is_none() {
@@ -647,99 +863,277 @@ impl<'a> Generator<'a> {
                 "آداپتور grammY با تنظیمات محیطی، تلاش دوباره و فاصله ارسال."
             )
         );
-        out.push_str("const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));\n\n");
-        out.push_str("function loadEnvFile(path = \".env\"): void {\n");
-        out.push_str("  try {\n    const content = readFileSync(path, \"utf8\");\n");
-        out.push_str("    for (const rawLine of content.split(/\\r?\\n/)) {\n");
-        out.push_str("      const line = rawLine.trim();\n");
-        out.push_str(
-            "      if (!line || line.startsWith(\"#\") || !line.includes(\"=\")) continue;\n",
+        out.push_str(r##"const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+function loadEnvFile(path = ".env"): void {
+  try {
+    const content = readFileSync(path, "utf8");
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#") || !line.includes("=")) continue;
+      const index = line.indexOf("=");
+      const key = line.slice(0, index).trim();
+      const value = line.slice(index + 1).trim().replace(/^["']|["']$/g, "");
+      if (key && !(key in process.env)) process.env[key] = value;
+    }
+  } catch {
+    // .env is optional; environment variables still work.
+  }
+}
+
+function requireEnv(name: string, placeholder: string, message: string): string {
+  const value = (process.env[name] ?? "").trim();
+  if (!value || value === placeholder) {
+    throw new Error(message);
+  }
+  return value;
+}
+
+function buildUser(from: { id: number; first_name: string; last_name?: string; username?: string }): User {
+  const fullName = [from.first_name, from.last_name].filter(Boolean).join(" ") || from.first_name;
+  return {
+    id: from.id,
+    name: fullName,
+    username: from.username ?? "",
+    isAdmin: false,
+  };
+}
+
+export function buildBot(token: string): Bot {
+  const bot = new Bot(token);
+  const logic = new Logic();
+  const minInterval = Number(process.env["BOTFORGE_MIN_SEND_INTERVAL"] ?? "0.05");
+
+  const resolveChat = (chatId: string): number | string => {
+    const trimmed = chatId.trim();
+    return /^-?\d+$/.test(trimmed) ? Number(trimmed) : trimmed;
+  };
+
+  const createTransport = (chatId: number | string, incomingMessageId?: number): Transport => {
+    let lastSent = 0;
+    let lock: Promise<void> = Promise.resolve();
+    const resolveMessageId = (messageId: string): number => {
+      if (/^-?\d+$/.test(messageId)) return Number(messageId);
+      return incomingMessageId ?? 0;
+    };
+    const runWithRetry = async (action: () => Promise<unknown>): Promise<void> => {
+      const run = async (): Promise<void> => {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const delay = minInterval - (Date.now() - lastSent) / 1000;
+          if (delay > 0) await sleep(delay * 1000);
+          try {
+            await action();
+            lastSent = Date.now();
+            return;
+          } catch (error) {
+            const retryAfter =
+              typeof error === "object" && error !== null && "parameters" in error
+                ? (error as { parameters?: { retry_after?: number } }).parameters?.retry_after
+                : undefined;
+            if (typeof retryAfter === "number") {
+              await sleep(Math.min(retryAfter, 30) * 1000);
+              continue;
+            }
+            console.error(
+              "Telegram could not send a message:",
+              error instanceof Error ? error.message : "unknown error",
+            );
+            return;
+          }
+        }
+      };
+      const next = lock.then(run, run);
+      lock = next;
+      await next;
+    };
+    return {
+      async sendMessage(text: string, options?: SendOptions): Promise<void> {
+        const keyboard = new InlineKeyboard();
+        for (const button of options?.buttons ?? []) {
+          keyboard.text(button.text, button.payload);
+        }
+        const replyMarkup = (options?.buttons ?? []).length > 0 ? keyboard : undefined;
+        await runWithRetry(() =>
+          bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {}),
         );
-        out.push_str("      const index = line.indexOf(\"=\");\n");
-        out.push_str("      const key = line.slice(0, index).trim();\n");
-        out.push_str(
-            "      const value = line.slice(index + 1).trim().replace(/^[\"']|[\"']$/g, \"\");\n",
+      },
+      async sendMedia(kind: string, url: string, caption: string): Promise<void> {
+        if (kind === "video") {
+          await runWithRetry(() => bot.api.sendVideo(chatId, url, { caption }));
+        } else if (kind === "document") {
+          await runWithRetry(() => bot.api.sendDocument(chatId, url, { caption }));
+        } else {
+          await runWithRetry(() => bot.api.sendPhoto(chatId, url, { caption }));
+        }
+      },
+      async sendKeyboard(text: string, buttons: string[]): Promise<void> {
+        const replyMarkup = {
+          keyboard: buttons.map((label) => [{ text: label }]),
+          resize_keyboard: true,
+        };
+        await runWithRetry(() => bot.api.sendMessage(chatId, text, { reply_markup: replyMarkup }));
+      },
+      async editMessage(messageId: string, text: string): Promise<void> {
+        await runWithRetry(() => bot.api.editMessageText(chatId, resolveMessageId(messageId), text));
+      },
+      async deleteMessage(messageId: string): Promise<void> {
+        await runWithRetry(() => bot.api.deleteMessage(chatId, resolveMessageId(messageId)));
+      },
+      async pinMessage(messageId: string): Promise<void> {
+        await runWithRetry(() => bot.api.pinChatMessage(chatId, resolveMessageId(messageId)));
+      },
+      async sendToChannel(target: string, text: string): Promise<void> {
+        await runWithRetry(() => bot.api.sendMessage(resolveChat(target), text));
+      },
+      async warnUser(user: User, reason: string): Promise<void> {
+        await runWithRetry(() => bot.api.sendMessage(chatId, `Warning for ${user.name}: ${reason}`));
+      },
+      async muteUser(user: User, minutes: number): Promise<void> {
+        const untilDate = Math.floor(Date.now() / 1000) + Math.max(1, Math.trunc(minutes)) * 60;
+        await runWithRetry(() =>
+          bot.api.restrictChatMember(
+            chatId,
+            user.id,
+            { can_send_messages: false },
+            { until_date: untilDate },
+          ),
         );
-        out.push_str("      if (key && !(key in process.env)) process.env[key] = value;\n");
-        out.push_str("    }\n  } catch {\n    // .env is optional; environment variables still work.\n  }\n}\n\n");
-        out.push_str(
-            "function requireEnv(name: string, placeholder: string, message: string): string {\n",
-        );
-        out.push_str("  const value = (process.env[name] ?? \"\").trim();\n");
-        out.push_str("  if (!value || value === placeholder) {\n    throw new Error(message);\n  }\n  return value;\n}\n\n");
-        out.push_str("function buildUser(from: { id: number; first_name: string; last_name?: string; username?: string }): User {\n");
-        out.push_str("  const fullName = [from.first_name, from.last_name].filter(Boolean).join(\" \") || from.first_name;\n");
-        out.push_str("  return {\n    id: from.id,\n    name: fullName,\n    username: from.username ?? \"\",\n    isAdmin: false,\n  };\n}\n\n");
-        out.push_str("export function buildBot(token: string): Bot {\n");
-        out.push_str("  const bot = new Bot(token);\n");
-        out.push_str("  const logic = new Logic();\n");
-        out.push_str("  const minInterval = Number(process.env[\"BOTFORGE_MIN_SEND_INTERVAL\"] ?? \"0.05\");\n\n");
-        out.push_str("  const createTransport = (chatId: number): Transport => {\n");
-        out.push_str("    let lastSent = 0;\n");
-        out.push_str("    let lock: Promise<void> = Promise.resolve();\n");
-        out.push_str("    return {\n");
-        out.push_str(
-            "      async sendMessage(text: string, options?: SendOptions): Promise<void> {\n",
-        );
-        out.push_str("        const run = async (): Promise<void> => {\n");
-        out.push_str("          for (let attempt = 0; attempt < 3; attempt += 1) {\n");
-        out.push_str("            const delay = minInterval - (Date.now() - lastSent) / 1000;\n");
-        out.push_str("            if (delay > 0) await sleep(delay * 1000);\n");
-        out.push_str("            try {\n");
-        out.push_str("              const keyboard = new InlineKeyboard();\n");
-        out.push_str("              for (const button of options?.buttons ?? []) {\n");
-        out.push_str("                keyboard.text(button.text, button.payload);\n");
-        out.push_str("              }\n");
-        out.push_str("              const replyMarkup = (options?.buttons ?? []).length > 0 ? keyboard : undefined;\n");
-        out.push_str("              await bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {});\n");
-        out.push_str("              lastSent = Date.now();\n");
-        out.push_str("              return;\n");
-        out.push_str("            } catch (error) {\n");
-        out.push_str("              const retryAfter =\n");
-        out.push_str("                typeof error === \"object\" && error !== null && \"parameters\" in error\n");
-        out.push_str("                  ? (error as { parameters?: { retry_after?: number } }).parameters?.retry_after\n");
-        out.push_str("                  : undefined;\n");
-        out.push_str("              if (typeof retryAfter === \"number\") {\n");
-        out.push_str("                await sleep(Math.min(retryAfter, 30) * 1000);\n");
-        out.push_str("                continue;\n");
-        out.push_str("              }\n");
-        out.push_str("              console.error(\"Telegram could not send a message:\", error instanceof Error ? error.message : \"unknown error\");\n");
-        out.push_str("              return;\n");
-        out.push_str("            }\n");
-        out.push_str("          }\n");
-        out.push_str("        };\n");
-        out.push_str("        const next = lock.then(run, run);\n");
-        out.push_str("        lock = next;\n");
-        out.push_str("        await next;\n");
-        out.push_str("      },\n");
-        out.push_str("    };\n");
-        out.push_str("  };\n\n");
-        out.push_str("  bot.on(\"message:text\", async (ctx): Promise<void> => {\n");
-        out.push_str("    const message = ctx.message;\n");
-        out.push_str("    const from = ctx.from;\n");
-        out.push_str("    if (!message || !from) return;\n");
-        out.push_str("    try {\n");
-        out.push_str("      await logic.handleMessage(message.text, buildUser(from), createTransport(message.chat.id));\n");
-        out.push_str("    } catch (error) {\n");
-        out.push_str("      console.error(\"Bot handler failed:\", error instanceof Error ? error.message : \"unknown error\");\n");
-        out.push_str("    }\n");
-        out.push_str("  });\n\n");
-        out.push_str("  bot.on(\"callback_query:data\", async (ctx): Promise<void> => {\n");
-        out.push_str("    const query = ctx.callbackQuery;\n");
-        out.push_str("    const from = ctx.from;\n");
-        out.push_str("    const message = query?.message;\n");
-        out.push_str(
-            "    const chatId = message && \"chat\" in message ? message.chat.id : ctx.chat?.id;\n",
-        );
-        out.push_str("    const data = query?.data;\n");
-        out.push_str("    if (!query || !from || !data || chatId === undefined) return;\n");
-        out.push_str("    await ctx.answerCallbackQuery();\n");
-        out.push_str("    try {\n");
-        out.push_str("      await logic.handleMessage(data, buildUser(from), createTransport(chatId), { isButton: true });\n");
-        out.push_str("    } catch (error) {\n");
-        out.push_str("      console.error(\"Bot handler failed:\", error instanceof Error ? error.message : \"unknown error\");\n");
-        out.push_str("    }\n");
-        out.push_str("  });\n\n");
+      },
+      async banUser(user: User, reason: string): Promise<void> {
+        void reason;
+        await runWithRetry(() => bot.api.banChatMember(chatId, user.id));
+      },
+      async setRole(user: User, role: string): Promise<void> {
+        if (role === "admin") {
+          await runWithRetry(() => bot.api.promoteChatMember(chatId, user.id));
+        } else {
+          console.info(`Role for ${user.name} set to ${role}`);
+        }
+      },
+    };
+  };
+
+  bot.on("message", async (ctx): Promise<void> => {
+    const message = ctx.message;
+    if (!message) return;
+    let trigger: string | undefined;
+    let sender = ctx.from;
+    if (message.photo && message.photo.length > 0) {
+      trigger = "[photo]";
+    } else if (message.document) {
+      trigger = "[file]";
+    } else if (message.new_chat_members && message.new_chat_members.length > 0) {
+      const joined = message.new_chat_members[0];
+      if (joined) {
+        trigger = "[join]";
+        sender = joined;
+      }
+    } else if (message.text !== undefined) {
+      trigger = message.text;
+    }
+    if (!trigger || !sender) return;
+    try {
+      await logic.handleMessage(
+        trigger,
+        buildUser(sender),
+        createTransport(message.chat.id, message.message_id),
+      );
+    } catch (error) {
+      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
+
+  bot.on("callback_query:data", async (ctx): Promise<void> => {
+    const query = ctx.callbackQuery;
+    const from = ctx.from;
+    const message = query?.message;
+    const chatId = message && "chat" in message ? message.chat.id : ctx.chat?.id;
+    const messageId = message && "message_id" in message ? message.message_id : undefined;
+    const data = query?.data;
+    if (!query || !from || !data || chatId === undefined) return;
+    await ctx.answerCallbackQuery();
+    try {
+      await logic.handleMessage(data, buildUser(from), createTransport(chatId, messageId), {
+        isButton: true,
+      });
+    } catch (error) {
+      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
+
+  bot.on("message_reaction", async (ctx): Promise<void> => {
+    const reaction = ctx.messageReaction;
+    const from = reaction.user;
+    const emoji = reaction.new_reaction
+      .map((item) => ("emoji" in item ? item.emoji : undefined))
+      .find((value) => value !== undefined);
+    if (!from || !emoji) return;
+    try {
+      await logic.handleMessage(
+        `[reaction] ${emoji}`,
+        buildUser(from),
+        createTransport(reaction.chat.id, reaction.message_id),
+      );
+    } catch (error) {
+      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
+
+  bot.on("poll_answer", async (ctx): Promise<void> => {
+    const answer = ctx.pollAnswer;
+    const from = answer.user;
+    if (!from) return;
+    const user = buildUser(from);
+    try {
+      await logic.handleMessage("[poll]", user, createTransport(user.id));
+    } catch (error) {
+      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+    }
+  });
+
+"##);
+        let schedules = self.scheduled_intervals();
+        if !schedules.is_empty() {
+            out.push_str(
+                "  const adminChatId = (process.env[\"BOTFORGE_ADMIN_CHAT_ID\"] ?? \"\").trim();\n",
+            );
+            out.push_str("  if (adminChatId) {\n");
+            out.push_str("    const scheduleTarget = resolveChat(adminChatId);\n");
+            out.push_str("    const schedulerUser: User = { id: 0, name: \"Scheduler\", username: \"\", isAdmin: false };\n");
+            out.push_str("    const scheduleSeconds: Record<string, number> = { minute: 60, hour: 3600, day: 86400 };\n");
+            out.push_str("    const scheduleList = [");
+            for (index, every) in schedules.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(", ");
+                }
+                let _ = write!(
+                    out,
+                    "{{ every: {}, seconds: {} }}",
+                    js_string(every),
+                    match every.as_str() {
+                        "minute" => 60,
+                        "day" => 86400,
+                        _ => 3600,
+                    }
+                );
+            }
+            out.push_str("];\n");
+            out.push_str("    for (const item of scheduleList) {\n");
+            out.push_str("      const seconds = scheduleSeconds[item.every] ?? 3600;\n");
+            out.push_str("      void (async () => {\n");
+            out.push_str("        while (true) {\n");
+            out.push_str("          await sleep(seconds * 1000);\n");
+            out.push_str("          try {\n");
+            out.push_str("            const transport = createTransport(scheduleTarget);\n");
+            out.push_str("            await logic.handleMessage(`[schedule:${item.every}]`, schedulerUser, transport);\n");
+            out.push_str("          } catch (error) {\n");
+            out.push_str("            console.error(\"The scheduled handler failed:\", error instanceof Error ? error.message : \"unknown error\");\n");
+            out.push_str("          }\n");
+            out.push_str("        }\n");
+            out.push_str("      })();\n");
+            out.push_str("    }\n");
+            out.push_str("  }\n\n");
+        }
         out.push_str("  return bot;\n");
         out.push_str("}\n\n");
         out.push_str("export async function main(): Promise<void> {\n");
@@ -793,6 +1187,19 @@ impl<'a> Generator<'a> {
         out.push_str("  });\n");
         out.push_str("}\n");
         out
+    }
+
+    fn scheduled_intervals(&self) -> Vec<String> {
+        let mut values: Vec<String> = Vec::new();
+        for event in &self.events {
+            if event.block_type == "event_schedule" {
+                let every = field_str(event, "every").trim().to_lowercase();
+                if !values.contains(&every) {
+                    values.push(every);
+                }
+            }
+        }
+        values
     }
 
     fn grammy_import(&self) -> &'static str {
@@ -873,14 +1280,74 @@ impl<'a> Generator<'a> {
         out.push_str("\ninterface SentMessage {\n  text: string;\n  buttons: string[];\n  replyTo: string | undefined;\n}\n\n");
         out.push_str("class FakeTelegramTransport implements Transport {\n");
         out.push_str("  messages: SentMessage[] = [];\n\n");
-        out.push_str("  async sendMessage(text: string, options?: SendOptions): Promise<void> {\n");
-        out.push_str("    this.messages.push({\n      text,\n      buttons: (options?.buttons ?? []).map((button) => button.text),\n      replyTo: options?.replyTo,\n    });\n  }\n}\n\n");
+        out.push_str(
+            r#"  async sendMessage(text: string, options?: SendOptions): Promise<void> {
+    this.messages.push({
+      text,
+      buttons: (options?.buttons ?? []).map((button) => button.text),
+      replyTo: options?.replyTo,
+    });
+  }
+
+  async sendMedia(kind: string, url: string, caption: string): Promise<void> {
+    this.messages.push({
+      text: caption || `[${kind}] ${url}`,
+      buttons: [],
+      replyTo: undefined,
+    });
+  }
+
+  async sendKeyboard(text: string, buttons: string[]): Promise<void> {
+    this.messages.push({ text, buttons: [...buttons], replyTo: undefined });
+  }
+
+  async editMessage(messageId: string, text: string): Promise<void> {
+    this.messages.push({ text, buttons: [], replyTo: messageId });
+  }
+
+  async deleteMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `deleted ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async pinMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `pinned ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async sendToChannel(chatId: string, text: string): Promise<void> {
+    this.messages.push({ text: `[${chatId}] ${text}`, buttons: [], replyTo: undefined });
+  }
+
+  async warnUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `warn ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async muteUser(user: User, minutes: number): Promise<void> {
+    this.messages.push({ text: `mute ${user.name} ${minutes}`, buttons: [], replyTo: undefined });
+  }
+
+  async banUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `ban ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async setRole(user: User, role: string): Promise<void> {
+    this.messages.push({ text: `role ${user.name} ${role}`, buttons: [], replyTo: undefined });
+  }
+}
+
+"#,
+        );
         out.push_str("test(\"project logic starts\", () => {\n  const logic = new Logic();\n  assert.ok(logic);\n});\n");
         for (index, event) in self.events.iter().enumerate() {
             let (input_text, is_button) = match event.block_type.as_str() {
                 "event_command" => (field_str(event, "command").to_string(), false),
                 "event_message" => ("hello".to_string(), false),
                 "event_button" => (field_str(event, "payload").to_string(), true),
+                "event_photo" => ("[photo]".to_string(), false),
+                "event_file" => ("[file]".to_string(), false),
+                "event_join" => ("[join]".to_string(), false),
+                "event_reaction" => (format!("[reaction] {}", field_str(event, "emoji")), false),
+                "event_poll" => ("[poll]".to_string(), false),
+                "event_schedule" => (format!("[schedule:{}]", field_str(event, "every")), false),
                 _ => ("hello".to_string(), false),
             };
             let (expected_literals, has_dynamic) = self.expected_messages(event);

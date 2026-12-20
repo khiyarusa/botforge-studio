@@ -64,6 +64,30 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   user_is_admin: { name: "Is admin", description: "Checks if the user is an admin" },
   table_row: { name: "Table row", description: "Builds a table row" },
   table_save: { name: "Save row", description: "Saves a row in a table" },
+  event_photo: { name: "When photo arrives", description: "Runs when a photo arrives" },
+  event_file: { name: "When file arrives", description: "Runs when a file arrives" },
+  event_join: { name: "When someone joins", description: "Runs when a member joins" },
+  event_reaction: { name: "When reaction added", description: "Runs when a reaction is added" },
+  event_poll: { name: "When poll answered", description: "Runs when a poll is answered" },
+  event_schedule: { name: "On a schedule", description: "Runs on a timer" },
+  send_media: { name: "Send media", description: "Sends a photo video or file" },
+  send_reply_keyboard: { name: "Send reply keyboard", description: "Sends a regular keyboard" },
+  edit_message: { name: "Edit message", description: "Edits an earlier message" },
+  delete_message: { name: "Delete message", description: "Deletes a message" },
+  pin_message: { name: "Pin message", description: "Pins a message in the chat" },
+  send_channel_post: { name: "Post to channel", description: "Posts to a channel" },
+  subscribe_user: { name: "Save subscriber", description: "Remembers the current user" },
+  broadcast_message: { name: "Broadcast message", description: "Messages every saved subscriber" },
+  queue_post: { name: "Queue post", description: "Adds a post to the queue" },
+  approve_post: { name: "Approve and publish", description: "Sends a queued post" },
+  schedule_post: { name: "Schedule post", description: "Stores a post for later" },
+  content_stats: { name: "Content stats", description: "Shows content counts" },
+  warn_user: { name: "Warn user", description: "Warns a group member" },
+  mute_user: { name: "Mute user", description: "Mutes a group member" },
+  ban_user: { name: "Ban user", description: "Removes a group member" },
+  set_role: { name: "Set member role", description: "Changes a member role" },
+  text_contains: { name: "Text contains", description: "Checks for a word in text" },
+  user_id: { name: "User id", description: "Shows the current user id" },
 };
 
 describe("@botforge/blocks catalog", () => {
@@ -79,6 +103,12 @@ describe("@botforge/blocks catalog", () => {
       "event_command",
       "event_message",
       "event_button",
+      "event_photo",
+      "event_file",
+      "event_join",
+      "event_reaction",
+      "event_poll",
+      "event_schedule",
     ]);
   });
 

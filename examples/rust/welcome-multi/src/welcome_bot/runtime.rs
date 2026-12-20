@@ -38,6 +38,36 @@ pub struct SendOptions {
 #[async_trait]
 pub trait Transport: Send + Sync {
     async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()>;
+    async fn send_media(&self, _kind: &str, _url: &str, _caption: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn send_keyboard(&self, _text: &str, _buttons: Vec<String>) -> BotResult<()> {
+        Ok(())
+    }
+    async fn edit_message(&self, _message_id: &str, _text: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn delete_message(&self, _message_id: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn pin_message(&self, _message_id: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn send_to_channel(&self, _chat_id: &str, _text: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn warn_user(&self, _user: &User, _reason: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn mute_user(&self, _user: &User, _minutes: f64) -> BotResult<()> {
+        Ok(())
+    }
+    async fn ban_user(&self, _user: &User, _reason: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn set_role(&self, _user: &User, _role: &str) -> BotResult<()> {
+        Ok(())
+    }
 }
 
 #[derive(Debug, Error)]

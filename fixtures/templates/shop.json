@@ -1,0 +1,99 @@
+{
+  "irVersion": 1,
+  "projectId": "template-shop",
+  "name": "Shop helper",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "send-shop"
+    },
+    {
+      "id": "send-shop",
+      "type": "send_buttons",
+      "fields": {
+        "button1": "Buy tea",
+        "button2": "View cart"
+      },
+      "inputs": {
+        "text": "txt-shop"
+      }
+    },
+    {
+      "id": "txt-shop",
+      "type": "text_literal",
+      "fields": {
+        "value": "What would you like today?"
+      }
+    },
+    {
+      "id": "evt-buy",
+      "type": "event_button",
+      "fields": {
+        "payload": "Buy tea"
+      },
+      "next": "send-buy"
+    },
+    {
+      "id": "send-buy",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-buy"
+      }
+    },
+    {
+      "id": "txt-buy",
+      "type": "text_literal",
+      "fields": {
+        "value": "Tea added to your cart. Pay on delivery."
+      }
+    },
+    {
+      "id": "evt-cart",
+      "type": "event_button",
+      "fields": {
+        "payload": "View cart"
+      },
+      "next": "send-cart"
+    },
+    {
+      "id": "send-cart",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-cart"
+      }
+    },
+    {
+      "id": "txt-cart",
+      "type": "text_literal",
+      "fields": {
+        "value": "Your cart has 1 tea."
+      }
+    },
+    {
+      "id": "evt-orders",
+      "type": "event_command",
+      "fields": {
+        "command": "/orders"
+      },
+      "next": "send-orders"
+    },
+    {
+      "id": "send-orders",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-orders"
+      }
+    },
+    {
+      "id": "txt-orders",
+      "type": "text_literal",
+      "fields": {
+        "value": "No orders yet."
+      }
+    }
+  ]
+}

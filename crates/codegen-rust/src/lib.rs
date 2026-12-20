@@ -47,6 +47,30 @@ pub fn supports_block(block_type: &str) -> bool {
             | "user_is_admin"
             | "table_row"
             | "table_save"
+            | "event_photo"
+            | "event_file"
+            | "event_join"
+            | "event_reaction"
+            | "event_poll"
+            | "event_schedule"
+            | "send_media"
+            | "send_reply_keyboard"
+            | "edit_message"
+            | "delete_message"
+            | "pin_message"
+            | "send_channel_post"
+            | "subscribe_user"
+            | "broadcast_message"
+            | "queue_post"
+            | "approve_post"
+            | "schedule_post"
+            | "content_stats"
+            | "warn_user"
+            | "mute_user"
+            | "ban_user"
+            | "set_role"
+            | "text_contains"
+            | "user_id"
     )
 }
 
@@ -372,10 +396,44 @@ impl<'a> Generator<'a> {
         out.push_str("pub struct IncomingMessage {\n    pub id: String,\n    pub text: String,\n    pub sender: User,\n}\n\n");
         out.push_str("#[derive(Debug, Clone, Default, PartialEq, Eq)]\n");
         out.push_str("pub struct SendOptions {\n    pub buttons: Vec<Button>,\n    pub reply_to: Option<String>,\n}\n\n");
-        out.push_str("#[async_trait]\n");
-        out.push_str("pub trait Transport: Send + Sync {\n");
-        out.push_str("    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()>;\n");
-        out.push_str("}\n\n");
+        out.push_str(
+            r#"#[async_trait]
+pub trait Transport: Send + Sync {
+    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()>;
+    async fn send_media(&self, _kind: &str, _url: &str, _caption: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn send_keyboard(&self, _text: &str, _buttons: Vec<String>) -> BotResult<()> {
+        Ok(())
+    }
+    async fn edit_message(&self, _message_id: &str, _text: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn delete_message(&self, _message_id: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn pin_message(&self, _message_id: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn send_to_channel(&self, _chat_id: &str, _text: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn warn_user(&self, _user: &User, _reason: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn mute_user(&self, _user: &User, _minutes: f64) -> BotResult<()> {
+        Ok(())
+    }
+    async fn ban_user(&self, _user: &User, _reason: &str) -> BotResult<()> {
+        Ok(())
+    }
+    async fn set_role(&self, _user: &User, _role: &str) -> BotResult<()> {
+        Ok(())
+    }
+}
+
+"#,
+        );
         out.push_str("#[derive(Debug, Error)]\n");
         out.push_str("pub enum BotError {\n");
         out.push_str("    #[error(\"configuration error: {0}\")]\n");
@@ -503,6 +561,34 @@ impl<'a> Generator<'a> {
                         rust_string(&payload)
                     );
                 }
+                "event_photo" => {
+                    out.push_str("        if !is_button && text.trim() == \"[photo]\" {\n");
+                }
+                "event_file" => {
+                    out.push_str("        if !is_button && text.trim() == \"[file]\" {\n");
+                }
+                "event_join" => {
+                    out.push_str("        if !is_button && text.trim() == \"[join]\" {\n");
+                }
+                "event_reaction" => {
+                    let emoji = field_str(event, "emoji").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "        if !is_button && text.trim().to_lowercase() == {} {{",
+                        rust_string(&format!("[reaction] {emoji}"))
+                    );
+                }
+                "event_poll" => {
+                    out.push_str("        if !is_button && text.trim() == \"[poll]\" {\n");
+                }
+                "event_schedule" => {
+                    let every = field_str(event, "every").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "        if !is_button && text.trim().to_lowercase() == {} {{",
+                        rust_string(&format!("[schedule:{every}]"))
+                    );
+                }
                 _ => {
                     out.push_str("        if false {\n");
                 }
@@ -627,6 +713,23 @@ impl<'a> Generator<'a> {
                 let value = self.value_call_or(block, "value", SocketType::Text);
                 let _ = writeln!(out, "        TableRow {{ key: {key}, value: {value} }}");
             }
+            "text_contains" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let fragment = self.value_call_or(block, "fragment", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        ({text}).to_lowercase().contains(&({fragment}).to_lowercase())"
+                );
+            }
+            "user_id" => {
+                out.push_str("        self.current_user.id.to_string()\n");
+            }
+            "content_stats" => {
+                out.push_str("        let queued = self.tables.keys().filter(|key| key.starts_with(\"queue:\")).count();\n");
+                out.push_str("        let scheduled = self.tables.keys().filter(|key| key.starts_with(\"schedule:\")).count();\n");
+                out.push_str("        let subscribers = self.tables.keys().filter(|key| key.starts_with(\"subscriber:\")).count();\n");
+                out.push_str("        format!(\"queued={queued}, scheduled={scheduled}, subscribers={subscribers}\")\n");
+            }
             _ => {
                 out.push_str("        unreachable!(\"Unsupported block\")\n");
             }
@@ -640,6 +743,7 @@ impl<'a> Generator<'a> {
             "    async fn run_{}(&mut self, transport: &dyn Transport) -> BotResult<()> {{",
             self.name(&block.id)
         );
+        out.push_str("        let _ = transport;\n");
         match block.block_type.as_str() {
             "send_message" => {
                 let text = self.value_call_or(block, "text", SocketType::Text);
@@ -652,16 +756,23 @@ impl<'a> Generator<'a> {
             "send_buttons" => {
                 let text = self.value_call_or(block, "text", SocketType::Text);
                 let _ = writeln!(out, "        let text = {text};");
-                out.push_str("        let mut buttons: Vec<Button> = Vec::new();\n");
-                for field in ["button1", "button2"] {
-                    let label = field_str(block, field).trim();
-                    if !label.is_empty() {
+                let labels: Vec<&str> = ["button1", "button2"]
+                    .iter()
+                    .map(|field| field_str(block, field).trim())
+                    .filter(|label| !label.is_empty())
+                    .collect();
+                if labels.is_empty() {
+                    out.push_str("        let buttons: Vec<Button> = Vec::new();\n");
+                } else {
+                    out.push_str("        let buttons: Vec<Button> = vec![\n");
+                    for label in labels {
                         let escaped = rust_string(label);
                         let _ = writeln!(
                             out,
-                            "        buttons.push(Button {{ text: {escaped}.to_string(), payload: {escaped}.to_string() }});"
+                            "            Button {{ text: {escaped}.to_string(), payload: {escaped}.to_string() }},"
                         );
                     }
+                    out.push_str("        ];\n");
                 }
                 out.push_str(
                     "        let options = SendOptions { buttons, ..SendOptions::default() };\n",
@@ -714,6 +825,162 @@ impl<'a> Generator<'a> {
                 out.push_str("        self.tables.insert(row.key, row.value);\n");
                 self.tail(block, out, "        ");
             }
+            "send_media" => {
+                let kind = field_str(block, "kind");
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let caption = self.value_call_or(block, "caption", SocketType::Text);
+                let _ = writeln!(out, "        let url = {url};");
+                let _ = writeln!(out, "        let caption = {caption};");
+                let _ = writeln!(
+                    out,
+                    "        transport.send_media({}, &url, &caption).await?;",
+                    rust_string(kind)
+                );
+                self.tail(block, out, "        ");
+            }
+            "send_reply_keyboard" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                let labels: Vec<&str> = ["button1", "button2", "button3"]
+                    .iter()
+                    .map(|field| field_str(block, field).trim())
+                    .filter(|label| !label.is_empty())
+                    .collect();
+                if labels.is_empty() {
+                    out.push_str("        let buttons: Vec<String> = Vec::new();\n");
+                } else {
+                    out.push_str("        let buttons: Vec<String> = vec![\n");
+                    for label in labels {
+                        let _ = writeln!(out, "            {}.to_string(),", rust_string(label));
+                    }
+                    out.push_str("        ];\n");
+                }
+                out.push_str("        transport.send_keyboard(&text, buttons).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "edit_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let message = {message};");
+                let _ = writeln!(out, "        let text = {text};");
+                out.push_str("        transport.edit_message(&message.id, &text).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "delete_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "        let message = {message};");
+                out.push_str("        transport.delete_message(&message.id).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "pin_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "        let message = {message};");
+                out.push_str("        transport.pin_message(&message.id).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "send_channel_post" => {
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let channel = {channel};");
+                let _ = writeln!(out, "        let text = {text};");
+                out.push_str("        transport.send_to_channel(&channel, &text).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "subscribe_user" => {
+                out.push_str("        self.tables.insert(format!(\"subscriber:{}\" , self.current_user.id), self.current_user.name.clone());\n");
+                self.tail(block, out, "        ");
+            }
+            "broadcast_message" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                out.push_str("        let recipients: Vec<String> = self\n");
+                out.push_str("            .tables\n");
+                out.push_str("            .keys()\n");
+                out.push_str("            .filter(|key| key.starts_with(\"subscriber:\"))\n");
+                out.push_str("            .cloned()\n");
+                out.push_str("            .collect();\n");
+                out.push_str("        for key in recipients {\n");
+                out.push_str("            let chat_id = key.trim_start_matches(\"subscriber:\").to_string();\n");
+                out.push_str("            transport.send_to_channel(&chat_id, &text).await?;\n");
+                out.push_str("        }\n");
+                self.tail(block, out, "        ");
+            }
+            "queue_post" => {
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let channel = {channel};");
+                let _ = writeln!(out, "        let text = {text};");
+                out.push_str("        let mut queue_index = 1u64;\n");
+                out.push_str(
+                    "        while self.tables.contains_key(&format!(\"queue:{queue_index}\")) {\n",
+                );
+                out.push_str("            queue_index += 1;\n");
+                out.push_str("        }\n");
+                out.push_str("        self.tables.insert(format!(\"queue:{queue_index}\"), format!(\"{channel}\\n{text}\"));\n");
+                self.tail(block, out, "        ");
+            }
+            "approve_post" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        let key = {key};");
+                out.push_str("        if let Some(post_value) = self.tables.remove(&key) {\n");
+                out.push_str(
+                    "            let (channel, text) = match post_value.split_once('\\n') {\n",
+                );
+                out.push_str("                Some((channel, text)) => (channel.to_string(), text.to_string()),\n");
+                out.push_str("                None => (post_value, String::new()),\n");
+                out.push_str("            };\n");
+                out.push_str("            transport.send_to_channel(&channel, &text).await?;\n");
+                out.push_str("        }\n");
+                self.tail(block, out, "        ");
+            }
+            "schedule_post" => {
+                let when = field_str(block, "when");
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let channel = {channel};");
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        self.tables.insert({}.to_string(), format!(\"{{channel}}\\n{{text}}\"));",
+                    rust_string(&format!("schedule:{when}"))
+                );
+                self.tail(block, out, "        ");
+            }
+            "warn_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "        let user = {user};");
+                let _ = writeln!(out, "        let reason = {reason};");
+                out.push_str("        transport.warn_user(&user, &reason).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "mute_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let minutes = self.value_call_or(block, "minutes", SocketType::Number);
+                let _ = writeln!(out, "        let user = {user};");
+                let _ = writeln!(out, "        let minutes = {minutes};");
+                out.push_str("        transport.mute_user(&user, minutes).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "ban_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "        let user = {user};");
+                let _ = writeln!(out, "        let reason = {reason};");
+                out.push_str("        transport.ban_user(&user, &reason).await?;\n");
+                self.tail(block, out, "        ");
+            }
+            "set_role" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let role = field_str(block, "role");
+                let _ = writeln!(out, "        let user = {user};");
+                let _ = writeln!(
+                    out,
+                    "        transport.set_role(&user, {}).await?;",
+                    rust_string(role)
+                );
+                self.tail(block, out, "        ");
+            }
             _ => {
                 self.tail(block, out, "        ");
                 if block.next.is_none() {
@@ -736,20 +1003,29 @@ impl<'a> Generator<'a> {
                 "آداپتور teloxide: تنظیمات محیطی، پولینگ یا وب‌هوک، تلاش دوباره و لاگ."
             )
         );
-        out.push_str("use std::env;\n");
+        out.push_str(
+            r##"use std::env;
+"##,
+        );
         if self.options.transport == TransportMode::Webhook {
             out.push_str("use std::net::SocketAddr;\n");
         }
-        out.push_str("use std::sync::Arc;\n");
-        out.push_str("use std::time::{Duration, Instant};\n\n");
-        out.push_str("use async_trait::async_trait;\n");
-        out.push_str("use log::info;\n");
-        out.push_str("use teloxide::prelude::*;\n");
-        out.push_str("use teloxide::types::{CallbackQuery, ChatId, InlineKeyboardButton, InlineKeyboardMarkup};\n");
+        out.push_str(
+            r##"use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use async_trait::async_trait;
+use log::info;
+use teloxide::prelude::*;
+use teloxide::types::{
+    CallbackQuery, ChatId, ChatPermissions, InlineKeyboardButton, InlineKeyboardMarkup,
+    InputFile, KeyboardButton, KeyboardMarkup, MessageId, MessageReactionUpdated, PollAnswer,
+    ReactionType, Recipient, UserId,
+};
+"##,
+        );
         match self.options.transport {
-            TransportMode::Polling => {
-                out.push_str("use teloxide::update_listeners;\n");
-            }
+            TransportMode::Polling => out.push_str("use teloxide::update_listeners;\n"),
             TransportMode::Webhook => {
                 out.push_str("use teloxide::update_listeners::webhooks;\n");
             }
@@ -759,139 +1035,382 @@ impl<'a> Generator<'a> {
             out,
             "use {crate_name}::{{BotError, BotResult, Logic, SendOptions, Transport, User}};"
         );
-        out.push_str("\nstruct AppState {\n");
-        out.push_str("    logic: Mutex<Logic>,\n");
-        out.push_str("    min_interval: Duration,\n");
-        out.push_str("}\n\n");
-        out.push_str("struct TelegramTransport {\n");
-        out.push_str("    bot: Bot,\n");
-        out.push_str("    chat_id: ChatId,\n");
-        out.push_str("    min_interval: Duration,\n");
-        out.push_str("    last_sent: Mutex<Option<Instant>>,\n");
-        out.push_str("}\n\n");
-        out.push_str("impl TelegramTransport {\n");
-        out.push_str("    fn new(bot: Bot, chat_id: ChatId, min_interval: Duration) -> Self {\n");
-        out.push_str("        Self {\n");
-        out.push_str("            bot,\n");
-        out.push_str("            chat_id,\n");
-        out.push_str("            min_interval,\n");
-        out.push_str("            last_sent: Mutex::new(None),\n");
-        out.push_str("        }\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-        out.push_str("#[async_trait]\n");
-        out.push_str("impl Transport for TelegramTransport {\n");
-        out.push_str("    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()> {\n");
-        out.push_str("        for attempt in 0..3 {\n");
-        out.push_str("            let last = *self.last_sent.lock().await;\n");
-        out.push_str("            if let Some(last) = last {\n");
-        out.push_str("                let elapsed = last.elapsed();\n");
-        out.push_str("                if elapsed < self.min_interval {\n");
         out.push_str(
-            "                    tokio::time::sleep(self.min_interval - elapsed).await;\n",
+            r##"
+
+struct AppState {
+    logic: Mutex<Logic>,
+    min_interval: Duration,
+}
+
+fn recipient_from_text(chat_id: &str) -> Recipient {
+    let trimmed = chat_id.trim();
+    match trimmed.parse::<i64>() {
+        Ok(id) => Recipient::Id(ChatId(id)),
+        Err(_) => Recipient::ChannelUsername(trimmed.to_string()),
+    }
+}
+
+struct TelegramTransport {
+    bot: Bot,
+    chat_id: ChatId,
+    min_interval: Duration,
+    incoming_message_id: Option<i32>,
+    last_sent: Mutex<Option<Instant>>,
+}
+
+impl TelegramTransport {
+    fn new(
+        bot: Bot,
+        chat_id: ChatId,
+        min_interval: Duration,
+        incoming_message_id: Option<i32>,
+    ) -> Self {
+        Self {
+            bot,
+            chat_id,
+            min_interval,
+            incoming_message_id,
+            last_sent: Mutex::new(None),
+        }
+    }
+
+    fn resolve_message_id(&self, message_id: &str) -> MessageId {
+        match message_id.parse::<i32>() {
+            Ok(value) => MessageId(value),
+            Err(_) => MessageId(self.incoming_message_id.unwrap_or(0)),
+        }
+    }
+
+    async fn execute_request<T, F, Fut>(&self, mut make: F) -> BotResult<T>
+    where
+        F: FnMut() -> Fut,
+        Fut: std::future::IntoFuture<Output = Result<T, teloxide::RequestError>>,
+    {
+        for attempt in 0..3 {
+            let last = *self.last_sent.lock().await;
+            if let Some(last) = last {
+                let elapsed = last.elapsed();
+                if elapsed < self.min_interval {
+                    tokio::time::sleep(self.min_interval - elapsed).await;
+                }
+            }
+            match make().await {
+                Ok(value) => {
+                    *self.last_sent.lock().await = Some(Instant::now());
+                    return Ok(value);
+                }
+                Err(teloxide::RequestError::RetryAfter(seconds)) if attempt < 2 => {
+                    let wait = u64::from(seconds.seconds().min(30));
+                    tokio::time::sleep(Duration::from_secs(wait)).await;
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        unreachable!("request retry loop always returns")
+    }
+}
+
+#[async_trait]
+impl Transport for TelegramTransport {
+    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()> {
+        let keyboard = if options.buttons.is_empty() {
+            None
+        } else {
+            Some(InlineKeyboardMarkup::new(vec![options
+                .buttons
+                .iter()
+                .map(|button| {
+                    InlineKeyboardButton::callback(button.text.clone(), button.payload.clone())
+                })
+                .collect::<Vec<_>>()]))
+        };
+        self.execute_request(|| {
+            let mut request = self.bot.send_message(self.chat_id, text);
+            if let Some(markup) = &keyboard {
+                request = request.reply_markup(markup.clone());
+            }
+            request
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn send_media(&self, kind: &str, url: &str, caption: &str) -> BotResult<()> {
+        let parsed = url::Url::parse(url)
+            .map_err(|error| BotError::Config(format!("Invalid media URL: {error}")))?;
+        let input = InputFile::url(parsed);
+        match kind {
+            "video" => {
+                self.execute_request(|| {
+                    self.bot
+                        .send_video(self.chat_id, input.clone())
+                        .caption(caption.to_string())
+                })
+                .await
+                .map(|_| ())
+            }
+            "document" => {
+                self.execute_request(|| {
+                    self.bot
+                        .send_document(self.chat_id, input.clone())
+                        .caption(caption.to_string())
+                })
+                .await
+                .map(|_| ())
+            }
+            _ => {
+                self.execute_request(|| {
+                    self.bot
+                        .send_photo(self.chat_id, input.clone())
+                        .caption(caption.to_string())
+                })
+                .await
+                .map(|_| ())
+            }
+        }
+    }
+
+    async fn send_keyboard(&self, text: &str, buttons: Vec<String>) -> BotResult<()> {
+        let keyboard: Vec<Vec<KeyboardButton>> = buttons
+            .iter()
+            .map(|label| vec![KeyboardButton::new(label.clone())])
+            .collect();
+        let mut markup = KeyboardMarkup::new(keyboard);
+        markup.resize_keyboard = true;
+        self.execute_request(|| {
+            self.bot
+                .send_message(self.chat_id, text)
+                .reply_markup(markup.clone())
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn edit_message(&self, message_id: &str, text: &str) -> BotResult<()> {
+        let target = self.resolve_message_id(message_id);
+        self.execute_request(|| {
+            self.bot
+                .edit_message_text(self.chat_id, target, text)
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn delete_message(&self, message_id: &str) -> BotResult<()> {
+        let target = self.resolve_message_id(message_id);
+        self.execute_request(|| self.bot.delete_message(self.chat_id, target))
+            .await
+            .map(|_| ())
+    }
+
+    async fn pin_message(&self, message_id: &str) -> BotResult<()> {
+        let target = self.resolve_message_id(message_id);
+        self.execute_request(|| self.bot.pin_chat_message(self.chat_id, target))
+            .await
+            .map(|_| ())
+    }
+
+    async fn send_to_channel(&self, chat_id: &str, text: &str) -> BotResult<()> {
+        let target = recipient_from_text(chat_id);
+        self.execute_request(|| self.bot.send_message(target.clone(), text))
+            .await
+            .map(|_| ())
+    }
+
+    async fn warn_user(&self, user: &User, reason: &str) -> BotResult<()> {
+        let text = format!("Warning for {}: {}", user.name, reason);
+        self.execute_request(|| self.bot.send_message(self.chat_id, text.clone()))
+            .await
+            .map(|_| ())
+    }
+
+    async fn mute_user(&self, user: &User, minutes: f64) -> BotResult<()> {
+        self.execute_request(|| {
+            let until = chrono::Utc::now()
+                + chrono::Duration::minutes(minutes.max(1.0).trunc() as i64);
+            self.bot
+                .restrict_chat_member(
+                    self.chat_id,
+                    UserId(user.id as u64),
+                    ChatPermissions::empty(),
+                )
+                .until_date(until)
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn ban_user(&self, user: &User, reason: &str) -> BotResult<()> {
+        log::info!("Banning {}: {}", user.name, reason);
+        self.execute_request(|| {
+            self.bot
+                .ban_chat_member(self.chat_id, UserId(user.id as u64))
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn set_role(&self, user: &User, role: &str) -> BotResult<()> {
+        if role == "admin" {
+            self.execute_request(|| {
+                self.bot
+                    .promote_chat_member(self.chat_id, UserId(user.id as u64))
+            })
+            .await
+            .map(|_| ())
+        } else {
+            log::info!("Role for {} set to {}", user.name, role);
+            Ok(())
+        }
+    }
+}
+
+fn load_env_file() {
+    let Ok(content) = std::fs::read_to_string(".env") else {
+        return;
+    };
+    for raw_line in content.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        let value = value.trim().trim_matches('"').trim_matches('\'');
+        if !key.is_empty() && env::var_os(key).is_none() {
+            env::set_var(key, value);
+        }
+    }
+}
+
+fn require_env(name: &str, placeholder: &str, message: &str) -> BotResult<String> {
+    let value = env::var(name).unwrap_or_default().trim().to_string();
+    if value.is_empty() || value == placeholder {
+        return Err(BotError::Config(message.to_string()));
+    }
+    Ok(value)
+}
+
+fn build_user(from: &teloxide::types::User) -> User {
+    User {
+        id: from.id.0 as i64,
+        name: from.full_name(),
+        username: from.username.clone().unwrap_or_default(),
+        is_admin: false,
+    }
+}
+
+async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> BotResult<()> {
+    let Some(from) = message.from.as_ref() else {
+        return Ok(());
+    };
+    let mut trigger: Option<String> = None;
+    let mut sender = from;
+    if message.photo().is_some_and(|photos| !photos.is_empty()) {
+        trigger = Some("[photo]".to_string());
+    } else if message.document().is_some() {
+        trigger = Some("[file]".to_string());
+    } else if let Some(members) = message.new_chat_members() {
+        if let Some(first) = members.first() {
+            trigger = Some("[join]".to_string());
+            sender = first;
+        }
+    } else if let Some(text) = message.text() {
+        trigger = Some(text.to_string());
+    }
+    let Some(trigger) = trigger else {
+        return Ok(());
+    };
+    let user = build_user(sender);
+    let incoming_id = message.id.0;
+    let transport = TelegramTransport::new(
+        bot,
+        message.chat.id,
+        state.min_interval,
+        Some(incoming_id),
+    );
+    let mut logic = state.logic.lock().await;
+    logic
+        .handle_message(&trigger, user, &transport, false)
+        .await
+}
+
+async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -> BotResult<()> {
+    let Some(data) = query.data.clone() else {
+        return Ok(());
+    };
+    let Some(message) = query.message.as_ref() else {
+        return Ok(());
+    };
+    let chat_id = message.chat().id;
+    let incoming_id = message.id().0;
+    let user = build_user(&query.from);
+    bot.answer_callback_query(query.id.clone()).await?;
+    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
+    let mut logic = state.logic.lock().await;
+    logic
+        .handle_message(&data, user, &transport, true)
+        .await
+}
+
+async fn handle_reaction(
+    bot: Bot,
+    reaction: MessageReactionUpdated,
+    state: Arc<AppState>,
+) -> BotResult<()> {
+    let Some(from) = reaction.user() else {
+        return Ok(());
+    };
+    let Some(emoji) = reaction.new_reaction.iter().find_map(|item| match item {
+        ReactionType::Emoji { emoji } => Some(emoji.clone()),
+        _ => None,
+    }) else {
+        return Ok(());
+    };
+    let user = build_user(from);
+    let chat_id = reaction.chat.id;
+    let incoming_id = reaction.message_id.0;
+    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
+    let mut logic = state.logic.lock().await;
+    logic
+        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false)
+        .await
+}
+
+async fn handle_poll_answer(
+    bot: Bot,
+    answer: PollAnswer,
+    state: Arc<AppState>,
+) -> BotResult<()> {
+    let Some(from) = answer.voter.user() else {
+        return Ok(());
+    };
+    let user = build_user(from);
+    let chat_id = ChatId(user.id);
+    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
+    let mut logic = state.logic.lock().await;
+    logic
+        .handle_message("[poll]", user, &transport, false)
+        .await
+}
+
+#[tokio::main]
+async fn main() {
+    if let Err(error) = run().await {
+        eprintln!("Error: {error}");
+        std::process::exit(1);
+    }
+}
+
+async fn run() -> BotResult<()> {
+    load_env_file();
+    let log_level = env::var("LOG_LEVEL").unwrap_or_else(|_| "info".to_string()).to_lowercase();
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(log_level)).init();
+"##,
         );
-        out.push_str("                }\n");
-        out.push_str("            }\n");
-        out.push_str("            let mut request = self.bot.send_message(self.chat_id, text);\n");
-        out.push_str("            if !options.buttons.is_empty() {\n");
-        out.push_str("                let buttons: Vec<InlineKeyboardButton> = options\n");
-        out.push_str("                    .buttons\n");
-        out.push_str("                    .iter()\n");
-        out.push_str("                    .map(|button| InlineKeyboardButton::callback(button.text.clone(), button.payload.clone()))\n");
-        out.push_str("                    .collect();\n");
-        out.push_str("                request = request.reply_markup(InlineKeyboardMarkup::new(vec![buttons]));\n");
-        out.push_str("            }\n");
-        out.push_str("            match request.await {\n");
-        out.push_str("                Ok(_) => {\n");
-        out.push_str("                    *self.last_sent.lock().await = Some(Instant::now());\n");
-        out.push_str("                    return Ok(());\n");
-        out.push_str("                }\n");
-        out.push_str("                Err(teloxide::RequestError::RetryAfter(seconds)) if attempt < 2 => {\n");
-        out.push_str("                    let wait = u64::from(seconds.seconds().min(30));\n");
-        out.push_str("                    tokio::time::sleep(Duration::from_secs(wait)).await;\n");
-        out.push_str("                }\n");
-        out.push_str("                Err(error) => return Err(error.into()),\n");
-        out.push_str("            }\n");
-        out.push_str("        }\n");
-        out.push_str("        unreachable!(\"send retry loop always returns\")\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-        out.push_str("fn load_env_file() {\n");
-        out.push_str("    let Ok(content) = std::fs::read_to_string(\".env\") else {\n");
-        out.push_str("        return;\n");
-        out.push_str("    };\n");
-        out.push_str("    for raw_line in content.lines() {\n");
-        out.push_str("        let line = raw_line.trim();\n");
-        out.push_str("        if line.is_empty() || line.starts_with('#') {\n");
-        out.push_str("            continue;\n");
-        out.push_str("        }\n");
-        out.push_str("        let Some((key, value)) = line.split_once('=') else {\n");
-        out.push_str("            continue;\n");
-        out.push_str("        };\n");
-        out.push_str("        let key = key.trim();\n");
-        out.push_str("        let value = value.trim().trim_matches('\"').trim_matches('\\'');\n");
-        out.push_str("        if !key.is_empty() && env::var_os(key).is_none() {\n");
-        out.push_str("            env::set_var(key, value);\n");
-        out.push_str("        }\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-        out.push_str(
-            "fn require_env(name: &str, placeholder: &str, message: &str) -> BotResult<String> {\n",
-        );
-        out.push_str("    let value = env::var(name).unwrap_or_default().trim().to_string();\n");
-        out.push_str("    if value.is_empty() || value == placeholder {\n");
-        out.push_str("        return Err(BotError::Config(message.to_string()));\n");
-        out.push_str("    }\n");
-        out.push_str("    Ok(value)\n");
-        out.push_str("}\n\n");
-        out.push_str("fn build_user(from: &teloxide::types::User) -> User {\n");
-        out.push_str("    User {\n");
-        out.push_str("        id: from.id.0 as i64,\n");
-        out.push_str("        name: from.full_name(),\n");
-        out.push_str("        username: from.username.clone().unwrap_or_default(),\n");
-        out.push_str("        is_admin: false,\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-        out.push_str("async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> BotResult<()> {\n");
-        out.push_str("    let Some(text) = message.text() else {\n");
-        out.push_str("        return Ok(());\n");
-        out.push_str("    };\n");
-        out.push_str("    let text = text.to_string();\n");
-        out.push_str("    let Some(from) = message.from.as_ref() else {\n");
-        out.push_str("        return Ok(());\n");
-        out.push_str("    };\n");
-        out.push_str("    let user = build_user(from);\n");
-        out.push_str("    let transport = TelegramTransport::new(bot, message.chat.id, state.min_interval);\n");
-        out.push_str("    let mut logic = state.logic.lock().await;\n");
-        out.push_str("    logic.handle_message(&text, user, &transport, false).await\n");
-        out.push_str("}\n\n");
-        out.push_str("async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -> BotResult<()> {\n");
-        out.push_str("    let Some(data) = query.data.clone() else {\n");
-        out.push_str("        return Ok(());\n");
-        out.push_str("    };\n");
-        out.push_str("    let Some(message) = query.message.as_ref() else {\n");
-        out.push_str("        return Ok(());\n");
-        out.push_str("    };\n");
-        out.push_str("    let chat_id = message.chat().id;\n");
-        out.push_str("    let user = build_user(&query.from);\n");
-        out.push_str("    bot.answer_callback_query(query.id.clone()).await?;\n");
-        out.push_str(
-            "    let transport = TelegramTransport::new(bot, chat_id, state.min_interval);\n",
-        );
-        out.push_str("    let mut logic = state.logic.lock().await;\n");
-        out.push_str("    logic.handle_message(&data, user, &transport, true).await\n");
-        out.push_str("}\n\n");
-        out.push_str("#[tokio::main]\n");
-        out.push_str("async fn main() {\n");
-        out.push_str("    if let Err(error) = run().await {\n");
-        out.push_str("        eprintln!(\"Error: {error}\");\n");
-        out.push_str("        std::process::exit(1);\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-        out.push_str("async fn run() -> BotResult<()> {\n");
-        out.push_str("    load_env_file();\n");
-        out.push_str("    let log_level = env::var(\"LOG_LEVEL\").unwrap_or_else(|_| \"info\".to_string()).to_lowercase();\n");
-        out.push_str("    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(log_level)).init();\n");
         let missing_token = self.runtime_text(
             "Missing TELEGRAM_BOT_TOKEN. Copy .env.example to .env and set your bot token.",
             "توکن TELEGRAM_BOT_TOKEN پیدا نشد. فایل .env.example را به .env کپی کن و توکن رباتت را بگذار.",
@@ -901,21 +1420,24 @@ impl<'a> Generator<'a> {
             "    let token = require_env(\n        \"TELEGRAM_BOT_TOKEN\",\n        \"replace-me-with-your-bot-token\",\n        {},\n    )?;",
             rust_string(&missing_token)
         );
-        out.push_str("    let min_interval = env::var(\"BOTFORGE_MIN_SEND_INTERVAL\")\n");
-        out.push_str("        .ok()\n");
-        out.push_str("        .and_then(|value| value.trim().parse::<f64>().ok())\n");
-        out.push_str("        .filter(|value| value.is_finite() && *value >= 0.0)\n");
-        out.push_str("        .unwrap_or(0.05)\n");
-        out.push_str("        .min(60.0);\n");
-        out.push_str("    let state = Arc::new(AppState {\n");
-        out.push_str("        logic: Mutex::new(Logic::new()),\n");
-        out.push_str("        min_interval: Duration::from_secs_f64(min_interval),\n");
-        out.push_str("    });\n");
-        out.push_str("    let bot = Bot::new(&token);\n");
-        out.push_str("    let handler = dptree::entry()\n");
-        out.push_str("        .branch(Update::filter_message().endpoint(handle_message))\n");
         out.push_str(
-            "        .branch(Update::filter_callback_query().endpoint(handle_callback));\n",
+            r##"    let min_interval = env::var("BOTFORGE_MIN_SEND_INTERVAL")
+        .ok()
+        .and_then(|value| value.trim().parse::<f64>().ok())
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .unwrap_or(0.05)
+        .min(60.0);
+    let state = Arc::new(AppState {
+        logic: Mutex::new(Logic::new()),
+        min_interval: Duration::from_secs_f64(min_interval),
+    });
+    let bot = Bot::new(&token);
+    let handler = dptree::entry()
+        .branch(Update::filter_message().endpoint(handle_message))
+        .branch(Update::filter_callback_query().endpoint(handle_callback))
+        .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
+        .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
+"##,
         );
         let bot_name = &self.ir.name;
         let _ = writeln!(
@@ -923,20 +1445,58 @@ impl<'a> Generator<'a> {
             "    info!({});",
             rust_string(&format!("Starting bot: {bot_name}"))
         );
+        for (every, seconds) in self.scheduled_intervals() {
+            out.push_str("    if let Ok(admin_chat) = env::var(\"BOTFORGE_ADMIN_CHAT_ID\") {\n");
+            out.push_str("        if let Ok(admin_id) = admin_chat.trim().parse::<i64>() {\n");
+            out.push_str("            let schedule_state = Arc::clone(&state);\n");
+            out.push_str("            let schedule_bot = bot.clone();\n");
+            out.push_str("            tokio::spawn(async move {\n");
+            out.push_str("                let scheduler = User {\n");
+            out.push_str("                    id: 0,\n");
+            out.push_str("                    name: \"Scheduler\".to_string(),\n");
+            out.push_str("                    username: String::new(),\n");
+            out.push_str("                    is_admin: false,\n");
+            out.push_str("                };\n");
+            out.push_str("                loop {\n");
+            let _ = writeln!(
+                out,
+                "                    tokio::time::sleep(Duration::from_secs({seconds})).await;"
+            );
+            out.push_str("                    let transport = TelegramTransport::new(\n");
+            out.push_str("                        schedule_bot.clone(),\n");
+            out.push_str("                        ChatId(admin_id),\n");
+            out.push_str("                        schedule_state.min_interval,\n");
+            out.push_str("                        None,\n");
+            out.push_str("                    );\n");
+            out.push_str(
+                "                    let mut logic = schedule_state.logic.lock().await;\n",
+            );
+            let trigger = format!("[schedule:{}]", every);
+            let _ = writeln!(
+                out,
+                "                    if let Err(error) = logic\n                        .handle_message({}, scheduler.clone(), &transport, false)\n                        .await\n                    {{\n                        log::error!(\"The scheduled handler failed: {{error}}\");\n                    }}",
+                rust_string(&trigger)
+            );
+            out.push_str("                }\n");
+            out.push_str("            });\n");
+            out.push_str("        }\n");
+            out.push_str("    }\n");
+        }
         match self.options.transport {
             TransportMode::Polling => {
                 out.push_str(
-                    "    let listener = update_listeners::polling_default(bot.clone()).await;\n",
+                    r##"    let listener = update_listeners::polling_default(bot.clone()).await;
+    let mut dispatcher = Dispatcher::builder(bot, handler)
+        .dependencies(dptree::deps![state])
+        .build();
+    dispatcher
+        .try_dispatch_with_listener(
+            listener,
+            LoggingErrorHandler::with_custom_text("An error from the update listener"),
+        )
+        .await?;
+"##,
                 );
-                out.push_str("    let mut dispatcher = Dispatcher::builder(bot, handler)\n");
-                out.push_str("        .dependencies(dptree::deps![state])\n");
-                out.push_str("        .build();\n");
-                out.push_str("    dispatcher\n");
-                out.push_str("        .try_dispatch_with_listener(\n");
-                out.push_str("            listener,\n");
-                out.push_str("            LoggingErrorHandler::with_custom_text(\"An error from the update listener\"),\n");
-                out.push_str("        )\n");
-                out.push_str("        .await?;\n");
             }
             TransportMode::Webhook => {
                 let missing_webhook = self.runtime_text(
@@ -948,44 +1508,64 @@ impl<'a> Generator<'a> {
                     "    let base_url = require_env(\n        \"WEBHOOK_BASE_URL\",\n        \"https://example.com\",\n        {},\n    )?;",
                     rust_string(&missing_webhook)
                 );
-                out.push_str("    let path = env::var(\"WEBHOOK_PATH\")\n");
-                out.push_str("        .unwrap_or_else(|_| \"/telegram\".to_string())\n");
-                out.push_str("        .trim()\n");
-                out.push_str("        .to_string();\n");
-                out.push_str("    let path = if path.is_empty() { \"/telegram\".to_string() } else { path };\n");
-                out.push_str("    let port = env::var(\"PORT\")\n");
-                out.push_str("        .ok()\n");
-                out.push_str("        .and_then(|value| value.trim().parse::<u16>().ok())\n");
-                out.push_str("        .unwrap_or(8080);\n");
-                out.push_str("    let address = SocketAddr::from(([0, 0, 0, 0], port));\n");
-                out.push_str("    let public_url = format!(\"{}{}\", base_url.trim_end_matches('/'), path)\n");
-                out.push_str("        .parse::<url::Url>()\n");
-                out.push_str("        .map_err(|error| BotError::Config(format!(\"Invalid WEBHOOK_BASE_URL: {error}\")))?;\n");
-                out.push_str("    let mut webhook_options = webhooks::Options::new(address, public_url).path(path);\n");
-                out.push_str("    if let Ok(secret) = env::var(\"WEBHOOK_SECRET\") {\n");
-                out.push_str("        let secret = secret.trim();\n");
-                out.push_str("        if !secret.is_empty() && secret != \"replace-me-with-a-random-secret\" {\n");
-                out.push_str("            webhook_options = webhook_options.secret_token(secret.to_string());\n");
-                out.push_str("        }\n");
-                out.push_str("    }\n");
-                out.push_str("    let listener = webhooks::axum(bot.clone(), webhook_options)\n");
-                out.push_str("        .await\n");
-                out.push_str("        .map_err(|error| BotError::Webhook(error.to_string()))?;\n");
-                out.push_str("    let mut dispatcher = Dispatcher::builder(bot, handler)\n");
-                out.push_str("        .dependencies(dptree::deps![state])\n");
-                out.push_str("        .build();\n");
-                out.push_str("    info!(\"Webhook listening on port {port}\");\n");
-                out.push_str("    dispatcher\n");
-                out.push_str("        .try_dispatch_with_listener(\n");
-                out.push_str("            listener,\n");
-                out.push_str("            LoggingErrorHandler::with_custom_text(\"An error from the update listener\"),\n");
-                out.push_str("        )\n");
-                out.push_str("        .await?;\n");
+                out.push_str(
+                    r##"    let path = env::var("WEBHOOK_PATH")
+        .unwrap_or_else(|_| "/telegram".to_string())
+        .trim()
+        .to_string();
+    let path = if path.is_empty() { "/telegram".to_string() } else { path };
+    let port = env::var("PORT")
+        .ok()
+        .and_then(|value| value.trim().parse::<u16>().ok())
+        .unwrap_or(8080);
+    let address = SocketAddr::from(([0, 0, 0, 0], port));
+    let public_url = format!("{}{}", base_url.trim_end_matches('/'), path)
+        .parse::<url::Url>()
+        .map_err(|error| BotError::Config(format!("Invalid WEBHOOK_BASE_URL: {error}")))?;
+    let mut webhook_options = webhooks::Options::new(address, public_url).path(path);
+    if let Ok(secret) = env::var("WEBHOOK_SECRET") {
+        let secret = secret.trim();
+        if !secret.is_empty() && secret != "replace-me-with-a-random-secret" {
+            webhook_options = webhook_options.secret_token(secret.to_string());
+        }
+    }
+    let listener = webhooks::axum(bot.clone(), webhook_options)
+        .await
+        .map_err(|error| BotError::Webhook(error.to_string()))?;
+    let mut dispatcher = Dispatcher::builder(bot, handler)
+        .dependencies(dptree::deps![state])
+        .build();
+    info!("Webhook listening on port {port}");
+    dispatcher
+        .try_dispatch_with_listener(
+            listener,
+            LoggingErrorHandler::with_custom_text("An error from the update listener"),
+        )
+        .await?;
+"##,
+                );
             }
         }
-        out.push_str("    Ok(())\n");
-        out.push_str("}\n");
+        out.push_str("    Ok(())\n}\n");
         out
+    }
+
+    fn scheduled_intervals(&self) -> Vec<(String, u64)> {
+        let mut values: Vec<(String, u64)> = Vec::new();
+        for event in &self.events {
+            if event.block_type == "event_schedule" {
+                let every = field_str(event, "every").trim().to_lowercase();
+                if !values.iter().any(|(existing, _)| existing == &every) {
+                    let seconds = match every.as_str() {
+                        "minute" => 60,
+                        "day" => 86400,
+                        _ => 3600,
+                    };
+                    values.push((every, seconds));
+                }
+            }
+        }
+        values
     }
 
     fn test_code(&self) -> String {
@@ -1045,6 +1625,12 @@ impl<'a> Generator<'a> {
                 "event_command" => (field_str(event, "command").to_string(), false),
                 "event_message" => ("hello".to_string(), false),
                 "event_button" => (field_str(event, "payload").to_string(), true),
+                "event_photo" => ("[photo]".to_string(), false),
+                "event_file" => ("[file]".to_string(), false),
+                "event_join" => ("[join]".to_string(), false),
+                "event_reaction" => (format!("[reaction] {}", field_str(event, "emoji")), false),
+                "event_poll" => ("[poll]".to_string(), false),
+                "event_schedule" => (format!("[schedule:{}]", field_str(event, "every")), false),
                 _ => ("hello".to_string(), false),
             };
             let (expected_literals, has_dynamic) = self.expected_messages(event);
@@ -1158,15 +1744,14 @@ impl<'a> Generator<'a> {
         out.push_str("async-trait = \"0.1\"\n");
         out.push_str("env_logger = \"0.11\"\n");
         out.push_str("log = \"0.4\"\n");
+        out.push_str("chrono = \"0.4\"\n");
         out.push_str("thiserror = \"2\"\n");
         out.push_str("tokio = { version = \"1\", features = [\"macros\", \"rt-multi-thread\", \"sync\", \"time\"] }\n");
         let _ = writeln!(
             out,
             "teloxide = {{ version = \"{TELOXIDE_VERSION}\", default-features = false, features = [{features}] }}"
         );
-        if self.options.transport == TransportMode::Webhook {
-            out.push_str("url = \"2\"\n");
-        }
+        out.push_str("url = \"2\"\n");
         out
     }
 

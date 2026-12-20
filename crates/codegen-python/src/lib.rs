@@ -6,6 +6,61 @@ use serde_json::Value;
 
 pub const AIOGRAM_VERSION: &str = "3.34.0";
 
+pub fn supports_block(block_type: &str) -> bool {
+    let supported = [
+        "approve_post",
+        "ban_user",
+        "boolean_literal",
+        "broadcast_message",
+        "content_stats",
+        "delete_message",
+        "edit_message",
+        "event_button",
+        "event_command",
+        "event_file",
+        "event_join",
+        "event_message",
+        "event_photo",
+        "event_poll",
+        "event_reaction",
+        "event_schedule",
+        "list_create",
+        "list_length",
+        "logic_compare_number",
+        "logic_if",
+        "logic_not",
+        "math_add",
+        "message_text",
+        "mute_user",
+        "number_get",
+        "number_literal",
+        "number_set",
+        "pin_message",
+        "queue_post",
+        "received_message",
+        "reply_to_message",
+        "schedule_post",
+        "send_buttons",
+        "send_channel_post",
+        "send_media",
+        "send_message",
+        "send_reply_keyboard",
+        "set_role",
+        "subscribe_user",
+        "table_row",
+        "table_save",
+        "text_contains",
+        "text_join",
+        "text_literal",
+        "user_id",
+        "user_is_admin",
+        "user_name",
+        "user_sender",
+        "warn_user",
+    ];
+    supported.contains(&block_type)
+}
+
 pub use botforge_export_common::{
     CommentsLanguage, ExportError, ExportFile, ExportOptions, ExportResponse, FolderStructure,
     OutputMode, ReadmeLanguage, TransportMode,
@@ -303,6 +358,22 @@ impl<'a> Generator<'a> {
         out.push_str(
             "class Transport(Protocol):\n    async def send_message(\n        self,\n        text: str,\n        buttons: Sequence[Button] | None = None,\n        reply_to: str | None = None,\n    ) -> None: ...\n",
         );
+        out.push_str(
+            "    async def send_media(self, kind: str, url: str, caption: str) -> None: ...\n",
+        );
+        out.push_str(
+            "    async def send_keyboard(self, text: str, buttons: Sequence[str]) -> None: ...\n",
+        );
+        out.push_str("    async def edit_message(self, message_id: str, text: str) -> None: ...\n");
+        out.push_str("    async def delete_message(self, message_id: str) -> None: ...\n");
+        out.push_str("    async def pin_message(self, message_id: str) -> None: ...\n");
+        out.push_str("    async def send_to_channel(self, chat_id: str, text: str) -> None: ...\n");
+        out.push_str("    async def warn_user(self, user: User, reason: str) -> None: ...\n");
+        out.push_str(
+            "    async def mute_user(self, user: User, minutes: int | float) -> None: ...\n",
+        );
+        out.push_str("    async def ban_user(self, user: User, reason: str) -> None: ...\n");
+        out.push_str("    async def set_role(self, user: User, role: str) -> None: ...\n");
         out
     }
 
@@ -371,6 +442,34 @@ impl<'a> Generator<'a> {
                         out,
                         "        if is_button and text.strip().casefold() == {}.casefold():",
                         py_string(&payload)
+                    );
+                }
+                "event_photo" => {
+                    out.push_str("        if (not is_button) and stripped == \"[photo]\":\n");
+                }
+                "event_file" => {
+                    out.push_str("        if (not is_button) and stripped == \"[file]\":\n");
+                }
+                "event_join" => {
+                    out.push_str("        if (not is_button) and stripped == \"[join]\":\n");
+                }
+                "event_reaction" => {
+                    let emoji = field_str(event, "emoji").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "        if (not is_button) and stripped.casefold() == {}.casefold():",
+                        py_string(&format!("[reaction] {emoji}"))
+                    );
+                }
+                "event_poll" => {
+                    out.push_str("        if (not is_button) and stripped == \"[poll]\":\n");
+                }
+                "event_schedule" => {
+                    let every = field_str(event, "every").trim().to_lowercase();
+                    let _ = writeln!(
+                        out,
+                        "        if (not is_button) and stripped.casefold() == {}.casefold():",
+                        py_string(&format!("[schedule:{every}]"))
                     );
                 }
                 _ => {
@@ -512,6 +611,24 @@ impl<'a> Generator<'a> {
                 let _ = writeln!(out, "        return TableRow(key={key}, value={value})");
                 out.push('\n');
             }
+            "text_contains" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let fragment = self.value_call_or(block, "fragment", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        return str({fragment}).casefold() in str({text}).casefold()"
+                );
+                out.push('\n');
+            }
+            "user_id" => {
+                out.push_str("        return str(self._current_user.id)\n\n");
+            }
+            "content_stats" => {
+                out.push_str("        queued = sum(1 for key in self.tables if key.startswith(\"queue:\"))\n");
+                out.push_str("        scheduled = sum(1 for key in self.tables if key.startswith(\"schedule:\"))\n");
+                out.push_str("        subscribers = sum(1 for key in self.tables if key.startswith(\"subscriber:\"))\n");
+                out.push_str("        return f\"queued={queued}, scheduled={scheduled}, subscribers={subscribers}\"\n\n");
+            }
             _ => {
                 out.push_str("        raise NotImplementedError\n\n");
             }
@@ -598,6 +715,144 @@ impl<'a> Generator<'a> {
                 );
                 self.tail(block, out, "        ");
             }
+            "send_media" => {
+                let kind = field_str(block, "kind");
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let caption = self.value_call_or(block, "caption", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await transport.send_media({}, {url}, {caption})",
+                    py_string(kind)
+                );
+                self.tail(block, out, "        ");
+            }
+            "send_reply_keyboard" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("        keyboard_buttons = []\n");
+                for field in ["button1", "button2", "button3"] {
+                    let label = field_str(block, field).trim();
+                    if !label.is_empty() {
+                        let _ =
+                            writeln!(out, "        keyboard_buttons.append({})", py_string(label));
+                    }
+                }
+                let _ = writeln!(
+                    out,
+                    "        await transport.send_keyboard({text}, keyboard_buttons)"
+                );
+                self.tail(block, out, "        ");
+            }
+            "edit_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        message = {message}");
+                out.push_str("        message_id = message.id if message is not None else \"\"\n");
+                let _ = writeln!(
+                    out,
+                    "        await transport.edit_message(message_id, {text})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "delete_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "        message = {message}");
+                out.push_str("        message_id = message.id if message is not None else \"\"\n");
+                out.push_str("        await transport.delete_message(message_id)\n");
+                self.tail(block, out, "        ");
+            }
+            "pin_message" => {
+                let message = self.value_call_or(block, "message", SocketType::Message);
+                let _ = writeln!(out, "        message = {message}");
+                out.push_str("        message_id = message.id if message is not None else \"\"\n");
+                out.push_str("        await transport.pin_message(message_id)\n");
+                self.tail(block, out, "        ");
+            }
+            "send_channel_post" => {
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await transport.send_to_channel({channel}, {text})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "subscribe_user" => {
+                out.push_str(
+                    "        self.tables[f\"subscriber:{self._current_user.id}\"] = self._current_user.name\n",
+                );
+                self.tail(block, out, "        ");
+            }
+            "broadcast_message" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        message_text = {text}");
+                out.push_str("        for table_key in sorted(self.tables):\n");
+                out.push_str("            if table_key.startswith(\"subscriber:\"):\n");
+                out.push_str("                await transport.send_to_channel(table_key.split(\":\", 1)[1], message_text)\n");
+                self.tail(block, out, "        ");
+            }
+            "queue_post" => {
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("        queue_index = 1\n");
+                out.push_str("        while f\"queue:{queue_index}\" in self.tables:\n");
+                out.push_str("            queue_index += 1\n");
+                let _ = writeln!(
+                    out,
+                    "        self.tables[f\"queue:{{queue_index}}\"] = f\"{{{channel}}}\\n{{{text}}}\""
+                );
+                self.tail(block, out, "        ");
+            }
+            "approve_post" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let _ = writeln!(out, "        post_value = self.tables.pop({key}, None)");
+                out.push_str("        if post_value:\n");
+                out.push_str(
+                    "            post_channel, _, post_text = post_value.partition(\"\\n\")\n",
+                );
+                out.push_str(
+                    "            await transport.send_to_channel(post_channel, post_text)\n",
+                );
+                self.tail(block, out, "        ");
+            }
+            "schedule_post" => {
+                let when = field_str(block, "when");
+                let channel = self.value_call_or(block, "channel", SocketType::Text);
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        self.tables[{}] = f\"{{{channel}}}\\n{{{text}}}\"",
+                    py_string(&format!("schedule:{when}"))
+                );
+                self.tail(block, out, "        ");
+            }
+            "warn_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "        await transport.warn_user({user}, {reason})");
+                self.tail(block, out, "        ");
+            }
+            "mute_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let minutes = self.value_call_or(block, "minutes", SocketType::Number);
+                let _ = writeln!(out, "        await transport.mute_user({user}, {minutes})");
+                self.tail(block, out, "        ");
+            }
+            "ban_user" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "        await transport.ban_user({user}, {reason})");
+                self.tail(block, out, "        ");
+            }
+            "set_role" => {
+                let user = self.value_call_or(block, "user", SocketType::User);
+                let role = field_str(block, "role");
+                let _ = writeln!(
+                    out,
+                    "        await transport.set_role({user}, {})",
+                    py_string(role)
+                );
+                self.tail(block, out, "        ");
+            }
             _ => {
                 self.tail(block, out, "        ");
                 if block.next.is_none() {
@@ -618,72 +873,227 @@ impl<'a> Generator<'a> {
                 "آداپتور aiogram 3: پولینگ یا وب‌هوک، تلاش دوباره و رعایت محدودیت سرعت."
             )
         );
-        out.push_str("def _load_env_file(path: str = \".env\") -> None:\n");
-        out.push_str("    if not os.path.exists(path):\n        return\n");
-        out.push_str("    with open(path, \"r\", encoding=\"utf-8\") as handle:\n");
-        out.push_str("        for raw_line in handle:\n");
-        out.push_str("            line = raw_line.strip()\n");
-        out.push_str("            if not line or line.startswith(\"#\") or \"=\" not in line:\n                continue\n");
-        out.push_str("            key, value = line.split(\"=\", 1)\n");
-        out.push_str("            os.environ.setdefault(key.strip(), value.strip().strip('\"').strip(\"'\"))\n\n\n");
-        out.push_str("def build_aiogram_app(token: str):\n");
-        out.push_str("    from aiogram import Bot, Dispatcher\n");
-        out.push_str("    from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter\n");
-        out.push_str("    from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message as TelegramMessage\n\n");
-        out.push_str("    bot = Bot(token=token)\n");
-        out.push_str("    dispatcher = Dispatcher()\n");
-        out.push_str("    logic = Logic()\n");
-        out.push_str("    min_interval = float(os.environ.get(\"BOTFORGE_MIN_SEND_INTERVAL\", \"0.05\"))\n\n");
-        out.push_str("    class AiogramTransport:\n");
-        out.push_str("        def __init__(self, chat_id: int) -> None:\n");
-        out.push_str("            self.chat_id = chat_id\n");
-        out.push_str("            self._lock = asyncio.Lock()\n");
-        out.push_str("            self._last_sent = 0.0\n\n");
-        out.push_str("        async def send_message(self, text, buttons=None, reply_to=None):\n");
-        out.push_str("            markup = None\n");
-        out.push_str("            if buttons:\n");
-        out.push_str("                markup = InlineKeyboardMarkup(\n");
-        out.push_str("                    inline_keyboard=[[InlineKeyboardButton(text=button.text, callback_data=button.payload) for button in buttons]]\n");
-        out.push_str("                )\n");
-        out.push_str("            loop = asyncio.get_running_loop()\n");
-        out.push_str("            async with self._lock:\n");
-        out.push_str("                for _attempt in range(3):\n");
-        out.push_str(
-            "                    delay = min_interval - (loop.time() - self._last_sent)\n",
-        );
-        out.push_str("                    if delay > 0:\n                        await asyncio.sleep(delay)\n");
-        out.push_str("                    try:\n");
-        out.push_str("                        await bot.send_message(self.chat_id, text, reply_markup=markup)\n");
-        out.push_str("                        self._last_sent = loop.time()\n");
-        out.push_str("                        return\n");
-        out.push_str("                    except TelegramRetryAfter as error:\n");
-        out.push_str(
-            "                        await asyncio.sleep(min(float(error.retry_after), 30.0))\n",
-        );
-        out.push_str("                    except TelegramAPIError:\n");
-        out.push_str(
-            "                        logging.exception(\"Telegram could not send a message.\")\n",
-        );
-        out.push_str("                        return\n\n");
-        out.push_str("    @dispatcher.message()\n");
-        out.push_str("    async def handle_message(message: TelegramMessage) -> None:\n");
-        out.push_str(
-            "        if message.text is None or message.from_user is None:\n            return\n",
-        );
-        out.push_str("        user = User(\n            id=message.from_user.id,\n            name=message.from_user.full_name,\n            username=message.from_user.username or \"\",\n            is_admin=False,\n        )\n");
-        out.push_str("        try:\n");
-        out.push_str("            await logic.handle_message(message.text, user, AiogramTransport(message.chat.id))\n");
-        out.push_str("        except Exception:\n");
-        out.push_str("            logging.exception(\"The bot handler failed.\")\n\n");
-        out.push_str("    @dispatcher.callback_query()\n");
-        out.push_str("    async def handle_callback(callback: CallbackQuery) -> None:\n");
-        out.push_str("        if callback.data is None or callback.from_user is None or callback.message is None:\n            return\n");
-        out.push_str("        await callback.answer()\n");
-        out.push_str("        user = User(\n            id=callback.from_user.id,\n            name=callback.from_user.full_name,\n            username=callback.from_user.username or \"\",\n            is_admin=False,\n        )\n");
-        out.push_str("        try:\n");
-        out.push_str("            await logic.handle_message(callback.data, user, AiogramTransport(callback.message.chat.id), is_button=True)\n");
-        out.push_str("        except Exception:\n");
-        out.push_str("            logging.exception(\"The bot handler failed.\")\n\n");
+        out.push_str(r##"def _load_env_file(path: str = ".env") -> None:
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as handle:
+        for raw_line in handle:
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def build_aiogram_app(token: str):
+    from datetime import timedelta
+    from aiogram import Bot, Dispatcher
+    from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
+    from aiogram.types import (
+        CallbackQuery,
+        ChatPermissions,
+        InlineKeyboardButton,
+        InlineKeyboardMarkup,
+        KeyboardButton,
+        Message as TelegramMessage,
+        ReplyKeyboardMarkup,
+    )
+
+    bot = Bot(token=token)
+    dispatcher = Dispatcher()
+    logic = Logic()
+    min_interval = float(os.environ.get("BOTFORGE_MIN_SEND_INTERVAL", "0.05"))
+
+    def build_user(source) -> User:
+        return User(
+            id=source.id,
+            name=source.full_name,
+            username=source.username or "",
+            is_admin=False,
+        )
+
+    class AiogramTransport:
+        def __init__(self, chat_id: int, incoming_message_id: int | None = None) -> None:
+            self.chat_id = chat_id
+            self.incoming_message_id = incoming_message_id
+            self._lock = asyncio.Lock()
+            self._last_sent = 0.0
+
+        def _resolve_message_id(self, message_id: str) -> int:
+            if message_id.isdigit() or (message_id.startswith("-") and message_id[1:].isdigit()):
+                return int(message_id)
+            return self.incoming_message_id or 0
+
+        def _resolve_chat(self, chat_id: str):
+            text = chat_id.strip()
+            return int(text) if text.lstrip("-").isdigit() else text
+
+        async def _call(self, action):
+            loop = asyncio.get_running_loop()
+            async with self._lock:
+                for _attempt in range(3):
+                    delay = min_interval - (loop.time() - self._last_sent)
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    try:
+                        await action()
+                        self._last_sent = loop.time()
+                        return
+                    except TelegramRetryAfter as error:
+                        await asyncio.sleep(min(float(error.retry_after), 30.0))
+                    except TelegramAPIError:
+                        logging.exception("Telegram could not send a message.")
+                        return
+
+        async def send_message(self, text, buttons=None, reply_to=None):
+            markup = None
+            if buttons:
+                markup = InlineKeyboardMarkup(
+                    inline_keyboard=[[InlineKeyboardButton(text=button.text, callback_data=button.payload) for button in buttons]]
+                )
+            await self._call(lambda: bot.send_message(self.chat_id, text, reply_markup=markup))
+
+        async def send_media(self, kind, url, caption):
+            if kind == "video":
+                await self._call(lambda: bot.send_video(self.chat_id, url, caption=caption))
+            elif kind == "document":
+                await self._call(lambda: bot.send_document(self.chat_id, url, caption=caption))
+            else:
+                await self._call(lambda: bot.send_photo(self.chat_id, url, caption=caption))
+
+        async def send_keyboard(self, text, buttons):
+            markup = ReplyKeyboardMarkup(
+                keyboard=[[KeyboardButton(text=label)] for label in buttons],
+                resize_keyboard=True,
+            )
+            await self._call(lambda: bot.send_message(self.chat_id, text, reply_markup=markup))
+
+        async def edit_message(self, message_id, text):
+            target = self._resolve_message_id(message_id)
+            await self._call(lambda: bot.edit_message_text(text=text, chat_id=self.chat_id, message_id=target))
+
+        async def delete_message(self, message_id):
+            target = self._resolve_message_id(message_id)
+            await self._call(lambda: bot.delete_message(self.chat_id, target))
+
+        async def pin_message(self, message_id):
+            target = self._resolve_message_id(message_id)
+            await self._call(lambda: bot.pin_chat_message(self.chat_id, target))
+
+        async def send_to_channel(self, chat_id, text):
+            target = self._resolve_chat(chat_id)
+            await self._call(lambda: bot.send_message(target, text))
+
+        async def warn_user(self, user, reason):
+            await self._call(lambda: bot.send_message(self.chat_id, f"Warning for {user.name}: {reason}"))
+
+        async def mute_user(self, user, minutes):
+            permissions = ChatPermissions(can_send_messages=False)
+            await self._call(
+                lambda: bot.restrict_chat_member(
+                    self.chat_id,
+                    user.id,
+                    permissions=permissions,
+                    until_date=timedelta(minutes=int(minutes)),
+                )
+            )
+
+        async def ban_user(self, user, reason):
+            await self._call(lambda: bot.ban_chat_member(self.chat_id, user.id))
+
+        async def set_role(self, user, role):
+            if role == "admin":
+                await self._call(lambda: bot.promote_chat_member(self.chat_id, user.id))
+            else:
+                logging.info("Role for user %s set to %s", user.name, role)
+
+    @dispatcher.message()
+    async def handle_message(message: TelegramMessage) -> None:
+        if message.from_user is None:
+            return
+        trigger = None
+        source = message.from_user
+        if message.photo:
+            trigger = "[photo]"
+        elif message.document:
+            trigger = "[file]"
+        elif message.new_chat_members:
+            trigger = "[join]"
+            source = message.new_chat_members[0]
+        elif message.text is not None:
+            trigger = message.text
+        if trigger is None:
+            return
+        try:
+            await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id))
+        except Exception:
+            logging.exception("The bot handler failed.")
+
+    @dispatcher.callback_query()
+    async def handle_callback(callback: CallbackQuery) -> None:
+        if callback.data is None or callback.from_user is None or callback.message is None:
+            return
+        await callback.answer()
+        try:
+            await logic.handle_message(callback.data, build_user(callback.from_user), AiogramTransport(callback.message.chat.id, callback.message.message_id), is_button=True)
+        except Exception:
+            logging.exception("The bot handler failed.")
+
+    @dispatcher.message_reaction()
+    async def handle_reaction(reaction) -> None:
+        if reaction.user is None:
+            return
+        emoji = next((getattr(item, "emoji", None) for item in reaction.new_reaction if getattr(item, "emoji", None)), None)
+        if emoji is None:
+            return
+        try:
+            await logic.handle_message(f"[reaction] {emoji}", build_user(reaction.user), AiogramTransport(reaction.chat.id))
+        except Exception:
+            logging.exception("The bot handler failed.")
+
+    @dispatcher.poll_answer()
+    async def handle_poll_answer(answer) -> None:
+        if getattr(answer, "user", None) is None:
+            return
+        user = build_user(answer.user)
+        try:
+            await logic.handle_message("[poll]", user, AiogramTransport(user.id))
+        except Exception:
+            logging.exception("The bot handler failed.")
+
+"##);
+        let schedules = self.scheduled_intervals();
+        if !schedules.is_empty() {
+            out.push_str("    async def run_schedule(every: str) -> None:\n");
+            out.push_str(
+                "        chat_value = os.environ.get(\"BOTFORGE_ADMIN_CHAT_ID\", \"\").strip()\n",
+            );
+            out.push_str("        if not chat_value:\n            return\n");
+            out.push_str("        target = int(chat_value) if chat_value.lstrip(\"-\").isdigit() else chat_value\n");
+            out.push_str("        seconds = {\"minute\": 60, \"hour\": 3600, \"day\": 86400}.get(every, 3600)\n");
+            out.push_str("        scheduler_user = User(id=0, name=\"Scheduler\")\n");
+            out.push_str("        while True:\n");
+            out.push_str("            await asyncio.sleep(seconds)\n");
+            out.push_str("            try:\n");
+            out.push_str("                await logic.handle_message(f\"[schedule:{every}]\", scheduler_user, AiogramTransport(target))\n");
+            out.push_str("            except Exception:\n");
+            out.push_str(
+                "                logging.exception(\"The scheduled handler failed.\")\n\n",
+            );
+            out.push_str("    try:\n");
+            out.push_str("        _running_loop = asyncio.get_running_loop()\n");
+            out.push_str("    except RuntimeError:\n");
+            out.push_str("        _running_loop = None\n");
+            out.push_str("    if _running_loop is not None:\n");
+            for every in &schedules {
+                let _ = writeln!(
+                    out,
+                    "        _running_loop.create_task(run_schedule({}))",
+                    py_string(every)
+                );
+            }
+            out.push('\n');
+        }
         out.push_str("    return bot, dispatcher\n\n\n");
         out.push_str("async def run_bot() -> None:\n");
         out.push_str("    _load_env_file()\n");
@@ -733,6 +1143,19 @@ impl<'a> Generator<'a> {
             }
         }
         out
+    }
+
+    fn scheduled_intervals(&self) -> Vec<String> {
+        let mut values: Vec<String> = Vec::new();
+        for event in &self.events {
+            if event.block_type == "event_schedule" {
+                let every = field_str(event, "every").trim().to_lowercase();
+                if !values.contains(&every) {
+                    values.push(every);
+                }
+            }
+        }
+        values
     }
 
     fn entry_guard(&self) -> String {
@@ -805,10 +1228,47 @@ impl<'a> Generator<'a> {
         }
         out.push_str("\n\nclass FakeTelegramTransport:\n");
         out.push_str("    def __init__(self) -> None:\n        self.messages = []\n\n");
-        out.push_str(
-            "    async def send_message(self, text, buttons=None, reply_to=None) -> None:\n",
-        );
-        out.push_str("        self.messages.append(\n            {\n                \"text\": text,\n                \"buttons\": [button.text for button in (buttons or [])],\n                \"reply_to\": reply_to,\n            }\n        )\n\n\n");
+        out.push_str(r##"    async def send_message(self, text, buttons=None, reply_to=None) -> None:
+        self.messages.append(
+            {
+                "text": text,
+                "buttons": [button.text for button in (buttons or [])],
+                "reply_to": reply_to,
+            }
+        )
+
+    async def send_media(self, kind, url, caption) -> None:
+        self.messages.append({"text": caption or f"[{kind}] {url}", "buttons": [], "reply_to": None})
+
+    async def send_keyboard(self, text, buttons) -> None:
+        self.messages.append({"text": text, "buttons": list(buttons), "reply_to": None})
+
+    async def edit_message(self, message_id, text) -> None:
+        self.messages.append({"text": text, "buttons": [], "reply_to": message_id})
+
+    async def delete_message(self, message_id) -> None:
+        self.messages.append({"text": f"deleted {message_id}", "buttons": [], "reply_to": None})
+
+    async def pin_message(self, message_id) -> None:
+        self.messages.append({"text": f"pinned {message_id}", "buttons": [], "reply_to": None})
+
+    async def send_to_channel(self, chat_id, text) -> None:
+        self.messages.append({"text": f"[{chat_id}] {text}", "buttons": [], "reply_to": None})
+
+    async def warn_user(self, user, reason) -> None:
+        self.messages.append({"text": f"warn {user.name}: {reason}", "buttons": [], "reply_to": None})
+
+    async def mute_user(self, user, minutes) -> None:
+        self.messages.append({"text": f"mute {user.name} {minutes}", "buttons": [], "reply_to": None})
+
+    async def ban_user(self, user, reason) -> None:
+        self.messages.append({"text": f"ban {user.name}: {reason}", "buttons": [], "reply_to": None})
+
+    async def set_role(self, user, role) -> None:
+        self.messages.append({"text": f"role {user.name} {role}", "buttons": [], "reply_to": None})
+
+
+"##);
         out.push_str("class BotLogicTests(unittest.IsolatedAsyncioTestCase):\n");
         let logic_expr = match import_mode {
             TestImport::SingleFile => "app.Logic()",
@@ -832,6 +1292,12 @@ impl<'a> Generator<'a> {
                 }
                 "event_message" => ("hello".to_string(), false),
                 "event_button" => (field_str(event, "payload").to_string(), true),
+                "event_photo" => ("[photo]".to_string(), false),
+                "event_file" => ("[file]".to_string(), false),
+                "event_join" => ("[join]".to_string(), false),
+                "event_reaction" => (format!("[reaction] {}", field_str(event, "emoji")), false),
+                "event_poll" => ("[poll]".to_string(), false),
+                "event_schedule" => (format!("[schedule:{}]", field_str(event, "every")), false),
                 _ => ("hello".to_string(), false),
             };
             let (expected_literals, has_dynamic) = self.expected_messages(event);
@@ -1149,6 +1615,14 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
     let report = validate_project(ir);
     if !report.valid {
         return Err(ExportError::InvalidIr(report));
+    }
+    for block in &ir.blocks {
+        if !supports_block(&block.block_type) {
+            return Err(ExportError::InvalidOptions(format!(
+                "unsupported-block:{}",
+                block.block_type
+            )));
+        }
     }
 
     let generator = Generator::new(ir, options);

@@ -28,11 +28,39 @@ export function TemplatesView({ onBack, onUse }: TemplatesViewProps) {
       tone: "shop-payments",
     },
     {
-      id: "quiz",
-      name: t.templates.quizName,
-      description: t.templates.quizDescription,
+      id: "support",
+      name: t.templates.supportName,
+      description: t.templates.supportDescription,
+      icon: "save",
+      tone: "messages",
+    },
+    {
+      id: "group",
+      name: t.templates.groupName,
+      description: t.templates.groupDescription,
+      icon: "group",
+      tone: "users-groups",
+    },
+    {
+      id: "channel",
+      name: t.templates.channelName,
+      description: t.templates.channelDescription,
+      icon: "export",
+      tone: "messages",
+    },
+    {
+      id: "appointment",
+      name: t.templates.appointmentName,
+      description: t.templates.appointmentDescription,
+      icon: "template",
+      tone: "variables-lists",
+    },
+    {
+      id: "contest",
+      name: t.templates.contestName,
+      description: t.templates.contestDescription,
       icon: "sparkles",
-      tone: "ai",
+      tone: "games-economy",
     },
   ];
 

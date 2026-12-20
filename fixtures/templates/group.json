@@ -1,0 +1,167 @@
+{
+  "irVersion": 1,
+  "projectId": "template-group",
+  "name": "Group guardian",
+  "blocks": [
+    {
+      "id": "evt-join",
+      "type": "event_join",
+      "next": "send-welcome"
+    },
+    {
+      "id": "send-welcome",
+      "type": "send_message",
+      "inputs": {
+        "text": "join-text"
+      }
+    },
+    {
+      "id": "join-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "join-hello",
+        "b": "join-name"
+      }
+    },
+    {
+      "id": "join-hello",
+      "type": "text_literal",
+      "fields": {
+        "value": "Welcome "
+      }
+    },
+    {
+      "id": "join-name",
+      "type": "user_name",
+      "inputs": {
+        "user": "join-sender"
+      }
+    },
+    {
+      "id": "join-sender",
+      "type": "user_sender"
+    },
+    {
+      "id": "evt-msg",
+      "type": "event_message",
+      "next": "link-if"
+    },
+    {
+      "id": "link-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "link-check"
+      },
+      "statements": {
+        "do": "delete-link"
+      }
+    },
+    {
+      "id": "link-check",
+      "type": "text_contains",
+      "inputs": {
+        "text": "link-msg-text",
+        "fragment": "link-http"
+      }
+    },
+    {
+      "id": "link-msg-text",
+      "type": "message_text",
+      "inputs": {
+        "message": "link-message"
+      }
+    },
+    {
+      "id": "link-message",
+      "type": "received_message"
+    },
+    {
+      "id": "link-http",
+      "type": "text_literal",
+      "fields": {
+        "value": "http"
+      }
+    },
+    {
+      "id": "delete-link",
+      "type": "delete_message",
+      "inputs": {
+        "message": "link-delete-message"
+      }
+    },
+    {
+      "id": "link-delete-message",
+      "type": "received_message"
+    },
+    {
+      "id": "evt-rules",
+      "type": "event_command",
+      "fields": {
+        "command": "/rules"
+      },
+      "next": "send-rules"
+    },
+    {
+      "id": "send-rules",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-rules"
+      }
+    },
+    {
+      "id": "txt-rules",
+      "type": "text_literal",
+      "fields": {
+        "value": "Be kind. No links without permission."
+      }
+    },
+    {
+      "id": "evt-ban",
+      "type": "event_command",
+      "fields": {
+        "command": "/ban"
+      },
+      "next": "ban-if"
+    },
+    {
+      "id": "ban-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "ban-admin"
+      },
+      "statements": {
+        "do": "ban-action"
+      }
+    },
+    {
+      "id": "ban-admin",
+      "type": "user_is_admin",
+      "inputs": {
+        "user": "ban-admin-user"
+      }
+    },
+    {
+      "id": "ban-admin-user",
+      "type": "user_sender"
+    },
+    {
+      "id": "ban-action",
+      "type": "ban_user",
+      "inputs": {
+        "user": "ban-target",
+        "reason": "ban-reason"
+      }
+    },
+    {
+      "id": "ban-target",
+      "type": "user_sender"
+    },
+    {
+      "id": "ban-reason",
+      "type": "text_literal",
+      "fields": {
+        "value": "Group rules"
+      }
+    }
+  ]
+}

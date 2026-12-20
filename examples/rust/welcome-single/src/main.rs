@@ -6,38 +6,66 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use log::info;
 use teloxide::prelude::*;
-use teloxide::types::{CallbackQuery, ChatId, InlineKeyboardButton, InlineKeyboardMarkup};
+use teloxide::types::{
+    CallbackQuery, ChatId, ChatPermissions, InlineKeyboardButton, InlineKeyboardMarkup,
+    InputFile, KeyboardButton, KeyboardMarkup, MessageId, MessageReactionUpdated, PollAnswer,
+    ReactionType, Recipient, UserId,
+};
 use teloxide::update_listeners;
 use tokio::sync::Mutex;
 
 use welcome_bot::{BotError, BotResult, Logic, SendOptions, Transport, User};
+
 
 struct AppState {
     logic: Mutex<Logic>,
     min_interval: Duration,
 }
 
+fn recipient_from_text(chat_id: &str) -> Recipient {
+    let trimmed = chat_id.trim();
+    match trimmed.parse::<i64>() {
+        Ok(id) => Recipient::Id(ChatId(id)),
+        Err(_) => Recipient::ChannelUsername(trimmed.to_string()),
+    }
+}
+
 struct TelegramTransport {
     bot: Bot,
     chat_id: ChatId,
     min_interval: Duration,
+    incoming_message_id: Option<i32>,
     last_sent: Mutex<Option<Instant>>,
 }
 
 impl TelegramTransport {
-    fn new(bot: Bot, chat_id: ChatId, min_interval: Duration) -> Self {
+    fn new(
+        bot: Bot,
+        chat_id: ChatId,
+        min_interval: Duration,
+        incoming_message_id: Option<i32>,
+    ) -> Self {
         Self {
             bot,
             chat_id,
             min_interval,
+            incoming_message_id,
             last_sent: Mutex::new(None),
         }
     }
-}
 
-#[async_trait]
-impl Transport for TelegramTransport {
-    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()> {
+    fn resolve_message_id(&self, message_id: &str) -> MessageId {
+        match message_id.parse::<i32>() {
+            Ok(value) => MessageId(value),
+            Err(_) => MessageId(self.incoming_message_id.unwrap_or(0)),
+        }
+    }
+
+    async fn execute_request<T, F, Fut>(&self, mut make: F) -> BotResult<T>
+    where
+        F: FnMut() -> Fut,
+        Fut: std::future::IntoFuture<Output = Result<T, teloxide::RequestError>>,
+    {
         for attempt in 0..3 {
             let last = *self.last_sent.lock().await;
             if let Some(last) = last {
@@ -46,19 +74,10 @@ impl Transport for TelegramTransport {
                     tokio::time::sleep(self.min_interval - elapsed).await;
                 }
             }
-            let mut request = self.bot.send_message(self.chat_id, text);
-            if !options.buttons.is_empty() {
-                let buttons: Vec<InlineKeyboardButton> = options
-                    .buttons
-                    .iter()
-                    .map(|button| InlineKeyboardButton::callback(button.text.clone(), button.payload.clone()))
-                    .collect();
-                request = request.reply_markup(InlineKeyboardMarkup::new(vec![buttons]));
-            }
-            match request.await {
-                Ok(_) => {
+            match make().await {
+                Ok(value) => {
                     *self.last_sent.lock().await = Some(Instant::now());
-                    return Ok(());
+                    return Ok(value);
                 }
                 Err(teloxide::RequestError::RetryAfter(seconds)) if attempt < 2 => {
                     let wait = u64::from(seconds.seconds().min(30));
@@ -67,7 +86,162 @@ impl Transport for TelegramTransport {
                 Err(error) => return Err(error.into()),
             }
         }
-        unreachable!("send retry loop always returns")
+        unreachable!("request retry loop always returns")
+    }
+}
+
+#[async_trait]
+impl Transport for TelegramTransport {
+    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()> {
+        let keyboard = if options.buttons.is_empty() {
+            None
+        } else {
+            Some(InlineKeyboardMarkup::new(vec![options
+                .buttons
+                .iter()
+                .map(|button| {
+                    InlineKeyboardButton::callback(button.text.clone(), button.payload.clone())
+                })
+                .collect::<Vec<_>>()]))
+        };
+        self.execute_request(|| {
+            let mut request = self.bot.send_message(self.chat_id, text);
+            if let Some(markup) = &keyboard {
+                request = request.reply_markup(markup.clone());
+            }
+            request
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn send_media(&self, kind: &str, url: &str, caption: &str) -> BotResult<()> {
+        let parsed = url::Url::parse(url)
+            .map_err(|error| BotError::Config(format!("Invalid media URL: {error}")))?;
+        let input = InputFile::url(parsed);
+        match kind {
+            "video" => {
+                self.execute_request(|| {
+                    self.bot
+                        .send_video(self.chat_id, input.clone())
+                        .caption(caption.to_string())
+                })
+                .await
+                .map(|_| ())
+            }
+            "document" => {
+                self.execute_request(|| {
+                    self.bot
+                        .send_document(self.chat_id, input.clone())
+                        .caption(caption.to_string())
+                })
+                .await
+                .map(|_| ())
+            }
+            _ => {
+                self.execute_request(|| {
+                    self.bot
+                        .send_photo(self.chat_id, input.clone())
+                        .caption(caption.to_string())
+                })
+                .await
+                .map(|_| ())
+            }
+        }
+    }
+
+    async fn send_keyboard(&self, text: &str, buttons: Vec<String>) -> BotResult<()> {
+        let keyboard: Vec<Vec<KeyboardButton>> = buttons
+            .iter()
+            .map(|label| vec![KeyboardButton::new(label.clone())])
+            .collect();
+        let mut markup = KeyboardMarkup::new(keyboard);
+        markup.resize_keyboard = true;
+        self.execute_request(|| {
+            self.bot
+                .send_message(self.chat_id, text)
+                .reply_markup(markup.clone())
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn edit_message(&self, message_id: &str, text: &str) -> BotResult<()> {
+        let target = self.resolve_message_id(message_id);
+        self.execute_request(|| {
+            self.bot
+                .edit_message_text(self.chat_id, target, text)
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn delete_message(&self, message_id: &str) -> BotResult<()> {
+        let target = self.resolve_message_id(message_id);
+        self.execute_request(|| self.bot.delete_message(self.chat_id, target))
+            .await
+            .map(|_| ())
+    }
+
+    async fn pin_message(&self, message_id: &str) -> BotResult<()> {
+        let target = self.resolve_message_id(message_id);
+        self.execute_request(|| self.bot.pin_chat_message(self.chat_id, target))
+            .await
+            .map(|_| ())
+    }
+
+    async fn send_to_channel(&self, chat_id: &str, text: &str) -> BotResult<()> {
+        let target = recipient_from_text(chat_id);
+        self.execute_request(|| self.bot.send_message(target.clone(), text))
+            .await
+            .map(|_| ())
+    }
+
+    async fn warn_user(&self, user: &User, reason: &str) -> BotResult<()> {
+        let text = format!("Warning for {}: {}", user.name, reason);
+        self.execute_request(|| self.bot.send_message(self.chat_id, text.clone()))
+            .await
+            .map(|_| ())
+    }
+
+    async fn mute_user(&self, user: &User, minutes: f64) -> BotResult<()> {
+        self.execute_request(|| {
+            let until = chrono::Utc::now()
+                + chrono::Duration::minutes(minutes.max(1.0).trunc() as i64);
+            self.bot
+                .restrict_chat_member(
+                    self.chat_id,
+                    UserId(user.id as u64),
+                    ChatPermissions::empty(),
+                )
+                .until_date(until)
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn ban_user(&self, user: &User, reason: &str) -> BotResult<()> {
+        log::info!("Banning {}: {}", user.name, reason);
+        self.execute_request(|| {
+            self.bot
+                .ban_chat_member(self.chat_id, UserId(user.id as u64))
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn set_role(&self, user: &User, role: &str) -> BotResult<()> {
+        if role == "admin" {
+            self.execute_request(|| {
+                self.bot
+                    .promote_chat_member(self.chat_id, UserId(user.id as u64))
+            })
+            .await
+            .map(|_| ())
+        } else {
+            log::info!("Role for {} set to {}", user.name, role);
+            Ok(())
+        }
     }
 }
 
@@ -109,17 +283,38 @@ fn build_user(from: &teloxide::types::User) -> User {
 }
 
 async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> BotResult<()> {
-    let Some(text) = message.text() else {
-        return Ok(());
-    };
-    let text = text.to_string();
     let Some(from) = message.from.as_ref() else {
         return Ok(());
     };
-    let user = build_user(from);
-    let transport = TelegramTransport::new(bot, message.chat.id, state.min_interval);
+    let mut trigger: Option<String> = None;
+    let mut sender = from;
+    if message.photo().is_some_and(|photos| !photos.is_empty()) {
+        trigger = Some("[photo]".to_string());
+    } else if message.document().is_some() {
+        trigger = Some("[file]".to_string());
+    } else if let Some(members) = message.new_chat_members() {
+        if let Some(first) = members.first() {
+            trigger = Some("[join]".to_string());
+            sender = first;
+        }
+    } else if let Some(text) = message.text() {
+        trigger = Some(text.to_string());
+    }
+    let Some(trigger) = trigger else {
+        return Ok(());
+    };
+    let user = build_user(sender);
+    let incoming_id = message.id.0;
+    let transport = TelegramTransport::new(
+        bot,
+        message.chat.id,
+        state.min_interval,
+        Some(incoming_id),
+    );
     let mut logic = state.logic.lock().await;
-    logic.handle_message(&text, user, &transport, false).await
+    logic
+        .handle_message(&trigger, user, &transport, false)
+        .await
 }
 
 async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -> BotResult<()> {
@@ -130,11 +325,55 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
         return Ok(());
     };
     let chat_id = message.chat().id;
+    let incoming_id = message.id().0;
     let user = build_user(&query.from);
     bot.answer_callback_query(query.id.clone()).await?;
-    let transport = TelegramTransport::new(bot, chat_id, state.min_interval);
+    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
-    logic.handle_message(&data, user, &transport, true).await
+    logic
+        .handle_message(&data, user, &transport, true)
+        .await
+}
+
+async fn handle_reaction(
+    bot: Bot,
+    reaction: MessageReactionUpdated,
+    state: Arc<AppState>,
+) -> BotResult<()> {
+    let Some(from) = reaction.user() else {
+        return Ok(());
+    };
+    let Some(emoji) = reaction.new_reaction.iter().find_map(|item| match item {
+        ReactionType::Emoji { emoji } => Some(emoji.clone()),
+        _ => None,
+    }) else {
+        return Ok(());
+    };
+    let user = build_user(from);
+    let chat_id = reaction.chat.id;
+    let incoming_id = reaction.message_id.0;
+    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
+    let mut logic = state.logic.lock().await;
+    logic
+        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false)
+        .await
+}
+
+async fn handle_poll_answer(
+    bot: Bot,
+    answer: PollAnswer,
+    state: Arc<AppState>,
+) -> BotResult<()> {
+    let Some(from) = answer.voter.user() else {
+        return Ok(());
+    };
+    let user = build_user(from);
+    let chat_id = ChatId(user.id);
+    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
+    let mut logic = state.logic.lock().await;
+    logic
+        .handle_message("[poll]", user, &transport, false)
+        .await
 }
 
 #[tokio::main]
@@ -167,7 +406,9 @@ async fn run() -> BotResult<()> {
     let bot = Bot::new(&token);
     let handler = dptree::entry()
         .branch(Update::filter_message().endpoint(handle_message))
-        .branch(Update::filter_callback_query().endpoint(handle_callback));
+        .branch(Update::filter_callback_query().endpoint(handle_callback))
+        .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
+        .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
     info!("Starting bot: Welcome bot");
     let listener = update_listeners::polling_default(bot.clone()).await;
     let mut dispatcher = Dispatcher::builder(bot, handler)
