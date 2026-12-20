@@ -1,0 +1,16 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required project files
+        run: |
+          test -f README.md && test -f README.fa.md && test -f AGENTS.md
+          ls docs/stages/stage-*.md | wc -l
+      - name: Secret scan (basic)
+        run: |
+          ! grep -RInE '(ghp_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,})' --exclude-dir=.git --exclude-dir=workflows . || (echo 'possible secret found' && exit 1)
+# Heavy and Windows builds run here in GitHub Actions, never on the small dev server.
+# Stage 00 adds format/lint/typecheck/test jobs for the app itself.

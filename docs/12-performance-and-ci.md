@@ -11,3 +11,5 @@
 - GitHub Actions does Windows/macOS/Linux builds, full test matrices, benchmarks and releases, with cargo + pnpm caching and sccache.
 - Workflows: ci (format/lint/typecheck/test), windows-build, release (NSIS installer + auto-update metadata), benchmark (trend tracking), security (dependency audit, secret scanning, SBOM).
 - A self-hosted runner is optional later; the project must never depend on the small server being awake.
+
+> Note: the CI workflow template lives in docs/templates/ci.yml because the GitHub App used for the initial push lacks workflow permission. The owner or agent with workflow permission should move it to .github/workflows/ci.yml in stage 00.
