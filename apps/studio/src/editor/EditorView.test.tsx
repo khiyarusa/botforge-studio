@@ -6,9 +6,16 @@ import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import en from "../locales/en.json";
 import fa from "../locales/fa.json";
-import { createProjectFile, loadProjectDocument, serializeProjectFile } from "../project-file";
+import {
+  createProjectFile,
+  loadMigrationBackup,
+  loadProjectDocument,
+  projectDocumentStorageKey,
+  serializeProjectFile,
+} from "../project-file";
 import { RECENT_PROJECTS_STORAGE_KEY } from "../projects";
 import type { ProjectSummary } from "../projects";
+import { readFixture } from "../test-fixtures";
 import { Blockly } from "./blockly-runtime";
 import { addBlockAtViewportCenter } from "./workspace-actions";
 
@@ -31,6 +38,37 @@ function storedProjectId(): string {
     throw new Error("No stored project");
   }
   return id;
+}
+
+function appendValidGreeting(workspace: BlocklyTypes.WorkspaceSvg) {
+  act(() => {
+    Blockly.serialization.blocks.append(
+      {
+        type: "event_command",
+        id: "evt-1",
+        x: 30,
+        y: 30,
+        fields: { command: "/start" },
+        next: {
+          block: {
+            type: "send_message",
+            id: "send-1",
+            inputs: {
+              text: {
+                block: {
+                  type: "text_literal",
+                  id: "txt-1",
+                  fields: { value: "Hello" },
+                },
+              },
+            },
+          },
+        },
+      },
+      workspace,
+      { recordUndo: true },
+    );
+  });
 }
 
 describe("block editor (stage 02)", () => {
@@ -139,6 +177,7 @@ describe("block editor (stage 02)", () => {
           ],
         },
       },
+      [],
       now,
     );
     const goodFile = new File([serializeProjectFile(importedFile)], "imported.botforge", {
@@ -198,6 +237,120 @@ describe("block editor (stage 02)", () => {
 
     await user.click(within(alert).getByRole("button", { name: en.editor.dismiss }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("validates live, explains errors in plain language and focuses the block on click", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openFreshProject(user);
+
+    const workspace = Blockly.common.getMainWorkspace() as BlocklyTypes.WorkspaceSvg;
+    act(() => {
+      Blockly.serialization.blocks.append(
+        { type: "math_add", id: "math-1", x: 80, y: 80 },
+        workspace,
+        { recordUndo: true },
+      );
+    });
+
+    const diagnosticButton = await screen.findByRole("button", {
+      name: /The first number socket is empty/,
+    });
+    expect(diagnosticButton).toHaveTextContent("It needs a number block.");
+    expect(diagnosticButton).toHaveTextContent(en.validation.clickToFind);
+
+    await user.click(diagnosticButton);
+    const block = workspace.getBlockById("math-1");
+    expect(block?.getSvgRoot().classList.contains("botforge-error-focus")).toBe(true);
+    expect(Blockly.common.getSelected()).toBe(block);
+  });
+
+  it("simulates a chat step-by-step, highlights the active block and shows live replies", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openFreshProject(user);
+
+    const workspace = Blockly.common.getMainWorkspace() as BlocklyTypes.WorkspaceSvg;
+    appendValidGreeting(workspace);
+    await waitFor(() => expect(screen.getByText("Blocks: 3")).toBeInTheDocument());
+
+    const input = screen.getByRole("textbox", { name: en.simulator.inputLabel });
+    await user.type(input, "/start");
+    await user.click(screen.getByRole("button", { name: en.simulator.send }));
+
+    const chatLog = screen.getByRole("log", { name: en.simulator.title });
+    expect(within(chatLog).getByText("/start")).toBeInTheDocument();
+    expect(within(chatLog).queryByText("Hello")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: en.simulator.step }));
+    await waitFor(() =>
+      expect(
+        workspace.getBlockById("evt-1")?.getSvgRoot().classList.contains("botforge-active-block"),
+      ).toBe(true),
+    );
+    expect(within(chatLog).queryByText("Hello")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: en.simulator.runAll }));
+    await waitFor(() => expect(within(chatLog).getByText("Hello")).toBeInTheDocument());
+    expect(
+      workspace.getBlockById("send-1")?.getSvgRoot().classList.contains("botforge-active-block"),
+    ).toBe(true);
+  });
+
+  it("lets users create and run scenario tests inside the editor", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openFreshProject(user);
+
+    const workspace = Blockly.common.getMainWorkspace() as BlocklyTypes.WorkspaceSvg;
+    appendValidGreeting(workspace);
+    await waitFor(() => expect(screen.getByText("Blocks: 3")).toBeInTheDocument());
+
+    const addButtons = screen.getAllByRole("button", { name: en.scenarios.addScenario });
+    await user.click(addButtons[0]!);
+
+    const sendInput = screen.getByLabelText(en.scenarios.sendLabel);
+    const expectInput = screen.getByLabelText(en.scenarios.expectLabel);
+    await user.type(sendInput, "/start");
+    await user.type(expectInput, "hello");
+    await user.click(screen.getByRole("button", { name: en.scenarios.run }));
+    expect(await screen.findByText(en.scenarios.passed)).toBeInTheDocument();
+
+    await user.clear(expectInput);
+    await user.type(expectInput, "Goodbye");
+    await user.click(screen.getByRole("button", { name: en.scenarios.run }));
+    expect(await screen.findByText(en.scenarios.failed)).toBeInTheDocument();
+    expect(screen.getAllByText(/Bot said: Hello/).length).toBeGreaterThan(0);
+  });
+
+  it("upgrades legacy v1 projects with a saved backup and notice", async () => {
+    const user = userEvent.setup();
+    const legacyRaw = readFixture("project/v1-editor-only.botforge");
+    const legacySummary: ProjectSummary = {
+      id: "legacy-project",
+      name: "Legacy bot",
+      sourceKind: "blank",
+      sourceId: null,
+      createdAt: "2026-12-20T10:00:00.000Z",
+      updatedAt: "2026-12-20T10:00:00.000Z",
+    };
+    window.localStorage.setItem(RECENT_PROJECTS_STORAGE_KEY, JSON.stringify([legacySummary]));
+    window.localStorage.setItem(projectDocumentStorageKey("legacy-project"), legacyRaw);
+
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: new RegExp(en.cards.continueTitle) }));
+
+    expect(await screen.findByText(en.migration.noticeTitle)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("Blocks: 3")).toBeInTheDocument());
+    expect(loadMigrationBackup("legacy-project")).toBe(legacyRaw);
+
+    await user.click(screen.getByRole("button", { name: en.migration.keep }));
+    expect(screen.queryByText(en.migration.noticeTitle)).not.toBeInTheDocument();
+    const stored = JSON.parse(
+      window.localStorage.getItem(projectDocumentStorageKey("legacy-project")) ?? "{}",
+    ) as { formatVersion?: number; ir?: { blocks?: unknown[] } };
+    expect(stored.formatVersion).toBe(2);
+    expect(stored.ir?.blocks).toHaveLength(3);
   });
 
   it("renders the editor in Persian RTL with Persian numerals", async () => {

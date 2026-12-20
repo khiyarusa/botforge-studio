@@ -3,6 +3,9 @@ name = "botforge-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Shared contracts and services for BotForge Studio"
 
 [dependencies]
+botforge-ir = { path = "../ir" }
+serde_json = "1"

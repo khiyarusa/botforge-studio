@@ -5,15 +5,22 @@ import {
   createProjectFile,
   downloadProjectFile,
   fileToProjectSummary,
+  loadMigrationBackup,
   loadProjectDocument,
+  migrationBackupKey,
   parseProjectFile,
+  parseProjectFileDetailed,
   projectDocumentStorageKey,
+  restoreProjectBackup,
   sanitizeFileName,
   saveProjectDocument,
   serializeProjectFile,
   type BotForgeProjectFile,
 } from "./project-file";
 import type { ProjectSummary } from "./projects";
+import { readFixture } from "./test-fixtures";
+
+const legacyBotforge = readFixture("project/v1-editor-only.botforge");
 
 const summary: ProjectSummary = {
   id: "project-1",
@@ -34,6 +41,21 @@ const workspace = {
         x: 24,
         y: 32,
         fields: { command: "/start" },
+        next: {
+          block: {
+            type: "send_message",
+            id: "block-2",
+            inputs: {
+              text: {
+                block: {
+                  type: "text_literal",
+                  id: "block-3",
+                  fields: { value: "Hi" },
+                },
+              },
+            },
+          },
+        },
       },
     ],
   },
@@ -53,22 +75,67 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("BotForge project file", () => {
-  it("round-trips the versioned envelope and workspace without losing data", () => {
-    const file = createProjectFile(summary, workspace, "2026-12-20T10:05:00.000Z");
+describe("BotForge project file v2", () => {
+  it("round-trips the versioned envelope, IR, scenarios and workspace", () => {
+    const file = createProjectFile(
+      summary,
+      workspace,
+      [
+        {
+          id: "scenario-1",
+          name: "First test",
+          steps: [{ id: "step-1", input: "/start", expect: "Hi" }],
+        },
+      ],
+      "2026-12-20T10:05:00.000Z",
+    );
     const raw = serializeProjectFile(file);
     const parsed = parseProjectFile(raw);
 
     expect(parsed).toEqual(file);
     expect(parsed.editor.workspace).toEqual(workspace);
+    expect(parsed.ir.irVersion).toBe(1);
+    expect(parsed.ir.blocks.map((block) => block.id)).toEqual(["block-1", "block-2", "block-3"]);
+    expect(parsed.ir.blocks[0]?.next).toBe("block-2");
+    expect(parsed.ir.blocks[1]?.inputs?.text).toBe("block-3");
+    expect(parsed.tests.scenarios[0]?.steps[0]?.expect).toBe("Hi");
     expect(JSON.parse(raw)).toMatchObject({
       format: "botforge-project",
-      formatVersion: 1,
+      formatVersion: 2,
       id: "project-1",
       name: "My bot",
       editor: { kind: "blockly", workspace },
     });
     expect(fileToProjectSummary(parsed)).toMatchObject({ id: "project-1", name: "My bot" });
+  });
+
+  it("migrates old v1 editor-only projects to v2 with IR and keeps a backup", () => {
+    const detailed = parseProjectFileDetailed(legacyBotforge);
+    expect(detailed.migratedFrom).toBe(1);
+    expect(detailed.file.formatVersion).toBe(2);
+    expect(detailed.file.ir.blocks.map((block) => block.type)).toEqual([
+      "event_command",
+      "send_message",
+      "text_literal",
+    ]);
+    expect(detailed.file.ir.blocks[0]?.next).toBe("send-1");
+    expect(detailed.file.ir.blocks[1]?.inputs?.text).toBe("txt-1");
+    expect(detailed.file.tests.scenarios).toEqual([]);
+
+    window.localStorage.setItem(projectDocumentStorageKey("legacy-project"), legacyBotforge);
+    const loaded = loadProjectDocument("legacy-project");
+    expect(loaded.status).toBe("ok");
+    if (loaded.status === "ok") {
+      expect(loaded.migratedFrom).toBe(1);
+      expect(loaded.backupKey).toBe(migrationBackupKey("legacy-project"));
+      expect(loaded.file.ir.blocks[0]?.id).toBe("evt-1");
+    }
+    expect(loadMigrationBackup("legacy-project")).toBe(legacyBotforge);
+
+    expect(restoreProjectBackup("legacy-project")).toBe(true);
+    expect(window.localStorage.getItem(projectDocumentStorageKey("legacy-project"))).toBe(
+      legacyBotforge,
+    );
   });
 
   it("gives stable error codes for broken or newer files", () => {
@@ -82,7 +149,7 @@ describe("BotForge project file", () => {
         parseProjectFile(
           JSON.stringify({
             format: "botforge-project",
-            formatVersion: 2,
+            formatVersion: 3,
             id: "x",
             name: "x",
             createdAt: "now",
@@ -99,7 +166,7 @@ describe("BotForge project file", () => {
         parseProjectFile(
           JSON.stringify({
             format: "botforge-project",
-            formatVersion: 1,
+            formatVersion: 2,
             id: "x",
           }),
         ),
@@ -110,14 +177,16 @@ describe("BotForge project file", () => {
         parseProjectFile(
           JSON.stringify({
             format: "botforge-project",
-            formatVersion: 1,
+            formatVersion: 2,
             id: "x",
             name: "Bot",
             createdAt: "now",
             updatedAt: "now",
             sourceKind: "blank",
             sourceId: null,
-            editor: { kind: "blockly", workspace: [] },
+            ir: { irVersion: 1, projectId: "x", name: "Bot", blocks: [] },
+            tests: { scenarios: "nope" },
+            editor: { kind: "blockly", workspace: {} },
           }),
         ),
       "invalid-fields",

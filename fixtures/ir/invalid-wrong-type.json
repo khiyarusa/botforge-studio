@@ -1,0 +1,23 @@
+{
+  "irVersion": 1,
+  "projectId": "broken-project",
+  "name": "Wrong type bot",
+  "blocks": [
+    {
+      "id": "evt-1",
+      "type": "event_command",
+      "fields": { "command": "/start" },
+      "next": "send-1"
+    },
+    {
+      "id": "send-1",
+      "type": "send_message",
+      "inputs": { "text": "num-1" }
+    },
+    {
+      "id": "num-1",
+      "type": "number_literal",
+      "fields": { "value": 5 }
+    }
+  ]
+}

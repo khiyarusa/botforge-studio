@@ -1,0 +1,17 @@
+{
+  "irVersion": 1,
+  "projectId": "broken-project",
+  "name": "Missing input bot",
+  "blocks": [
+    {
+      "id": "evt-1",
+      "type": "event_command",
+      "fields": { "command": "/start" },
+      "next": "send-1"
+    },
+    {
+      "id": "send-1",
+      "type": "send_message"
+    }
+  ]
+}

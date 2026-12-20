@@ -1,8 +1,13 @@
+import { blocklyStateToIr } from "./ir/from-blockly";
+import { IrError, migrateIrObject } from "./ir/migrate";
+import type { ProjectIr } from "./ir/types";
 import type { ProjectSourceKind, ProjectSummary } from "./projects";
+import type { ProjectScenario, ScenarioStep } from "./simulator/scenario";
 
 export const PROJECT_FILE_FORMAT = "botforge-project";
-export const PROJECT_FILE_VERSION = 1;
+export const PROJECT_FILE_VERSION = 2;
 export const PROJECT_DOCUMENT_PREFIX = "botforge.project.v1.";
+export const MIGRATION_BACKUP_PREFIX = "botforge.migration-backup.v1.";
 
 export type ProjectFileErrorCode =
   "invalid-json" | "wrong-format" | "unsupported-version" | "invalid-fields";
@@ -17,6 +22,10 @@ export class ProjectFileError extends Error {
   }
 }
 
+export interface ProjectTests {
+  scenarios: ProjectScenario[];
+}
+
 export interface BotForgeProjectFile {
   format: typeof PROJECT_FILE_FORMAT;
   formatVersion: typeof PROJECT_FILE_VERSION;
@@ -26,10 +35,17 @@ export interface BotForgeProjectFile {
   updatedAt: string;
   sourceKind: ProjectSourceKind;
   sourceId: string | null;
+  ir: ProjectIr;
+  tests: ProjectTests;
   editor: {
     kind: "blockly";
     workspace: Record<string, unknown>;
   };
+}
+
+export interface ParsedProjectFile {
+  file: BotForgeProjectFile;
+  migratedFrom?: number;
 }
 
 const SOURCE_KINDS: readonly ProjectSourceKind[] = ["blank", "template", "example"];
@@ -50,8 +66,10 @@ export function emptyWorkspaceState(): Record<string, unknown> {
 export function createProjectFile(
   project: ProjectSummary,
   workspace: Record<string, unknown>,
+  scenarios: readonly ProjectScenario[] = [],
   updatedAt = project.updatedAt,
 ): BotForgeProjectFile {
+  const ir = blocklyStateToIr(workspace, { id: project.id, name: project.name });
   return {
     format: PROJECT_FILE_FORMAT,
     formatVersion: PROJECT_FILE_VERSION,
@@ -61,6 +79,13 @@ export function createProjectFile(
     updatedAt,
     sourceKind: project.sourceKind,
     sourceId: project.sourceId,
+    ir,
+    tests: {
+      scenarios: scenarios.map((scenario) => ({
+        ...scenario,
+        steps: scenario.steps.map((step) => ({ ...step })),
+      })),
+    },
     editor: {
       kind: "blockly",
       workspace,
@@ -68,27 +93,135 @@ export function createProjectFile(
   };
 }
 
-function migrateProjectFile(record: Record<string, unknown>): Record<string, unknown> {
-  const version = record.formatVersion;
+function normalizeScenarioStep(raw: unknown): ScenarioStep {
+  if (
+    !isRecord(raw) ||
+    typeof raw.id !== "string" ||
+    typeof raw.input !== "string" ||
+    typeof raw.expect !== "string"
+  ) {
+    throw new ProjectFileError("invalid-fields", "Invalid scenario step");
+  }
+  return { id: raw.id, input: raw.input, expect: raw.expect };
+}
 
+function normalizeScenarios(raw: unknown): ProjectScenario[] {
+  if (!Array.isArray(raw)) {
+    throw new ProjectFileError("invalid-fields", "tests.scenarios must be an array");
+  }
+  return raw.map((item) => {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== "string" ||
+      typeof item.name !== "string" ||
+      !Array.isArray(item.steps)
+    ) {
+      throw new ProjectFileError("invalid-fields", "Invalid scenario");
+    }
+    return {
+      id: item.id,
+      name: item.name,
+      steps: item.steps.map(normalizeScenarioStep),
+    };
+  });
+}
+
+function parseEditor(raw: unknown): { kind: "blockly"; workspace: Record<string, unknown> } {
+  if (!isRecord(raw) || raw.kind !== "blockly" || !isRecord(raw.workspace)) {
+    throw new ProjectFileError("invalid-fields", "Invalid editor workspace");
+  }
+  return { kind: "blockly", workspace: raw.workspace };
+}
+
+function validateEnvelope(record: Record<string, unknown>) {
+  const { id, name, createdAt, updatedAt, sourceKind, sourceId } = record;
+  if (
+    typeof id !== "string" ||
+    id.trim().length === 0 ||
+    typeof name !== "string" ||
+    name.trim().length === 0 ||
+    typeof createdAt !== "string" ||
+    typeof updatedAt !== "string" ||
+    typeof sourceKind !== "string" ||
+    !SOURCE_KINDS.includes(sourceKind as ProjectSourceKind) ||
+    !(sourceId === null || typeof sourceId === "string")
+  ) {
+    throw new ProjectFileError("invalid-fields", "Project file is missing required fields");
+  }
+  return {
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    sourceKind: sourceKind as ProjectSourceKind,
+    sourceId,
+  };
+}
+
+function parseIrForFile(raw: unknown): ProjectIr {
+  try {
+    return migrateIrObject(raw);
+  } catch (error) {
+    if (error instanceof IrError) {
+      if (error.code === "ir.unsupported_version") {
+        throw new ProjectFileError("unsupported-version", "IR version is newer than this app");
+      }
+      throw new ProjectFileError("invalid-fields", error.message);
+    }
+    throw new ProjectFileError("invalid-fields", "Invalid IR");
+  }
+}
+
+function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile {
+  const version = record.formatVersion;
   if (typeof version !== "number" || !Number.isInteger(version)) {
     throw new ProjectFileError("invalid-fields", "Missing project format version");
   }
-
   if (version > PROJECT_FILE_VERSION) {
     throw new ProjectFileError("unsupported-version", "Project was made with a newer app version");
   }
-
-  if (version !== PROJECT_FILE_VERSION) {
+  if (version !== 1 && version !== PROJECT_FILE_VERSION) {
     throw new ProjectFileError("invalid-fields", "Unknown project format version");
   }
 
-  return record;
+  const envelope = validateEnvelope(record);
+  const editor = parseEditor(record.editor);
+
+  if (version === 1) {
+    const ir = blocklyStateToIr(editor.workspace, { id: envelope.id, name: envelope.name });
+    return {
+      file: {
+        format: PROJECT_FILE_FORMAT,
+        formatVersion: PROJECT_FILE_VERSION,
+        ...envelope,
+        ir,
+        tests: { scenarios: [] },
+        editor,
+      },
+      migratedFrom: 1,
+    };
+  }
+
+  const ir = parseIrForFile(record.ir);
+  if (!isRecord(record.tests)) {
+    throw new ProjectFileError("invalid-fields", "Missing project tests");
+  }
+  const scenarios = normalizeScenarios(record.tests.scenarios);
+
+  return {
+    file: {
+      format: PROJECT_FILE_FORMAT,
+      formatVersion: PROJECT_FILE_VERSION,
+      ...envelope,
+      ir,
+      tests: { scenarios },
+      editor,
+    },
+  };
 }
 
-export function parseProjectFile(raw: string): BotForgeProjectFile {
+export function parseProjectFileDetailed(raw: string): ParsedProjectFile {
   let parsed: unknown;
-
   try {
     parsed = JSON.parse(raw);
   } catch {
@@ -99,40 +232,11 @@ export function parseProjectFile(raw: string): BotForgeProjectFile {
     throw new ProjectFileError("wrong-format", "File is not a BotForge project");
   }
 
-  const record = migrateProjectFile(parsed);
-  const { id, name, createdAt, updatedAt, sourceKind, sourceId, editor } = record;
+  return parseProjectRecord(parsed);
+}
 
-  const validEditor = isRecord(editor) && editor.kind === "blockly" && isRecord(editor.workspace);
-
-  if (
-    typeof id !== "string" ||
-    id.trim().length === 0 ||
-    typeof name !== "string" ||
-    name.trim().length === 0 ||
-    typeof createdAt !== "string" ||
-    typeof updatedAt !== "string" ||
-    typeof sourceKind !== "string" ||
-    !SOURCE_KINDS.includes(sourceKind as ProjectSourceKind) ||
-    !(sourceId === null || typeof sourceId === "string") ||
-    !validEditor
-  ) {
-    throw new ProjectFileError("invalid-fields", "Project file is missing required fields");
-  }
-
-  return {
-    format: PROJECT_FILE_FORMAT,
-    formatVersion: PROJECT_FILE_VERSION,
-    id,
-    name,
-    createdAt,
-    updatedAt,
-    sourceKind: sourceKind as ProjectSourceKind,
-    sourceId,
-    editor: {
-      kind: "blockly",
-      workspace: (editor as { workspace: Record<string, unknown> }).workspace,
-    },
-  };
+export function parseProjectFile(raw: string): BotForgeProjectFile {
+  return parseProjectFileDetailed(raw).file;
 }
 
 export function serializeProjectFile(file: BotForgeProjectFile): string {
@@ -146,6 +250,10 @@ export function serializeProjectFile(file: BotForgeProjectFile): string {
       updatedAt: file.updatedAt,
       sourceKind: file.sourceKind,
       sourceId: file.sourceId,
+      ir: file.ir,
+      tests: {
+        scenarios: file.tests.scenarios,
+      },
       editor: {
         kind: "blockly",
         workspace: file.editor.workspace,
@@ -171,6 +279,10 @@ export function projectDocumentStorageKey(projectId: string): string {
   return `${PROJECT_DOCUMENT_PREFIX}${projectId}`;
 }
 
+export function migrationBackupKey(projectId: string): string {
+  return `${MIGRATION_BACKUP_PREFIX}${projectId}`;
+}
+
 export function saveProjectDocument(file: BotForgeProjectFile): boolean {
   try {
     window.localStorage.setItem(projectDocumentStorageKey(file.id), serializeProjectFile(file));
@@ -182,7 +294,12 @@ export function saveProjectDocument(file: BotForgeProjectFile): boolean {
 
 export type LoadProjectDocumentResult =
   | { status: "missing" }
-  | { status: "ok"; file: BotForgeProjectFile }
+  | {
+      status: "ok";
+      file: BotForgeProjectFile;
+      migratedFrom?: number;
+      backupKey?: string;
+    }
   | { status: "invalid"; code: ProjectFileErrorCode };
 
 export function loadProjectDocument(projectId: string): LoadProjectDocumentResult {
@@ -199,12 +316,43 @@ export function loadProjectDocument(projectId: string): LoadProjectDocumentResul
   }
 
   try {
-    return { status: "ok", file: parseProjectFile(raw) };
+    const parsed = parseProjectFileDetailed(raw);
+    if (parsed.migratedFrom !== undefined) {
+      const backupKey = migrationBackupKey(projectId);
+      try {
+        window.localStorage.setItem(backupKey, raw);
+      } catch {
+        // Keep migrating even if storage is full; the migrated file is in memory.
+      }
+      return { status: "ok", file: parsed.file, migratedFrom: parsed.migratedFrom, backupKey };
+    }
+    return { status: "ok", file: parsed.file };
   } catch (error) {
     if (error instanceof ProjectFileError) {
       return { status: "invalid", code: error.code };
     }
     return { status: "invalid", code: "invalid-json" };
+  }
+}
+
+export function loadMigrationBackup(projectId: string): string | null {
+  try {
+    return window.localStorage.getItem(migrationBackupKey(projectId));
+  } catch {
+    return null;
+  }
+}
+
+export function restoreProjectBackup(projectId: string): boolean {
+  const backup = loadMigrationBackup(projectId);
+  if (backup === null) {
+    return false;
+  }
+  try {
+    window.localStorage.setItem(projectDocumentStorageKey(projectId), backup);
+    return true;
+  } catch {
+    return false;
   }
 }
 

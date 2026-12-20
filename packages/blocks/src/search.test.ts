@@ -25,10 +25,20 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
     description: "Runs for every new message",
     keywords: "chat",
   },
+  event_button: {
+    name: "When button tapped",
+    description: "Runs when a button is tapped",
+    keywords: "callback",
+  },
   send_message: {
     name: "Send message",
     description: "Sends a friendly message",
     keywords: "reply text",
+  },
+  send_buttons: {
+    name: "Send with buttons",
+    description: "Sends a message with buttons",
+    keywords: "keyboard",
   },
   reply_to_message: {
     name: "Reply to message",
@@ -68,6 +78,7 @@ describe("@botforge/blocks catalog", () => {
     expect(getBlocksByCategory("events").map((block) => block.type)).toEqual([
       "event_command",
       "event_message",
+      "event_button",
     ]);
   });
 
@@ -101,7 +112,7 @@ describe("@botforge/blocks catalog", () => {
   it("searches blocks in English and Persian with normalized characters", () => {
     const textFor = (block: (typeof CORE_BLOCKS)[number]) =>
       catalogTexts[block.type] ?? { name: "", description: "" };
-    expect(searchBlocks(CORE_BLOCKS, "send", textFor)[0]?.type).toBe("send_message");
+    expect(searchBlocks(CORE_BLOCKS, "send message", textFor)[0]?.type).toBe("send_message");
     expect(searchBlocks(CORE_BLOCKS, "NUMBER", textFor).length).toBeGreaterThan(0);
     expect(normalizeSearchText("  پيام  ")).toBe("پیام");
     expect(normalizeSearchText("پیام")).toBe("پیام");

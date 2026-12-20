@@ -3,6 +3,9 @@ name = "botforge-ir"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Versioned project IR for BotForge Studio"
+repository.workspace = true
+description = "Versioned project IR, migrations and validator for BotForge Studio"
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

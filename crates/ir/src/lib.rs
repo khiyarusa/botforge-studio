@@ -1,7 +1,12 @@
-//! Versioned project IR for BotForge Studio.
-//!
-//! Stage 00 only establishes the crate boundary. The versioned IR schema,
-//! migrations and validator are implemented in stage 03.
+pub mod model;
+pub mod validate;
+
+pub use model::{
+    block_spec, migrate_json, migrate_value_to_latest, BlockSpec, Diagnostic, FieldKind, FieldSpec,
+    IrBlock, MigrationError, ProjectIr, Severity, SocketType, ValidationReport, ALL_BLOCK_TYPES,
+    IR_VERSION,
+};
+pub use validate::{validate_json, validate_project};
 
 /// Returns the crate contract version.
 pub const fn contract_version() -> &'static str {

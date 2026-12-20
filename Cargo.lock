@@ -154,15 +154,24 @@ version = "0.1.0"
 [[package]]
 name = "botforge-core"
 version = "0.1.0"
+dependencies = [
+ "botforge-ir",
+ "serde_json",
+]
 
 [[package]]
 name = "botforge-ir"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "botforge-studio"
 version = "0.1.0"
 dependencies = [
+ "botforge-core",
  "tauri",
  "tauri-build",
 ]

@@ -1,0 +1,571 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+pub const IR_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectIr {
+    pub ir_version: u32,
+    pub project_id: String,
+    pub name: String,
+    pub blocks: Vec<IrBlock>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct IrBlock {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub block_type: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, Value>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub inputs: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub statements: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Diagnostic {
+    pub code: String,
+    pub severity: Severity,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub block_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub found: Option<String>,
+}
+
+impl Diagnostic {
+    pub fn error(code: &str) -> Self {
+        Self {
+            code: code.to_string(),
+            severity: Severity::Error,
+            block_id: None,
+            input: None,
+            field: None,
+            expected: None,
+            found: None,
+        }
+    }
+
+    pub fn warning(code: &str) -> Self {
+        Self {
+            severity: Severity::Warning,
+            ..Self::error(code)
+        }
+    }
+
+    pub fn block_id(mut self, id: &str) -> Self {
+        self.block_id = Some(id.to_string());
+        self
+    }
+
+    pub fn input(mut self, input: &str) -> Self {
+        self.input = Some(input.to_string());
+        self
+    }
+
+    pub fn field(mut self, field: &str) -> Self {
+        self.field = Some(field.to_string());
+        self
+    }
+
+    pub fn expected(mut self, expected: impl Into<String>) -> Self {
+        self.expected = Some(expected.into());
+        self
+    }
+
+    pub fn found(mut self, found: impl Into<String>) -> Self {
+        self.found = Some(found.into());
+        self
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ValidationReport {
+    pub valid: bool,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl ValidationReport {
+    pub fn new(diagnostics: Vec<Diagnostic>) -> Self {
+        let valid = !diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.severity == Severity::Error);
+        Self { valid, diagnostics }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SocketType {
+    Text,
+    Number,
+    Boolean,
+    User,
+    Message,
+    List,
+    Table,
+}
+
+impl SocketType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SocketType::Text => "text",
+            SocketType::Number => "number",
+            SocketType::Boolean => "boolean",
+            SocketType::User => "user",
+            SocketType::Message => "message",
+            SocketType::List => "list",
+            SocketType::Table => "table",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FieldKind {
+    Text { max_len: usize },
+    Number { min: f64, max: f64 },
+    Dropdown(&'static [&'static str]),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FieldSpec {
+    pub name: &'static str,
+    pub kind: FieldKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BlockSpec {
+    pub type_name: &'static str,
+    pub output: Option<SocketType>,
+    pub previous_statement: bool,
+    pub next_statement: bool,
+    pub inputs: &'static [(&'static str, SocketType)],
+    pub statements: &'static [&'static str],
+    pub fields: &'static [FieldSpec],
+    pub is_event: bool,
+}
+
+pub const ALL_BLOCK_TYPES: &[&str] = &[
+    "boolean_literal",
+    "event_button",
+    "event_command",
+    "event_message",
+    "list_create",
+    "list_length",
+    "logic_compare_number",
+    "logic_if",
+    "logic_not",
+    "math_add",
+    "message_text",
+    "number_get",
+    "number_literal",
+    "number_set",
+    "received_message",
+    "reply_to_message",
+    "send_buttons",
+    "send_message",
+    "table_row",
+    "table_save",
+    "text_join",
+    "text_literal",
+    "user_is_admin",
+    "user_name",
+    "user_sender",
+];
+
+const COMPARE_OPTIONS: &[&str] = &[">", "<", "="];
+const BOOLEAN_OPTIONS: &[&str] = &["true", "false"];
+
+pub fn block_spec(block_type: &str) -> Option<BlockSpec> {
+    let spec = match block_type {
+        "event_command" => BlockSpec {
+            type_name: "event_command",
+            output: None,
+            previous_statement: false,
+            next_statement: true,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "command",
+                kind: FieldKind::Text { max_len: 64 },
+            }],
+            is_event: true,
+        },
+        "event_message" => BlockSpec {
+            type_name: "event_message",
+            output: None,
+            previous_statement: false,
+            next_statement: true,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: true,
+        },
+        "event_button" => BlockSpec {
+            type_name: "event_button",
+            output: None,
+            previous_statement: false,
+            next_statement: true,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "payload",
+                kind: FieldKind::Text { max_len: 64 },
+            }],
+            is_event: true,
+        },
+        "send_message" => BlockSpec {
+            type_name: "send_message",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("text", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "send_buttons" => BlockSpec {
+            type_name: "send_buttons",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("text", SocketType::Text)],
+            statements: &[],
+            fields: &[
+                FieldSpec {
+                    name: "button1",
+                    kind: FieldKind::Text { max_len: 40 },
+                },
+                FieldSpec {
+                    name: "button2",
+                    kind: FieldKind::Text { max_len: 40 },
+                },
+            ],
+            is_event: false,
+        },
+        "reply_to_message" => BlockSpec {
+            type_name: "reply_to_message",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("message", SocketType::Message), ("text", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "received_message" => BlockSpec {
+            type_name: "received_message",
+            output: Some(SocketType::Message),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "message_text" => BlockSpec {
+            type_name: "message_text",
+            output: Some(SocketType::Text),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("message", SocketType::Message)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "logic_if" => BlockSpec {
+            type_name: "logic_if",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("condition", SocketType::Boolean)],
+            statements: &["do"],
+            fields: &[],
+            is_event: false,
+        },
+        "logic_compare_number" => BlockSpec {
+            type_name: "logic_compare_number",
+            output: Some(SocketType::Boolean),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("a", SocketType::Number), ("b", SocketType::Number)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "operator",
+                kind: FieldKind::Dropdown(COMPARE_OPTIONS),
+            }],
+            is_event: false,
+        },
+        "logic_not" => BlockSpec {
+            type_name: "logic_not",
+            output: Some(SocketType::Boolean),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("value", SocketType::Boolean)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "boolean_literal" => BlockSpec {
+            type_name: "boolean_literal",
+            output: Some(SocketType::Boolean),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "value",
+                kind: FieldKind::Dropdown(BOOLEAN_OPTIONS),
+            }],
+            is_event: false,
+        },
+        "text_literal" => BlockSpec {
+            type_name: "text_literal",
+            output: Some(SocketType::Text),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "value",
+                kind: FieldKind::Text { max_len: 120 },
+            }],
+            is_event: false,
+        },
+        "number_literal" => BlockSpec {
+            type_name: "number_literal",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "value",
+                kind: FieldKind::Number {
+                    min: -1_000_000.0,
+                    max: 1_000_000.0,
+                },
+            }],
+            is_event: false,
+        },
+        "text_join" => BlockSpec {
+            type_name: "text_join",
+            output: Some(SocketType::Text),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("a", SocketType::Text), ("b", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "math_add" => BlockSpec {
+            type_name: "math_add",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("a", SocketType::Number), ("b", SocketType::Number)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "number_set" => BlockSpec {
+            type_name: "number_set",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("value", SocketType::Number)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "name",
+                kind: FieldKind::Text { max_len: 40 },
+            }],
+            is_event: false,
+        },
+        "number_get" => BlockSpec {
+            type_name: "number_get",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "name",
+                kind: FieldKind::Text { max_len: 40 },
+            }],
+            is_event: false,
+        },
+        "list_create" => BlockSpec {
+            type_name: "list_create",
+            output: Some(SocketType::List),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("first", SocketType::Text), ("second", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "list_length" => BlockSpec {
+            type_name: "list_length",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("list", SocketType::List)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "user_sender" => BlockSpec {
+            type_name: "user_sender",
+            output: Some(SocketType::User),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "user_name" => BlockSpec {
+            type_name: "user_name",
+            output: Some(SocketType::Text),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("user", SocketType::User)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "user_is_admin" => BlockSpec {
+            type_name: "user_is_admin",
+            output: Some(SocketType::Boolean),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("user", SocketType::User)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "table_row" => BlockSpec {
+            type_name: "table_row",
+            output: Some(SocketType::Table),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[("key", SocketType::Text), ("value", SocketType::Text)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "table_save" => BlockSpec {
+            type_name: "table_save",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("row", SocketType::Table)],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        _ => return None,
+    };
+    Some(spec)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MigrationError {
+    InvalidJson,
+    NotAnObject,
+    InvalidVersion,
+    UnsupportedVersion(u32),
+    InvalidFormat(String),
+}
+
+impl MigrationError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            MigrationError::InvalidJson => "ir.invalid_json",
+            MigrationError::NotAnObject => "ir.invalid_format",
+            MigrationError::InvalidVersion => "ir.invalid_version",
+            MigrationError::UnsupportedVersion(_) => "ir.unsupported_version",
+            MigrationError::InvalidFormat(_) => "ir.invalid_format",
+        }
+    }
+}
+
+pub fn migrate_value_to_latest(value: Value) -> Result<Value, MigrationError> {
+    let mut object = match value {
+        Value::Object(object) => object,
+        _ => return Err(MigrationError::NotAnObject),
+    };
+
+    let version = object
+        .get("irVersion")
+        .and_then(Value::as_u64)
+        .ok_or(MigrationError::InvalidVersion)?;
+
+    if version > u64::from(IR_VERSION) {
+        return Err(MigrationError::UnsupportedVersion(version as u32));
+    }
+
+    if version == 0 {
+        migrate_v0_to_v1(&mut object)?;
+    } else if version != u64::from(IR_VERSION) {
+        return Err(MigrationError::InvalidVersion);
+    }
+
+    Ok(Value::Object(object))
+}
+
+fn migrate_v0_to_v1(object: &mut serde_json::Map<String, Value>) -> Result<(), MigrationError> {
+    object.insert("irVersion".to_string(), Value::from(IR_VERSION));
+
+    let blocks = object
+        .get_mut("blocks")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| MigrationError::InvalidFormat("blocks must be an array".to_string()))?;
+
+    for block in blocks.iter_mut() {
+        let block_object = block
+            .as_object_mut()
+            .ok_or_else(|| MigrationError::InvalidFormat("block must be an object".to_string()))?;
+
+        if let Some(Value::Object(connections)) = block_object.remove("connections") {
+            if let Some(next) = connections.get("next").cloned() {
+                block_object.insert("next".to_string(), next);
+            }
+            if let Some(inputs) = connections.get("inputs").cloned() {
+                block_object.insert("inputs".to_string(), inputs);
+            }
+            if let Some(statements) = connections.get("statements").cloned() {
+                block_object.insert("statements".to_string(), statements);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+pub fn migrate_json(raw: &str) -> Result<ProjectIr, MigrationError> {
+    let value: Value = serde_json::from_str(raw).map_err(|_| MigrationError::InvalidJson)?;
+    let migrated = migrate_value_to_latest(value)?;
+    serde_json::from_value::<ProjectIr>(migrated)
+        .map_err(|error| MigrationError::InvalidFormat(error.to_string()))
+}

@@ -1,0 +1,392 @@
+import { describe, expect, it } from "vitest";
+
+import type { ProjectIr } from "../ir/types";
+import { createScenario, createScenarioStep, runScenario } from "./scenario";
+import { findMatchingEvents, runSimulation, type SimulatorState } from "./engine";
+
+function project(blocks: ProjectIr["blocks"]): ProjectIr {
+  return { irVersion: 1, projectId: "sim-project", name: "Sim bot", blocks };
+}
+
+const welcomeBot = project([
+  {
+    id: "evt",
+    type: "event_command",
+    fields: { command: "/start" },
+    next: "send",
+  },
+  { id: "send", type: "send_message", inputs: { text: "txt" } },
+  { id: "txt", type: "text_literal", fields: { value: "Hello!" } },
+]);
+
+describe("simulator engine", () => {
+  it("runs a command event, records steps and replies without a real token", () => {
+    const result = runSimulation(welcomeBot, { text: "/start" });
+    expect(result.matchedEvent).toBe(true);
+    expect(result.steps.map((step) => step.blockId)).toEqual(["evt", "txt", "send"]);
+    expect(result.userMessage.text).toBe("/start");
+    expect(result.newMessages).toHaveLength(1);
+    expect(result.newMessages[0]).toMatchObject({ sender: "bot", text: "Hello!" });
+    expect(result.finalState.messages.map((message) => message.sender)).toEqual(["user", "bot"]);
+  });
+
+  it("explains unmatched messages and does not invent replies", () => {
+    const result = runSimulation(welcomeBot, { text: "/unknown" });
+    expect(result.matchedEvent).toBe(false);
+    expect(result.steps).toEqual([]);
+    expect(result.newMessages).toEqual([]);
+    expect(findMatchingEvents(welcomeBot, { text: "/start" })).toHaveLength(1);
+  });
+
+  it("persists live variables and uses them across messages", () => {
+    const bot = project([
+      {
+        id: "evt-peer",
+        type: "event_command",
+        fields: { command: "/score" },
+        next: "set",
+      },
+      {
+        id: "set",
+        type: "number_set",
+        fields: { name: "score" },
+        inputs: { value: "sum" },
+      },
+      {
+        id: "sum",
+        type: "math_add",
+        inputs: { a: "two", b: "three" },
+      },
+      { id: "two", type: "number_literal", fields: { value: 2 } },
+      { id: "three", type: "number_literal", fields: { value: 3 } },
+    ]);
+    const first = runSimulation(bot, { text: "/score" });
+    expect(first.matchedEvent).toBe(true);
+    expect(first.finalState.variables).toEqual({ score: 5 });
+    expect(first.steps.find((step) => step.blockId === "set")?.variable).toEqual({
+      name: "score",
+      value: 5,
+    });
+
+    const botWithGet = project([
+      ...bot.blocks,
+      {
+        id: "evt-add",
+        type: "event_command",
+        fields: { command: "/add" },
+        next: "set2",
+      },
+      {
+        id: "set2",
+        type: "number_set",
+        fields: { name: "score" },
+        inputs: { value: "plus" },
+      },
+      { id: "plus", type: "math_add", inputs: { a: "get", b: "ten" } },
+      { id: "get", type: "number_get", fields: { name: "score" } },
+      { id: "ten", type: "number_literal", fields: { value: 10 } },
+    ]);
+    const second = runSimulation(botWithGet, { text: "/add" }, { previousState: first.finalState });
+    expect(second.finalState.variables.score).toBe(15);
+  });
+
+  it("simulates fake user, admin checks and text joins", () => {
+    const bot = project([
+      {
+        id: "evt",
+        type: "event_command",
+        fields: { command: "/name" },
+        next: "send",
+      },
+      { id: "send", type: "send_message", inputs: { text: "join" } },
+      { id: "join", type: "text_join", inputs: { a: "hello", b: "name" } },
+      { id: "hello", type: "text_literal", fields: { value: "Hi " } },
+      { id: "name", type: "user_name", inputs: { user: "sender" } },
+      { id: "sender", type: "user_sender" },
+    ]);
+    const named = runSimulation(bot, { text: "/name" }, { fakeUserName: "Sara" });
+    expect(named.newMessages[0]?.text).toBe("Hi Sara");
+
+    const adminBot = project([
+      {
+        id: "evt",
+        type: "event_command",
+        fields: { command: "/admin" },
+        next: "if",
+      },
+      {
+        id: "if",
+        type: "logic_if",
+        inputs: { condition: "is-admin" },
+        statements: { do: "send" },
+      },
+      {
+        id: "is-admin",
+        type: "user_is_admin",
+        inputs: { user: "sender" },
+      },
+      { id: "sender", type: "user_sender" },
+      { id: "send", type: "send_message", inputs: { text: "yes" } },
+      { id: "yes", type: "text_literal", fields: { value: "Admin!" } },
+    ]);
+    const normal = runSimulation(adminBot, { text: "/admin" });
+    expect(normal.newMessages).toEqual([]);
+    const admin = runSimulation(adminBot, { text: "/admin" }, { groupMode: true, admin: true });
+    expect(admin.newMessages[0]?.text).toBe("Admin!");
+  });
+
+  it("replies to incoming messages and echoes their text", () => {
+    const bot = project([
+      { id: "evt", type: "event_message", next: "reply" },
+      {
+        id: "reply",
+        type: "reply_to_message",
+        inputs: { message: "incoming", text: "text" },
+      },
+      { id: "incoming", type: "received_message" },
+      { id: "text", type: "message_text", inputs: { message: "incoming" } },
+    ]);
+    const result = runSimulation(bot, { text: "ping" });
+    expect(result.matchedEvent).toBe(true);
+    expect(result.newMessages[0]?.text).toBe("ping");
+    expect(result.newMessages[0]?.replyTo).toBe(result.userMessage.id);
+  });
+
+  it("simulates buttons and triggers event_button blocks", () => {
+    const bot = project([
+      {
+        id: "evt-menu",
+        type: "event_command",
+        fields: { command: "/menu" },
+        next: "menu",
+      },
+      {
+        id: "menu",
+        type: "send_buttons",
+        inputs: { text: "choose" },
+        fields: { button1: "Yes", button2: "No" },
+      },
+      { id: "choose", type: "text_literal", fields: { value: "Pick one" } },
+      {
+        id: "evt-button",
+        type: "event_button",
+        fields: { payload: "Yes" },
+        next: "yes",
+      },
+      { id: "yes", type: "send_message", inputs: { text: "picked" } },
+      { id: "picked", type: "text_literal", fields: { value: "You picked yes" } },
+    ]);
+    const menu = runSimulation(bot, { text: "/menu" });
+    expect(menu.newMessages[0]?.buttons).toEqual([
+      { text: "Yes", payload: "Yes" },
+      { text: "No", payload: "No" },
+    ]);
+
+    const clicked = runSimulation(
+      bot,
+      { text: "Yes", button: { text: "Yes", payload: "Yes" } },
+      { previousState: menu.finalState },
+    );
+    expect(clicked.matchedEvent).toBe(true);
+    expect(clicked.newMessages[0]?.text).toBe("You picked yes");
+  });
+
+  it("evaluates comparisons, logic, lists and tables", () => {
+    const bot = project([
+      {
+        id: "evt",
+        type: "event_command",
+        fields: { command: "/run" },
+        next: "save",
+      },
+      {
+        id: "if",
+        type: "logic_if",
+        inputs: { condition: "compare" },
+        statements: { do: "count-set" },
+      },
+      {
+        id: "save",
+        type: "table_save",
+        inputs: { row: "row" },
+      },
+      { id: "row", type: "table_row", inputs: { key: "key", value: "value" } },
+      { id: "key", type: "text_literal", fields: { value: "color" } },
+      { id: "value", type: "text_literal", fields: { value: "blue" } },
+      {
+        id: "compare",
+        type: "logic_compare_number",
+        fields: { operator: ">" },
+        inputs: { a: "three", b: "two" },
+      },
+      { id: "three", type: "number_literal", fields: { value: 3 } },
+      { id: "two", type: "number_literal", fields: { value: 2 } },
+      {
+        id: "count-set",
+        type: "number_set",
+        fields: { name: "count" },
+        inputs: { value: "length" },
+      },
+      { id: "length", type: "list_length", inputs: { list: "list" } },
+      { id: "list", type: "list_create", inputs: { first: "a", second: "b" } },
+      { id: "a", type: "text_literal", fields: { value: "x" } },
+      { id: "b", type: "text_literal", fields: { value: "y" } },
+    ]);
+    // Connect the event to the if block; table_save stays after the if.
+    const withIf = project(
+      bot.blocks.map((block) => (block.id === "evt" ? { ...block, next: "if" } : block)),
+    );
+    const run = runSimulation(withIf, { text: "/run" });
+    // if.next is missing, so connect it for the full path.
+    const fixed = project(
+      withIf.blocks.map((block) => (block.id === "if" ? { ...block, next: "save" } : block)),
+    );
+    const full = runSimulation(fixed, { text: "/run" });
+    expect(run.steps.length).toBeGreaterThan(0);
+    expect(full.finalState.variables.count).toBe(2);
+    expect(full.finalState.tables).toEqual({ color: "blue" });
+  });
+
+  it("guards against cyclic next chains without hanging", () => {
+    const cyclic = project([
+      {
+        id: "evt",
+        type: "event_command",
+        fields: { command: "/loop" },
+        next: "send",
+      },
+      { id: "send", type: "send_message", inputs: { text: "txt" }, next: "send" },
+      { id: "txt", type: "text_literal", fields: { value: "Loop" } },
+    ]);
+    const result = runSimulation(cyclic, { text: "/loop" });
+    expect(result.steps.length).toBeGreaterThan(0);
+    expect(result.steps.length).toBeLessThan(50);
+  });
+
+  it("keeps messages and variables in previous state", () => {
+    const state: SimulatorState = {
+      messages: [],
+      variables: { score: 7 },
+      tables: {},
+      nextMessageId: 1,
+    };
+    const result = runSimulation(welcomeBot, { text: "/start" }, { previousState: state });
+    expect(result.finalState.variables.score).toBe(7);
+    expect(state.messages).toHaveLength(0);
+    expect(result.finalState.messages).toHaveLength(2);
+  });
+});
+
+describe("scenario runner", () => {
+  it("passes when the bot replies with the expected text, case-insensitively", () => {
+    const scenario = {
+      id: "s1",
+      name: "Greeting",
+      steps: [{ id: "st1", input: "/start", expect: "hello" }],
+    };
+    const result = runScenario(welcomeBot, scenario);
+    expect(result.passed).toBe(true);
+    expect(result.steps[0]).toMatchObject({
+      passed: true,
+      actual: ["Hello!"],
+    });
+  });
+
+  it("fails with the actual reply when the expectation does not match", () => {
+    const scenario = {
+      id: "s2",
+      name: "Wrong greeting",
+      steps: [{ id: "st1", input: "/start", expect: "Goodbye" }],
+    };
+    const result = runScenario(welcomeBot, scenario);
+    expect(result.passed).toBe(false);
+    expect(result.steps[0]?.passed).toBe(false);
+    expect(result.steps[0]?.actual).toEqual(["Hello!"]);
+  });
+
+  it("reports empty steps and empty scenarios as failures", () => {
+    const scenario = createScenario("First test");
+    expect(scenario.steps).toHaveLength(1);
+    scenario.steps[0] = { ...scenario.steps[0]!, input: "", expect: "" };
+    const result = runScenario(welcomeBot, scenario);
+    expect(result.passed).toBe(false);
+    expect(result.steps[0]?.passed).toBe(false);
+
+    const empty = runScenario(welcomeBot, {
+      id: "s3",
+      name: "Nothing",
+      steps: [],
+    });
+    expect(empty.passed).toBe(false);
+  });
+
+  it("keeps state between scenario steps", () => {
+    const bot = project([
+      {
+        id: "evt-set",
+        type: "event_command",
+        fields: { command: "/set" },
+        next: "set",
+      },
+      {
+        id: "set",
+        type: "number_set",
+        fields: { name: "score" },
+        inputs: { value: "five" },
+      },
+      { id: "five", type: "number_literal", fields: { value: 5 } },
+      {
+        id: "evt-add",
+        type: "event_command",
+        fields: { command: "/add" },
+        next: "set2",
+      },
+      {
+        id: "set2",
+        type: "number_set",
+        fields: { name: "score" },
+        inputs: { value: "sum" },
+      },
+      { id: "sum", type: "math_add", inputs: { a: "get", b: "three" } },
+      { id: "get", type: "number_get", fields: { name: "score" } },
+      { id: "three", type: "number_literal", fields: { value: 3 } },
+      {
+        id: "evt-show",
+        type: "event_command",
+        fields: { command: "/show" },
+        next: "if",
+      },
+      {
+        id: "if",
+        type: "logic_if",
+        inputs: { condition: "equals" },
+        statements: { do: "send" },
+      },
+      {
+        id: "equals",
+        type: "logic_compare_number",
+        fields: { operator: "=" },
+        inputs: { a: "final", b: "eight" },
+      },
+      { id: "final", type: "number_get", fields: { name: "score" } },
+      { id: "eight", type: "number_literal", fields: { value: 8 } },
+      { id: "send", type: "send_message", inputs: { text: "ok" } },
+      { id: "ok", type: "text_literal", fields: { value: "Eight!" } },
+    ]);
+    const scenario = {
+      id: "s4",
+      name: "Math",
+      steps: [
+        { id: "a", input: "/set", expect: "Never shown" },
+        { id: "b", input: "/add", expect: "Never shown" },
+        { id: "c", input: "/show", expect: "Eight!" },
+      ],
+    };
+    // First two steps have no visible reply, so expect failure there but state still updates.
+    const result = runScenario(bot, scenario);
+    expect(result.steps[0]?.passed).toBe(false);
+    expect(result.steps[1]?.passed).toBe(false);
+    expect(result.steps[2]?.passed).toBe(true);
+    expect(createScenarioStep().input).toBe("");
+  });
+});

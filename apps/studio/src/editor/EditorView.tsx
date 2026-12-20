@@ -5,6 +5,9 @@ import { Icon } from "@botforge/ui";
 import type * as BlocklyTypes from "blockly/core";
 
 import { interpolate, useI18n, type Messages } from "../i18n";
+import { blocklyStateToIr } from "../ir/from-blockly";
+import type { ProjectIr, ValidationReport } from "../ir/types";
+import { validateIr, validateIrWithCore } from "../ir/validate";
 import {
   ProjectFileError,
   createProjectFile,
@@ -13,11 +16,13 @@ import {
   loadProjectDocument,
   parseProjectFile,
   readFileText,
+  restoreProjectBackup,
   sanitizeFileName,
   saveProjectDocument,
   type BotForgeProjectFile,
   type ProjectFileErrorCode,
 } from "../project-file";
+import type { ProjectScenario } from "../simulator/scenario";
 import type { ProjectSummary } from "../projects";
 import type { AppSettings } from "../settings";
 import { Blockly, setBlocklyLocale } from "./blockly-runtime";
@@ -30,6 +35,9 @@ import {
 } from "./blockly-setup";
 import { BotForgeConnectionChecker } from "./connection-checker";
 import { describeConnectionIssue } from "./connection-messages";
+import { ScenarioPanel } from "./ScenarioPanel";
+import { SimulatorPanel } from "./SimulatorPanel";
+import { ValidationPanel } from "./ValidationPanel";
 import {
   addBlockAtViewportCenter,
   addStarterBlock,
@@ -99,6 +107,14 @@ export function EditorView({
   const [fileError, setFileError] = useState<{ code: ProjectFileErrorCode | "read" } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [ir, setIr] = useState<ProjectIr>(() =>
+    blocklyStateToIr(emptyWorkspaceState(), { id: project.id, name: project.name }),
+  );
+  const [scenarios, setScenarios] = useState<ProjectScenario[]>([]);
+  const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
+  const [analysisChecking, setAnalysisChecking] = useState(true);
+  const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  const [migrationNotice, setMigrationNotice] = useState<{ backupKey: string } | null>(null);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -113,12 +129,20 @@ export function EditorView({
   const onSavedRef = useRef(onProjectSaved);
   const onImportRef = useRef(onImportProject);
   const persistRef = useRef<(notify: boolean) => void>(() => undefined);
+  const analysisTimerRef = useRef<number | null>(null);
+  const analysisRequestRef = useRef(0);
+  const scenariosRef = useRef<ProjectScenario[]>(scenarios);
+  const irRef = useRef<ProjectIr>(ir);
+  const refreshAnalysisRef = useRef<() => void>(() => undefined);
+  const schedulePersistRef = useRef<() => void>(() => undefined);
 
   projectRef.current = project;
   settingsRef.current = settings;
   messagesRef.current = t;
   onSavedRef.current = onProjectSaved;
   onImportRef.current = onImportProject;
+  scenariosRef.current = scenarios;
+  irRef.current = ir;
 
   persistRef.current = (notify: boolean) => {
     const workspace = workspaceRef.current;
@@ -136,7 +160,7 @@ export function EditorView({
 
     const now = new Date().toISOString();
     const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
-    const file = createProjectFile(updatedProject, state, now);
+    const file = createProjectFile(updatedProject, state, scenariosRef.current, now);
     const saved = saveProjectDocument(file);
 
     if (!saved) {
@@ -151,6 +175,52 @@ export function EditorView({
       onSavedRef.current(updatedProject);
       setSaveStatus("saved");
     }
+  };
+
+  function resolveCurrentIr(): ProjectIr {
+    const workspace = workspaceRef.current;
+    if (workspace) {
+      const state = persistableState(workspace);
+      if (state) {
+        return blocklyStateToIr(state, {
+          id: projectRef.current.id,
+          name: projectRef.current.name,
+        });
+      }
+    }
+    return irRef.current;
+  }
+
+  refreshAnalysisRef.current = () => {
+    const nextIr = resolveCurrentIr();
+    irRef.current = nextIr;
+    setIr(nextIr);
+    const requestId = ++analysisRequestRef.current;
+    setAnalysisChecking(true);
+    void validateIrWithCore(nextIr)
+      .then((report) => {
+        if (requestId === analysisRequestRef.current) {
+          setValidationReport(report);
+          setAnalysisChecking(false);
+        }
+      })
+      .catch(() => {
+        if (requestId === analysisRequestRef.current) {
+          setValidationReport(validateIr(nextIr));
+          setAnalysisChecking(false);
+        }
+      });
+  };
+
+  schedulePersistRef.current = () => {
+    setSaveStatus("saving");
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      persistRef.current(true);
+    }, SAVE_DEBOUNCE_MS);
   };
 
   // Inject the Blockly workspace. Locale and the power-tools toggle remount it
@@ -171,10 +241,25 @@ export function EditorView({
 
     if (loadResult.status === "ok") {
       initialState = loadResult.file.editor.workspace;
+      const loadedScenarios = loadResult.file.tests.scenarios;
+      setScenarios(loadedScenarios);
+      scenariosRef.current = loadedScenarios;
+      setMigrationNotice(
+        loadResult.migratedFrom !== undefined && loadResult.backupKey
+          ? { backupKey: loadResult.backupKey }
+          : null,
+      );
+      setFileError(null);
     } else if (loadResult.status === "invalid") {
+      setScenarios([]);
+      scenariosRef.current = [];
+      setMigrationNotice(null);
       setFileError({ code: loadResult.code });
       setSaveStatus("unsaved");
     } else {
+      setScenarios([]);
+      scenariosRef.current = [];
+      setMigrationNotice(null);
       setFileError(null);
     }
 
@@ -233,6 +318,9 @@ export function EditorView({
     workspace.clearUndo();
     setBlockCount(workspace.getAllBlocks(false).length);
     setConnectionIssue(null);
+    setActiveBlockId(null);
+    setValidationReport(null);
+    setAnalysisChecking(true);
 
     if (settingsRef.current.showEditorTools) {
       const minimap = new PositionedMinimap(workspace);
@@ -270,18 +358,19 @@ export function EditorView({
       }
 
       if (PERSISTABLE_EVENT_TYPES.has(typedEvent.type)) {
-        setSaveStatus("saving");
-        if (saveTimerRef.current !== null) {
-          window.clearTimeout(saveTimerRef.current);
+        schedulePersistRef.current();
+        if (analysisTimerRef.current !== null) {
+          window.clearTimeout(analysisTimerRef.current);
         }
-        saveTimerRef.current = window.setTimeout(() => {
-          saveTimerRef.current = null;
-          persistRef.current(true);
-        }, SAVE_DEBOUNCE_MS);
+        analysisTimerRef.current = window.setTimeout(() => {
+          analysisTimerRef.current = null;
+          refreshAnalysisRef.current();
+        }, 180);
       }
     };
 
     workspace.addChangeListener(listener);
+    refreshAnalysisRef.current();
 
     return () => {
       console.log("EDITOR cleanup", projectRef.current.id);
@@ -293,6 +382,11 @@ export function EditorView({
         }
       }
       suppressNextSaveRef.current = false;
+      if (analysisTimerRef.current !== null) {
+        window.clearTimeout(analysisTimerRef.current);
+        analysisTimerRef.current = null;
+      }
+      analysisRequestRef.current += 1;
       minimapRef.current?.dispose();
       minimapRef.current = null;
       workspace.dispose();
@@ -308,6 +402,25 @@ export function EditorView({
     }
     workspace.setTheme(buildBotForgeTheme(settingsRef.current, locale));
   }, [locale, settings.font, settings.highContrast, settings.theme]);
+
+  // Highlight the block that the simulator is currently executing.
+  useEffect(() => {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    for (const block of workspace.getAllBlocks(false)) {
+      if (block instanceof Blockly.BlockSvg) {
+        block.getSvgRoot().classList.remove("botforge-active-block");
+      }
+    }
+    if (activeBlockId) {
+      const target = workspace.getBlockById(activeBlockId);
+      if (target instanceof Blockly.BlockSvg) {
+        target.getSvgRoot().classList.add("botforge-active-block");
+      }
+    }
+  }, [activeBlockId, locale, settings.showEditorTools]);
 
   // Flush pending edits before sudden closes and tab switches.
   useEffect(() => {
@@ -397,7 +510,7 @@ export function EditorView({
     }
     const now = new Date().toISOString();
     const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
-    const file = createProjectFile(updatedProject, state, now);
+    const file = createProjectFile(updatedProject, state, scenariosRef.current, now);
     saveProjectDocument(file);
     projectRef.current = updatedProject;
     onSavedRef.current(updatedProject);
@@ -438,6 +551,67 @@ export function EditorView({
       setFileError({ code });
     }
   }
+
+  function handleScenariosChange(nextScenarios: ProjectScenario[]) {
+    setScenarios(nextScenarios);
+    scenariosRef.current = nextScenarios;
+    schedulePersistRef.current();
+  }
+
+  function handleFocusBlock(blockId: string) {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    for (const block of workspace.getAllBlocks(false)) {
+      if (block instanceof Blockly.BlockSvg) {
+        block.getSvgRoot().classList.remove("botforge-error-focus");
+      }
+    }
+    const target = workspace.getBlockById(blockId);
+    if (target instanceof Blockly.BlockSvg) {
+      workspace.centerOnBlock(blockId, true);
+      Blockly.common.setSelected(target);
+      target.getSvgRoot().classList.add("botforge-error-focus");
+    }
+  }
+
+  function handleKeepUpgraded() {
+    const workspace = workspaceRef.current;
+    if (workspace) {
+      const state = persistableState(workspace);
+      if (state) {
+        const now = new Date().toISOString();
+        const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
+        saveProjectDocument(createProjectFile(updatedProject, state, scenariosRef.current, now));
+        projectRef.current = updatedProject;
+        onSavedRef.current(updatedProject);
+      }
+    }
+    setMigrationNotice(null);
+  }
+
+  function handleRestoreBackup(backupKey: string) {
+    void backupKey;
+    if (restoreProjectBackup(projectRef.current.id)) {
+      showToast(t.migration.restored);
+      window.setTimeout(() => {
+        try {
+          window.location.reload();
+        } catch {
+          // Reload is unavailable in some test environments.
+        }
+      }, 200);
+    }
+  }
+
+  const activeBlock = activeBlockId
+    ? ir.blocks.find((block) => block.id === activeBlockId)
+    : undefined;
+  const activeBlockName = activeBlock
+    ? ((t.blocks as unknown as Record<string, BlockSearchLocale>)[activeBlock.type]?.name ??
+      activeBlock.type)
+    : activeBlockId;
 
   const errorText = fileError
     ? ((t.editor.projectErrors as unknown as Record<string, string>)[fileError.code] ??
@@ -507,6 +681,27 @@ export function EditorView({
           >
             <Icon name="close" size={18} />
           </button>
+        </div>
+      ) : null}
+
+      {migrationNotice ? (
+        <div className="editor-alert editor-alert-info" role="status">
+          <div>
+            <strong>{t.migration.noticeTitle}</strong>
+            <p>{t.migration.noticeMessage}</p>
+          </div>
+          <div className="alert-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => handleRestoreBackup(migrationNotice.backupKey)}
+            >
+              {t.migration.restore}
+            </button>
+            <button type="button" className="primary-button" onClick={handleKeepUpgraded}>
+              {t.migration.keep}
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -618,101 +813,124 @@ export function EditorView({
         </span>
       </div>
 
-      <div className="editor-search-row">
-        <div className="block-search">
-          <Icon name="sparkles" size={18} />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setSearchQuery("");
-              }
-            }}
-            placeholder={t.editor.searchPlaceholder}
-            aria-label={t.editor.searchLabel}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {searchQuery.trim().length > 0 ? (
-            <div className="block-search-results">
-              {searchResults.length > 0 ? (
-                <ul aria-label={t.editor.searchResults}>
-                  {searchResults.map((block) => {
-                    const text = blockLocale[block.type];
-                    return (
-                      <li key={block.type}>
-                        <button
-                          type="button"
-                          className="search-result"
-                          onClick={() => handleAddBlockFromSearch(block.type)}
-                        >
-                          <span className={`search-result-dot tone-${block.category}`} />
-                          <span>
-                            <strong>{text?.name ?? block.type}</strong>
-                            <small>{text?.description ?? ""}</small>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="search-empty">
-                  {interpolate(t.editor.searchNoResults, { query: searchQuery.trim() })}
-                </p>
-              )}
+      <div className="editor-workspace-grid">
+        <div className="editor-main-column">
+          <div className="editor-search-row">
+            <div className="block-search">
+              <Icon name="sparkles" size={18} />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setSearchQuery("");
+                  }
+                }}
+                placeholder={t.editor.searchPlaceholder}
+                aria-label={t.editor.searchLabel}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {searchQuery.trim().length > 0 ? (
+                <div className="block-search-results">
+                  {searchResults.length > 0 ? (
+                    <ul aria-label={t.editor.searchResults}>
+                      {searchResults.map((block) => {
+                        const text = blockLocale[block.type];
+                        return (
+                          <li key={block.type}>
+                            <button
+                              type="button"
+                              className="search-result"
+                              onClick={() => handleAddBlockFromSearch(block.type)}
+                            >
+                              <span className={`search-result-dot tone-${block.category}`} />
+                              <span>
+                                <strong>{text?.name ?? block.type}</strong>
+                                <small>{text?.description ?? ""}</small>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="search-empty">
+                      {interpolate(t.editor.searchNoResults, { query: searchQuery.trim() })}
+                    </p>
+                  )}
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
-        <p className="search-hint">{t.editor.searchHint}</p>
-      </div>
+            <p className="search-hint">{t.editor.searchHint}</p>
+          </div>
 
-      <div className="workspace-stage">
-        <div
-          ref={hostRef}
-          className="blockly-host"
-          role="application"
-          aria-label={t.editor.workspaceLabel}
-        />
+          <div className="workspace-stage">
+            <div
+              ref={hostRef}
+              className="blockly-host"
+              role="application"
+              aria-label={t.editor.workspaceLabel}
+            />
 
-        {blockCount === 0 ? (
-          <div className="editor-empty">
-            <div className="editor-empty-card">
-              <div className="empty-mascot" aria-hidden="true">
-                <Icon name="mascot" size={64} />
+            {blockCount === 0 ? (
+              <div className="editor-empty">
+                <div className="editor-empty-card">
+                  <div className="empty-mascot" aria-hidden="true">
+                    <Icon name="mascot" size={64} />
+                  </div>
+                  <h2>{t.editor.emptyTitle}</h2>
+                  <p>{t.editor.emptyText}</p>
+                  <button
+                    type="button"
+                    className="primary-button big-button"
+                    onClick={() => withWorkspace((workspace) => addStarterBlock(workspace))}
+                  >
+                    <Icon name="sparkles" size={20} />
+                    <span>{t.editor.addStarter}</span>
+                  </button>
+                </div>
               </div>
-              <h2>{t.editor.emptyTitle}</h2>
-              <p>{t.editor.emptyText}</p>
-              <button
-                type="button"
-                className="primary-button big-button"
-                onClick={() => withWorkspace((workspace) => addStarterBlock(workspace))}
-              >
-                <Icon name="sparkles" size={20} />
-                <span>{t.editor.addStarter}</span>
-              </button>
-            </div>
-          </div>
-        ) : null}
+            ) : null}
 
-        {issueText ? (
-          <div className="editor-alert editor-alert-connection" role="alert">
-            <div>
-              <strong>{issueText.title}</strong>
-              <p>{issueText.message}</p>
-            </div>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => setConnectionIssue(null)}
-              aria-label={t.editor.dismiss}
-            >
-              <Icon name="close" size={18} />
-            </button>
+            {issueText ? (
+              <div className="editor-alert editor-alert-connection" role="alert">
+                <div>
+                  <strong>{issueText.title}</strong>
+                  <p>{issueText.message}</p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => setConnectionIssue(null)}
+                  aria-label={t.editor.dismiss}
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </div>
+
+        <aside className="editor-side-panel" aria-label={t.validation.title}>
+          <ValidationPanel
+            report={validationReport}
+            checking={analysisChecking}
+            ir={ir}
+            onFocusBlock={handleFocusBlock}
+          />
+          <SimulatorPanel
+            getIr={resolveCurrentIr}
+            activeBlockName={activeBlockName}
+            onActiveBlockChange={setActiveBlockId}
+          />
+          <ScenarioPanel
+            getIr={resolveCurrentIr}
+            scenarios={scenarios}
+            onChange={handleScenariosChange}
+          />
+        </aside>
       </div>
     </div>
   );

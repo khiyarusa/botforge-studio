@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { blocklyStateToIr } from "../ir/from-blockly";
+import { validateIr } from "../ir/validate";
 import en from "../locales/en.json";
 import type { Messages } from "../i18n";
 import { parseProjectFile, serializeProjectFile, createProjectFile } from "../project-file";
@@ -82,6 +84,24 @@ describe("large workspace performance", () => {
     } finally {
       workspace.dispose();
     }
+  });
+
+  it("converts and validates a 5,000-block workspace into IR quickly", () => {
+    const workspaceState = largeWorkspaceState(BLOCK_COUNT);
+    const start = performance.now();
+    const ir = blocklyStateToIr(workspaceState, { id: "large", name: "Large project" });
+    const convertedMs = performance.now() - start;
+
+    const validationStart = performance.now();
+    const report = validateIr(ir);
+    const validationMs = performance.now() - validationStart;
+
+    console.info(
+      `[benchmark] ${BLOCK_COUNT} blocks IR convert ${convertedMs.toFixed(1)} ms, validate ${validationMs.toFixed(1)} ms (${report.diagnostics.length} diagnostics)`,
+    );
+    expect(ir.blocks).toHaveLength(BLOCK_COUNT);
+    expect(report.valid).toBe(false);
+    expect(convertedMs + validationMs).toBeLessThan(3000);
   });
 
   it("keeps incremental socket checks constant-time on a large workspace", () => {

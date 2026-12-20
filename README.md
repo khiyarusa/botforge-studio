@@ -58,6 +58,12 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - The toolbar has undo, redo, zoom in/out and fit. Open **Advanced → Show power tools** to reveal duplicate/copy, group & collapse, expand, tidy up and the workspace minimap.
 - Work autosaves locally and flushes before the tab hides or closes. **Save file** downloads a versioned `.botforge` project; **Open file** imports one and explains broken files in plain language.
 
+### Check and test safely
+- The **Project check** card validates the versioned IR and explains every issue in English and Persian: what happened, where it is and how to fix it. Click an issue to jump to and highlight its block.
+- The **Try your bot** simulator is a pretend chat with a fake user, optional test group/admin switch, buttons, live variables/tables and step-by-step execution that lights up the active block. No real token or network is used.
+- The **Scenario tests** card lets you write "send this, the bot should reply with that" steps, run them in the app and keeps them in the project.
+- `.botforge` version 2 stores the versioned IR, scenarios and editor workspace. Older v1 files open through a migration with an automatic backup and a restore button.
+
 ### Quality gates
 Every stage must pass all of these locally and in CI before the next stage starts:
 
@@ -83,7 +89,7 @@ CI runs on every push and pull request: `.github/workflows/ci.yml` checks docs a
 - [Plugins](docs/15-plugin-system.md) · [i18n & fonts](docs/16-i18n-fonts-rtl.md) · [Data & scale](docs/17-data-and-scale.md) · [Risk register](docs/18-risk-register.md)
 
 ## Status
-Stage 02 is in place: a customized Cute Blockly editor with typed sockets, friendly connection errors, block search, undo/redo, zoom, power tools behind the Advanced toggle, autosave recovery and versioned `.botforge` file save/open. The versioned IR, validator and simulator follow in stage 03. See [PROGRESS.md](PROGRESS.md).
+Stage 03 is in place: versioned IR with migrations, Rust validator with fixture parity, friendly bilingual diagnostics that jump to blocks, a no-token step-by-step chat simulator with fake users/buttons/live values, and in-app scenario tests. Export generation starts in stage 04. See [PROGRESS.md](PROGRESS.md).
 
 ## License
 MIT OR Apache-2.0

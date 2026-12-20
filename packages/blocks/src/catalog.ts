@@ -31,6 +31,23 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     parts: [],
   },
   {
+    type: "event_button",
+    category: "events",
+    nextStatement: true,
+    parts: [{ kind: "field-text", name: "payload", maxLength: 64 }],
+  },
+  {
+    type: "send_buttons",
+    category: "messages",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      { kind: "field-text", name: "button1", maxLength: 40 },
+      { kind: "field-text", name: "button2", maxLength: 40 },
+    ],
+  },
+  {
     type: "send_message",
     category: "messages",
     previousStatement: true,

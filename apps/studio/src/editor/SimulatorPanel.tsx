@@ -1,0 +1,301 @@
+import { useRef, useState, type FormEvent } from "react";
+
+import { Icon } from "@botforge/ui";
+
+import { interpolate, useI18n } from "../i18n";
+import type { ProjectIr } from "../ir/types";
+import {
+  createSimulatorState,
+  runSimulation,
+  type ChatButton,
+  type ChatMessage,
+  type SimulationResult,
+} from "../simulator/engine";
+
+interface SimulatorPanelProps {
+  getIr: () => ProjectIr;
+  activeBlockName: string | null;
+  onActiveBlockChange: (blockId: string | null) => void;
+}
+
+interface PendingRun {
+  result: SimulationResult;
+  index: number;
+}
+
+export function SimulatorPanel({
+  getIr,
+  activeBlockName,
+  onActiveBlockChange,
+}: SimulatorPanelProps) {
+  const { t, number } = useI18n();
+  const [groupMode, setGroupMode] = useState(false);
+  const [admin, setAdmin] = useState(false);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [variables, setVariables] = useState<Record<string, number>>({});
+  const [tables, setTables] = useState<Record<string, string>>({});
+  const [input, setInput] = useState("");
+  const [pending, setPending] = useState<PendingRun | null>(null);
+  const nextIdRef = useRef(1);
+
+  const variableEntries = Object.entries(variables);
+  const tableEntries = Object.entries(tables);
+
+  function baseState() {
+    if (pending) {
+      return pending.result.finalState;
+    }
+    return {
+      messages: chat,
+      variables,
+      tables,
+      nextMessageId: nextIdRef.current,
+    };
+  }
+
+  function submitInput(text: string, button?: ChatButton) {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const base = baseState();
+    const result = runSimulation(
+      getIr(),
+      { text: trimmed, ...(button ? { button } : {}) },
+      {
+        groupMode,
+        admin,
+        fakeUserName: t.simulator.userName,
+        previousState: base,
+      },
+    );
+
+    nextIdRef.current = result.finalState.nextMessageId;
+
+    if (!result.matchedEvent) {
+      const systemMessage: ChatMessage = {
+        id: `msg-${nextIdRef.current}`,
+        sender: "system",
+        text: t.simulator.noMatch,
+      };
+      nextIdRef.current += 1;
+      setChat([...base.messages, result.userMessage, systemMessage]);
+      setVariables({ ...base.variables });
+      setTables({ ...base.tables });
+      setPending(null);
+      onActiveBlockChange(null);
+      return;
+    }
+
+    setChat([...base.messages, result.userMessage]);
+    setVariables({ ...base.variables });
+    setTables({ ...base.tables });
+    setPending({ result, index: 0 });
+    onActiveBlockChange(null);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submitInput(input);
+    setInput("");
+  }
+
+  function handleButton(button: ChatButton) {
+    submitInput(button.text, button);
+  }
+
+  function applyStep(step: SimulationResult["steps"][number]) {
+    if (step.message) {
+      const message = step.message;
+      setChat((current) => [...current, message]);
+    }
+    if (step.variable) {
+      const variable = step.variable;
+      setVariables((current) => ({ ...current, [variable.name]: variable.value }));
+    }
+    if (step.table) {
+      const table = step.table;
+      setTables((current) => ({ ...current, [table.key]: table.value }));
+    }
+    onActiveBlockChange(step.blockId);
+  }
+
+  function handleStep() {
+    if (!pending) {
+      return;
+    }
+    const step = pending.result.steps[pending.index];
+    if (!step) {
+      setPending(null);
+      return;
+    }
+    applyStep(step);
+    const nextIndex = pending.index + 1;
+    if (nextIndex >= pending.result.steps.length) {
+      setPending(null);
+    } else {
+      setPending({ result: pending.result, index: nextIndex });
+    }
+  }
+
+  function handleRunAll() {
+    if (!pending) {
+      return;
+    }
+    const { result } = pending;
+    setChat(result.finalState.messages);
+    setVariables({ ...result.finalState.variables });
+    setTables({ ...result.finalState.tables });
+    nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
+    const lastStep = result.steps[result.steps.length - 1];
+    onActiveBlockChange(lastStep?.blockId ?? null);
+    setPending(null);
+  }
+
+  function handleReset() {
+    setChat([]);
+    setVariables({});
+    setTables({});
+    setPending(null);
+    nextIdRef.current = createSimulatorState().nextMessageId;
+    onActiveBlockChange(null);
+    setInput("");
+  }
+
+  const pendingCount = pending ? pending.result.steps.length - pending.index : 0;
+
+  return (
+    <section className="side-card simulator-panel" aria-labelledby="simulator-panel-title">
+      <div className="side-card-header">
+        <h2 id="simulator-panel-title">{t.simulator.title}</h2>
+        <button type="button" className="text-button" onClick={handleReset}>
+          {t.simulator.reset}
+        </button>
+      </div>
+      <p className="side-subtitle">{t.simulator.subtitle}</p>
+
+      <div className="simulator-context">
+        <label className="sim-toggle">
+          <input
+            type="checkbox"
+            checked={groupMode}
+            onChange={(event) => {
+              setGroupMode(event.target.checked);
+              if (!event.target.checked) {
+                setAdmin(false);
+              }
+            }}
+          />
+          <span>{t.simulator.groupToggle}</span>
+        </label>
+        <label className="sim-toggle">
+          <input
+            type="checkbox"
+            checked={admin}
+            disabled={!groupMode}
+            onChange={(event) => setAdmin(event.target.checked)}
+          />
+          <span>{t.simulator.adminToggle}</span>
+        </label>
+        <small>{t.simulator.adminHint}</small>
+      </div>
+
+      <div className="chat-log" role="log" aria-live="polite" aria-label={t.simulator.title}>
+        {chat.length === 0 ? <p className="side-empty">{t.simulator.emptyChat}</p> : null}
+        {chat.map((message) => (
+          <div key={message.id} className={`chat-message chat-${message.sender}`}>
+            {message.sender !== "system" ? (
+              <span className="chat-sender">
+                {message.sender === "user" ? t.simulator.userName : t.simulator.botName}
+              </span>
+            ) : null}
+            <p className="chat-bubble">{message.text}</p>
+            {message.buttons && message.buttons.length > 0 ? (
+              <div className="chat-buttons" role="group" aria-label={t.simulator.buttonsLabel}>
+                {message.buttons.map((button, index) => (
+                  <button
+                    key={`${message.id}-${button.payload}-${index}`}
+                    type="button"
+                    className="chat-button"
+                    onClick={() => handleButton(button)}
+                  >
+                    {button.text}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <form className="simulator-form" onSubmit={handleSubmit}>
+        <input
+          type="text"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder={t.simulator.inputPlaceholder}
+          aria-label={t.simulator.inputLabel}
+          autoComplete="off"
+          dir="auto"
+        />
+        <button type="submit" className="primary-button" disabled={input.trim().length === 0}>
+          <Icon name="arrow" size={18} className="icon-forward" />
+          <span>{t.simulator.send}</span>
+        </button>
+      </form>
+
+      <div className="simulator-controls">
+        <button type="button" className="secondary-button" onClick={handleStep} disabled={!pending}>
+          {t.simulator.step}
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={handleRunAll}
+          disabled={!pending}
+        >
+          {t.simulator.runAll}
+        </button>
+      </div>
+
+      <p className="simulator-active" role="status" aria-live="polite">
+        {activeBlockName
+          ? interpolate(t.simulator.activeBlock, { name: activeBlockName })
+          : t.simulator.activeBlockNone}
+        {pending && pendingCount > 0 ? (
+          <span className="pending-badge">{number(pendingCount)}</span>
+        ) : null}
+      </p>
+
+      <div className="live-values">
+        <h3>{t.simulator.variables}</h3>
+        {variableEntries.length === 0 ? (
+          <p className="side-empty">{t.simulator.variablesEmpty}</p>
+        ) : (
+          <ul className="value-list">
+            {variableEntries.map(([name, value]) => (
+              <li key={name}>
+                <span>{name}</span>
+                <strong>{number(value)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3>{t.simulator.tables}</h3>
+        {tableEntries.length === 0 ? (
+          <p className="side-empty">{t.simulator.tablesEmpty}</p>
+        ) : (
+          <ul className="value-list">
+            {tableEntries.map(([key, value]) => (
+              <li key={key}>
+                <span>{key}</span>
+                <strong>{value}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

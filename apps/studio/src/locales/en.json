@@ -138,7 +138,8 @@
     "user": "user",
     "message": "message",
     "list": "list",
-    "table": "table"
+    "table": "table",
+    "none": "nothing"
   },
   "blocks": {
     "event_command": {
@@ -288,6 +289,23 @@
       "name": "Save row",
       "description": "Saves a row in a table.",
       "sentence": "save %1"
+    },
+    "event_button": {
+      "name": "When button tapped",
+      "description": "Runs when someone taps a button with this value.",
+      "sentence": "when button %1",
+      "defaults": {
+        "payload": "yes"
+      }
+    },
+    "send_buttons": {
+      "name": "Send with buttons",
+      "description": "Sends a message with two tappable buttons.",
+      "sentence": "send %1 with buttons %2 and %3",
+      "defaults": {
+        "button1": "Yes",
+        "button2": "No"
+      }
     }
   },
   "editor": {
@@ -335,5 +353,230 @@
       "invalid-fields": "This project file is missing important parts. Try a backup or an older .botforge file.",
       "read": "We couldn't read that file. Please try again."
     }
+  },
+  "validation": {
+    "errorTitle": "Oops, something needs fixing",
+    "warningTitle": "A little heads-up",
+    "whereBlock": "In: {{name}} ({{id}})",
+    "whereProject": "In project settings",
+    "blockFallback": "Block",
+    "allGood": "Everything looks good!",
+    "checking": "Checking your project…",
+    "errorsCount": "{{count}} to fix",
+    "warningsCount": "{{count}} heads-up",
+    "readyWithWarnings": "Ready with {{count}} gentle heads-up",
+    "clickToFind": "Click to find this block",
+    "terms": {
+      "text": "text",
+      "number": "number",
+      "boolean": "true or false",
+      "user": "user",
+      "message": "message",
+      "list": "list",
+      "table": "table",
+      "none": "nothing",
+      "command": "command",
+      "payload": "button value",
+      "name": "variable name",
+      "value": "value",
+      "operator": "comparison",
+      "button1": "first button",
+      "button2": "second button",
+      "a": "first number",
+      "b": "second number",
+      "condition": "condition",
+      "do": "inside slot",
+      "key": "key",
+      "row": "row",
+      "first": "first item",
+      "second": "second item",
+      "statement": "action block",
+      "block": "block",
+      "id": "id",
+      "object": "a group of values",
+      "null": "nothing",
+      "undefined": "nothing",
+      "unique id": "unique id"
+    },
+    "codes": {
+      "ir.invalid_json": {
+        "message": "The project data is not valid JSON, so it could not be read.",
+        "fix": "Open a .botforge file saved by BotForge Studio, or start a new project."
+      },
+      "ir.invalid_format": {
+        "message": "The project data is missing a part that BotForge Studio expects.",
+        "fix": "Restore a backup or open an older .botforge file."
+      },
+      "ir.invalid_version": {
+        "message": "The project's language version is missing or invalid.",
+        "fix": "Restore a backup of the project file."
+      },
+      "ir.unsupported_version": {
+        "message": "This project uses language version {{found}}, but this app supports version {{expected}}.",
+        "fix": "Update BotForge Studio, or open a project with a supported version."
+      },
+      "ir.invalid_project_field": {
+        "message": "A project setting is empty.",
+        "fix": "Give your project a name in project settings."
+      },
+      "ir.empty_block_id": {
+        "message": "A block is missing its id.",
+        "fix": "Rebuild that block or reset the project."
+      },
+      "ir.duplicate_id": {
+        "message": "Two blocks share the same id.",
+        "fix": "Delete or duplicate the extra block so each block has its own id."
+      },
+      "ir.unknown_type": {
+        "message": "This block type ({{found}}) is not supported by this version of BotForge Studio.",
+        "fix": "Update the app or replace this block with a supported one."
+      },
+      "ir.missing_block": {
+        "message": "A connection points to a block ({{found}}) that is missing.",
+        "fix": "Reconnect a block here or remove the dangling connection."
+      },
+      "ir.multiple_parents": {
+        "message": "A block is connected in {{found}} places.",
+        "fix": "A block can only be in one place. Unplug the extra connection."
+      },
+      "ir.cycle": {
+        "message": "Blocks are connected in a loop, so the bot would repeat forever.",
+        "fix": "Unplug one connection in the loop so the blocks flow straight."
+      },
+      "ir.field_missing": {
+        "message": "The {{field}} field is missing.",
+        "fix": "Click the block and fill in its {{field}} field."
+      },
+      "ir.field_not_text": {
+        "message": "The {{field}} field should be text, but it holds {{found}}.",
+        "fix": "Type a word or sentence in the {{field}} field."
+      },
+      "ir.field_empty": {
+        "message": "The {{field}} field is empty.",
+        "fix": "Type something in the {{field}} field."
+      },
+      "ir.field_too_long": {
+        "message": "The {{field}} field is too long ({{found}} characters, limit {{expected}}).",
+        "fix": "Shorten the {{field}} text."
+      },
+      "ir.field_invalid_command": {
+        "message": "Commands need to start with /, like /start. This one is “{{found}}”.",
+        "fix": "Add / to the start of the command, like /start."
+      },
+      "ir.field_not_number": {
+        "message": "The {{field}} field should be a number, but it holds {{found}}.",
+        "fix": "Type digits like 1 or 42."
+      },
+      "ir.field_out_of_range": {
+        "message": "The {{field}} number {{found}} is outside the allowed range {{expected}}.",
+        "fix": "Pick a number between {{expected}}."
+      },
+      "ir.field_invalid_option": {
+        "message": "“{{found}}” is not an allowed choice for {{field}}. Allowed: {{expected}}.",
+        "fix": "Pick one of the choices from the dropdown."
+      },
+      "ir.unexpected_field": {
+        "message": "This block has an extra field called {{field}}.",
+        "fix": "Reset the block to its default fields."
+      },
+      "ir.missing_input": {
+        "message": "The {{input}} socket is empty. It needs a {{expected}} block.",
+        "fix": "Drag a {{expected}} block into the {{input}} socket."
+      },
+      "ir.wrong_input_type": {
+        "message": "The {{input}} socket needs {{expected}}, but the connected block gives {{found}}.",
+        "fix": "Replace it with a block that gives {{expected}}."
+      },
+      "ir.unexpected_input": {
+        "message": "This block has an extra socket called {{input}}.",
+        "fix": "Remove the extra connection or rebuild the block."
+      },
+      "ir.unexpected_statement": {
+        "message": "This block has an extra body slot called {{input}}.",
+        "fix": "Remove the extra connection or rebuild the block."
+      },
+      "ir.invalid_statement_target": {
+        "message": "Only action blocks can go inside the {{input}} slot, but {{found}} was placed there.",
+        "fix": "Remove {{found}} and put an action block like 'Send message' inside."
+      },
+      "ir.next_not_allowed": {
+        "message": "This block cannot have another block below it.",
+        "fix": "Only action blocks stack. Move the extra block somewhere else."
+      },
+      "ir.invalid_next_target": {
+        "message": "{{found}} cannot sit below this block because it is not an action block.",
+        "fix": "Put an action block like 'Send message' below it instead."
+      },
+      "ir.missing_event": {
+        "message": "This project has no start block yet, so the bot does not know when to run.",
+        "fix": "Add a 'When command' or 'When message' block from the Events toolbox."
+      },
+      "ir.disconnected_stack": {
+        "message": "This block is not connected to any event, so it will never run.",
+        "fix": "Attach it under an event block, or delete it if you do not need it."
+      },
+      "ir.internal_error": {
+        "message": "Something unexpected happened while checking the project.",
+        "fix": "Save and reopen the project, then try again."
+      }
+    },
+    "title": "Project check"
+  },
+  "simulator": {
+    "title": "Try your bot",
+    "subtitle": "A pretend chat with a fake user — no real token needed.",
+    "botName": "Bot",
+    "userName": "Mina",
+    "groupToggle": "Test in a group",
+    "adminToggle": "Make test user an admin",
+    "adminHint": "Only used inside the simulator.",
+    "inputLabel": "Message to your bot",
+    "inputPlaceholder": "Type /start or any message…",
+    "send": "Send",
+    "step": "Next step",
+    "runAll": "Run to end",
+    "reset": "Reset chat",
+    "noMatch": "No event matched that message. Try a command from your blocks.",
+    "emptyChat": "Send a message to see how your bot answers.",
+    "variables": "Live variables",
+    "variablesEmpty": "No numbers saved yet.",
+    "tables": "Saved rows",
+    "tablesEmpty": "No rows saved yet.",
+    "activeBlock": "Running block: {{name}}",
+    "activeBlockNone": "Step or run to see which block lights up.",
+    "buttonsLabel": "Bot buttons",
+    "stepDone": "All done!"
+  },
+  "scenarios": {
+    "title": "Scenario tests",
+    "subtitle": "Write what you send and what the bot should answer. Check it before export.",
+    "emptyTitle": "No scenarios yet",
+    "emptyText": "Add a tiny test: send a message and expect the right answer.",
+    "addScenario": "Add scenario",
+    "scenarioName": "Scenario name",
+    "defaultName": "First test",
+    "addStep": "Add step",
+    "removeStep": "Remove step",
+    "removeScenario": "Remove scenario",
+    "sendLabel": "Send",
+    "expectLabel": "Bot should reply with",
+    "sendPlaceholder": "/start",
+    "expectPlaceholder": "Hello",
+    "run": "Run scenario",
+    "passed": "Passed!",
+    "failed": "Needs a look",
+    "actual": "Bot said: {{actual}}",
+    "noReply": "The bot didn't reply.",
+    "stepMissing": "Fill in both boxes before running.",
+    "emptyScenario": "Add at least one step.",
+    "resultPassed": "This scenario passed! Your bot answered as expected.",
+    "resultFailed": "This scenario needs a fix. Compare what the bot said with what you expected."
+  },
+  "migration": {
+    "noticeTitle": "Project upgraded",
+    "noticeMessage": "Your project was upgraded to the newest format. A backup of the old version was saved.",
+    "keep": "Keep upgraded",
+    "restore": "Restore old backup",
+    "restored": "Old backup restored. Reloading…"
   }
 }

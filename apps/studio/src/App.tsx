@@ -223,7 +223,7 @@ export function App() {
       updatedAt: now,
     };
 
-    saveProjectDocument(createProjectFile(project, emptyWorkspaceState(), now));
+    saveProjectDocument(createProjectFile(project, emptyWorkspaceState(), [], now));
     commitProjects((current) => upsertProject(current, project));
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }

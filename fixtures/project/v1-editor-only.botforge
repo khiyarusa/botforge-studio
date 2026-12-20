@@ -1,0 +1,42 @@
+{
+  "format": "botforge-project",
+  "formatVersion": 1,
+  "id": "legacy-project",
+  "name": "Legacy bot",
+  "createdAt": "2026-12-20T10:00:00.000Z",
+  "updatedAt": "2026-12-20T10:00:00.000Z",
+  "sourceKind": "blank",
+  "sourceId": null,
+  "editor": {
+    "kind": "blockly",
+    "workspace": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "event_command",
+            "id": "evt-1",
+            "x": 40,
+            "y": 40,
+            "fields": { "command": "/start" },
+            "next": {
+              "block": {
+                "type": "send_message",
+                "id": "send-1",
+                "inputs": {
+                  "text": {
+                    "block": {
+                      "type": "text_literal",
+                      "id": "txt-1",
+                      "fields": { "value": "Hello!" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
