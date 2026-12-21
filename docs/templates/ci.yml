@@ -80,6 +80,13 @@ jobs:
           path: |
             artifacts/usability-report.json
             artifacts/drag-benchmark.json
+      - name: Timed beginner quest walkthrough (EN + FA)
+        run: node scripts/usability/quest_walkthrough.mjs --out artifacts/stage-22-beginner-report.json
+      - name: Upload stage 22 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage22-evidence
+          path: artifacts/stage-22-beginner-report.json
 
   rust:
     name: Rust format, clippy and tests

@@ -1,0 +1,38 @@
+{
+  "irVersion": 1,
+  "projectId": "template-poll-maker",
+  "name": "Poll maker",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": { "command": "/start" },
+      "next": "poll-send"
+    },
+    {
+      "id": "poll-send",
+      "type": "send_message",
+      "inputs": { "text": "poll-text" }
+    },
+    {
+      "id": "poll-text",
+      "type": "text_literal",
+      "fields": { "value": "Which feature should we build next?" }
+    },
+    {
+      "id": "evt-poll",
+      "type": "event_poll",
+      "next": "thanks-send"
+    },
+    {
+      "id": "thanks-send",
+      "type": "send_message",
+      "inputs": { "text": "thanks-text" }
+    },
+    {
+      "id": "thanks-text",
+      "type": "text_literal",
+      "fields": { "value": "Thanks for voting!" }
+    }
+  ]
+}

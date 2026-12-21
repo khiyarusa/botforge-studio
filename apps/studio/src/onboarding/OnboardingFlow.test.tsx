@@ -38,7 +38,12 @@ describe("first 10 minutes onboarding flow", () => {
       name: /field is empty/i,
     });
     expect(diagnostic).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText(en.mascot.worry)).toBeInTheDocument());
+    await waitFor(() => {
+      const bubble = document.querySelector(".mascot-bubble");
+      expect(bubble).not.toBeNull();
+      expect(bubble).toHaveTextContent(/field is empty/i);
+      expect(bubble).toHaveTextContent(en.hints.fixIt);
+    });
 
     await user.click(screen.getByRole("button", { name: en.onboarding.fixButton }));
     expect(await screen.findByText(en.onboarding.stepName.simulate)).toBeInTheDocument();

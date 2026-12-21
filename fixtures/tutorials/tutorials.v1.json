@@ -1,0 +1,819 @@
+{
+  "format": "botforge.tutorials",
+  "schemaVersion": 1,
+  "lessons": [
+    {
+      "id": "first-bot",
+      "templateId": "welcome",
+      "steps": [
+        {
+          "id": "meet-blocks",
+          "focusBlock": "event_command",
+          "kind": "info"
+        },
+        {
+          "id": "send-hello",
+          "focusBlock": "send_message",
+          "kind": "info"
+        },
+        {
+          "id": "try-simulator",
+          "command": "/start",
+          "kind": "info"
+        },
+        {
+          "id": "finish",
+          "kind": "info"
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "templateId": "group",
+      "steps": [
+        {
+          "id": "meet-join",
+          "focusBlock": "event_join",
+          "kind": "info"
+        },
+        {
+          "id": "guard-links",
+          "focusBlock": "delete_message",
+          "kind": "info"
+        },
+        {
+          "id": "try-group",
+          "kind": "info"
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "templateId": "score-game",
+      "steps": [
+        {
+          "id": "save-data",
+          "focusBlock": "db_set",
+          "kind": "info"
+        },
+        {
+          "id": "leaderboard",
+          "focusBlock": "db_rank",
+          "kind": "info"
+        },
+        {
+          "id": "safe-migrations",
+          "focusBlock": "db_update",
+          "kind": "info"
+        }
+      ]
+    },
+    {
+      "id": "games",
+      "templateId": "quiz-game",
+      "steps": [
+        {
+          "id": "question-buttons",
+          "focusBlock": "send_buttons",
+          "kind": "info"
+        },
+        {
+          "id": "safe-reward",
+          "focusBlock": "game_reward_once",
+          "kind": "info"
+        },
+        {
+          "id": "daily-lives",
+          "focusBlock": "game_daily_reward",
+          "kind": "info"
+        },
+        {
+          "id": "rank-board",
+          "focusBlock": "db_rank",
+          "kind": "info"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "templateId": "shop-store",
+      "steps": [
+        {
+          "id": "daily-coins",
+          "focusBlock": "game_daily_reward",
+          "kind": "info"
+        },
+        {
+          "id": "safe-buy",
+          "focusBlock": "shop_buy",
+          "kind": "info"
+        },
+        {
+          "id": "bag-receipt",
+          "focusBlock": "shop_receipt",
+          "kind": "info"
+        },
+        {
+          "id": "sales-report",
+          "focusBlock": "shop_sales_report",
+          "kind": "info"
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "templateId": "welcome",
+      "steps": [
+        {
+          "id": "check-project",
+          "focusBlock": "send_message",
+          "kind": "info"
+        },
+        {
+          "id": "preview-export",
+          "kind": "info"
+        },
+        {
+          "id": "save-folder",
+          "kind": "info"
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "hello",
+      "templateId": "welcome",
+      "xp": 30,
+      "badge": {
+        "id": "hello-star",
+        "icon": "sparkles",
+        "name": {
+          "en": "Hello Star",
+          "fa": "ستاره سلام"
+        }
+      },
+      "title": {
+        "en": "Make your bot say hello",
+        "fa": "بگو رباتت سلام کند"
+      },
+      "summary": {
+        "en": "Run the welcome bot and watch it answer /start with a friendly menu.",
+        "fa": "ربات خوش‌آمد را اجرا کن و ببین چطور با یک منوی مهربان جواب /start می‌دهد."
+      },
+      "steps": [
+        {
+          "id": "meet",
+          "kind": "info",
+          "title": {
+            "en": "Find the start block",
+            "fa": "بلوک شروع را پیدا کن"
+          },
+          "body": {
+            "en": "The yellow event block sits on the canvas and watches for /start.",
+            "fa": "بلوک زرد رویداد روی بوم است و منتظر /start می‌ماند."
+          },
+          "tip": {
+            "en": "It glows so you can spot it right away.",
+            "fa": "می‌درخشد تا سریع پیدایش کنی."
+          },
+          "focusBlock": "event_command",
+          "target": "[data-tour=\"workspace\"]"
+        },
+        {
+          "id": "say-hello",
+          "kind": "wait",
+          "action": "simulate_reply",
+          "command": "/start",
+          "expectText": "Welcome",
+          "target": "[data-tour=\"simulator\"]",
+          "title": {
+            "en": "Try /start in the simulator",
+            "fa": "در شبیه‌ساز /start را امتحان کن"
+          },
+          "body": {
+            "en": "Type /start in the pretend chat, press Send, then Run all.",
+            "fa": "در چت نمایشی /start را بنویس، ارسال را بزن و بعد «اجرای همه» را بزن."
+          },
+          "tip": {
+            "en": "No real token or chat is touched.",
+            "fa": "به هیچ توکن یا چت واقعی دست نمی‌زند."
+          },
+          "waitHint": {
+            "en": "Waiting for you to send /start in the simulator…",
+            "fa": "منتظریم در شبیه‌ساز /start بفرستی…"
+          },
+          "adaptHint": {
+            "en": "That was a good try! This quest wants you to send /start in the simulator.",
+            "fa": "تلاش خوبی بود! این مأموریت می‌خواهد در شبیه‌ساز /start بفرستی."
+          },
+          "successText": {
+            "en": "The bot said hello!",
+            "fa": "ربات سلام کرد!"
+          }
+        },
+        {
+          "id": "finish",
+          "kind": "info",
+          "title": {
+            "en": "Collect your Hello Star",
+            "fa": "ستاره سلام را بگیر"
+          },
+          "body": {
+            "en": "You made a working bot answer a real command. Great job!",
+            "fa": "یک ربات واقعی را ساختی که به دستور واقعی جواب می‌دهد. عالی بود!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "button",
+      "templateId": null,
+      "xp": 40,
+      "badge": {
+        "id": "button-builder",
+        "icon": "template",
+        "name": {
+          "en": "Button Builder",
+          "fa": "سازنده دکمه"
+        }
+      },
+      "title": {
+        "en": "Add a button",
+        "fa": "یک دکمه اضافه کن"
+      },
+      "summary": {
+        "en": "Use the block search to add a button block to a fresh bot.",
+        "fa": "با جست‌وجوی بلوک یک بلوک دکمه به ربات تازه اضافه کن."
+      },
+      "steps": [
+        {
+          "id": "find-search",
+          "kind": "info",
+          "title": {
+            "en": "Find the block search",
+            "fa": "جست‌وجوی بلوک را پیدا کن"
+          },
+          "body": {
+            "en": "The search box adds blocks in plain words. This step will glow.",
+            "fa": "جعبه جست‌وجو با کلمه‌های ساده بلوک اضافه می‌کند. این قسمت می‌درخشد."
+          },
+          "tip": {
+            "en": "Try typing “button” if you want to explore.",
+            "fa": "اگر خواستی کاوش کنی «دکمه» را تایپ کن."
+          },
+          "focusBlock": "send_buttons",
+          "target": "[data-tour=\"block-search\"]"
+        },
+        {
+          "id": "add-buttons",
+          "kind": "wait",
+          "action": "add_block",
+          "blockType": "send_buttons",
+          "target": "[data-tour=\"block-search\"]",
+          "title": {
+            "en": "Add a Send buttons block",
+            "fa": "بلوک ارسال دکمه اضافه کن"
+          },
+          "body": {
+            "en": "Type “buttons” in the search box and pick Send buttons with two buttons.",
+            "fa": "در جست‌وجو «دکمه» را بنویس و بلوک «ارسال دکمه با دو دکمه» را انتخاب کن."
+          },
+          "tip": {
+            "en": "The new block lands in the middle of the canvas.",
+            "fa": "بلوک تازه وسط بوم می‌نشیند."
+          },
+          "waitHint": {
+            "en": "Waiting for you to add a Send buttons block…",
+            "fa": "منتظریم یک بلوک ارسال دکمه اضافه کنی…"
+          },
+          "adaptHint": {
+            "en": "Nice block! This quest is looking for a Send buttons block — search for “buttons”.",
+            "fa": "بلوک خوبی است! این مأموریت دنبال بلوک «ارسال دکمه» است — «دکمه» را جست‌وجو کن."
+          },
+          "successText": {
+            "en": "Button block added!",
+            "fa": "بلوک دکمه اضافه شد!"
+          }
+        },
+        {
+          "id": "finish",
+          "kind": "info",
+          "title": {
+            "en": "Collect your Button Builder badge",
+            "fa": "نشان سازنده دکمه را بگیر"
+          },
+          "body": {
+            "en": "You added a real button block. Project check can show you how to connect its text next.",
+            "fa": "یک بلوک دکمه واقعی اضافه کردی. بررسی پروژه می‌تواند قدم بعدی اتصال متنش را نشانت بدهد."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "templateId": "mini-shop",
+      "xp": 50,
+      "badge": {
+        "id": "tiny-shopkeeper",
+        "icon": "mascot",
+        "name": {
+          "en": "Tiny Shopkeeper",
+          "fa": "فروشنده کوچک"
+        }
+      },
+      "title": {
+        "en": "Sell an item",
+        "fa": "یک کالا بفروش"
+      },
+      "summary": {
+        "en": "Open the tiny shop bot and try its /shop menu with buttons.",
+        "fa": "ربات فروشگاه کوچک را باز کن و منوی /shop با دکمه‌هایش را امتحان کن."
+      },
+      "steps": [
+        {
+          "id": "meet-shop",
+          "kind": "info",
+          "title": {
+            "en": "Meet the shop blocks",
+            "fa": "با بلوک‌های فروشگاه آشنا شو"
+          },
+          "body": {
+            "en": "The blue button block shows a friendly menu with Tea and Cake.",
+            "fa": "بلوک آبی دکمه یک منوی مهربان با چای و کیک نشان می‌دهد."
+          },
+          "tip": {
+            "en": "Every product is a real event block.",
+            "fa": "هر محصول یک بلوک رویداد واقعی است."
+          },
+          "focusBlock": "send_buttons",
+          "target": "[data-tour=\"workspace\"]"
+        },
+        {
+          "id": "open-shop",
+          "kind": "wait",
+          "action": "simulate_reply",
+          "command": "/shop",
+          "expectText": "Pick a treat",
+          "target": "[data-tour=\"simulator\"]",
+          "title": {
+            "en": "Open the shop with /shop",
+            "fa": "فروشگاه را با /shop باز کن"
+          },
+          "body": {
+            "en": "Send /shop in the simulator and run the reply.",
+            "fa": "در شبیه‌ساز /shop را بفرست و جواب را اجرا کن."
+          },
+          "tip": {
+            "en": "Try tapping a product button after the reply.",
+            "fa": "بعد از جواب می‌توانی دکمه یک محصول را بزنی."
+          },
+          "waitHint": {
+            "en": "Waiting for you to send /shop in the simulator…",
+            "fa": "منتظریم در شبیه‌ساز /shop بفرستی…"
+          },
+          "adaptHint": {
+            "en": "Almost! Send /shop in the simulator to open the shop menu.",
+            "fa": "نزدیک بود! برای بازکردن منوی فروشگاه در شبیه‌ساز /shop را بفرست."
+          },
+          "successText": {
+            "en": "The shop menu is open!",
+            "fa": "منوی فروشگاه باز شد!"
+          }
+        },
+        {
+          "id": "finish",
+          "kind": "info",
+          "title": {
+            "en": "Collect your Tiny Shopkeeper badge",
+            "fa": "نشان فروشنده کوچک را بگیر"
+          },
+          "body": {
+            "en": "You opened a working shop menu. Try the full Shop store template to sell with coins next.",
+            "fa": "یک منوی فروشگاه واقعی باز کردی. برای فروش با سکه قالب کامل فروشگاه را امتحان کن."
+          }
+        }
+      ]
+    }
+  ],
+  "gallery": [
+    {
+      "id": "welcome",
+      "templateId": "welcome",
+      "tone": "messages",
+      "icon": "mascot",
+      "title": {
+        "en": "Welcome bot",
+        "fa": "ربات خوش‌آمد"
+      },
+      "description": {
+        "en": "Greets new members with a warm hello and two buttons.",
+        "fa": "با سلام گرم و دو دکمه از اعضای تازه استقبال می‌کند."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Welcome",
+        "focusBlock": "send_buttons"
+      }
+    },
+    {
+      "id": "shop",
+      "templateId": "shop",
+      "tone": "shop-payments",
+      "icon": "template",
+      "title": {
+        "en": "Shop helper",
+        "fa": "دستیار فروشگاه"
+      },
+      "description": {
+        "en": "Shows products and takes simple orders with buttons.",
+        "fa": "محصولات را نشان می‌دهد و سفارش ساده با دکمه می‌گیرد."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "What would you like today",
+        "focusBlock": "send_buttons"
+      }
+    },
+    {
+      "id": "support",
+      "templateId": "support",
+      "tone": "messages",
+      "icon": "save",
+      "title": {
+        "en": "Support desk",
+        "fa": "میز پشتیبانی"
+      },
+      "description": {
+        "en": "Answers common questions and saves who needs a reply.",
+        "fa": "به سؤال‌های رایج جواب می‌دهد و ذخیره می‌کند چه کسی منتظر پاسخ است."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Thanks, we saved",
+        "focusBlock": "subscribe_user"
+      }
+    },
+    {
+      "id": "group",
+      "templateId": "group",
+      "tone": "users-groups",
+      "icon": "group",
+      "title": {
+        "en": "Group guardian",
+        "fa": "نگهبان گروه"
+      },
+      "description": {
+        "en": "Welcomes new members and removes links from the group.",
+        "fa": "از اعضای تازه استقبال می‌کند و لینک‌ها را از گروه پاک می‌کند."
+      },
+      "tour": {
+        "command": "/rules",
+        "expectText": "Be kind",
+        "focusBlock": "delete_message"
+      }
+    },
+    {
+      "id": "channel",
+      "templateId": "channel",
+      "tone": "messages",
+      "icon": "export",
+      "title": {
+        "en": "Channel planner",
+        "fa": "برنامه‌ریز کانال"
+      },
+      "description": {
+        "en": "Queues posts for approval, schedules posts and shows content stats.",
+        "fa": "پست‌ها را برای تأیید صف می‌کند، زمان‌بندی می‌کند و آمار محتوا نشان می‌دهد."
+      },
+      "tour": {
+        "command": "/stats",
+        "expectText": "queued=",
+        "focusBlock": "queue_post"
+      }
+    },
+    {
+      "id": "appointment",
+      "templateId": "appointment",
+      "tone": "variables-lists",
+      "icon": "template",
+      "title": {
+        "en": "Booking helper",
+        "fa": "دستیار رزرو"
+      },
+      "description": {
+        "en": "Offers time slots with buttons and confirms the booking.",
+        "fa": "بازه‌های زمانی با دکمه پیشنهاد می‌دهد و رزرو را تأیید می‌کند."
+      },
+      "tour": {
+        "command": "/book",
+        "expectText": "Pick a time",
+        "focusBlock": "send_buttons"
+      }
+    },
+    {
+      "id": "contest",
+      "templateId": "contest",
+      "tone": "games-economy",
+      "icon": "sparkles",
+      "title": {
+        "en": "Contest host",
+        "fa": "میزبان مسابقه"
+      },
+      "description": {
+        "en": "Registers players and lets admins announce results.",
+        "fa": "بازیکن‌ها را ثبت می‌کند و به مدیر اجازه اعلام نتیجه می‌دهد."
+      },
+      "tour": {
+        "command": "/join",
+        "expectText": "You are in the contest",
+        "focusBlock": "subscribe_user"
+      }
+    },
+    {
+      "id": "score-game",
+      "templateId": "score-game",
+      "tone": "games-economy",
+      "icon": "mascot",
+      "title": {
+        "en": "Score game",
+        "fa": "بازی امتیازی"
+      },
+      "description": {
+        "en": "Saves player scores in the database without SQL and shows ranks.",
+        "fa": "امتیاز بازیکن‌ها را بدون SQL در دیتابیس ذخیره می‌کند و رتبه نشان می‌دهد."
+      },
+      "tour": {
+        "command": "/play",
+        "expectText": "Score saved",
+        "focusBlock": "db_set"
+      }
+    },
+    {
+      "id": "quiz-game",
+      "templateId": "quiz-game",
+      "tone": "games-economy",
+      "icon": "sparkles",
+      "title": {
+        "en": "Quiz game",
+        "fa": "بازی مسابقه‌ای"
+      },
+      "description": {
+        "en": "Asks quiz questions, gives coins and XP and climbs the rank.",
+        "fa": "سؤال مسابقه می‌پرسد، سکه و تجربه می‌دهد و رتبه را بالا می‌برد."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Quick quiz",
+        "focusBlock": "send_buttons"
+      }
+    },
+    {
+      "id": "shop-store",
+      "templateId": "shop-store",
+      "tone": "shop-payments",
+      "icon": "template",
+      "title": {
+        "en": "Shop store",
+        "fa": "فروشگاه کامل"
+      },
+      "description": {
+        "en": "Daily coins, safe purchases, bag, receipts and sales report.",
+        "fa": "سکه روزانه، خرید امن، کوله، رسید و گزارش فروش."
+      },
+      "tour": {
+        "command": "/daily",
+        "expectText": "Daily 100 coins",
+        "focusBlock": "shop_buy"
+      }
+    },
+    {
+      "id": "ai-assistant",
+      "templateId": "ai-assistant",
+      "tone": "ai",
+      "icon": "sparkles",
+      "title": {
+        "en": "AI assistant",
+        "fa": "دستیار هوش مصنوعی"
+      },
+      "description": {
+        "en": "Chat, summarize, translate and classify with safe offline fallbacks.",
+        "fa": "چت، خلاصه، ترجمه و دسته‌بندی با پاسخ امن آفلاین."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "AI assistant ready",
+        "focusBlock": "ai_chat"
+      }
+    },
+    {
+      "id": "api-hub",
+      "templateId": "api-hub",
+      "tone": "internet-api",
+      "icon": "template",
+      "title": {
+        "en": "API hub",
+        "fa": "مرکز سرویس‌ها"
+      },
+      "description": {
+        "en": "Weather API, outgoing webhook, RSS news and email with safe errors.",
+        "fa": "API آب‌وهوا، وب‌هوک خروجی، خبر RSS و ایمیل با خطای امن."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Service hub ready",
+        "focusBlock": "http_get"
+      }
+    },
+    {
+      "id": "echo",
+      "templateId": "echo",
+      "tone": "variables-lists",
+      "icon": "sparkles",
+      "title": {
+        "en": "Echo bot",
+        "fa": "ربات اکو"
+      },
+      "description": {
+        "en": "Repeats your message with a smile.",
+        "fa": "پیامت را با لبخند تکرار می‌کند."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "You said",
+        "focusBlock": "text_join"
+      }
+    },
+    {
+      "id": "reminder",
+      "templateId": "reminder",
+      "tone": "users-groups",
+      "icon": "learn",
+      "title": {
+        "en": "Daily reminder",
+        "fa": "یادآور روزانه"
+      },
+      "description": {
+        "en": "Sends a gentle nudge every morning and answers /remind.",
+        "fa": "هر صبح یادآوری مهربان می‌فرستد و به /remind جواب می‌دهد."
+      },
+      "tour": {
+        "command": "/remind",
+        "expectText": "Good morning",
+        "focusBlock": "event_schedule"
+      }
+    },
+    {
+      "id": "mini-shop",
+      "templateId": "mini-shop",
+      "tone": "games-economy",
+      "icon": "examples",
+      "title": {
+        "en": "Mini shop",
+        "fa": "فروشگاه کوچک"
+      },
+      "description": {
+        "en": "A tiny shop with three products and button orders.",
+        "fa": "فروشگاه کوچک با سه محصول و سفارش دکمه‌ای."
+      },
+      "tour": {
+        "command": "/shop",
+        "expectText": "Pick a treat",
+        "focusBlock": "send_buttons"
+      }
+    },
+    {
+      "id": "discord-alerts",
+      "templateId": "discord-alerts",
+      "tone": "discord",
+      "icon": "sparkles",
+      "title": {
+        "en": "Discord alerts",
+        "fa": "هشدارهای دیسکورد"
+      },
+      "description": {
+        "en": "Sends safe Discord webhook messages and embeds with .env keys.",
+        "fa": "پیام و امبد امن وب‌هوک دیسکورد را با کلیدهای .env می‌فرستد."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Discord pack ready",
+        "focusBlock": "discord_webhook"
+      }
+    },
+    {
+      "id": "automation-demo",
+      "templateId": "automation-demo",
+      "tone": "automation",
+      "icon": "template",
+      "title": {
+        "en": "JSON automation",
+        "fa": "اتوماسیون JSON"
+      },
+      "description": {
+        "en": "Reads fields from JSON and builds JSON objects for APIs.",
+        "fa": "فیلدها را از JSON می‌خواند و شیء JSON برای API می‌سازد."
+      },
+      "tour": {
+        "command": "/read",
+        "expectText": "Name: Mina",
+        "focusBlock": "json_get"
+      }
+    },
+    {
+      "id": "game2d-demo",
+      "templateId": "game2d-demo",
+      "tone": "game2d",
+      "icon": "mascot",
+      "title": {
+        "en": "2D sprite game",
+        "fa": "بازی شخصیت دوبعدی"
+      },
+      "description": {
+        "en": "Moves a hero sprite, touches a coin, adds score and shows position.",
+        "fa": "شخصیت قهرمان را حرکت می‌دهد، سکه را لمس می‌کند، امتیاز می‌دهد و موقعیت را نشان می‌دهد."
+      },
+      "tour": {
+        "command": "/play",
+        "expectText": "Hero x:",
+        "focusBlock": "sprite_move"
+      }
+    },
+    {
+      "id": "mini-app-game",
+      "templateId": "mini-app-game",
+      "tone": "games-economy",
+      "icon": "sparkles",
+      "title": {
+        "en": "Mini app game",
+        "fa": "بازی مینی‌اپ"
+      },
+      "description": {
+        "en": "Opens a safe HTML5 coin game, validates the score and replies with it.",
+        "fa": "بازی امن HTML5 سکه را باز می‌کند، امتیاز را بررسی می‌کند و با آن جواب می‌دهد."
+      },
+      "tour": {
+        "command": "/play",
+        "expectText": "Tap the coin",
+        "focusBlock": "send_mini_app"
+      }
+    },
+    {
+      "id": "admin-console",
+      "templateId": "admin-console",
+      "tone": "users-groups",
+      "icon": "group",
+      "title": {
+        "en": "Admin console",
+        "fa": "کنسول مدیر"
+      },
+      "description": {
+        "en": "Checks admin rights and shows content stats with a calm reply.",
+        "fa": "دسترسی مدیر را بررسی می‌کند و آمار محتوا را با پاسخ آرام نشان می‌دهد."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Admin console ready",
+        "focusBlock": "content_stats"
+      }
+    },
+    {
+      "id": "poll-maker",
+      "templateId": "poll-maker",
+      "tone": "variables-lists",
+      "icon": "sparkles",
+      "title": {
+        "en": "Poll maker",
+        "fa": "نظرسنجی‌ساز"
+      },
+      "description": {
+        "en": "Asks for a vote and thanks people for voting.",
+        "fa": "رأی می‌خواهد و از مردم برای رأی‌دادن تشکر می‌کند."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Which feature should we build next",
+        "focusBlock": "event_poll"
+      }
+    },
+    {
+      "id": "feedback-box",
+      "templateId": "feedback-box",
+      "tone": "messages",
+      "icon": "save",
+      "title": {
+        "en": "Feedback box",
+        "fa": "جعبه بازخورد"
+      },
+      "description": {
+        "en": "Saves feedback senders and thanks them with a friendly reply.",
+        "fa": "فرستنده‌های بازخورد را ذخیره می‌کند و با پاسخ مهربان تشکر می‌کند."
+      },
+      "tour": {
+        "command": "/start",
+        "expectText": "Thanks for your feedback",
+        "focusBlock": "subscribe_user"
+      }
+    }
+  ]
+}

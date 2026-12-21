@@ -23,3 +23,9 @@
 - New tests: onboarding state machine (`onboarding.test.ts`), full UI tour flow/resume/skip/search-jump (`OnboardingFlow.test.tsx`), mascot/confetti/reduced-motion and progress creatures (`Mascot.test.tsx`), gentle sound opt-in/failure safety (`sound.test.ts`), pure magnetic alignment + culling (`canvas-feel.test.ts`), existing-block search (`canvas-feel.test.ts`), settings toggle and validation progress creature (`Stage21Settings.test.tsx`), first-export announcement only after save (`Stage21Export.test.tsx`), and clay radius/clay-shadow token guards in `@botforge/ui`.
 - Visual regression runs 14 EN/FA light/dark screenshots with RTL assertions in CI (`scripts/screenshots/capture.mjs`); usability walkthrough and drag/load benchmark are separate CI steps with artifacts.
 - Autosave journal, atomic export writes, fuzz/property gates and secret scanning from stage 20 remain green and untouched.
+
+## Stage 22 — tutorial and quest quality gates
+- Data integrity: `TutorialsEN/FA` drive every tutorial through the real UI; `tutorials.test.ts` verifies schema v1, EN/FA text presence, template focus blocks, tile uniqueness, all gallery/quest commands produce expected simulator replies, quest progress normalization/XP/badge idempotency, and all contextual hint action plans.
+- Interaction safety: wrong command/block adaptation, one-click assist, contextual one-click fixes, remix flow and unchanged stage21 onboarding tests are covered in `QuestFlow.test.tsx`, `OnboardingFlow.test.tsx`, and `App.test.tsx`.
+- Gallery additions (`admin-console`, `poll-maker`, `feedback-box`) are validated and exported in all three languages by the existing Rust core template loop, so no export parity gap slips in.
+- Timed beginner walkthrough runs EN + FA in CI and publishes `docs/usability/stage-22-beginner-report.json`; 18 EN/FA light/dark screenshots cover gallery and quest screens.

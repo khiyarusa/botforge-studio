@@ -1,0 +1,53 @@
+{
+  "irVersion": 1,
+  "projectId": "template-admin-console",
+  "name": "Admin console",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": { "command": "/start" },
+      "next": "ready-send"
+    },
+    {
+      "id": "ready-send",
+      "type": "send_message",
+      "inputs": { "text": "ready-text" }
+    },
+    {
+      "id": "ready-text",
+      "type": "text_literal",
+      "fields": { "value": "Admin console ready. Try /stats." }
+    },
+    {
+      "id": "evt-stats",
+      "type": "event_command",
+      "fields": { "command": "/stats" },
+      "next": "stats-if"
+    },
+    {
+      "id": "stats-if",
+      "type": "logic_if",
+      "inputs": { "condition": "stats-admin" },
+      "statements": { "do": "stats-send" }
+    },
+    {
+      "id": "stats-admin",
+      "type": "user_is_admin",
+      "inputs": { "user": "stats-user" }
+    },
+    {
+      "id": "stats-user",
+      "type": "user_sender"
+    },
+    {
+      "id": "stats-send",
+      "type": "send_message",
+      "inputs": { "text": "stats-value" }
+    },
+    {
+      "id": "stats-value",
+      "type": "content_stats"
+    }
+  ]
+}

@@ -21,3 +21,7 @@
 | Onboarding feels like a modal trap or loses its place | Non-modal tour card, skip always available, every step persisted locally and resumable from home, reduced-motion aware mascot |
 | Optional sounds annoy users or break audio-less environments | Gentle Web Audio tones are off by default, toggle in Advanced, short throttled notes, all failures swallowed and tested |
 | Automated usability script mistaken for real human testing | Documentation clearly labels it an automated regression walkthrough; physical Windows laptop/human acceptance remains a release-checklist item and Windows CI benchmark is published separately |
+| Tutorial data drifts from real UI/actions | Tutorials are versioned JSON; every lesson/quest/gallery tour completes in automated EN/FA UI tests; every command is simulated against its real template before release |
+| Community translations become stale or partial | Locale parity test fails on missing keys/placeholders; tutorial JSON requires non-empty EN/FA fields validated by tests |
+| Gallery grows with broken/unsafe examples | New templates must pass IR validation, Rust three-language export test, simulator tour command test and screenshot tour; dangerous blocks stay behind confirmation |
+| Quest hints become noisy or wrong | Hints are derived from actual diagnostics/connection problems; pure plan tests prove exact fix payloads; mascot clears when healthy and never blocks work |

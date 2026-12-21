@@ -4017,3 +4017,276 @@ a.secondary-button {
     animation: none !important;
   }
 }
+
+/* Stage 22: guided quests, gallery tours and contextual hints */
+.tour-highlight {
+  position: relative;
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  animation: tour-pulse 1.4s var(--ease-out) infinite alternate;
+}
+
+@keyframes tour-pulse {
+  from {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 14%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-primary) 26%, transparent);
+  }
+}
+
+.quest-coach {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  background:
+    radial-gradient(circle at 100% 0%, var(--color-accent-soft), transparent 18rem),
+    var(--color-surface);
+}
+
+.quest-coach-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.quest-highlight-note,
+.quest-wait,
+.quest-adapt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.quest-highlight-note {
+  background: var(--color-surface-soft);
+  color: var(--color-muted);
+}
+
+.quest-wait {
+  background: var(--block-messages-bg);
+  color: var(--block-messages-ink);
+}
+
+.quest-adapt {
+  background: var(--block-shop-payments-bg);
+  color: var(--block-shop-payments-ink);
+}
+
+.quest-badge-note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.mascot-action {
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+/* Quest map in Learn view */
+.quest-map-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.quest-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.quest-map-head h2 {
+  margin: 0.1rem 0 0.2rem;
+  font-size: 1.35rem;
+}
+
+.quest-xp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.quest-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest-card {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-clay);
+}
+
+.quest-card.quest-complete {
+  border-color: color-mix(in srgb, var(--color-success) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-success) 7%, var(--color-surface));
+}
+
+.quest-card.quest-active {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+}
+
+.quest-card h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.quest-card p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.quest-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.quest-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 1rem;
+  background: var(--color-accent-soft);
+  color: var(--color-primary);
+}
+
+.quest-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.quest-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.quest-card-actions .primary-button,
+.quest-card-actions .secondary-button {
+  min-height: 2.45rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.badge-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.badge-chip.earned {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.gallery-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.gallery-toolbar p {
+  margin: 0;
+  color: var(--color-muted);
+  font-weight: 650;
+}
+
+.gallery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.gallery-actions .primary-button,
+.gallery-actions .secondary-button {
+  flex: 1 1 8rem;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.84rem;
+}
+
+.starter-card .tour-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.starter-card .tour-pill.done {
+  background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  color: var(--color-success);
+}
+
+.starter-card h2:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+:root[data-reduced-motion="true"] .tour-highlight {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-highlight {
+    animation: none !important;
+  }
+}

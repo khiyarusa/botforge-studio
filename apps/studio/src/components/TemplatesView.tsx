@@ -120,6 +120,27 @@ export function TemplatesView({ onBack, onUse, onCommunity }: TemplatesViewProps
       tone: "game2d",
     },
     {
+      id: "admin-console",
+      name: t.templates.adminConsoleName,
+      description: t.templates.adminConsoleDescription,
+      icon: "group",
+      tone: "users-groups",
+    },
+    {
+      id: "poll-maker",
+      name: t.templates.pollMakerName,
+      description: t.templates.pollMakerDescription,
+      icon: "sparkles",
+      tone: "variables-lists",
+    },
+    {
+      id: "feedback-box",
+      name: t.templates.feedbackBoxName,
+      description: t.templates.feedbackBoxDescription,
+      icon: "save",
+      tone: "messages",
+    },
+    {
       id: "mini-app-game",
       name: t.templates.miniAppDemoName,
       description: t.templates.miniAppDemoDescription,

@@ -24,7 +24,8 @@
     "test": "pnpm -r --if-present test",
     "test:screenshots": "node scripts/screenshots/capture.mjs",
     "test:walkthrough": "node scripts/usability/walkthrough.mjs",
-    "test:bench:drag": "node scripts/bench/drag_benchmark.mjs"
+    "test:bench:drag": "node scripts/bench/drag_benchmark.mjs",
+    "test:walkthrough:quest": "node scripts/usability/quest_walkthrough.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

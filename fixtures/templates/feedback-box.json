@@ -1,0 +1,27 @@
+{
+  "irVersion": 1,
+  "projectId": "template-feedback-box",
+  "name": "Feedback box",
+  "blocks": [
+    {
+      "id": "evt-msg",
+      "type": "event_message",
+      "next": "save-user"
+    },
+    {
+      "id": "save-user",
+      "type": "subscribe_user",
+      "next": "ack-send"
+    },
+    {
+      "id": "ack-send",
+      "type": "send_message",
+      "inputs": { "text": "ack-text" }
+    },
+    {
+      "id": "ack-text",
+      "type": "text_literal",
+      "fields": { "value": "Thanks for your feedback!" }
+    }
+  ]
+}

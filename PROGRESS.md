@@ -889,3 +889,30 @@
 ### عمداً به مرحله بعد ماند
 - لپ‌تاپ فیزیکی میان‌رده ویندوز در دسترس این محیط نیست؛ بنچمارک روی Chromium headless نرم‌افزاری سرور ۲ هسته‌ای لینوکس و runner ویندوز CI (۴ هسته) اندازه‌گیری و هر دو منتشر شدند.
 - بارگذاری اولیه ۵٬۰۰۰ بلوک در مرورگر بدون GPU ~۱۸s است چون Blockly اول همه SVGها را می‌سازد و culling بعد از آن اعمال می‌شود؛ کشیدن میانه ~۵۸fps است ولی پرش‌های موقت دارد. مجازی‌سازی کامل/بارگذاری تنبل برای مرحله ۲۶ (داده و مقیاس) ثبت شد.
+
+## مرحله ۲۲ — آموزش زنده، مأموریت‌ها و گالری (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **داده نسخه‌دار آموزش:** `fixtures/tutorials/tutorials.v1.json` (فرمت `botforge.tutorials`، نسخه ۱) با ۶ درس، ۳ مأموریت (Hello 30 XP/Hello Star، Button 40 XP/Button Builder، Shop 50 XP/Tiny Shopkeeper) و ۲۲ ربات گالری با متن‌های EN/FA، دستور/پاسخ مورد انتظار و مراحل wait/adapt؛ `tutorial-model.ts` (resolver/build تور گالری/مأموریت) و `quest-progress.ts` (نرمال‌سازی، clamp، XP/نشان یک‌بار، سطح، ذخیره `botforge.quest-progress.v1`). `lessons.ts` اکنون از تعریف JSON می‌خواند.
+- **تور تعاملی زنده:** `QuestCoach.tsx` با برجسته‌سازی UI واقعی (`data-tour` روی workspace/simulator/block-search/validation/export/toolbar)، انتظار برای رویداد واقعی شبیه‌ساز/بوم، واکنش به دستور یا بلوک اشتباه، دکمه «خودت انجامش بده» و Skip؛ اتصال `SimulatorPanel` (رویداد `botforge:simulator-action` و auto-run با command دلخواه) و `EditorView` (رویداد `botforge:workspace-action`، `QuestCoach`، داده‌های تور).
+- **راهنمای موقعیتی ماسکوت:** `errors/contextual-hints.ts` + `MascotHost` با اقدام یک‌کلیکی برای missing_event، missing_input (ساخت و اتصال بلوک کمکی مناسب سوکت، شامل list/table)، فیلد خالی/نامعتبر (مثل `/start`)، disconnected (پرش) و اتصال اشتباه (افزودن بلوک سازگار)؛ پاک‌شدن خودکار بعد از سالم‌شدن پروژه.
+- **گالری و قالب‌ها:** `ExamplesView` با ۲۲ ربات، دکمه‌های Try و Remix و تور همراه؛ سه قالب جدید `admin-console`، `poll-maker`، `feedback-box` در `fixtures/templates/`، `templates.ts` و TemplatesView؛ همه در تست Rust سه‌زبانه اعتبارسنجی/خروجی می‌شوند.
+- **شواهد:** `TutorialsEN.test.tsx` و `TutorialsFA.test.tsx` همه ۶ درس + ۳ مأموریت + ۲۲ تور گالری را در UI واقعی هر دو زبان کامل می‌کنند (۶۲ اجرای کامل، RTL فارسی تأیید)؛ `QuestFlow.test.tsx` (۶ تست: اقدام واقعی/adapt/assist/راهنمای موقعیتی/Remix)؛ `tutorials.test.ts` (۵ تست: داده، شبیه‌سازی همه دستورها، قالب‌های جدید، پیشرفت، hint planها)؛ ۱۸ اسکرین‌شات EN/FA روشن/تیره در `docs/screenshots/`؛ `docs/usability/stage-22-beginner.md` + گزارش `stage-22-beginner-report.json` (EN: 3.40s کل/1.22s مأموریت؛ FA RTL: 3.70s/1.51s)؛ گام‌های CI لینوکس/ویندوز برای walkthrough زمان‌دار و artifact `stage22-evidence`؛ `BUGLOG.md` BL-007.
+- **مستندات:** `docs/07-tutorials.md`, `docs/21-guide-and-learning.md`, `docs/08-quality-no-bugs.md`, `docs/12-performance-and-ci.md`, `docs/18-risk-register.md`, `docs/24-release-checklist.md`, `docs/usability/stage-22-beginner.md`, `BENCHMARKS.md`, README/fa, CHANGELOG, DECISIONS.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅ / `pnpm lint` ✅ / `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۲۱۹ تست TS (۲۰۸ `apps/studio` شامل ۱۳ تست جدید مرحله ۲۲؛ ۷ UI؛ ۴ blocks).
+- `pnpm build` ✅ + `check_frontend_budgets.mjs` ✅ — ۵ chunk؛ JS gzip ۴۱۸٬۴۹۷ (<۵۰۰KB)، ورودی ۱۰۴٬۳۷۸ (<۲۰۰KB)، CSS gzip ۲۰٬۳۱۹ (<۳۵KB)، بزرگ‌ترین chunk خام ۸۲۹٬۳۰۴ (<۱٬۲۰۰KB).
+- `node scripts/screenshots/capture.mjs` ✅ — ۱۸ اسکرین‌شات EN/FA روشن/تیره، RTL/فارسی تأیید شد.
+- `node scripts/usability/quest_walkthrough.mjs` ✅ — EN 3.40s (1.22s مأموریت) و FA RTL 3.70s (1.51s)، هر دو زیر ۱۰ دقیقه.
+- `cargo fmt --all -- --check` / `cargo clippy` / `cargo test` هسته ✅ — ۶۰ تست Rust شامل اعتبارسنجی/خروجی سه‌زبانه همه ۲۲ قالب جدید.
+- `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری.
+- اسکن سکرت محلی ✅ — صفر مورد.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI لینوکس و Windows build (شامل walkthrough زمان‌دار EN/FA).
+
+### عمداً به مرحله بعد ماند
+- ترجمه جامعه/بازخورد ترجمه درون‌برنامه‌ای و تورهای تصویری human-recorded به مرحله ۲۷ (دسترسی‌پذیری/i18n) موکول شد؛ در این مرحله JSON نسخه‌دار EN/FA + تست برابری locale و walkthrough EN/FA فراهم شد.
+- benchmarkهای پایدارتر بارگذاری ۵٬۰۰۰ بلوکی (مجازی‌سازی کامل) همچنان به مرحله ۲۶ موکول است.

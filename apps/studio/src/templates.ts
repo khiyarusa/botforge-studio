@@ -1,4 +1,7 @@
 import game2dDemoTemplate from "../../../fixtures/templates/game2d-demo.json";
+import adminConsoleTemplate from "../../../fixtures/templates/admin-console.json";
+import pollMakerTemplate from "../../../fixtures/templates/poll-maker.json";
+import feedbackBoxTemplate from "../../../fixtures/templates/feedback-box.json";
 import miniAppGameTemplate from "../../../fixtures/templates/mini-app-game.json";
 import automationDemoTemplate from "../../../fixtures/templates/automation-demo.json";
 import discordAlertsTemplate from "../../../fixtures/templates/discord-alerts.json";
@@ -40,6 +43,9 @@ export const TEMPLATE_IDS = [
   "automation-demo",
   "game2d-demo",
   "mini-app-game",
+  "admin-console",
+  "poll-maker",
+  "feedback-box",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -64,6 +70,9 @@ const TEMPLATE_IR: Record<TemplateId, ProjectIr> = {
   "automation-demo": automationDemoTemplate as unknown as ProjectIr,
   "game2d-demo": game2dDemoTemplate as unknown as ProjectIr,
   "mini-app-game": miniAppGameTemplate as unknown as ProjectIr,
+  "admin-console": adminConsoleTemplate as unknown as ProjectIr,
+  "poll-maker": pollMakerTemplate as unknown as ProjectIr,
+  "feedback-box": feedbackBoxTemplate as unknown as ProjectIr,
 };
 
 export function isTemplateId(value: string): value is TemplateId {

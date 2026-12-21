@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T09:35:51.903Z",
+  "generatedAt": "2026-12-21T11:13:22.280Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -11,15 +11,23 @@
     },
     {
       "name": "en-templates",
-      "bytes": 481056
+      "bytes": 526664
     },
     {
       "name": "en-learn",
-      "bytes": 398403
+      "bytes": 370693
+    },
+    {
+      "name": "en-gallery",
+      "bytes": 479180
+    },
+    {
+      "name": "en-quest",
+      "bytes": 370825
     },
     {
       "name": "en-advanced",
-      "bytes": 188040
+      "bytes": 188202
     },
     {
       "name": "en-onboarding",
@@ -39,15 +47,23 @@
     },
     {
       "name": "fa-templates",
-      "bytes": 494852
+      "bytes": 542004
     },
     {
       "name": "fa-learn",
-      "bytes": 398153
+      "bytes": 378693
+    },
+    {
+      "name": "fa-gallery",
+      "bytes": 481539
     },
     {
       "name": "fa-advanced",
-      "bytes": 182106
+      "bytes": 182360
+    },
+    {
+      "name": "fa-quest",
+      "bytes": 424887
     },
     {
       "name": "fa-onboarding",

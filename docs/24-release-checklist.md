@@ -35,3 +35,5 @@
 - [ ] **Bug management (v2):** `BUGLOG.md` updated for fixed bugs; error catalog covers new codes; fuzz/property/screenshot gates green.
 - [ ] **Scratch-true UI (v2 stage 21):** 14 EN/FA light/dark screenshots regenerated and RTL/contrast tests green; beginner walkthrough script (`scripts/usability/walkthrough.mjs`) passes; 1,000-block drag benchmark (`scripts/bench/drag_benchmark.mjs`) meets the frame target and both Linux + Windows numbers are published; gentle sounds default off; reduced-motion respected.
 - [ ] **Onboarding & mascot:** First 10 minutes tour is skippable/resumable, never touches real tokens/exports, and mascot reactions are non-blocking and dismissible.
+- [ ] **Live tutorials & quests (v2 stage 22):** `TutorialsEN/FA` complete every lesson, quest and all gallery guided tours; timed EN/FA quest walkthrough is under 10 minutes and its report is attached; context hints have one-click fixes; 18 EN/FA screenshots updated.
+- [ ] **Example gallery:** at least 20 complete bots open, remix and each has a working guided tour; new templates validate and export in Python, TypeScript and Rust.

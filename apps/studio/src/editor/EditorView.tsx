@@ -39,6 +39,7 @@ import { MiniAppDialog } from "../components/MiniAppDialog";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonCoach } from "../components/LessonCoach";
 import { FirstTenMinutes } from "../components/FirstTenMinutes";
+import { QuestCoach } from "../components/QuestCoach";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -47,6 +48,19 @@ import { expandPluginMacros } from "../packs/macro";
 import { pluginDefinitions, pluginSignature, withPluginMessages } from "../packs/registry";
 import type { ProjectSummary } from "../projects";
 import type { OnboardingProgress } from "../onboarding/onboarding";
+import type { QuestProgress } from "../learning/quest-progress";
+import {
+  parseTourProgressId,
+  resolveTour,
+  type TutorialStepDefinition,
+} from "../learning/tutorial-model";
+import {
+  buildDiagnosticHint,
+  clearContextualHint,
+  localizedSocket,
+  offerContextualHint,
+  type HintActionPlan,
+} from "../errors/contextual-hints";
 import type { AppSettings } from "../settings";
 import { Blockly, setBlocklyLocale } from "./blockly-runtime";
 import {
@@ -126,6 +140,10 @@ interface EditorViewProps {
   onOnboardingAdvance?: () => void;
   onOnboardingComplete?: () => void;
   onOnboardingSkip?: () => void;
+  questProgress?: QuestProgress;
+  onTourStep?: (stepIndex: number) => void;
+  onTourComplete?: () => void;
+  onTourSkip?: () => void;
   onBackHome: () => void;
   onProjectSaved: (project: ProjectSummary) => void;
   onImportProject: (file: BotForgeProjectFile) => void;
@@ -153,6 +171,10 @@ export function EditorView({
   onOnboardingAdvance,
   onOnboardingComplete,
   onOnboardingSkip,
+  questProgress,
+  onTourStep,
+  onTourComplete,
+  onTourSkip,
   onBackHome,
   onProjectSaved,
   onImportProject,
@@ -170,7 +192,7 @@ export function EditorView({
   const [fileError, setFileError] = useState<{ code: ProjectFileErrorCode | "read" } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
-  const [simulateSignal, setSimulateSignal] = useState(0);
+  const [simulateRequest, setSimulateRequest] = useState({ signal: 0, command: "/start" });
   const [ir, setIr] = useState<ProjectIr>(() =>
     blocklyStateToIr(emptyWorkspaceState(), { id: project.id, name: project.name }),
   );
@@ -226,7 +248,8 @@ export function EditorView({
   const brokenOnboardingTextRef = useRef<{ blockId: string; value: string } | null>(null);
   const lastSoundAtRef = useRef(0);
   const playSoundRef = useRef<(kind: GentleSound) => void>(() => undefined);
-  const lastWorryKeyRef = useRef("");
+  const lastHintKeyRef = useRef("");
+  const executeHintPlanRef = useRef<(plan: HintActionPlan) => void>(() => undefined);
   const scheduleCullingRef = useRef<(keepIds?: string[]) => void>(() => undefined);
 
   projectRef.current = project;
@@ -557,6 +580,11 @@ export function EditorView({
           } else {
             allowedBlockIdsRef.current.add(createdBlock.id);
           }
+          window.dispatchEvent(
+            new CustomEvent("botforge:workspace-action", {
+              detail: { type: "block_add", blockType: createdBlock.type },
+            }),
+          );
         }
       }
 
@@ -645,26 +673,57 @@ export function EditorView({
     }
   }, [activeBlockId, locale, settings.showEditorTools]);
 
-  // Ask the mascot to show a gentle worried face whenever new validation errors appear.
+  // Offer the exact next fix through the mascot; it disappears once the project is healthy.
   useEffect(() => {
     if (!validationReport) {
-      lastWorryKeyRef.current = "";
+      lastHintKeyRef.current = "";
       return;
     }
-    const errorKey = validationReport.diagnostics
-      .filter((diagnostic) => diagnostic.severity === "error")
-      .map((diagnostic) => `${diagnostic.code}:${diagnostic.blockId ?? ""}`)
-      .sort()
-      .join("|");
-    if (errorKey.length === 0) {
-      lastWorryKeyRef.current = "";
+    const plan = buildDiagnosticHint(validationReport.diagnostics, irRef.current, t);
+    if (!plan) {
+      lastHintKeyRef.current = "";
+      clearContextualHint();
       return;
     }
-    if (errorKey !== lastWorryKeyRef.current) {
-      lastWorryKeyRef.current = errorKey;
-      window.dispatchEvent(new Event("botforge:mascot-worry"));
+    if (plan.key !== lastHintKeyRef.current) {
+      lastHintKeyRef.current = plan.key;
+      offerContextualHint({
+        mood: plan.mood,
+        message: plan.message,
+        actionLabel: plan.actionLabel,
+        action: () => executeHintPlanRef.current(plan.plan),
+      });
     }
-  }, [validationReport]);
+  }, [validationReport, t]);
+
+  // A wrong connection attempt also gets a one-click helper suggestion.
+  useEffect(() => {
+    if (!connectionIssue) {
+      return;
+    }
+    const issueText = describeConnectionIssue(connectionIssue, t);
+    if (connectionIssue.kind === "wrong-type") {
+      const socketLabel = localizedSocket(connectionIssue.wanted, t);
+      offerContextualHint({
+        mood: "hint",
+        message: `${issueText.message} ${t.hints.connectionDetail}`,
+        actionLabel: interpolate(t.hints.connectionFix, { socket: socketLabel }),
+        action: () =>
+          executeHintPlanRef.current({ kind: "add_helper_block", socket: connectionIssue.wanted }),
+      });
+    } else {
+      offerContextualHint({
+        mood: "hint",
+        message: issueText.message,
+        actionLabel: t.hints.showMe,
+        action: () => {
+          if (selectedBlocklyType) {
+            setExplainedBlock(selectedBlocklyType);
+          }
+        },
+      });
+    }
+  }, [connectionIssue, selectedBlocklyType, t]);
 
   const tutorialLesson = tutorial ? getLesson(tutorial.lessonId) : null;
   const tutorialStep = tutorialLesson
@@ -1068,7 +1127,7 @@ export function EditorView({
   }
 
   function handleOnboardingSimulate() {
-    setSimulateSignal((value) => value + 1);
+    setSimulateRequest((current) => ({ signal: current.signal + 1, command: "/start" }));
   }
 
   function handleOnboardingExport() {
@@ -1076,11 +1135,127 @@ export function EditorView({
     onOnboardingComplete?.();
   }
 
+  function defaultLiteralValue(type: string, messages: Messages): string {
+    const blocks = messages.blocks as unknown as Record<
+      string,
+      { defaults?: Record<string, string> }
+    >;
+    const defaults = blocks[type]?.defaults ?? {};
+    const value = defaults.value;
+    if (value !== undefined) {
+      return value;
+    }
+    if (type === "boolean_literal") {
+      return "true";
+    }
+    if (type === "number_literal") {
+      return "1";
+    }
+    return messages.hints.defaultText;
+  }
+
+  function createHelperBlock(
+    workspace: BlocklyTypes.WorkspaceSvg,
+    socket: string,
+    messages: Messages,
+  ): BlocklyTypes.Block | null {
+    const helperTypes: Record<string, string> = {
+      text: "text_literal",
+      number: "number_literal",
+      boolean: "boolean_literal",
+      user: "user_sender",
+      message: "received_message",
+      list: "list_create",
+      table: "table_row",
+    };
+    const helperType = helperTypes[socket];
+    if (!helperType) {
+      return null;
+    }
+    const helper = addBlockAtViewportCenter(workspace, helperType);
+    const definition = getBlockDefinition(helperType);
+    const defaults =
+      (messages.blocks as unknown as Record<string, { defaults?: Record<string, string> }>)[
+        helperType
+      ]?.defaults ?? {};
+    for (const [field, value] of Object.entries(defaults)) {
+      if (helper.getField(field)) {
+        helper.setFieldValue(value, field);
+      }
+    }
+    if (helper.getField("value")) {
+      helper.setFieldValue(defaultLiteralValue(helperType, messages), "value");
+    }
+    for (const part of definition?.parts ?? []) {
+      if (part.kind !== "input-value" || part.socket !== "text") {
+        continue;
+      }
+      const child = addBlockAtViewportCenter(workspace, "text_literal");
+      child.setFieldValue(defaultLiteralValue("text_literal", messages), "value");
+      const input = helper.getInput(part.name);
+      if (input?.connection && child.outputConnection) {
+        input.connection.connect(child.outputConnection);
+      }
+    }
+    return helper;
+  }
+
+  function executeHintPlan(plan: HintActionPlan) {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    if (plan.kind === "add_starter_event") {
+      addStarterBlock(workspace);
+    } else if (plan.kind === "fill_missing_input") {
+      const block = workspace.getBlockById(plan.blockId);
+      const input = block?.getInput(plan.input);
+      if (block && input?.connection && !input.connection.isConnected()) {
+        const helper = createHelperBlock(workspace, plan.socket, t);
+        if (helper?.outputConnection) {
+          input.connection.connect(helper.outputConnection);
+        }
+      }
+    } else if (plan.kind === "add_helper_block") {
+      createHelperBlock(workspace, plan.socket, t);
+    } else if (plan.kind === "set_field") {
+      const block = workspace.getBlockById(plan.blockId);
+      if (block?.getField(plan.field)) {
+        block.setFieldValue(String(plan.value), plan.field);
+      }
+    } else if (plan.kind === "focus_block" && plan.blockId) {
+      handleFocusBlock(plan.blockId);
+    }
+    refreshAnalysisRef.current();
+    showToast(t.hints.fixed);
+  }
+  executeHintPlanRef.current = executeHintPlan;
+
+  function handleTourAssist(step: TutorialStepDefinition) {
+    if (step.action === "simulate_reply") {
+      const command = step.command ?? "/start";
+      setSimulateRequest((current) => ({ signal: current.signal + 1, command }));
+      return;
+    }
+    if (step.action === "add_block" && step.blockType) {
+      const blockType = step.blockType;
+      withWorkspace((workspace) => {
+        addBlockAtViewportCenter(workspace, blockType);
+      });
+    }
+  }
+
   const onboardingActive =
     onboardingProgress?.active === true &&
     onboardingProgress.completed !== true &&
     onboardingProgress.skipped !== true &&
     onboardingProgress.projectId === project.id;
+
+  const parsedActiveTour = parseTourProgressId(questProgress?.activeTourId);
+  const activeTour =
+    parsedActiveTour && questProgress?.activeProjectId === project.id && parsedActiveTour
+      ? resolveTour(parsedActiveTour.kind, parsedActiveTour.id, locale)
+      : null;
 
   const blockTexts = t.blocks as unknown as Record<string, BlockSearchLocale>;
   const hasDangerousBlocks = ir.blocks.some(
@@ -1168,6 +1343,7 @@ export function EditorView({
             className="primary-button"
             ref={exportButtonRef}
             onClick={() => setExportOpen(true)}
+            data-tour="export"
           >
             <Icon name="export" size={19} />
             <span>{t.export.button}</span>
@@ -1262,7 +1438,12 @@ export function EditorView({
         </div>
       ) : null}
 
-      <div className="editor-toolbar" role="toolbar" aria-label={t.advanced.editorTools}>
+      <div
+        className="editor-toolbar"
+        role="toolbar"
+        aria-label={t.advanced.editorTools}
+        data-tour="toolbar"
+      >
         <button
           type="button"
           className="toolbar-button"
@@ -1390,7 +1571,19 @@ export function EditorView({
         </span>
       </div>
 
-      {tutorial && tutorialLesson ? (
+      {activeTour && questProgress ? (
+        <QuestCoach
+          tour={activeTour}
+          stepIndex={questProgress.activeStepIndex}
+          onStep={(index) => onTourStep?.(index)}
+          onComplete={() => onTourComplete?.()}
+          onSkip={() => onTourSkip?.()}
+          onAssist={handleTourAssist}
+          onExplainBlock={(type) => setExplainedBlock(type)}
+        />
+      ) : null}
+
+      {!activeTour && tutorial && tutorialLesson ? (
         <LessonCoach
           lessonId={tutorial.lessonId}
           stepIndex={tutorial.stepIndex}
@@ -1404,7 +1597,7 @@ export function EditorView({
       <div className="editor-workspace-grid">
         <div className="editor-main-column">
           <div className="editor-search-row">
-            <div className="block-search">
+            <div className="block-search" data-tour="block-search">
               <Icon name="sparkles" size={18} />
               <input
                 type="search"
@@ -1524,7 +1717,7 @@ export function EditorView({
             </div>
           ) : null}
 
-          <div className="workspace-stage">
+          <div className="workspace-stage" data-tour="workspace">
             <div
               ref={hostRef}
               className="blockly-host"
@@ -1571,7 +1764,7 @@ export function EditorView({
           </div>
         </div>
 
-        <aside className="editor-side-panel" aria-label={t.validation.title}>
+        <aside className="editor-side-panel" aria-label={t.validation.title} data-tour="validation">
           <ValidationPanel
             report={validationReport}
             checking={analysisChecking}
@@ -1581,7 +1774,8 @@ export function EditorView({
           <SimulatorPanel
             getIr={resolveCurrentIr}
             activeBlockName={activeBlockName}
-            autoRunSignal={simulateSignal}
+            autoRunSignal={simulateRequest.signal}
+            autoRunCommand={simulateRequest.command}
             onActiveBlockChange={setActiveBlockId}
             hasMiniApp={Boolean(
               miniApp?.enabled || ir.blocks.some((block) => block.type === "event_mini_app"),

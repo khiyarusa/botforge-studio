@@ -38,6 +38,8 @@ jobs:
         run: node scripts/bench/drag_benchmark.mjs --out artifacts/drag-benchmark-windows.json
       - name: Windows total-beginner usability walkthrough
         run: node scripts/usability/walkthrough.mjs --out artifacts/usability-report-windows.json
+      - name: Windows timed beginner quest walkthrough (EN + FA)
+        run: node scripts/usability/quest_walkthrough.mjs --out artifacts/stage-22-beginner-report-windows.json
       - name: Build Tauri app and NSIS installer
         run: pnpm --filter @botforge/studio exec tauri build --bundles nsis
       - name: Smoke-test NSIS installer on a clean folder
@@ -90,3 +92,8 @@ jobs:
           path: |
             artifacts/drag-benchmark-windows.json
             artifacts/usability-report-windows.json
+      - name: Upload Windows stage 22 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage22-windows-evidence
+          path: artifacts/stage-22-beginner-report-windows.json

@@ -23,6 +23,7 @@ interface SimulatorPanelProps {
   getIr: () => ProjectIr;
   activeBlockName: string | null;
   autoRunSignal?: number;
+  autoRunCommand?: string;
   onActiveBlockChange: (blockId: string | null) => void;
   hasMiniApp?: boolean;
 }
@@ -30,12 +31,14 @@ interface SimulatorPanelProps {
 interface PendingRun {
   result: SimulationResult;
   index: number;
+  inputText: string;
 }
 
 export function SimulatorPanel({
   getIr,
   activeBlockName,
   autoRunSignal = 0,
+  autoRunCommand = "/start",
   onActiveBlockChange,
   hasMiniApp = false,
 }: SimulatorPanelProps) {
@@ -76,6 +79,20 @@ export function SimulatorPanel({
       service,
       nextMessageId: nextIdRef.current,
     };
+  }
+
+  function announceSimulatorAction(inputText: string, result: SimulationResult) {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const replies = result.finalState.messages
+      .filter((message) => message.sender === "bot")
+      .map((message) => message.text);
+    window.dispatchEvent(
+      new CustomEvent("botforge:simulator-action", {
+        detail: { input: inputText, matched: result.matchedEvent, replies },
+      }),
+    );
   }
 
   function submitInput(
@@ -123,6 +140,7 @@ export function SimulatorPanel({
       setService({ ...base.service });
       setPending(null);
       onActiveBlockChange(null);
+      announceSimulatorAction(trimmed, result);
       return;
     }
 
@@ -138,6 +156,7 @@ export function SimulatorPanel({
       const lastStep = result.steps[result.steps.length - 1];
       onActiveBlockChange(lastStep?.blockId ?? null);
       setPending(null);
+      announceSimulatorAction(trimmed, result);
       return;
     }
 
@@ -148,7 +167,7 @@ export function SimulatorPanel({
     setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
     setScene(JSON.parse(JSON.stringify(base.scene)) as SceneState);
     setService({ ...base.service });
-    setPending({ result, index: 0 });
+    setPending({ result, index: 0, inputText: trimmed });
     onActiveBlockChange(null);
   }
 
@@ -157,10 +176,10 @@ export function SimulatorPanel({
       return;
     }
     lastAutoRunRef.current = autoRunSignal;
-    submitInput("/start", undefined, undefined, true);
+    submitInput(autoRunCommand, undefined, undefined, true);
     // submitInput closes over the latest simulator state for this render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoRunSignal]);
+  }, [autoRunSignal, autoRunCommand]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -254,8 +273,9 @@ export function SimulatorPanel({
     const nextIndex = pending.index + 1;
     if (nextIndex >= pending.result.steps.length) {
       setPending(null);
+      announceSimulatorAction(pending.inputText, pending.result);
     } else {
-      setPending({ result: pending.result, index: nextIndex });
+      setPending({ ...pending, index: nextIndex });
     }
   }
 
@@ -274,6 +294,7 @@ export function SimulatorPanel({
     nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
     const lastStep = result.steps[result.steps.length - 1];
     onActiveBlockChange(lastStep?.blockId ?? null);
+    announceSimulatorAction(pending.inputText, result);
     setPending(null);
   }
 
@@ -295,7 +316,11 @@ export function SimulatorPanel({
   const pendingCount = pending ? pending.result.steps.length - pending.index : 0;
 
   return (
-    <section className="side-card simulator-panel" aria-labelledby="simulator-panel-title">
+    <section
+      className="side-card simulator-panel"
+      aria-labelledby="simulator-panel-title"
+      data-tour="simulator"
+    >
       <div className="side-card-header">
         <h2 id="simulator-panel-title">{t.simulator.title}</h2>
         <button type="button" className="text-button" onClick={handleReset}>

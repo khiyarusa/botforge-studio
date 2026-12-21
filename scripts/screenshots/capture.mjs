@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* global window, document */
 // Screenshot regression: serves the built studio, captures every key EN/FA RTL
-// screen (light + dark), verifies RTL/Persian content and writes PNG artifacts.
+// screen (light + dark, gallery + quests), verifies RTL/Persian content and writes PNG artifacts.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -24,7 +24,7 @@ const en = readLocale(root, "en");
 const fa = readLocale(root, "fa");
 
 async function capture(page, name) {
-  await page.waitForTimeout(280);
+  await page.waitForTimeout(300);
   const file = join(outDir, `${name}.png`);
   await page.screenshot({ path: file, fullPage: true });
   const buffer = readFileSync(file);
@@ -79,6 +79,22 @@ try {
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
 
+  await page.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }).click();
+  await page.getByRole("heading", { name: en.examples.title }).waitFor();
+  results.push(await capture(page, "en-gallery"));
+  await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
+
+  await page.getByRole("button", { name: new RegExp(en.cards.learnTitle) }).click();
+  await page.getByRole("heading", { name: en.learn.title }).waitFor();
+  await page.locator(".quest-card .primary-button").first().click();
+  await page.locator(".quest-coach").waitFor();
+  results.push(await capture(page, "en-quest"));
+  await page.getByRole("button", { name: en.tutorials.skipTour }).click();
+  await page.getByRole("heading", { name: en.learn.title }).waitFor();
+  await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
+
   await page.getByRole("button", { name: en.app.advanced }).click();
   await page.getByRole("dialog", { name: en.advanced.title }).waitFor();
   results.push(await capture(page, "en-advanced"));
@@ -118,10 +134,27 @@ try {
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
 
+  await page.getByRole("button", { name: new RegExp(fa.cards.examplesTitle) }).click();
+  await page.getByRole("heading", { name: fa.examples.title }).waitFor();
+  results.push(await capture(page, "fa-gallery"));
+  await page.getByRole("button", { name: fa.app.backHome }).click();
+  await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
+
   await page.getByRole("button", { name: fa.app.advanced }).click();
   await page.getByRole("dialog", { name: fa.advanced.title }).waitFor();
   results.push(await capture(page, "fa-advanced"));
   await page.getByRole("button", { name: fa.advanced.close }).click();
+
+  await page.getByRole("button", { name: new RegExp(fa.cards.learnTitle) }).click();
+  await page.getByRole("heading", { name: fa.learn.title }).waitFor();
+  await page.locator(".quest-card .primary-button").first().click();
+  await page.locator(".quest-coach").waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-quest"));
+  await page.getByRole("button", { name: fa.tutorials.skipTour }).click();
+  await page.getByRole("heading", { name: fa.learn.title }).waitFor();
+  await page.getByRole("button", { name: fa.app.backHome }).click();
+  await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
 
   await page.getByRole("button", { name: new RegExp(fa.cards.firstTenTitle) }).click();
   await page.getByRole("heading", { name: fa.onboarding.title }).waitFor();

@@ -36,6 +36,22 @@ import {
   type LearningProgress,
 } from "./learning/progress";
 import { getLesson } from "./learning/lessons";
+import {
+  clearActiveTourProgress,
+  completeTourProgress,
+  loadQuestProgress,
+  saveQuestProgress,
+  setTourStepProgress,
+  startTourProgress,
+  type QuestProgress,
+} from "./learning/quest-progress";
+import {
+  getGalleryItem,
+  getQuestDefinition,
+  localizedText,
+  parseTourProgressId,
+  resolveTour,
+} from "./learning/tutorial-model";
 import type { PluginManifest } from "@botforge/blocks";
 import {
   installPluginText,
@@ -80,11 +96,17 @@ interface StudioFrameProps {
   advancedButtonRef: RefObject<HTMLButtonElement>;
   learningProgress: LearningProgress;
   onboardingProgress: OnboardingProgress;
+  questProgress: QuestProgress;
   plugins: readonly PluginManifest[];
   onInstallPlugin: (rawText: string) => { ok: boolean; errors: string[] };
   onRemovePlugin: (pluginId: string) => void;
   onStartLesson: (lessonId: string, projectName: string) => void;
   onContinueLesson: () => void;
+  onStartQuest: (questId: string) => void;
+  onContinueQuest: () => void;
+  onTourStep: (stepIndex: number) => void;
+  onTourComplete: () => void;
+  onTourSkip: () => void;
   onStartTour: (name: string) => void;
   onOnboardingAdvance: () => void;
   onOnboardingComplete: () => void;
@@ -119,11 +141,17 @@ function StudioFrame({
   advancedButtonRef,
   learningProgress,
   onboardingProgress,
+  questProgress,
   plugins,
   onInstallPlugin,
   onRemovePlugin,
   onStartLesson,
   onContinueLesson,
+  onStartQuest,
+  onContinueQuest,
+  onTourStep,
+  onTourComplete,
+  onTourSkip,
   onStartTour,
   onOnboardingAdvance,
   onOnboardingComplete,
@@ -224,6 +252,7 @@ function StudioFrame({
         {view.name === "examples" ? (
           <ExamplesView
             onBack={onHome}
+            questProgress={questProgress}
             onUse={(source) => onUseStarter({ ...source, kind: "example" })}
           />
         ) : null}
@@ -232,8 +261,11 @@ function StudioFrame({
           <LearnView
             onBack={onHome}
             progress={learningProgress}
+            questProgress={questProgress}
             onStartLesson={onStartLesson}
             onContinueLesson={onContinueLesson}
+            onStartQuest={onStartQuest}
+            onContinueQuest={onContinueQuest}
           />
         ) : null}
 
@@ -257,6 +289,10 @@ function StudioFrame({
             onOnboardingAdvance={onOnboardingAdvance}
             onOnboardingComplete={onOnboardingComplete}
             onOnboardingSkip={onOnboardingSkip}
+            questProgress={questProgress}
+            onTourStep={onTourStep}
+            onTourComplete={onTourComplete}
+            onTourSkip={onTourSkip}
             onBackHome={onHome}
             onProjectSaved={onProjectSaved}
             onImportProject={onImportProject}
@@ -293,6 +329,7 @@ export function App() {
   const [onboardingProgress, setOnboardingProgress] = useState<OnboardingProgress>(() =>
     loadOnboardingProgress(),
   );
+  const [questProgress, setQuestProgress] = useState<QuestProgress>(() => loadQuestProgress());
   const [plugins, setPlugins] = useState<PluginManifest[]>(() => loadInstalledPlugins().plugins);
   const advancedButtonRef = useRef<HTMLButtonElement>(null);
   const wasAdvancedOpen = useRef(false);
@@ -375,6 +412,80 @@ export function App() {
     updateOnboardingProgress((current) => skipOnboarding(current));
   }
 
+  function updateQuestProgress(updater: (current: QuestProgress) => QuestProgress) {
+    setQuestProgress((current) => {
+      const next = updater(current);
+      saveQuestProgress(next);
+      return next;
+    });
+  }
+
+  function pauseActiveLesson() {
+    if (learningProgress.activeLessonId) {
+      updateLearningProgress({
+        ...learningProgress,
+        activeLessonId: null,
+        activeStepIndex: 0,
+        activeProjectId: null,
+      });
+    }
+  }
+
+  function handleStartQuest(questId: string) {
+    const quest = getQuestDefinition(questId);
+    if (!quest) {
+      return;
+    }
+    pauseActiveLesson();
+    const name = localizedText(quest.title, settings.locale);
+    const source: StarterSource | undefined = quest.templateId
+      ? { kind: "template", id: quest.templateId, name }
+      : undefined;
+    const project = buildProject(name, source);
+    updateQuestProgress((current) => startTourProgress(current, "quest", quest.id, project.id, 0));
+    setView({ name: "workspace", projectId: project.id, session: 0 });
+  }
+
+  function handleContinueQuest() {
+    const activeId = questProgress.activeProjectId;
+    if (activeId && projects.some((project) => project.id === activeId)) {
+      handleOpenProject(activeId);
+      return;
+    }
+    setView({ name: "learn" });
+  }
+
+  function handleTourStep(stepIndex: number) {
+    updateQuestProgress((current) => setTourStepProgress(current, stepIndex));
+  }
+
+  function handleTourComplete() {
+    const parsed = parseTourProgressId(questProgress.activeTourId);
+    updateQuestProgress((current) => {
+      const active = parseTourProgressId(current.activeTourId);
+      if (!active) {
+        return current;
+      }
+      const tour = resolveTour(active.kind, active.id, settings.locale);
+      return tour ? completeTourProgress(current, tour) : clearActiveTourProgress(current);
+    });
+    if (parsed?.kind === "gallery") {
+      setView({ name: "examples" });
+    } else if (parsed?.kind === "quest") {
+      setView({ name: "learn" });
+    }
+  }
+
+  function handleTourSkip() {
+    const parsed = parseTourProgressId(questProgress.activeTourId);
+    updateQuestProgress((current) => clearActiveTourProgress(current));
+    if (parsed?.kind === "gallery") {
+      setView({ name: "examples" });
+    } else if (parsed?.kind === "quest") {
+      setView({ name: "learn" });
+    }
+  }
+
   function handleStartTour(name: string) {
     const resumeId =
       onboardingProgress.active &&
@@ -424,7 +535,14 @@ export function App() {
 
   function handleUseStarter(source: StarterSource) {
     if (source.kind === "example") {
+      pauseActiveLesson();
       const project = buildProject(source.name, source);
+      const galleryItem = getGalleryItem(source.id);
+      if (galleryItem) {
+        updateQuestProgress((current) =>
+          startTourProgress(current, "gallery", galleryItem.id, project.id, 0),
+        );
+      }
       setView({ name: "workspace", projectId: project.id, session: 0 });
       return;
     }
@@ -537,11 +655,17 @@ export function App() {
         advancedButtonRef={advancedButtonRef}
         learningProgress={learningProgress}
         onboardingProgress={onboardingProgress}
+        questProgress={questProgress}
         plugins={plugins}
         onInstallPlugin={handleInstallPlugin}
         onRemovePlugin={handleRemovePlugin}
         onStartLesson={handleStartLesson}
         onContinueLesson={handleContinueLesson}
+        onStartQuest={handleStartQuest}
+        onContinueQuest={handleContinueQuest}
+        onTourStep={handleTourStep}
+        onTourComplete={handleTourComplete}
+        onTourSkip={handleTourSkip}
         onStartTour={handleStartTour}
         onOnboardingAdvance={handleOnboardingAdvance}
         onOnboardingComplete={handleOnboardingComplete}
