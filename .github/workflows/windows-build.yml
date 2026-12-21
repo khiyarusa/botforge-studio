@@ -34,6 +34,9 @@ jobs:
         run: pnpm build
       - name: Windows headless CLI smoke
         shell: bash
+        env:
+          # Git Bash would rewrite /start into a Windows path without this.
+          MSYS_NO_PATHCONV: "1"
         run: |
           node scripts/cli/botforge.mjs validate fixtures/ir/valid-welcome.json > /dev/null
           node scripts/cli/botforge.mjs simulate fixtures/templates/welcome.json --input /start --expect Welcome > /dev/null
