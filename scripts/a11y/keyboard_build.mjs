@@ -163,7 +163,11 @@ try {
     "add block button",
   );
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelectorAll("[data-keyboard-block]").length >= 2);
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("[data-keyboard-block]").length >= 2 &&
+      document.activeElement?.hasAttribute("data-keyboard-block"),
+  );
 
   // 6. Select event_command, connect it to send_message
   await page.keyboard.press("Shift+Tab");
@@ -172,12 +176,21 @@ try {
     throw new Error(`Expected to reach event block button, got ${JSON.stringify(eventButton)}`);
   }
   await page.keyboard.press("Enter");
+  await page
+    .getByTestId("keyboard-canvas")
+    .locator(".keyboard-selected-name")
+    .filter({ hasText: en.blocks.event_command.name })
+    .waitFor();
   await chooseSelectOption("keyboard-connect-target", en.blocks.send_message.name);
   await tabUntil(
     (info) => info.tag === "BUTTON" && info.text.includes(en.accessibility.connectButton),
     "connect button",
   );
   await page.keyboard.press("Enter");
+  await page.waitForFunction(() => {
+    const status = document.querySelector('[data-testid="keyboard-canvas"] [role="status"]');
+    return Boolean(status?.textContent?.includes("connects to"));
+  });
   const connectedText = await page.getByTestId("keyboard-canvas").getByRole("status").textContent();
   if (!connectedText?.includes(en.blocks.send_message.name)) {
     throw new Error(`Connection announcement missing: ${connectedText}`);
@@ -190,7 +203,11 @@ try {
     "add block button",
   );
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelectorAll("[data-keyboard-block]").length >= 3);
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("[data-keyboard-block]").length >= 3 &&
+      document.activeElement?.hasAttribute("data-keyboard-block"),
+  );
   const textInput = await tabUntil(
     (info) => info.tag === "INPUT" && info.id.startsWith("keyboard-field-"),
     "text field",
@@ -213,6 +230,12 @@ try {
     "connect button",
   );
   await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-testid="keyboard-canvas"] [role="status"]')
+        ?.textContent?.includes("connects to") === true,
+  );
 
   // 8. Verify saved project IR
   await page.waitForTimeout(700);
