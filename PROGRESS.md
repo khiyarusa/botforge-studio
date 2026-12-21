@@ -813,5 +813,14 @@
 - نمونه‌ها ✅ — تست‌های Python (شامل Redis RESP)، TS (welcome-single و multi typecheck/test)، Rust (welcome-single clippy/test با تست RESP queue و صف/admin stats)؛ E2E صف Redis Python با سرور ساختگی (dedup+FIFO) ✅.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `578359f`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50740429861](https://github.com/khiyarusa/botforge-studio/actions/runs/50740429861)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۷۳ تست TS + گیت بودجه `check_frontend_budgets.mjs` (ورودی ۷۹٬۹۰۸ بایت gzip، کل JS gzip ۳۸۹٬۴۳۴، CSS gzip ۱۸٬۰۲۹)
+  - Rust format, clippy and tests ✅ — ۵۹ تست Rust + ساخت CLIها و اجرای `export_bench.py --runs 5 --large --assert-budget` (artifact `benchmark-results`)
+  - Generated Python/TypeScript/Rust export checks ✅ — همه نمونه‌ها شامل تست‌های RESP/Queue، admin/stats و کلاینت Redis خالص در هر سه زبان
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50740429881](https://github.com/khiyarusa/botforge-studio/actions/runs/50740429881)؛ نصب‌کننده NSIS و تست نصب تمیز سبز شد.
+
+### عمداً بعد از این مرحله ماند
+- سرور واقعی Redis در CI (پروتکل RESP با تست واحد/تولیدی و سرور ساختگی E2E محلی پوشش دارد و سرویس redis در compose تولیدی آمده)، سرویس خارجی گزارش خطا (Sentry/OpenTelemetry collector) و بنچمارک GUI/شروع سرد ویندوز در CI (به‌جای آن بودجه ورودی وب و گیت Windows build/install اجرا می‌شود) → در صورت نیاز در چرخه‌های بعدی محصول.
+- **پایان مراحل ۰۰ تا ۱۹:** همه مراحل نقشه راه با CI سبز (لینوکس + ویندوز) تحویل شدند؛ استودیو دارای ۱۰۴ بلوک، سه خروجی Python/TypeScript/Rust، هم‌خلبان/تاریخچه/نظر، مینی‌اپ، جادوگر استقرار/پنل ادمین و صف Redis/بودجه‌های کارایی است.
