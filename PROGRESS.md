@@ -643,5 +643,13 @@
 - نمونه‌های طلایی جدید `discord-alerts`, `automation-demo`, `game2d-demo` در Python/TypeScript/Rust (تست‌های ۵+۳+۲ هر زبان) ✅.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `0552258`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50700897641](https://github.com/khiyarusa/botforge-studio/actions/runs/50700897641)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۳۸ تست TS
+  - Rust format, clippy and tests ✅ — ۴۶ تست Rust
+  - Generated Python/TypeScript/Rust export checks ✅ (شامل `discord-alerts`, `automation-demo`, `game2d-demo`، ۵+۳+۲ تست در هر زبان)
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50700897535](https://github.com/khiyarusa/botforge-studio/actions/runs/50700897535)؛ آرتیفکت‌های exe و نصب‌کننده NSIS ساخته و تست نصب تمیز سبز شد.
+
+### عمداً به مرحله بعد ماند
+- پشتیبانی کامل Discord Gateway/Slash Commands (نیاز به توکن زنده و کتابخانه discord)، بازی دوبعدی پیشرفته‌تر/رندر گرافیکی واقعی و بازارچه/امضای افزونه‌ها → مراحل ۱۵ و ۱۶؛ در این مرحله پک‌های وب‌هوک دیسکورد، JSON، بازی دوبعدی AABB و سیستم افزونه ماکروی امن با مستند کامل تحویل شد.
