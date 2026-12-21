@@ -2,7 +2,7 @@ import * as BlocklyCore from "blockly/core";
 import * as BlocklyEn from "blockly/msg/en";
 import * as BlocklyFa from "blockly/msg/fa";
 
-import type { Locale } from "../i18n";
+import { baseLocale, type Locale } from "../i18n";
 
 type BlocklyNamespace = typeof BlocklyCore;
 
@@ -15,11 +15,11 @@ const maybeDefault = BlocklyCore as unknown as { default?: BlocklyNamespace };
  */
 export const Blockly: BlocklyNamespace = maybeDefault.default ?? BlocklyCore;
 
-const messages: Record<Locale, Record<string, string>> = {
+const messages: Record<"en" | "fa", Record<string, string>> = {
   en: BlocklyEn as unknown as Record<string, string>,
   fa: BlocklyFa as unknown as Record<string, string>,
 };
 
 export function setBlocklyLocale(locale: Locale): void {
-  Blockly.setLocale(messages[locale]);
+  Blockly.setLocale(messages[baseLocale(locale)]);
 }

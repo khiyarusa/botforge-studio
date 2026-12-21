@@ -42,6 +42,10 @@ jobs:
           node scripts/audit/osv_scan.mjs $(find examples -name sbom.cdx.json | sort) | tee docs/bench/osv-scan-report.json
       - name: Automated encrypted restore drill
         run: node scripts/audit/restore_drill.mjs
+      - name: Community locale audit
+        run: node scripts/i18n/check_locales.mjs > locale-audit-report.json
+      - name: Plain-language audit (EN/FA)
+        run: node scripts/audit/plain_language.mjs | tee docs/bench/plain-language-report.json
 
   frontend:
     name: Format, lint, typecheck, test and build (Node)
@@ -74,7 +78,11 @@ jobs:
         run: node scripts/bench/check_frontend_budgets.mjs
       - name: Install Chromium for screenshot tests
         run: pnpm exec playwright-core install chromium
-      - name: English and Persian RTL screenshot tests
+      - name: Accessible keyboard-only welcome bot build
+        run: node scripts/a11y/keyboard_build.mjs --out artifacts/keyboard-build-report.json
+      - name: Accessibility checks (axe-core, EN/FA/community languages)
+        run: node scripts/a11y/axe_checks.mjs --out artifacts/a11y-report.json
+      - name: English, Persian RTL and community language screenshot tests
         run: node scripts/screenshots/capture.mjs --out artifacts/screenshots
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
@@ -92,6 +100,8 @@ jobs:
           path: |
             artifacts/usability-report.json
             artifacts/drag-benchmark.json
+            artifacts/a11y-report.json
+            artifacts/keyboard-build-report.json
       - name: Timed beginner quest walkthrough (EN + FA)
         run: node scripts/usability/quest_walkthrough.mjs --out artifacts/stage-22-beginner-report.json
       - name: Upload stage 22 evidence

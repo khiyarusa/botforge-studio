@@ -2,7 +2,7 @@ import rawTutorials from "../../../../fixtures/tutorials/tutorials.v1.json";
 
 import enLocale from "../locales/en.json";
 import faLocale from "../locales/fa.json";
-import type { Locale } from "../i18n";
+import { baseLocale, type Locale } from "../i18n";
 
 export interface LocalizedText {
   en: string;
@@ -92,7 +92,7 @@ export function localizedText(text: LocalizedText | undefined, locale: Locale): 
   if (!text) {
     return "";
   }
-  return text[locale];
+  return text[baseLocale(locale)];
 }
 
 export function getQuestDefinition(questId: string | null | undefined): QuestDefinition | null {
@@ -152,15 +152,15 @@ export function galleryItemIcon(item: GalleryItemDefinition): string {
  */
 export function buildGalleryTour(item: GalleryItemDefinition, locale: Locale): TourDefinition {
   const name = localizedText(item.title, locale);
-  const copies: Record<Locale, Record<string, string>> = {
+  const copies: Record<"en" | "fa", Record<string, string>> = {
     en: enLocale.tutorials.galleryTour,
     fa: faLocale.tutorials.galleryTour,
   };
-  const blockNames: Record<Locale, Record<string, { name?: string }>> = {
+  const blockNames: Record<"en" | "fa", Record<string, { name?: string }>> = {
     en: enLocale.blocks,
     fa: faLocale.blocks,
   };
-  const fill = (key: string, targetLocale: Locale) => {
+  const fill = (key: string, targetLocale: "en" | "fa") => {
     const values: Record<string, string> = {
       name: localizedText(item.title, targetLocale),
       command: item.tour.command,

@@ -6,7 +6,13 @@ import {
   type SocketType,
 } from "@botforge/blocks";
 import type * as BlocklyTypes from "blockly/core";
-import { blockFamilies, themePalettes, type BlockFamilyId } from "@botforge/ui";
+import {
+  blockFamilies,
+  blockFamilySymbols,
+  colorblindFamilies,
+  themePalettes,
+  type BlockFamilyId,
+} from "@botforge/ui";
 
 import en from "../locales/en.json";
 import type { Locale, Messages } from "../i18n";
@@ -171,6 +177,7 @@ export function registerPluginBlocks(
 export function buildToolbox(
   messages: Messages = activeMessages,
   extraDefinitions: readonly BlockDefinition[] = [],
+  colorblind = false,
 ) {
   const categories = messages.blockCategories as unknown as CategoryTextMap;
   const allDefinitions = [...CORE_BLOCKS, ...extraDefinitions];
@@ -179,7 +186,9 @@ export function buildToolbox(
     kind: "categoryToolbox",
     contents: BLOCK_CATEGORIES.map((category) => ({
       kind: "category",
-      name: categories[category] ?? category,
+      name: colorblind
+        ? `${blockFamilySymbols[category]} ${categories[category] ?? category}`
+        : (categories[category] ?? category),
       categorystyle: category,
       contents: allDefinitions
         .filter((block) => block.category === category)
@@ -218,14 +227,16 @@ const fontFamilies: Record<FontChoice, string> = {
 };
 
 export function resolveFontFamily(settings: Pick<AppSettings, "font">, locale: Locale): string {
-  if (settings.font === "auto" && locale === "fa") {
+  if (settings.font === "auto" && (locale === "fa" || locale === "ar")) {
     return '"Vazirmatn Variable", "IBM Plex Sans Arabic", "Noto Naskh Arabic", sans-serif';
   }
   return fontFamilies[settings.font];
 }
 
 export function buildBotForgeTheme(
-  settings: Pick<AppSettings, "theme" | "highContrast" | "font">,
+  settings: Pick<AppSettings, "theme" | "highContrast" | "font"> & {
+    blockPalette?: AppSettings["blockPalette"];
+  },
   locale: Locale,
 ) {
   const palette = settings.highContrast
@@ -233,9 +244,11 @@ export function buildBotForgeTheme(
       ? themePalettes.highContrastDark
       : themePalettes.highContrastLight
     : themePalettes[settings.theme];
+  const activeFamilies =
+    settings.blockPalette === "colorblind" ? colorblindFamilies : blockFamilies;
 
   const blockStyles = Object.fromEntries(
-    blockFamilies.map((family) => {
+    activeFamilies.map((family) => {
       const pair = settings.theme === "dark" ? family.dark : family.light;
       return [
         family.id,
@@ -250,7 +263,7 @@ export function buildBotForgeTheme(
   );
 
   const categoryStyles = Object.fromEntries(
-    blockFamilies.map((family) => [
+    activeFamilies.map((family) => [
       family.id,
       {
         colour: settings.theme === "dark" ? family.dark.background : family.light.background,
@@ -258,10 +271,11 @@ export function buildBotForgeTheme(
     ]),
   ) as Record<BlockFamilyId, { colour: string }>;
 
+  const variant = settings.blockPalette === "colorblind" ? "colorblind" : "classic";
   return Blockly.Theme.defineTheme(
-    `botforge-${settings.theme}-${settings.highContrast ? "high" : "standard"}-${settings.font}`,
+    `botforge-${settings.theme}-${settings.highContrast ? "high" : "standard"}-${variant}-${settings.font}`,
     {
-      name: `botforge-${settings.theme}-${settings.highContrast ? "high" : "standard"}-${settings.font}`,
+      name: `botforge-${settings.theme}-${settings.highContrast ? "high" : "standard"}-${variant}-${settings.font}`,
       base: Blockly.Themes.Zelos,
       blockStyles,
       categoryStyles,

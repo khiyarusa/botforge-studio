@@ -607,14 +607,15 @@ export function getErrorEntry(code: string): ErrorCatalogEntry {
   );
 }
 
-export function localizedError(code: string, locale: "en" | "fa") {
+export function localizedError(code: string, locale: string) {
   const item = getErrorEntry(code);
+  const resolved: "en" | "fa" = locale === "fa" ? "fa" : "en";
   return {
     code: item.code,
-    title: item.title[locale],
-    message: item.message[locale],
-    cause: item.cause[locale],
-    fix: item.fix[locale],
+    title: item.title[resolved],
+    message: item.message[resolved],
+    cause: item.cause[resolved],
+    fix: item.fix[resolved],
     action: item.action,
   };
 }

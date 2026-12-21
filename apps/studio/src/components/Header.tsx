@@ -38,10 +38,10 @@ export function Header({
           type="button"
           className="header-button"
           onClick={onToggleLanguage}
-          aria-label={t.app.languageSwitchLabel}
+          title={t.app.languageSwitchLabel}
         >
           <Icon name="globe" size={19} />
-          <span>{t.app.languageSwitchTo}</span>
+          <span>{t.app.languageSwitchLabel}</span>
         </button>
 
         <button

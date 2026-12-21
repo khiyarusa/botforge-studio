@@ -19,6 +19,16 @@ describe("format helpers", () => {
     expect(persianLatin).toContain("1405");
     expect(formatDate("not-a-date", "en", false)).toBe("not-a-date");
   });
+
+  it("supports explicit Jalali and Gregorian calendars across locales", () => {
+    const iso = "2026-03-21T12:00:00Z";
+    expect(formatDate(iso, "en", false, "jalali")).toContain("1405");
+    expect(formatDate(iso, "en", false, "gregorian")).toContain("2026");
+    expect(formatDate(iso, "fa", false, "gregorian")).toContain("2026");
+    expect(formatDate(iso, "fa", false, "auto")).toContain("1405");
+    expect(formatDate(iso, "ar", false, "auto")).toContain("2026");
+    expect(formatDate(iso, "ar", true, "gregorian")).toContain("٢٠٢٦");
+  });
 });
 
 describe("settings normalization", () => {
@@ -64,5 +74,19 @@ describe("project storage helpers", () => {
       "Renamed",
       "Second bot",
     ]);
+  });
+});
+
+describe("stage 27 settings additions", () => {
+  it("accepts community locales, calendars and the color-safe block palette", () => {
+    expect(normalizeSettings({ locale: "ar" }).locale).toBe("ar");
+    expect(normalizeSettings({ locale: "es" }).locale).toBe("es");
+    expect(normalizeSettings({ locale: "de" }).locale).toBe("de");
+    expect(normalizeSettings({ locale: "tr" }).locale).toBe("tr");
+    expect(normalizeSettings({ calendar: "jalali" }).calendar).toBe("jalali");
+    expect(normalizeSettings({ calendar: "gregorian" }).calendar).toBe("gregorian");
+    expect(normalizeSettings({ calendar: "bad" }).calendar).toBe("auto");
+    expect(normalizeSettings({ blockPalette: "colorblind" }).blockPalette).toBe("colorblind");
+    expect(normalizeSettings({ blockPalette: "neon" }).blockPalette).toBe("default");
   });
 });

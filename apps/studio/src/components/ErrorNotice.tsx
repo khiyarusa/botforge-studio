@@ -1,6 +1,6 @@
 import { Icon } from "@botforge/ui";
 
-import { useI18n } from "../i18n";
+import { baseLocale, useI18n } from "../i18n";
 import { localizedError, type ErrorAction } from "../errors/catalog";
 
 interface ErrorNoticeProps {
@@ -33,7 +33,7 @@ export function ErrorNotice({ code, onAction, onDismiss }: ErrorNoticeProps) {
         <p>{text.fix}</p>
         {text.action && onAction ? (
           <button type="button" className="secondary-button" onClick={() => onAction(text.action!)}>
-            {ACTION_LABELS[text.action][locale]}
+            {ACTION_LABELS[text.action][baseLocale(locale)]}
           </button>
         ) : null}
       </div>

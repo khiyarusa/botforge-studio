@@ -1057,3 +1057,30 @@
 - اجرای واقعی MySQL/PostgreSQL در CI (نیاز سرویس/کانتینر) انجام نشد؛ round-trip روی تولید SQL/مدل و تست‌های Rust/TS پوشش داده شد.
 - پشتیبان‌گیری زمان‌بندی‌شده در سطح استودیو هنگام بازشدن اپ اجرا می‌شود (سرویس پس‌زمینه/کرون سیستم‌عامل خارج از محدوده آفلاین این مرحله است).
 
+## مرحله ۲۷ — دسترسی‌پذیری و بین‌المللی‌سازی (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **بوم کیبورد و صفحه‌خوان:** `editor/keyboard-canvas.ts` (خواندن درخت بلوک‌ها/فیلدها، افزودن، اعمال فیلد، اتصال امن با `connectionChecker` + بررسی چرخه/شکل، قطع، حذف، جابه‌جایی) و `KeyboardCanvasPanel.tsx` (فهرست بلوک با `aria-pressed`، ویرایشگر فیلد متن/عدد/کشویی/چک‌باکس، اتصال/قطع/حذف/بالا بردن، live region `role=status aria-live=polite`)؛ دکمه نوار ابزار + لینک «پرش به بوم»؛ `tabIndex=0` و `id=botforge-canvas` روی بوم Blockly؛ اعلامیه سراسری `aria-live` در EditorView؛ اصلاح ARIA تب‌های ورک‌اسپیس به `nav` + `aria-current=page` (BL-018) و برچسب قابل‌مشاهده دکمه زبان (BL-019).
+- **axe-core در CI:** افزودن `axe-core` و `scripts/a11y/axe_checks.mjs` برای ۱۳ صفحه (home/settings/onboarding/editor/keyboard canvas/analytics/backup/bot profiles در EN/FA + home در AR/ES/DE) با آستانه serious/critical؛ گزارش `docs/bench/a11y-report.json` با ۰ نقض blocking؛ اسکریپت `scripts/a11y/keyboard_build.mjs` که فقط با کیبورد ربات خوش‌آمد می‌سازد و IR ذخیره‌شده را بررسی می‌کند (`docs/bench/keyboard-build-report.json`).
+- **رنگ‌های امن کوررنگی، کنتراست/حرکت/فونت:** پالت ۱۷ خانواده‌ای `colorblindFamilies` (همه WCAG AA در روشن/تیره) و `blockFamilySymbols` در `@botforge/ui`؛ تنظیم `blockPalette` در settings/App/Blockly theme، پیشوند نماد در toolbox و بوم کیبورد؛ CSS سراسری `data-reduced-motion` و `prefers-reduced-motion`، focus ضخیم‌تر/لینک خط‌دار در کنتراست بالا و `bdi` isolation.
+- **زبان‌های جامعه و تقویم:** `locales/community/{es,de,tr,ar}.json` (۸۶ رشته هر کدام) با `mergeMessages` و بازگشت انگلیسی؛ `Locale` شش‌زبانه، `SUPPORTED_LOCALES`، `LOCALE_NAMES`، `isRtlLocale`، `baseLocale`؛ انتخاب زبان در Advanced؛ `baseLocale` در مسیرهای محتوای EN/FA (آموزش/افزونه/خطاها/Blockly)؛ `formatDate` با تقویم `auto|jalali|gregorian` و ارقام `arabext`/`arab`؛ تنظیم `calendar` با پیش‌نمایش Today؛ `scripts/i18n/check_locales.mjs` برای برابری کلید/placeholder EN/FA و اعتبار فایل‌های جامعه.
+- **زبان ساده:** `scripts/audit/plain_language.mjs` روی همه ۱۸۹۱ رشته EN/FA (میانگین ۴٫۷ کلمه/جمله، ۰ رشته >۳۰ کلمه، ۰ واژه ممنوع، ۰ اختلاف placeholder)؛ بازنویسی رشته‌های طولانی/فنی در EN/FA؛ گزارش `docs/bench/plain-language-report.json` و تست `plain-language.test.ts`.
+- **مستندات/CI:** `docs/35-accessibility-i18n-deep.md`، به‌روزرسانی docs/02، docs/08، docs/12، docs/16، docs/18، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-018/019)، PROGRESS؛ گام‌های جدید locale audit/plain-language/keyboard build/axe در هر دو `.github/workflows/ci.yml` و `docs/templates/ci.yml`؛ ۴۶ اسکرین‌شات در `docs/screenshots/`.
+
+### دروازه‌های محلی
+- تست‌ها ✅ — **۲۹۹ تست TS** (۲۸۷ استودیو در ۷۴ فایل + 8 UI + ۴ blocks)؛ **۷۷ تست Rust** (`cargo fmt --check` و `cargo test --workspace --exclude botforge-studio`).
+- `pnpm format:check` ✅ / `pnpm lint` ✅ (۰ خطا، ۱ هشدار react-refresh موجود) / `pnpm typecheck` ✅ / `pnpm build` ✅.
+- باندل ✅ — ۵ chunk؛ ورودی ۱۳۸٬۷۰۰ gzip؛ JS کل ۴۷۲٬۰۲۳ gzip؛ CSS ۲۲٬۵۰۵ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (زیر همه بودجه‌ها).
+- keyboard-only build ✅ — `node scripts/a11y/keyboard_build.mjs` (۳ بلوک، `/start` → `Welcome!`، اتصال‌های IR بررسی شد).
+- axe-core ✅ — ۱۳ صفحه، ۰ نقض serious/critical؛ `docs/bench/a11y-report.json`.
+- locale/plain-language ✅ — `node scripts/i18n/check_locales.mjs` (۴ زبان × ۸۶ رشته، ۰ خطا)؛ `node scripts/audit/plain_language.mjs` (۰ واژه ممنوع/۰ placeholder mismatch/۰ رشته >۳۰ کلمه).
+- اسکرین‌شات‌ها ✅ — **۴۶ PNG** شامل ۸ جدید EN/FA/جامعه؛ RTL عربی بررسی شد.
+- repo audit/restore drill ✅؛ فایل‌های CI همگام (`diff -q`).
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار commit و اجرای CI لینوکس + Windows build.
+
+### عمداً به مرحله بعد ماند
+- زبان‌های جامعه فعلاً ۸۶ رشته هسته را ترجمه می‌کنند و بقیه از انگلیسی می‌آیند (الگوی مشارکت مرحله‌به‌مرحله)؛ اضافه‌کردن زبان بیشتر فقط با فایل JSON و بدون تغییر کد ممکن است.
+- بوم کیبورد مسیر کامل جایگزین ماوس است؛ ناوبری SVG داخلی Blockly همچنان برای کاربران آشنا به آن در دسترس است و تغییر رفتار آن انجام نشد.
+

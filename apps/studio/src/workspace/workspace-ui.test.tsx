@@ -22,22 +22,22 @@ describe("stage 23 multi-project workspace UI", () => {
     await user.click(screen.getByRole("button", { name: en.app.backHome }));
     await createProject(user, "Beta bot");
 
-    const tabs = screen.getByRole("tablist", { name: en.tabs.label });
-    expect(within(tabs).getByRole("tab", { name: /Alpha bot/ })).toBeInTheDocument();
-    expect(within(tabs).getByRole("tab", { name: /Beta bot/ })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    const tabs = screen.getByRole("navigation", { name: en.tabs.label });
+    expect(within(tabs).getByRole("button", { name: /^Alpha bot$/ })).toBeInTheDocument();
+    expect(within(tabs).getByRole("button", { name: /^Beta bot$/ })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    await user.click(within(tabs).getByRole("tab", { name: /Alpha bot/ }));
+    await user.click(within(tabs).getByRole("button", { name: /^Alpha bot$/ }));
     expect(await screen.findByRole("heading", { name: "Alpha bot" })).toBeInTheDocument();
-    expect(within(tabs).getByRole("tab", { name: /Alpha bot/ })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(within(tabs).getByRole("button", { name: /^Alpha bot$/ })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
 
     await user.click(within(tabs).getByRole("button", { name: "Close tab Alpha bot" }));
     expect(await screen.findByRole("heading", { name: "Beta bot" })).toBeInTheDocument();
-    expect(within(tabs).queryByRole("tab", { name: /Alpha bot/ })).not.toBeInTheDocument();
+    expect(within(tabs).queryByRole("button", { name: /Alpha bot/ })).not.toBeInTheDocument();
     await user.click(within(tabs).getByRole("button", { name: "Close tab Beta bot" }));
     expect(await screen.findByRole("heading", { name: en.app.homeTitle })).toBeInTheDocument();
   });

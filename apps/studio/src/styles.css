@@ -4949,3 +4949,208 @@ a.secondary-button {
   display: flex;
   justify-content: flex-end;
 }
+
+/* Stage 27: keyboard canvas, calendars, focus, contrast and motion deep pass */
+bdi {
+  unicode-bidi: isolate;
+}
+
+.calendar-preview {
+  margin: 0.2rem 0 0;
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.editor-skip-link {
+  position: fixed;
+  z-index: 120;
+}
+
+.keyboard-canvas-panel {
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.keyboard-canvas-panel:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.keyboard-canvas-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.keyboard-canvas-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.keyboard-live {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
+  font-weight: 600;
+  min-height: 2.2rem;
+}
+
+.keyboard-canvas-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.keyboard-canvas-controls .field {
+  flex: 1 1 14rem;
+}
+
+.keyboard-canvas-grid {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1fr) minmax(14rem, 1.3fr);
+  gap: 0.8rem;
+}
+
+.keyboard-canvas-grid h3,
+.keyboard-block-editor h4 {
+  margin: 0 0 0.35rem;
+}
+
+.keyboard-block-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+  max-height: 17rem;
+  overflow: auto;
+}
+
+.keyboard-block-button {
+  width: 100%;
+  text-align: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.keyboard-block-button small {
+  color: var(--color-muted);
+  font-weight: 550;
+}
+
+.keyboard-block-button.is-selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  background: var(--color-surface-soft);
+}
+
+.keyboard-block-editor {
+  border-inline-start: 1px solid var(--color-border);
+  padding-inline-start: 0.8rem;
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.keyboard-selected-name {
+  margin: 0;
+}
+
+.keyboard-fields {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.keyboard-connect-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.keyboard-connect-row select {
+  flex: 1 1 10rem;
+}
+
+.keyboard-connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+:root[data-contrast="high"] :focus-visible,
+:root[data-contrast="high"] button:focus-visible,
+:root[data-contrast="high"] a:focus-visible {
+  outline-width: 4px;
+  outline-offset: 4px;
+}
+
+:root[data-contrast="high"] .keyboard-canvas-panel,
+:root[data-contrast="high"] .keyboard-block-button.is-selected {
+  border-width: 2px;
+  border-color: var(--color-text);
+  box-shadow: none;
+}
+
+:root[data-contrast="high"] a {
+  text-decoration: underline;
+}
+
+:root[data-block-palette="colorblind"] .keyboard-block-button::before {
+  content: "◆";
+  margin-inline-end: 0.35rem;
+  color: var(--color-primary);
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .keyboard-canvas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .keyboard-block-editor {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.7rem;
+  }
+}

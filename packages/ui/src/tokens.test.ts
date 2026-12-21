@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   blockFamilies,
+  blockFamilySymbols,
+  colorblindFamilies,
   contrastRatio,
   isReadable,
   themePalettes,
@@ -73,5 +75,25 @@ describe("@botforge/ui design tokens", () => {
   it("respects reduced motion in CSS", () => {
     expect(tokensCss).toContain("prefers-reduced-motion: reduce");
     expect(tokensCss).toContain('[data-reduced-motion="true"]');
+  });
+});
+
+describe("stage 27 color-safe block palette", () => {
+  it("provides a readable colorblind-safe pair for every family and a unique symbol", () => {
+    expect(colorblindFamilies).toHaveLength(blockFamilies.length);
+    const familyIds = blockFamilies.map((family) => family.id);
+    expect(colorblindFamilies.map((family) => family.id)).toEqual(familyIds);
+    for (const family of colorblindFamilies) {
+      expect(isReadable(family.light, 4.5), `${family.id}:light`).toBe(true);
+      expect(isReadable(family.dark, 4.5), `${family.id}:dark`).toBe(true);
+      expect(family.light.background).not.toBe(
+        blockFamilies.find((candidate) => candidate.id === family.id)?.light.background,
+      );
+    }
+    const symbols = familyIds.map((id) => blockFamilySymbols[id]);
+    expect(new Set(symbols).size).toBe(familyIds.length);
+    for (const symbol of symbols) {
+      expect(symbol.length).toBeGreaterThan(0);
+    }
   });
 });

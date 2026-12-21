@@ -58,3 +58,8 @@
 - Multi-bot profile/keychain tests prove secrets never enter localStorage and call only `bot_secret_*` invoke commands; generated bot tests cover admin restore round-trips.
 - Analytics tests cover FNV-1a hashing (no raw ids/message text), event/funnel/DAU/error-rate semantics in simulator + exported Python behavior, TS/Rust codegen parity, dashboard UI EN/FA and learning snippets.
 
+## Stage 27 — accessibility, i18n and keyboard-only evidence
+- `scripts/a11y/keyboard_build.mjs` builds the welcome bot with keyboard only and verifies `/start → Welcome!` in saved IR; `scripts/a11y/axe_checks.mjs` scans 13 screens across EN/FA/AR/ES/DE with zero serious/critical violations; both run in CI with JSON reports in `docs/bench/`.
+- Tests cover keyboard canvas helpers and UI (EN/FA), community locale validation/fallback, mixed-direction `<bdi>` rendering, Jalali/Gregorian formatting, colorblind palette contrast/symbols, settings controls and plain-language limits; workspace tab ARIA bug BL-018 and language button mismatch BL-019 fixed with regression evidence.
+- All stage 26 backup/restore/autosave and export conformance tests remain green (299 TS tests, 77 Rust tests).
+

@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-21T21:40:59.964Z",
+  "policy": {
+    "readerAge": 12,
+    "maxRecommendedEnglishWords": 30,
+    "note": "Technical block names and version tokens stay exact; help text uses short everyday sentences. Both EN and FA are reviewed together."
+  },
+  "english": {
+    "strings": 1891,
+    "words": 10064,
+    "sentences": 2141,
+    "averageWordsPerSentence": 4.7,
+    "longest": {
+      "key": "community.subtitle",
+      "words": 27
+    },
+    "longCopyReviewed": 0,
+    "flaggedForReview": [],
+    "jargonHits": []
+  },
+  "persian": {
+    "strings": 1891,
+    "longest": {
+      "key": "copilot.onlineHint",
+      "length": 173
+    }
+  },
+  "placeholderMismatch": 0,
+  "reviewedLocales": [
+    "en",
+    "fa"
+  ],
+  "ok": true
+}

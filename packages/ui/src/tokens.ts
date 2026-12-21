@@ -121,6 +121,119 @@ export const blockFamilies: readonly BlockFamily[] = [
   },
 ] as const;
 
+/**
+ * Color-blind safe alternative palette (Okabe-Ito inspired, 17 distinguishable
+ * light/dark pairs). Families also get text symbols in the toolbox so color is
+ * never the only signal.
+ */
+export const colorblindFamilies: readonly BlockFamily[] = [
+  {
+    id: "events",
+    light: { background: "#0072B2", ink: "#FFFFFF" },
+    dark: { background: "#0B4F7A", ink: "#D6EEFF" },
+  },
+  {
+    id: "messages",
+    light: { background: "#E69F00", ink: "#1A1200" },
+    dark: { background: "#6B4A00", ink: "#FFE8A3" },
+  },
+  {
+    id: "logic",
+    light: { background: "#009E73", ink: "#00120D" },
+    dark: { background: "#064C39", ink: "#CCF7EE" },
+  },
+  {
+    id: "text-numbers",
+    light: { background: "#D55E00", ink: "#1A0800" },
+    dark: { background: "#6E2A00", ink: "#FFE0CC" },
+  },
+  {
+    id: "variables-lists",
+    light: { background: "#CC79A7", ink: "#240B1A" },
+    dark: { background: "#5E2746", ink: "#FFD9E8" },
+  },
+  {
+    id: "users-groups",
+    light: { background: "#56B4E9", ink: "#062333" },
+    dark: { background: "#0E4C66", ink: "#CFF4FD" },
+  },
+  {
+    id: "database",
+    light: { background: "#F0E442", ink: "#231F00" },
+    dark: { background: "#5C5600", ink: "#FFF3A8" },
+  },
+  {
+    id: "games-economy",
+    light: { background: "#999999", ink: "#111111" },
+    dark: { background: "#3D3D3D", ink: "#F2F2F2" },
+  },
+  {
+    id: "shop-payments",
+    light: { background: "#8C564B", ink: "#FFFFFF" },
+    dark: { background: "#4E2C25", ink: "#F4E3DF" },
+  },
+  {
+    id: "discord",
+    light: { background: "#1B9E77", ink: "#00140E" },
+    dark: { background: "#0B4A38", ink: "#D5F5EA" },
+  },
+  {
+    id: "automation",
+    light: { background: "#7570B3", ink: "#020110" },
+    dark: { background: "#34305C", ink: "#E8E5FF" },
+  },
+  {
+    id: "game2d",
+    light: { background: "#E7298A", ink: "#240014" },
+    dark: { background: "#5C1038", ink: "#FFD6EA" },
+  },
+  {
+    id: "internet-api",
+    light: { background: "#66A61E", ink: "#0B1A00" },
+    dark: { background: "#2B4A0B", ink: "#E4F5D0" },
+  },
+  {
+    id: "ai",
+    light: { background: "#E6AB02", ink: "#1F1600" },
+    dark: { background: "#5A4300", ink: "#FFF0BD" },
+  },
+  {
+    id: "scheduling",
+    light: { background: "#A6761D", ink: "#1A1000" },
+    dark: { background: "#4D3410", ink: "#F5E8D8" },
+  },
+  {
+    id: "admin-stats",
+    light: { background: "#666666", ink: "#FFFFFF" },
+    dark: { background: "#2E2E2E", ink: "#F0F0F0" },
+  },
+  {
+    id: "custom-functions",
+    light: { background: "#1F78B4", ink: "#FFFFFF" },
+    dark: { background: "#0B3D5C", ink: "#D6EEFF" },
+  },
+] as const;
+
+export const blockFamilySymbols: Record<BlockFamilyId, string> = {
+  events: "▶",
+  messages: "✉",
+  logic: "◆",
+  "text-numbers": "№",
+  "variables-lists": "≡",
+  "users-groups": "●",
+  database: "▦",
+  "games-economy": "★",
+  "shop-payments": "¤",
+  discord: "◈",
+  automation: "⟳",
+  game2d: "▲",
+  "internet-api": "⬡",
+  ai: "✦",
+  scheduling: "◷",
+  "admin-stats": "◉",
+  "custom-functions": "ƒ",
+};
+
 export interface ThemePalette {
   background: string;
   surface: string;

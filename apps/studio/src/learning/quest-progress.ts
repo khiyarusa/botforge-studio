@@ -207,7 +207,7 @@ export function isTourCompleted(progress: QuestProgress, kind: TourKind, id: str
 export function findTourGrant(
   kind: TourKind,
   id: string,
-  locale: "en" | "fa",
+  locale: "en" | "fa" | "es" | "de" | "tr" | "ar",
 ): { xp: number; badgeId: string | null; badgeName: string | null; title: string } | null {
   if (kind === "quest") {
     const quest = getQuestDefinition(id);
@@ -215,11 +215,16 @@ export function findTourGrant(
     return {
       xp: quest.xp,
       badgeId: quest.badge.id,
-      badgeName: quest.badge.name[locale],
-      title: quest.title[locale],
+      badgeName: quest.badge.name[locale === "fa" ? "fa" : "en"],
+      title: quest.title[locale === "fa" ? "fa" : "en"],
     };
   }
   const item = GALLERY_ITEMS.find((candidate) => candidate.id === id);
   if (!item) return null;
-  return { xp: 10, badgeId: null, badgeName: null, title: item.title[locale] };
+  return {
+    xp: 10,
+    badgeId: null,
+    badgeName: null,
+    title: item.title[locale === "fa" ? "fa" : "en"],
+  };
 }

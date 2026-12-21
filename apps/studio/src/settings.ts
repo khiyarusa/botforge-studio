@@ -1,4 +1,7 @@
 import type { Locale } from "./i18n";
+import type { CalendarMode } from "./format";
+
+export type BlockPalette = "default" | "colorblind";
 
 export type Theme = "light" | "dark";
 export type TextSize = "normal" | "large" | "xlarge";
@@ -12,6 +15,8 @@ export interface AppSettings {
   highContrast: boolean;
   reduceMotion: boolean;
   persianNumerals: boolean;
+  calendar: CalendarMode;
+  blockPalette: BlockPalette;
   font: FontChoice;
   showEditorTools: boolean;
   gentleSounds: boolean;
@@ -28,6 +33,8 @@ export const defaultSettings: AppSettings = {
   highContrast: false,
   reduceMotion: false,
   persianNumerals: false,
+  calendar: "auto",
+  blockPalette: "default",
   font: "auto",
   showEditorTools: false,
   gentleSounds: false,
@@ -53,7 +60,11 @@ export function normalizeSettings(raw: unknown): AppSettings {
   const record = raw as Record<string, unknown>;
 
   return {
-    locale: pick(record.locale, ["en", "fa"] as const, defaultSettings.locale),
+    locale: pick(
+      record.locale,
+      ["en", "fa", "es", "de", "tr", "ar"] as const,
+      defaultSettings.locale,
+    ),
     theme: pick(record.theme, ["light", "dark"] as const, defaultSettings.theme),
     textSize: pick(
       record.textSize,
@@ -63,6 +74,16 @@ export function normalizeSettings(raw: unknown): AppSettings {
     highContrast: pickBoolean(record.highContrast, defaultSettings.highContrast),
     reduceMotion: pickBoolean(record.reduceMotion, defaultSettings.reduceMotion),
     persianNumerals: pickBoolean(record.persianNumerals, defaultSettings.persianNumerals),
+    calendar: pick(
+      record.calendar,
+      ["auto", "jalali", "gregorian"] as const,
+      defaultSettings.calendar,
+    ),
+    blockPalette: pick(
+      record.blockPalette,
+      ["default", "colorblind"] as const,
+      defaultSettings.blockPalette,
+    ),
     font: pick(
       record.font,
       ["auto", "inter", "vazirmatn", "ibm-plex", "noto-naskh", "jetbrains-mono"] as const,

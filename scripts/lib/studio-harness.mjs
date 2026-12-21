@@ -17,7 +17,15 @@ const MIME_TYPES = {
 };
 
 export function readLocale(root, locale) {
-  return JSON.parse(readFileSync(join(root, "apps/studio/src/locales", `${locale}.json`), "utf8"));
+  for (const candidate of [
+    join(root, "apps/studio/src/locales", `${locale}.json`),
+    join(root, "apps/studio/src/locales/community", `${locale}.json`),
+  ]) {
+    if (existsSync(candidate)) {
+      return JSON.parse(readFileSync(candidate, "utf8"));
+    }
+  }
+  throw new Error(`Missing locale ${locale}`);
 }
 
 export async function startStudioServer(root) {
@@ -110,6 +118,8 @@ export const REDUCED_SETTINGS = {
   highContrast: false,
   reduceMotion: true,
   persianNumerals: false,
+  calendar: "auto",
+  blockPalette: "default",
   font: "auto",
   showEditorTools: false,
   gentleSounds: false,

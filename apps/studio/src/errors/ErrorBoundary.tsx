@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { loadSettings } from "../settings";
+import { isRtlLocale } from "../i18n";
 import { localizedError } from "./catalog";
 import { downloadBugBundle, recordAnonymousCrash } from "./crash-reports";
 
@@ -29,7 +30,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
     const locale = loadSettings().locale;
     const text = localizedError("render-crash", locale);
-    const dir = locale === "fa" ? "rtl" : "ltr";
+    const dir = isRtlLocale(locale) ? "rtl" : "ltr";
     return (
       <main className="app-main error-boundary-screen" dir={dir}>
         <section className="editor-alert editor-alert-error" role="alert">

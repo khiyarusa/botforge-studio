@@ -138,3 +138,23 @@ describe("Blockly definitions and theme", () => {
     }
   });
 });
+
+describe("stage 27 color-safe block family alternative", () => {
+  it("uses distinct colors and symbol prefixes when the colorblind palette is on", () => {
+    const standard = buildBotForgeTheme(
+      { theme: "light", highContrast: false, font: "auto", blockPalette: "default" },
+      "en",
+    );
+    const colorblind = buildBotForgeTheme(
+      { theme: "light", highContrast: false, font: "auto", blockPalette: "colorblind" },
+      "en",
+    );
+    expect(colorblind.blockStyles.events?.colourPrimary).toBe("#0072B2");
+    expect(colorblind.blockStyles.events?.colourPrimary).not.toBe(
+      standard.blockStyles.events?.colourPrimary,
+    );
+    const toolbox = buildToolbox(en as Messages, [], true);
+    expect(toolbox.contents[0]?.name).toContain("▶");
+    expect(buildToolbox(en as Messages, [], false).contents[0]?.name).not.toContain("▶");
+  });
+});

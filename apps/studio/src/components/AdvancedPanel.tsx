@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@botforge/ui";
 
 import { APP_VERSION } from "../app-info";
-import { interpolate, useI18n } from "../i18n";
+import { LOCALE_NAMES, SUPPORTED_LOCALES, interpolate, useI18n, type Locale } from "../i18n";
 import { localizedPluginText, type PluginManifest } from "@botforge/blocks";
 
-import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
+import type { AppSettings, BlockPalette, FontChoice, TextSize, Theme } from "../settings";
+import type { CalendarMode } from "../format";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { BugReportDialog } from "./BugReportDialog";
@@ -65,7 +66,7 @@ export function AdvancedPanel({
   onReset,
   onOpenBackup = undefined,
 }: AdvancedPanelProps) {
-  const { t, locale } = useI18n();
+  const { t, locale, date } = useI18n();
   const pluginThemes = plugins.flatMap((plugin) => plugin.themes ?? []);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
@@ -187,6 +188,22 @@ export function AdvancedPanel({
               </div>
             </fieldset>
 
+            <div className="settings-field">
+              <label htmlFor="language-select">{t.advanced.language}</label>
+              <select
+                id="language-select"
+                value={settings.locale}
+                onChange={(event) => onChange({ locale: event.target.value as Locale })}
+              >
+                {SUPPORTED_LOCALES.map((code) => (
+                  <option key={code} value={code}>
+                    {LOCALE_NAMES[code]}
+                  </option>
+                ))}
+              </select>
+              <small className="field-hint">{t.advanced.languageHint}</small>
+            </div>
+
             {pluginThemes.length > 0 ? (
               <div className="settings-field">
                 <label htmlFor="plugin-theme-select">{t.advanced.pluginTheme}</label>
@@ -254,6 +271,30 @@ export function AdvancedPanel({
                 <small>{t.advanced.contrastHint}</small>
               </span>
             </label>
+
+            <fieldset className="settings-field">
+              <legend>{t.advanced.colorblind}</legend>
+              <div className="segmented">
+                {(
+                  [
+                    { value: "default", label: t.advanced.colorblindDefault },
+                    { value: "colorblind", label: t.advanced.colorblind },
+                  ] as ReadonlyArray<{ value: BlockPalette; label: string }>
+                ).map((option) => (
+                  <label key={option.value} className="segment">
+                    <input
+                      type="radio"
+                      name="block-palette"
+                      value={option.value}
+                      checked={settings.blockPalette === option.value}
+                      onChange={() => onChange({ blockPalette: option.value })}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+              <small className="field-hint">{t.advanced.colorblindHint}</small>
+            </fieldset>
           </section>
 
           <section className="settings-group" aria-labelledby="settings-motion">
@@ -298,6 +339,22 @@ export function AdvancedPanel({
                 <small>{t.advanced.persianNumeralsHint}</small>
               </span>
             </label>
+            <div className="settings-field">
+              <label htmlFor="calendar-select">{t.advanced.calendar}</label>
+              <select
+                id="calendar-select"
+                value={settings.calendar}
+                onChange={(event) => onChange({ calendar: event.target.value as CalendarMode })}
+              >
+                <option value="auto">{t.advanced.calendarAuto}</option>
+                <option value="jalali">{t.advanced.calendarJalali}</option>
+                <option value="gregorian">{t.advanced.calendarGregorian}</option>
+              </select>
+              <small className="field-hint">{t.advanced.calendarHint}</small>
+              <p className="calendar-preview" data-testid="calendar-preview">
+                {interpolate(t.advanced.today, { date: date(new Date().toISOString()) })}
+              </p>
+            </div>
             <label className="toggle-row">
               <input
                 type="checkbox"

@@ -933,13 +933,13 @@ export interface PluginLocaleEntry {
   options?: Record<string, string>;
 }
 
-export function localizedPluginText(text: LocalizedText, locale: "en" | "fa"): string {
+export function localizedPluginText(text: LocalizedText, locale: string): string {
   return locale === "fa" ? (text.fa ?? text.en) : text.en;
 }
 
 export function pluginLocaleEntries(
   plugin: PluginManifest,
-  locale: "en" | "fa",
+  locale: string,
 ): Record<string, PluginLocaleEntry> {
   const entries: Record<string, PluginLocaleEntry> = {};
   for (const block of plugin.blocks) {

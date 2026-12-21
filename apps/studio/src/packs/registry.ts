@@ -132,7 +132,7 @@ export function pluginSignature(plugins: readonly PluginManifest[]): string {
 export function withPluginMessages(
   messages: Messages,
   plugins: readonly PluginManifest[],
-  locale: "en" | "fa",
+  locale: string,
 ): Messages {
   if (plugins.length === 0) {
     return messages;

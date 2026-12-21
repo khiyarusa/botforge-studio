@@ -56,3 +56,7 @@
 ## Stage 26 — data, backup and analytics budgets
 - Frontend bundle stays within all stage 19 budgets (entry ~130KB gzip class, total JS <500KB, CSS <35KB); new dialogs are code-split into the main app chunk. CI includes the automated encrypted restore drill step.
 
+## Stage 27 — accessibility/i18n CI and budgets
+- CI (Linux) now runs locale audit, plain-language audit, keyboard-only build, axe-core a11y scan and 46-screenshot suite (EN/FA/AR/ES/DE); artifacts include `a11y-report.json` and `keyboard-build-report.json`.
+- Frontend budgets stay green after adding the keyboard panel and six-locale bundle: 5 chunks, entry 138,700 B gzip, total JS 472,023 B gzip, CSS 22,505 B gzip, largest raw 829,304 B.
+

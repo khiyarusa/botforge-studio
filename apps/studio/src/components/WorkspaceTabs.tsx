@@ -27,15 +27,14 @@ export function WorkspaceTabs({
   }
   return (
     <nav className="workspace-tabs" aria-label={t.tabs.label}>
-      <div className="workspace-tab-list" role="tablist" aria-label={t.tabs.label}>
+      <div className="workspace-tab-list">
         {tabs.map((project) => {
           const active = project.id === activeId;
           return (
             <div key={project.id} className={`workspace-tab${active ? " active" : ""}`}>
               <button
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-current={active ? "page" : undefined}
                 className="workspace-tab-button"
                 onClick={() => onSwitchTab(project.id)}
               >

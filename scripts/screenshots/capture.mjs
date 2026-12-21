@@ -22,6 +22,12 @@ const outDir = resolve(
 mkdirSync(outDir, { recursive: true });
 const en = readLocale(root, "en");
 const fa = readLocale(root, "fa");
+const communityLocales = {
+  es: readLocale(root, "es"),
+  de: readLocale(root, "de"),
+  tr: readLocale(root, "tr"),
+  ar: readLocale(root, "ar"),
+};
 
 async function capture(page, name) {
   await page.waitForTimeout(300);
@@ -108,6 +114,9 @@ try {
   await page.getByRole("button", { name: en.app.advanced }).click();
   await page.getByRole("dialog", { name: en.advanced.title }).waitFor();
   results.push(await capture(page, "en-advanced"));
+  await page.locator("#calendar-select").scrollIntoViewIfNeeded();
+  await page.getByTestId("calendar-preview").waitFor();
+  results.push(await capture(page, "en-accessibility-settings"));
   await page.getByRole("button", { name: en.advanced.close }).click();
 
   await page.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) }).click();
@@ -117,6 +126,13 @@ try {
   await page.getByRole("button", { name: en.onboarding.skip }).click();
   await page.locator(".editor-header").waitFor();
   results.push(await capture(page, "en-editor"));
+  await page.getByRole("button", { name: en.accessibility.openKeyboardCanvas }).click();
+  await page.getByTestId("keyboard-canvas").waitFor();
+  await page.locator("#keyboard-add-block").waitFor();
+  await page.getByRole("button", { name: en.accessibility.addBlockButton }).click();
+  await page.locator("[data-keyboard-block]").first().waitFor();
+  results.push(await capture(page, "en-keyboard-canvas"));
+  await page.getByRole("button", { name: en.accessibility.closeKeyboardCanvas }).click();
   await page.getByRole("button", { name: en.libraries.button }).click();
   await page.getByRole("dialog", { name: en.libraries.title }).waitFor();
   results.push(await capture(page, "en-library"));
@@ -213,6 +229,10 @@ try {
   await page.getByRole("button", { name: fa.app.advanced }).click();
   await page.getByRole("dialog", { name: fa.advanced.title }).waitFor();
   results.push(await capture(page, "fa-advanced"));
+  await page.locator("#calendar-select").scrollIntoViewIfNeeded();
+  await page.getByTestId("calendar-preview").waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-accessibility-settings"));
   await page.getByRole("button", { name: fa.advanced.close }).click();
 
   await page.getByRole("button", { name: new RegExp(fa.cards.learnTitle) }).click();
@@ -234,6 +254,14 @@ try {
   await page.getByRole("button", { name: fa.onboarding.skip }).click();
   await page.locator(".editor-header").waitFor();
   results.push(await capture(page, "fa-editor"));
+  await page.getByRole("button", { name: fa.accessibility.openKeyboardCanvas }).click();
+  await page.getByTestId("keyboard-canvas").waitFor();
+  await page.locator("#keyboard-add-block").waitFor();
+  await page.getByRole("button", { name: fa.accessibility.addBlockButton }).click();
+  await page.locator("[data-keyboard-block]").first().waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-keyboard-canvas"));
+  await page.getByRole("button", { name: fa.accessibility.closeKeyboardCanvas }).click();
   await page.getByRole("button", { name: fa.libraries.button }).click();
   await page.getByRole("dialog", { name: fa.libraries.title }).waitFor();
   await assertRtl(page);
@@ -295,6 +323,25 @@ try {
   await page.getByRole("button", { name: fa.app.themeToDark }).click();
   await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   results.push(await capture(page, "fa-dark-home"));
+
+  for (const [code, messages] of Object.entries(communityLocales)) {
+    await page.evaluate((locale) => {
+      const raw = JSON.parse(window.localStorage.getItem("botforge.settings.v1") || "{}");
+      window.localStorage.setItem(
+        "botforge.settings.v1",
+        JSON.stringify({ ...raw, locale, theme: "light", blockPalette: "colorblind" }),
+      );
+    }, code);
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: messages.app.homeTitle }).waitFor();
+    const dir = await page.evaluate(() => document.documentElement.dir);
+    if (code === "ar") {
+      await assertRtl(page);
+    } else if (dir !== "ltr") {
+      throw new Error(`${code} expected ltr, got ${dir}`);
+    }
+    results.push(await capture(page, `${code}-home`));
+  }
 
   const summary = {
     generatedAt: new Date().toISOString(),

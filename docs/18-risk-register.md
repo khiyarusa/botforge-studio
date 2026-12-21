@@ -48,4 +48,8 @@
 | Multiple bots leak tokens between each other or into project files | Profiles store metadata only; tokens go to OS keychain scoped by projectId:profileId; mocked tests verify localStorage has no secrets; browser shows unavailable |
 | Analytics collects private user data | Only event/funnel names and counts; user id one-way hashed with FNV-1a; no message content; self-hosted tables/dashboard |
 | Bot data restore endpoint abused | Requires admin Bearer token; strict payload/size validation; restores only numeric variables/string tables, never executes SQL |
+| Keyboard or screen-reader users cannot build bots | Full DOM Keyboard canvas with live-region announcements, skip links, focus-visible outlines; automated keyboard-only welcome-bot build in CI |
+| Color is the only way to tell block families apart | Color-safe WCAG-AA palette toggle plus unique symbols per family in toolbox and keyboard panel; tests cover contrast and symbols |
+| Community translations break keys/placeholders or introduce complex wording | Locale audit requires subset keys, non-empty strings and placeholder parity; plain-language audit/test caps sentence length and jargon |
+| Mixed RTL/LTR text corrupts names or dates | `<bdi>` isolation on user content, RTL tests and Arabic screenshot/axe coverage; explicit Jalali/Gregorian calendar formatting tests |
 

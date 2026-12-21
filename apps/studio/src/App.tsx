@@ -14,7 +14,7 @@ import { RecentView } from "./components/RecentView";
 import { TemplatesView } from "./components/TemplatesView";
 import { WorkspaceTabs } from "./components/WorkspaceTabs";
 import { EditorView } from "./editor/EditorView";
-import { I18nProvider, useI18n } from "./i18n";
+import { I18nProvider, isRtlLocale, useI18n } from "./i18n";
 import {
   createProjectFile,
   emptyWorkspaceState,
@@ -371,7 +371,7 @@ export function App() {
   const advancedButtonRef = useRef<HTMLButtonElement>(null);
   const wasAdvancedOpen = useRef(false);
 
-  const direction = settings.locale === "fa" ? "rtl" : "ltr";
+  const direction = isRtlLocale(settings.locale) ? "rtl" : "ltr";
 
   useEffect(() => {
     const root = document.documentElement;
@@ -381,6 +381,7 @@ export function App() {
     root.dataset.textSize = settings.textSize;
     root.dataset.contrast = settings.highContrast ? "high" : "normal";
     root.dataset.reducedMotion = settings.reduceMotion ? "true" : "false";
+    root.dataset.blockPalette = settings.blockPalette;
     root.dataset.font = settings.font;
     saveSettings(settings);
   }, [direction, settings]);
@@ -789,7 +790,11 @@ export function App() {
   }
 
   return (
-    <I18nProvider locale={settings.locale} persianNumerals={settings.persianNumerals}>
+    <I18nProvider
+      locale={settings.locale}
+      persianNumerals={settings.persianNumerals}
+      calendar={settings.calendar}
+    >
       <StudioFrame
         settings={settings}
         view={view}

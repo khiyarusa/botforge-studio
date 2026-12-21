@@ -1,0 +1,235 @@
+{
+  "generatedAt": "2026-12-21T22:13:43.084Z",
+  "blocking": 0,
+  "screens": [
+    {
+      "screen": "en-home",
+      "violations": []
+    },
+    {
+      "screen": "en-accessibility-settings",
+      "violations": [
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "nodes": [
+            {
+              "target": [
+                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(3)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-onboarding",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-editor",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-keyboard-canvas",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-analytics-dashboard",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-backup-center",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-bot-profiles",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "fa-home-rtl",
+      "violations": []
+    },
+    {
+      "screen": "fa-accessibility-settings",
+      "violations": [
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "nodes": [
+            {
+              "target": [
+                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(3)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "ar-home-rtl",
+      "violations": [
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "nodes": [
+            {
+              "target": [
+                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(3)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "es-home",
+      "violations": []
+    },
+    {
+      "screen": "de-home",
+      "violations": []
+    }
+  ]
+}

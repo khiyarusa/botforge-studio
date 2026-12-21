@@ -10,7 +10,7 @@ import {
 import { Icon } from "@botforge/ui";
 import type * as BlocklyTypes from "blockly/core";
 
-import { interpolate, useI18n, type Messages } from "../i18n";
+import { interpolate, isRtlLocale, useI18n, type Messages } from "../i18n";
 import { blocklyStateToIr } from "../ir/from-blockly";
 import type { ProjectIr, ProjectDatabase, ProjectMiniApp, ValidationReport } from "../ir/types";
 import { DatabaseDesigner } from "../database/DatabaseDesigner";
@@ -46,6 +46,7 @@ import { ValidationToolboxDialog } from "../components/ValidationToolboxDialog";
 import { BackupCenterDialog } from "../components/BackupCenterDialog";
 import { BotProfilesDialog } from "../components/BotProfilesDialog";
 import { AnalyticsDashboardDialog } from "../components/AnalyticsDashboardDialog";
+import { KeyboardCanvasPanel } from "../components/KeyboardCanvasPanel";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -222,6 +223,8 @@ export function EditorView({
   const [validationToolsOpen, setValidationToolsOpen] = useState(false);
   const [botProfilesOpen, setBotProfilesOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [keyboardCanvasOpen, setKeyboardCanvasOpen] = useState(false);
+  const [editorAnnouncement, setEditorAnnouncement] = useState("");
   const [backupOpen, setBackupOpen] = useState(false);
   const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
   const [analysisChecking, setAnalysisChecking] = useState(true);
@@ -476,13 +479,17 @@ export function EditorView({
     }
 
     host.innerHTML = "";
-    const isRtl = locale === "fa";
+    const isRtl = isRtlLocale(locale);
     tuneBlocklyMagnets();
 
     let workspace: BlocklyTypes.WorkspaceSvg;
     try {
       workspace = Blockly.inject(host, {
-        toolbox: buildToolbox(blockMessagesRef.current, pluginDefsRef.current),
+        toolbox: buildToolbox(
+          blockMessagesRef.current,
+          pluginDefsRef.current,
+          settingsRef.current.blockPalette === "colorblind",
+        ),
         renderer: "zelos",
         theme: buildBotForgeTheme(settingsRef.current, locale),
         rtl: isRtl,
@@ -689,7 +696,14 @@ export function EditorView({
       return;
     }
     workspace.setTheme(buildBotForgeTheme(settingsRef.current, locale));
-  }, [locale, settings.font, settings.highContrast, settings.theme]);
+    workspace.updateToolbox(
+      buildToolbox(
+        blockMessagesRef.current,
+        pluginDefsRef.current,
+        settingsRef.current.blockPalette === "colorblind",
+      ),
+    );
+  }, [locale, settings.font, settings.highContrast, settings.theme, settings.blockPalette]);
 
   // Highlight the block that the simulator is currently executing.
   useEffect(() => {
@@ -1438,6 +1452,22 @@ export function EditorView({
 
   return (
     <div className="view view-editor">
+      <a
+        className="skip-link editor-skip-link"
+        href="#keyboard-canvas"
+        onClick={(event) => {
+          event.preventDefault();
+          setKeyboardCanvasOpen(true);
+          window.requestAnimationFrame(() => {
+            document.getElementById("keyboard-canvas")?.focus();
+          });
+        }}
+      >
+        {t.accessibility.skipToCanvas}
+      </a>
+      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {editorAnnouncement}
+      </div>
       <div className="editor-header">
         <div className="editor-title-group">
           <button type="button" className="back-button" onClick={onBackHome}>
@@ -1698,6 +1728,16 @@ export function EditorView({
         <button
           type="button"
           className="toolbar-button"
+          onClick={() => setKeyboardCanvasOpen((open) => !open)}
+          aria-label={t.accessibility.openKeyboardCanvas}
+          aria-pressed={keyboardCanvasOpen}
+          title={t.accessibility.openKeyboardCanvas}
+        >
+          <Icon name="group" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
           onClick={() => setBotProfilesOpen(true)}
           aria-label={t.botProfiles.title}
           title={t.botProfiles.title}
@@ -1920,12 +1960,24 @@ export function EditorView({
             </div>
           ) : null}
 
+          {keyboardCanvasOpen ? (
+            <KeyboardCanvasPanel
+              workspace={workspaceRef.current}
+              definitions={[...CORE_BLOCKS, ...pluginDefsRef.current]}
+              onSelectBlock={(blockId) => setSelectedBlockId(blockId)}
+              onAnnounce={(text) => setEditorAnnouncement(text)}
+              onClose={() => setKeyboardCanvasOpen(false)}
+            />
+          ) : null}
+
           <div className="workspace-stage" data-tour="workspace">
             <div
+              id="botforge-canvas"
               ref={hostRef}
               className="blockly-host"
               role="application"
               aria-label={t.editor.workspaceLabel}
+              tabIndex={0}
             />
 
             {blockCount === 0 ? (
