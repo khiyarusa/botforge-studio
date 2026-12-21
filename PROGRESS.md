@@ -1016,8 +1016,14 @@
 - `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری.
 - اسکرین‌شات‌ها: هیچ صفحه UI در این مرحله تغییر نکرد؛ همان ۳۰ اسکرین‌شات EN/FA RTL در CI سبز است.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار commit و اجرای CI لینوکس + Windows build.
+### شاهد CI (commit `5afb06a` شامل رفع ردیابی Cargo.lockها)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50864279150](https://github.com/khiyarusa/botforge-studio/actions/runs/50864279150)
+  - Docs and repository checks ✅ — repo audit/سکرت/لایسنس + `check_template_supply_chain` (۳۶ مثال) + اسکن OSV (`docs/bench/osv-scan-report.json`، ۲۹۲ کامپوننت، ۰ آسیب‌پذیری اقدام‌پذیر)
+  - Format, lint, typecheck, test and build (Node) ✅ — ۲۶۲ تست TS + بودجه فرانت‌اند + CLI smoke + ۳۰ اسکرین‌شات EN/FA RTL
+  - Rust format, clippy and tests ✅ — ۷۳ تست Rust شامل `capability_matrix` و committed examples با `--locked`؛ Export budgets ✅
+  - Generated Python/TypeScript/Rust export checks ✅ — تست‌های همه نمونه‌ها، conformance ۲۴۰ برنامه‌ای روی سه زبان، تست بار ۱k/10k و artifact `load-report`
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50864279306](https://github.com/khiyarusa/botforge-studio/actions/runs/50864279306)؛ ساخت/CLI smoke/benchmark/walkthrough/NSIS و نصب تمیز سبز.
+- اجرای اولیه CI (۵۰۸۶۲۴۱۲۶۲۷) به‌خاطر ignore بودن `examples/rust/**/Cargo.lock` شکست خورد؛ قاعده ignore حذف، همه lockfileها کامیت و در `5afb06a` سبز شد.
 
 ### عمداً به مرحله بعد ماند
 - تست بار شبکه‌ای/چندپروسه‌ای با Redis واقعی و بار تلگرام واقعی (نیاز سرویس/توکن) به CI/محیط استقرار موکول است؛ در این مرحله بار درون‌پروسه‌ای Logic و صف با سرور RESP ساختگی سنجیده شد.
