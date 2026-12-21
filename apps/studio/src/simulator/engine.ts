@@ -3,6 +3,13 @@ import { getBlockDefinition } from "@botforge/blocks";
 import type { IrBlock, IrFieldValue, ProjectIr } from "../ir/types";
 import { isValidMiniAppUrl, parseMiniAppScore } from "../miniapp/model";
 import { maskText, regexMatches, sanitizeText } from "../learning/validation-blocks";
+import {
+  analyticsDau,
+  analyticsErrorRate,
+  analyticsEventCount,
+  recordAnalyticsEvent,
+  recordAnalyticsFunnel,
+} from "../analytics/model";
 
 export interface FakeUser {
   id: number;
@@ -87,6 +94,8 @@ export interface SimulatorState {
   nextMessageId: number;
   virtualNow: number;
   lastError: string;
+  updatesCount: number;
+  errorsCount: number;
 }
 
 export function createGameState(): GameState {
@@ -170,6 +179,8 @@ export function createSimulatorState(): SimulatorState {
     nextMessageId: 1,
     virtualNow: 0,
     lastError: "",
+    updatesCount: 0,
+    errorsCount: 0,
   };
 }
 
@@ -185,6 +196,8 @@ export function cloneSimulatorState(state: SimulatorState): SimulatorState {
     nextMessageId: state.nextMessageId,
     virtualNow: state.virtualNow,
     lastError: state.lastError,
+    updatesCount: state.updatesCount,
+    errorsCount: state.errorsCount,
   };
 }
 
@@ -725,6 +738,25 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
       recordStep();
       return { kind: "number", value: context.miniAppScore };
     }
+    case "analytics_count": {
+      const eventName = asText(evaluateInput(block, "event", context));
+      recordStep();
+      return { kind: "number", value: analyticsEventCount(context.state.tables, eventName) };
+    }
+    case "analytics_dau": {
+      recordStep();
+      return {
+        kind: "number",
+        value: analyticsDau(context.state.tables, context.state.virtualNow),
+      };
+    }
+    case "analytics_error_rate": {
+      recordStep();
+      return {
+        kind: "number",
+        value: analyticsErrorRate(context.state.updatesCount, context.state.errorsCount),
+      };
+    }
     default:
       return undefined;
   }
@@ -935,6 +967,34 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
         context.steps.push({ blockId: block.id, error: message });
         throw new SimulatedRuntimeError(message);
       }
+      break;
+    }
+    case "analytics_track": {
+      const eventName = asText(evaluateInput(block, "event", context));
+      const updated = recordAnalyticsEvent(
+        context.state.tables,
+        eventName,
+        String(context.user.id),
+        context.state.virtualNow,
+      );
+      context.steps.push({
+        blockId: block.id,
+        table: { key: updated.eventKey, value: updated.eventValue },
+      });
+      context.steps.push({ blockId: block.id, table: { key: updated.dauKey, value: "1" } });
+      break;
+    }
+    case "analytics_funnel": {
+      const stepName = asText(evaluateInput(block, "step", context));
+      const order = fieldNumber(block, "order");
+      const updated = recordAnalyticsFunnel(
+        context.state.tables,
+        stepName,
+        order,
+        String(context.user.id),
+        context.state.virtualNow,
+      );
+      context.steps.push({ blockId: block.id, table: updated });
       break;
     }
     case "number_set": {
@@ -1530,6 +1590,7 @@ export function runSimulation(
     state.virtualNow = Math.max(0, options.virtualTime);
   }
   state.lastError = "";
+  state.updatesCount += 1;
   const byId = new Map(ir.blocks.map((block) => [block.id, block]));
   const user: FakeUser = {
     id: 1001,
@@ -1583,6 +1644,7 @@ export function runSimulation(
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       state.lastError = message;
+      state.errorsCount += 1;
       errors.push(message);
       context.steps.push({ blockId: eventBlock.id, error: message });
     }

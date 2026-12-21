@@ -283,6 +283,8 @@ describe("simulator engine", () => {
       nextMessageId: 1,
       virtualNow: 0,
       lastError: "",
+      updatesCount: 0,
+      errorsCount: 0,
     };
     const result = runSimulation(welcomeBot, { text: "/start" }, { previousState: state });
     expect(result.finalState.variables.score).toBe(7);
@@ -1168,5 +1170,92 @@ describe("stage 24 reliability, async, testing and validation blocks", () => {
       { text: "hello" },
     );
     expect(invalid.newMessages).toEqual([]);
+  });
+});
+
+describe("stage 26 analytics, backup restore and migration blocks", () => {
+  it("tracks privacy-safe events, funnels, DAU and error rate", () => {
+    const bot = project([
+      { id: "evt", type: "event_command", fields: { command: "/track" }, next: "track" },
+      {
+        id: "track",
+        type: "analytics_track",
+        inputs: { event: "event-name" },
+        next: "funnel",
+      },
+      { id: "event-name", type: "text_literal", fields: { value: "order_paid" } },
+      {
+        id: "funnel",
+        type: "analytics_funnel",
+        inputs: { step: "step-name" },
+        fields: { order: 1 },
+        next: "send",
+      },
+      { id: "step-name", type: "text_literal", fields: { value: "pay" } },
+      { id: "send", type: "send_message", inputs: { text: "joined" } },
+      { id: "joined", type: "text_join", inputs: { a: "prefix", b: "count-text" } },
+      { id: "prefix", type: "text_literal", fields: { value: "Count:" } },
+      { id: "count-text", type: "number_to_text", inputs: { number: "count" } },
+      {
+        id: "count",
+        type: "analytics_count",
+        inputs: { event: "event-name-2" },
+      },
+      { id: "event-name-2", type: "text_literal", fields: { value: "order_paid" } },
+      { id: "stats-evt", type: "event_command", fields: { command: "/stats" }, next: "if" },
+      {
+        id: "if",
+        type: "logic_if",
+        inputs: { condition: "dau-cmp" },
+        statements: { do: "send-dau" },
+      },
+      {
+        id: "dau-cmp",
+        type: "logic_compare_number",
+        fields: { operator: ">" },
+        inputs: { a: "dau", b: "zero" },
+      },
+      { id: "dau", type: "analytics_dau" },
+      { id: "zero", type: "number_literal", fields: { value: 0 } },
+      { id: "send-dau", type: "send_message", inputs: { text: "rate-text" } },
+      { id: "rate-text", type: "text_join", inputs: { a: "label", b: "rate-num" } },
+      { id: "label", type: "text_literal", fields: { value: "Rate:" } },
+      { id: "rate-num", type: "number_to_text", inputs: { number: "rate" } },
+      { id: "rate", type: "analytics_error_rate" },
+      { id: "boom-evt", type: "event_command", fields: { command: "/boom" }, next: "boom" },
+      {
+        id: "boom",
+        type: "assert_condition",
+        fields: { label: "boom" },
+        inputs: { condition: "no" },
+      },
+      { id: "no", type: "boolean_literal", fields: { value: "false" } },
+    ]);
+    const now = 5 * 86_400_000;
+    const first = runSimulation(bot, { text: "/track" }, { virtualTime: now });
+    expect(first.newMessages[0]?.text).toBe("Count:1");
+    expect(first.finalState.tables["analytics:event:order_paid"]).toBe("1");
+    expect(first.finalState.tables["analytics:funnel:01:pay"]).toBe("1");
+    expect(Object.keys(first.finalState.tables).some((key) => key.includes("1001"))).toBe(false);
+    const stats = runSimulation(
+      bot,
+      { text: "/stats" },
+      { previousState: first.finalState, virtualTime: now },
+    );
+    expect(stats.newMessages[0]?.text).toBe("Rate:0");
+    const broken = runSimulation(
+      bot,
+      { text: "/boom" },
+      { previousState: stats.finalState, virtualTime: now },
+    );
+    expect(broken.errors).toEqual(["boom failed"]);
+    const afterError = runSimulation(
+      bot,
+      { text: "/stats" },
+      { previousState: broken.finalState, virtualTime: now },
+    );
+    expect(afterError.newMessages[0]?.text).toBe("Rate:25");
+    expect(afterError.finalState.updatesCount).toBe(4);
+    expect(afterError.finalState.errorsCount).toBe(1);
   });
 });

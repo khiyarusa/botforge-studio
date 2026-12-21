@@ -95,6 +95,11 @@ test("admin stats, backup and segments work locally", async () => {
   const backup = logic.adminBackupJson();
   assert.ok(backup.includes('"project"'));
   assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
+  assert.equal(logic.restoreBackupJson(backup), true);
+  assert.equal(logic.restoreBackupJson("{ nope"), false);
+  assert.equal(logic.restoreBackupJson(JSON.stringify({ variables: { restore_check: 3 }, tables: { restore_k: "ok" } })), true);
+  assert.equal(logic.variables["restore_check"], 3);
+  assert.equal(logic.tables["restore_k"], "ok");
 });
 
 test("redis queue RESP helpers round-trip", () => {

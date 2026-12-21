@@ -993,6 +993,43 @@
         "delay_ms": "1000"
       },
       "options": {}
+    },
+    "analytics_track": {
+      "name": "Track event",
+      "description": "Counts a privacy-friendly event and marks today's active user with a one-way hash. No message text is stored.",
+      "sentence": "track analytics event %1",
+      "options": {},
+      "defaults": {}
+    },
+    "analytics_funnel": {
+      "name": "Funnel step",
+      "description": "Counts a funnel step in order so drop-off can be seen in the dashboard.",
+      "sentence": "funnel step %1 at order %2",
+      "defaults": {
+        "order": "1"
+      },
+      "options": {}
+    },
+    "analytics_count": {
+      "name": "Event count",
+      "description": "Returns how many times an analytics event was tracked.",
+      "sentence": "event count for %1",
+      "options": {},
+      "defaults": {}
+    },
+    "analytics_dau": {
+      "name": "Daily active users",
+      "description": "Counts unique active user hashes for today. Raw user ids are never stored.",
+      "sentence": "daily active users today",
+      "options": {},
+      "defaults": {}
+    },
+    "analytics_error_rate": {
+      "name": "Error rate %",
+      "description": "Returns the error rate as a percentage of handled updates, rounded to two decimals.",
+      "sentence": "error rate percent",
+      "options": {},
+      "defaults": {}
     }
   },
   "editor": {
@@ -1453,7 +1490,25 @@
       "db.invalid_reference": "A reference points to a missing table or column.",
       "db.multiple_primary_keys": "A table can have only one primary key column.",
       "db.invalid_relation": "A relationship points to a missing table."
-    }
+    },
+    "mysql": "MySQL / MariaDB (SQL files)",
+    "migrationDesigner": "Migration designer",
+    "migrationDesignerHint": "Preview schema changes, check rollback safety and generate seed data SQL for the selected engine (SQLite, PostgreSQL or MySQL).",
+    "pendingChanges": "Pending schema changes",
+    "noPendingChanges": "No pending schema changes. Edit tables, then press Apply to create a migration.",
+    "safeMigration": "Safe migration: rollback is available.",
+    "destructiveMigration": "Destructive migration: dropping tables or columns cannot be rolled back automatically.",
+    "rollbackLast": "Roll back last migration",
+    "rolledBack": "Last safe migration rolled back.",
+    "rollbackNoMigration": "No migration is available to roll back.",
+    "rollbackUnsafe": "This migration contains destructive drops and cannot be rolled back automatically.",
+    "rollbackReady": "The latest migration can be rolled back safely.",
+    "rollbackSafe": "rollback safe",
+    "rollbackUnsafeBadge": "no auto rollback",
+    "seedSql": "Seed data SQL",
+    "seedSqlEmpty": "Add sample rows in the table designer to preview seed SQL.",
+    "copySql": "Copy SQL",
+    "sqlCopied": "Seed SQL copied."
   },
   "learning": {
     "pathTitle": "Your learning path",
@@ -2317,5 +2372,118 @@
       "phone": "Phone",
       "card": "Card number"
     }
+  },
+  "backup": {
+    "title": "Backup center",
+    "subtitle": "Encrypted project backups, bot data backup/restore and scheduled restore drills.",
+    "open": "Backup center",
+    "close": "Close",
+    "passphrase": "Backup passphrase",
+    "passphraseHint": "At least 4 characters",
+    "passphraseNote": "The passphrase stays in memory only. Encrypted backups use AES-256-GCM with PBKDF2-SHA256.",
+    "projectsTitle": "Project backups",
+    "projectsHint": "Export every project in one file, or restore a backup by merging or replacing projects.",
+    "encryptProjects": "Encrypt project backup",
+    "createProjects": "Create project backup",
+    "loadFile": "Load backup file",
+    "projectsJson": "Project backup JSON",
+    "projectsJsonPlaceholder": "Paste a botforge.backup.v1 JSON here…",
+    "restoreMode": "Restore mode",
+    "merge": "Merge (keep other projects)",
+    "replace": "Replace all projects",
+    "restoreProjects": "Restore projects",
+    "projectsCreated": "Project backup is ready and downloaded.",
+    "projectsRestored": "Restored {{count}} project(s): {{names}}",
+    "botTitle": "Bot data backup",
+    "botHint": "Download or restore variables and tables from a running bot's admin API.",
+    "botUrl": "Bot base URL",
+    "botToken": "Admin token",
+    "botTokenNote": "The token stays in memory only and is never saved.",
+    "downloadBot": "Download bot backup",
+    "encryptBot": "Encrypt bot backup",
+    "encryptBotNow": "Encrypt stored JSON",
+    "restoreBot": "Restore bot data",
+    "botJson": "Bot backup JSON",
+    "botJsonPlaceholder": "Paste bot backup JSON or an encrypted envelope…",
+    "botDownloaded": "Bot backup downloaded into the editor.",
+    "botEncrypted": "Bot backup encrypted in the editor.",
+    "botRestored": "Bot data restored.",
+    "scheduleTitle": "Scheduled backups",
+    "scheduleEnable": "Enable scheduled backups",
+    "intervalDays": "Every N days",
+    "scheduleStatus": "{{status}} · {{count}} scheduled backup(s) saved locally",
+    "due": "Backup due",
+    "notDue": "Not due yet",
+    "runScheduled": "Run scheduled backup now",
+    "runDrill": "Run restore drill",
+    "drillHint": "Runs encrypted backup → decrypt → validate without touching live data.",
+    "drillPassed": "Restore drill passed for {{count}} project(s).",
+    "drillFailed": "Restore drill failed.",
+    "scheduledDone": "Scheduled backup stored for {{count}} project(s).",
+    "errors": {
+      "invalid_format": "This file is not a valid BotForge backup.",
+      "wrong_passphrase": "The passphrase is wrong or the backup is damaged.",
+      "passphrase_required": "Enter the backup passphrase first.",
+      "encryption_unavailable": "Encryption is not available in this environment.",
+      "invalid_payload": "The backup data is incomplete or invalid.",
+      "no_projects": "Create a project before running a restore drill.",
+      "storage_failed": "Could not reach or write storage."
+    }
+  },
+  "botProfiles": {
+    "title": "Bot profiles & secrets",
+    "subtitle": "Manage multiple bots for {{name}}. Shared block libraries work across projects; tokens stay in the OS keychain.",
+    "close": "Close",
+    "addProfile": "Add bot",
+    "empty": "No bot profiles yet. Add one to keep its token name, webhook and keychain secret separate.",
+    "unnamed": "Unnamed bot",
+    "active": "Active bot",
+    "removeProfile": "Remove bot",
+    "name": "Bot name",
+    "username": "Bot username (optional)",
+    "tokenEnv": "Token env variable",
+    "webhookUrl": "Webhook URL (optional)",
+    "secret": "Bot token secret (keychain only)",
+    "secretPlaceholder": "Paste token to save in OS keychain",
+    "saveSecret": "Save secret",
+    "deleteSecret": "Delete secret",
+    "secretSaved": "Secret saved in the OS keychain.",
+    "secretDeleted": "Secret removed from the OS keychain.",
+    "secretSavedBadge": "Saved in keychain",
+    "secretMissing": "Not saved",
+    "keychainReady": "OS keychain is available. Secrets never enter localStorage or project files.",
+    "keychainUnavailable": "OS keychain is unavailable in this build; secrets cannot be saved here.",
+    "invalid": {
+      "name": "Enter a bot name.",
+      "tokenEnv": "Use an env name like TELEGRAM_BOT_TOKEN.",
+      "webhookUrl": "Webhook URL must start with https:// and have no spaces."
+    },
+    "secretErrors": {
+      "empty": "Enter a token first.",
+      "too-long": "The token is too long.",
+      "invalid-id": "Profile id is invalid.",
+      "unavailable": "OS keychain is not available.",
+      "failed": "Could not save the secret."
+    }
+  },
+  "analytics": {
+    "title": "Analytics dashboard",
+    "subtitle": "Privacy-friendly, self-hosted DAU, funnel and error-rate overview from your bot's backup data.",
+    "close": "Close",
+    "privacyNote": "Privacy first: only event/funnel names and daily counts are stored; user ids are one-way hashed (FNV-1a) and message content is never recorded.",
+    "pasteBackup": "Bot backup JSON",
+    "pastePlaceholder": "Paste the JSON from /admin/api/backup, then Analyze…",
+    "analyze": "Analyze",
+    "loadSample": "Load sample data",
+    "invalidJson": "That is not valid JSON.",
+    "invalidBackup": "No analytics tables were found in this backup.",
+    "empty": "Paste a bot backup JSON or load the sample data to see the dashboard.",
+    "dau": "DAU today",
+    "errorRate": "Error rate",
+    "events": "Events",
+    "funnelSteps": "Funnel steps",
+    "eventsTitle": "Top events",
+    "funnelTitle": "Funnel drop-off",
+    "noData": "No data yet."
   }
 }

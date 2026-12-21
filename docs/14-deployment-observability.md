@@ -47,3 +47,6 @@
 - Duplicate webhook deliveries are suppressed for 24h in a bounded in-memory cache (`update.duplicate`) and, with Redis configured, via `SET NX EX 86400`. Queue backpressure: `BOTFORGE_QUEUE_MAX` caps Redis queue depth; when full the adapter logs `queue.backpressure` and handles the update directly instead of dropping it.
 - Secret rotation runbook: `docs/33-runtime-hardening.md`.
 
+## Stage 26 — admin restore and analytics cards
+- `POST /admin/api/restore` restores variables/tables from a validated backup JSON using the admin Bearer token; `/admin/api/stats` includes `analytics` (DAU, events, funnel, errorRate) and `/admin` renders cards/bars plus a restore file input. Tokens remain memory-only.
+

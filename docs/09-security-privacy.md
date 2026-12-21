@@ -6,3 +6,8 @@
 - Secret rotation runbook: `docs/33-runtime-hardening.md` (Telegram token via BotFather revoke, webhook secret + setWebhook, admin token, AI/email/API keys, Redis URL). Secrets stay in environment/secret store only; generated adapters sanitize logs and read env per start.
 - Exported projects ship minimal pinned dependencies, lockfiles, CycloneDX SBOM (`sbom.cdx.json`), and pass an OSV vulnerability scan in template CI; Docker builds use lockfiles (`pip -r requirements.lock`, `npm ci`, `cargo --locked`).
 
+## Stage 26 — encrypted backups, per-bot keychain and private analytics
+- Project backups are encrypted client-side with AES-256-GCM + PBKDF2-SHA256 when a passphrase is used; tokens/passphrases stay in memory and are never stored. Bot backup restore endpoints require the admin Bearer token and validate payload shape.
+- Per-bot secrets live only in the OS keychain (`bot_secret_*` Tauri commands scoped by `projectId:profileId`); profile metadata in localStorage contains no secrets.
+- Analytics stores only event/funnel names and counts; user ids are one-way hashed with FNV-1a 32-bit (no raw ids or message content). All analytics stay self-hosted in bot tables/admin backup.
+

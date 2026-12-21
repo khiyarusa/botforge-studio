@@ -9,7 +9,7 @@ import type {
   ProjectDatabase,
 } from "../ir/types";
 
-export const DATABASE_ENGINES: readonly DatabaseEngine[] = ["sqlite", "postgres"];
+export const DATABASE_ENGINES: readonly DatabaseEngine[] = ["sqlite", "postgres", "mysql"];
 export const DATABASE_COLUMN_TYPES: readonly DatabaseColumnType[] = [
   "text",
   "integer",
@@ -169,13 +169,20 @@ function normalizeMigration(raw: unknown): DatabaseMigration {
   ) {
     throw new Error("Invalid database migration");
   }
-  return {
+  const migration: DatabaseMigration = {
     id: raw.id,
     version: raw.version,
     createdAt: raw.createdAt,
     description: raw.description,
     ops: raw.ops.map(normalizeOp),
   };
+  if (Array.isArray(raw.rollback)) {
+    migration.rollback = raw.rollback.map(normalizeOp);
+  }
+  if (typeof raw.rollbackSafe === "boolean") {
+    migration.rollbackSafe = raw.rollbackSafe;
+  }
+  return migration;
 }
 
 export function normalizeProjectDatabase(raw: unknown): ProjectDatabase {
@@ -389,6 +396,43 @@ export function diffSchema(
   return ops;
 }
 
+export function invertMigrationOps(ops: readonly MigrationOp[]): MigrationOp[] | null {
+  const inverted: MigrationOp[] = [];
+  for (const op of [...ops].reverse()) {
+    switch (op.kind) {
+      case "create_table":
+        inverted.push({ kind: "drop_table", table_name: op.table.name });
+        break;
+      case "add_column":
+        inverted.push({
+          kind: "drop_column",
+          table_name: op.table_name,
+          column_name: op.column.name,
+        });
+        break;
+      case "rename_column":
+        inverted.push({
+          kind: "rename_column",
+          table_name: op.table_name,
+          from: op.to,
+          to: op.from,
+        });
+        break;
+      case "rename_table":
+        inverted.push({ kind: "rename_table", from: op.to, to: op.from });
+        break;
+      case "drop_column":
+      case "drop_table":
+        return null;
+    }
+  }
+  return inverted;
+}
+
+export function migrationIsRollbackSafe(ops: readonly MigrationOp[]): boolean {
+  return invertMigrationOps(ops) !== null;
+}
+
 export interface SchemaChangeResult {
   database: ProjectDatabase;
   migration?: DatabaseMigration;
@@ -420,18 +464,40 @@ export function applySchemaChange(
     return { database: base };
   }
   const version = base.schemaVersion + 1;
+  const rollback = invertMigrationOps(ops);
   const migration: DatabaseMigration = {
     id: `mig-${version}`,
     version,
     createdAt: now,
     description: description.trim() || "Update schema",
     ops,
+    ...(rollback ? { rollback, rollbackSafe: true } : { rollbackSafe: false }),
   };
   base.schemaVersion = version;
   base.tables = nextTables;
   base.relations = nextRelations;
   base.migrations.push(migration);
-  base.sampleData = nextSampleData;
+  const migratedSampleData: ProjectDatabase["sampleData"] = JSON.parse(
+    JSON.stringify(nextSampleData),
+  ) as ProjectDatabase["sampleData"];
+  for (const op of ops) {
+    if (op.kind === "rename_table" && migratedSampleData[op.from]) {
+      migratedSampleData[op.to] = (migratedSampleData[op.to] ?? []).concat(
+        migratedSampleData[op.from] ?? [],
+      );
+      delete migratedSampleData[op.from];
+    } else if (op.kind === "rename_column") {
+      for (const rows of Object.values(migratedSampleData)) {
+        for (const row of rows) {
+          if (Object.prototype.hasOwnProperty.call(row, op.from)) {
+            row[op.to] = row[op.from] ?? "";
+            delete row[op.from];
+          }
+        }
+      }
+    }
+  }
+  base.sampleData = migratedSampleData;
   const validNames = new Set(nextTables.map((table) => table.name));
   for (const key of Object.keys(base.sampleData)) {
     if (!validNames.has(key)) {

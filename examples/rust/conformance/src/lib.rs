@@ -952,6 +952,53 @@ impl Logic {
         self.admin_recipient_list(segment).into_iter().skip(offset).take(safe_limit).collect()
     }
 
+    fn analytics_hash(value: &str) -> String {
+        let mut hashed: u32 = 2166136261;
+        for byte in value.as_bytes() {
+            hashed = (hashed ^ (*byte as u32)).wrapping_mul(16777619);
+        }
+        format!("{hashed:08x}")
+    }
+
+    fn analytics_day() -> i64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64
+            / 86400
+    }
+
+    fn analytics_summary(&self) -> serde_json::Value {
+        let day = Self::analytics_day();
+        let dau_prefix = format!("analytics:dau:{day}:");
+        let dau = self.tables.keys().filter(|key| key.starts_with(&dau_prefix)).count();
+        let mut events = serde_json::Map::new();
+        let mut funnel: Vec<serde_json::Value> = Vec::new();
+        for (key, value) in &self.tables {
+            if let Some(name) = key.strip_prefix("analytics:event:") {
+                let count = value.parse::<f64>().ok().unwrap_or(0.0) as i64;
+                events.insert(name.to_string(), serde_json::json!(count));
+            } else if let Some(rest) = key.strip_prefix("analytics:funnel:") {
+                if let Some((order_text, step)) = rest.split_once(':') {
+                    let order = order_text.parse::<i64>().unwrap_or(0);
+                    let count = value.parse::<f64>().ok().unwrap_or(0.0) as i64;
+                    funnel.push(serde_json::json!({"order": order, "step": step, "count": count}));
+                }
+            }
+        }
+        let error_rate = if self.updates_count > 0 {
+            ((self.errors_count as f64) * 10000.0 / (self.updates_count as f64)).round() / 100.0
+        } else {
+            0.0
+        };
+        serde_json::json!({
+            "dau": dau,
+            "events": events,
+            "funnel": funnel,
+            "errorRate": error_rate,
+        })
+    }
+
     pub fn admin_stats_json(&self) -> String {
         let (orders, revenue, paid) = (0_i64, 0.0_f64, 0_i64);
         serde_json::json!({
@@ -963,6 +1010,7 @@ impl Logic {
             "revenue": revenue,
             "paid": paid,
             "lastErrors": self.recent_errors.iter().rev().take(5).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>(),
+            "analytics": self.analytics_summary(),
         }).to_string()
     }
 
@@ -975,6 +1023,45 @@ impl Logic {
         }).to_string()
     }
 
+
+    pub fn restore_backup_json(&mut self, raw: &str) -> bool {
+        if raw.len() > 2_000_000 {
+            return false;
+        }
+        let Ok(payload) = serde_json::from_str::<serde_json::Value>(raw) else {
+            return false;
+        };
+        let Some(object) = payload.as_object() else {
+            return false;
+        };
+        let Some(variables) = object.get("variables").and_then(serde_json::Value::as_object) else {
+            return false;
+        };
+        let Some(tables) = object.get("tables").and_then(serde_json::Value::as_object) else {
+            return false;
+        };
+        let mut next_variables = BTreeMap::new();
+        for (key, value) in variables {
+            if let Some(number) = value.as_f64() {
+                next_variables.insert(key.chars().take(80).collect::<String>(), number);
+            }
+        }
+        let mut next_tables = BTreeMap::new();
+        for (key, value) in tables {
+            let text = match value {
+                serde_json::Value::String(text) => Some(text.clone()),
+                serde_json::Value::Number(number) => Some(number.to_string()),
+                serde_json::Value::Bool(flag) => Some(flag.to_string()),
+                _ => None,
+            };
+            if let Some(text) = text {
+                next_tables.insert(key.chars().take(120).collect::<String>(), text);
+            }
+        }
+        self.variables = next_variables;
+        self.tables = next_tables;
+        true
+    }
 
     fn value_b_c001_reply(&self) -> String {
         "Reply 001".to_string()

@@ -13,7 +13,7 @@ export interface IrBlock {
   next?: string;
 }
 
-export type DatabaseEngine = "sqlite" | "postgres";
+export type DatabaseEngine = "sqlite" | "postgres" | "mysql";
 export type DatabaseColumnType = "text" | "integer" | "real" | "boolean" | "datetime";
 
 export interface ColumnReference {
@@ -58,6 +58,8 @@ export interface DatabaseMigration {
   createdAt: string;
   description: string;
   ops: MigrationOp[];
+  rollback?: MigrationOp[];
+  rollbackSafe?: boolean;
 }
 
 export interface ProjectDatabase {

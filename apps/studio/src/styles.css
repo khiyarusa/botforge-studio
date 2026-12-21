@@ -4721,3 +4721,231 @@ a.secondary-button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Stage 26 — migration designer, backups, multi-bot profiles and analytics */
+.migration-designer {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem;
+  background: var(--color-surface-soft);
+}
+
+.migration-designer h4 {
+  margin: 0;
+}
+
+.migration-pending ul,
+.migration-history ol {
+  margin: 0.3rem 0;
+  padding-inline-start: 1.2rem;
+  font-size: 0.86rem;
+}
+
+.migration-safe {
+  color: var(--color-success);
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+.migration-destructive {
+  color: var(--color-danger, #b3261e);
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+.migration-seed pre {
+  margin: 0.4rem 0;
+  padding: 0.6rem;
+  max-height: 9rem;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+}
+
+.backup-center-panel,
+.bot-profiles-panel,
+.analytics-dashboard-panel {
+  max-width: 54rem;
+  width: min(54rem, calc(100vw - 2rem));
+}
+
+.backup-center-body,
+.bot-profiles-body,
+.analytics-dashboard-body {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.backup-passphrase-row {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.backup-card,
+.bot-profile-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: 0.8rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.backup-card h3,
+.bot-profile-card h3 {
+  margin: 0;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.backup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.55rem;
+}
+
+.backup-json {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: 0.55rem;
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+
+.backup-file-button {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.backup-file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.backup-status {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+.backup-ok {
+  background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface));
+}
+
+.backup-bad {
+  background: color-mix(in srgb, var(--color-danger, #b3261e) 12%, var(--color-surface));
+}
+
+.bot-profiles-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bot-profile-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.bot-profile-card.is-active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.bot-profile-header,
+.bot-secret-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.bot-secret-row .field {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.analytics-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.55rem;
+}
+
+.analytics-metric {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+  padding: 0.7rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.analytics-metric span {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.analytics-metric strong {
+  font-size: 1.5rem;
+}
+
+.analytics-bars {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.analytics-bars li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1.2fr) 2fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.analytics-bar-track {
+  height: 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-soft);
+  overflow: hidden;
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+.analytics-bar-fill.funnel {
+  background: var(--color-success);
+}
+
+.backup-open-row {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: flex-end;
+}

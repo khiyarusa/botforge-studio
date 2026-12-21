@@ -26,6 +26,10 @@ pub fn admin_panel_html() -> &'static str {
       .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
       .row > label { flex: 1; min-width: 9rem; }
       pre { margin: 0; padding: 0.75rem; overflow: auto; border-radius: 0.65rem; background: #f4eee8; font-size: 0.82rem; }
+      .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; }
+      .metric { padding: 0.65rem; border-radius: 0.65rem; background: #f4eee8; }
+      .metric strong { display: block; font-size: 1.25rem; }
+      .bar { height: 0.55rem; border-radius: 999px; background: #5b3fd6; margin-top: 0.25rem; }
       p { margin: 0; color: #5e5275; font-size: 0.88rem; }
       .status { font-weight: 650; min-height: 1.3rem; }
     </style>
@@ -39,9 +43,16 @@ pub fn admin_panel_html() -> &'static str {
         <div class="row">
           <button id="refresh" type="button">Refresh stats</button>
           <button id="backup" type="button" class="secondary">Download backup JSON</button>
+          <label>Restore backup JSON <input id="restoreFile" type="file" accept="application/json" /></label>
+          <button id="restore" type="button" class="secondary">Restore bot data</button>
         </div>
         <p id="status" class="status" role="status"></p>
         <pre id="stats">{}</pre>
+      </section>
+      <section>
+        <h2>Analytics</h2>
+        <p>Privacy-friendly DAU uses one-way hashed user ids; no message content is stored. Events and funnel steps are aggregated in local tables.</p>
+        <div id="analytics" class="analytics-grid"><p>Refresh stats to load analytics.</p></div>
       </section>
       <section>
         <h2>Segmented broadcast</h2>
@@ -66,18 +77,56 @@ pub fn admin_panel_html() -> &'static str {
         const segmentEl = document.getElementById("segment");
         const offsetEl = document.getElementById("offset");
         const limitEl = document.getElementById("limit");
+        const analyticsEl = document.getElementById("analytics");
+        const restoreFileEl = document.getElementById("restoreFile");
         const headers = (json) => {
           const headers = { Authorization: "Bearer " + tokenInput.value.trim() };
           if (json) headers["Content-Type"] = "application/json";
           return headers;
         };
         const show = (text) => { statusEl.textContent = text; };
+        function metric(label, value, detail) {
+          const box = document.createElement("div");
+          box.className = "metric";
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          const strong = document.createElement("strong");
+          strong.textContent = String(value);
+          box.appendChild(caption);
+          box.appendChild(strong);
+          if (detail) {
+            const small = document.createElement("small");
+            small.textContent = detail;
+            box.appendChild(small);
+          }
+          return box;
+        }
+        function renderAnalytics(analytics) {
+          analyticsEl.textContent = "";
+          if (!analytics) {
+            const empty = document.createElement("p");
+            empty.textContent = "No analytics data yet.";
+            analyticsEl.appendChild(empty);
+            return;
+          }
+          analyticsEl.appendChild(metric("DAU today", analytics.dau ?? 0, "hashed active users"));
+          analyticsEl.appendChild(metric("Error rate", (analytics.errorRate ?? 0) + "%", "errors / updates"));
+          const events = analytics.events || {};
+          for (const [name, count] of Object.entries(events).sort((a, b) => b[1] - a[1]).slice(0, 8)) {
+            analyticsEl.appendChild(metric("Event: " + name, count));
+          }
+          const funnel = Array.isArray(analytics.funnel) ? analytics.funnel : [];
+          for (const item of funnel) {
+            analyticsEl.appendChild(metric(item.order + ". " + item.step, item.count, "funnel step"));
+          }
+        }
         async function refresh() {
           try {
             const response = await fetch("/admin/api/stats", { headers: headers(false) });
             const payload = await response.json();
             if (!response.ok) { show("Request failed: " + (payload.error || response.status)); return; }
             statsEl.textContent = JSON.stringify(payload, null, 2);
+            renderAnalytics(payload.analytics);
             show("Stats updated.");
           } catch (error) { show("Could not reach the bot admin API."); }
         }
@@ -94,6 +143,22 @@ pub fn admin_panel_html() -> &'static str {
             URL.revokeObjectURL(url);
             show("Backup downloaded.");
           } catch (error) { show("Could not download backup."); }
+        }
+        async function restore() {
+          const file = restoreFileEl.files && restoreFileEl.files[0];
+          if (!file) { show("Choose a backup JSON file first."); return; }
+          try {
+            const raw = await file.text();
+            const response = await fetch("/admin/api/restore", {
+              method: "POST",
+              headers: headers(true),
+              body: raw,
+            });
+            const payload = await response.json();
+            if (!response.ok) { show("Restore failed: " + (payload.error || response.status)); return; }
+            show("Bot data restored.");
+            await refresh();
+          } catch (error) { show("Could not restore the backup."); }
         }
         async function broadcast() {
           const text = messageEl.value.trim();
@@ -117,6 +182,7 @@ pub fn admin_panel_html() -> &'static str {
         }
         document.getElementById("refresh").addEventListener("click", refresh);
         document.getElementById("backup").addEventListener("click", backup);
+        document.getElementById("restore").addEventListener("click", restore);
         document.getElementById("broadcast").addEventListener("click", broadcast);
       })();
     </script>

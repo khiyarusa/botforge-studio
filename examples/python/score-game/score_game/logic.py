@@ -1,6 +1,7 @@
 from .runtime import Button, IncomingMessage, TableRow, Transport, User
 import json
 import re
+import time
 import os
 from .database import Database
 
@@ -18,6 +19,41 @@ class Logic:
         self._current_user = User(id=0, name="")
         self._incoming = IncomingMessage(id="", text="", sender=self._current_user)
         self._message_counter = 0
+
+    @staticmethod
+    def _analytics_hash(value: str) -> str:
+        hashed = 2166136261
+        for byte in str(value).encode("utf-8"):
+            hashed = ((hashed ^ byte) * 16777619) & 0xFFFFFFFF
+        return f"{hashed:08x}"
+
+    @staticmethod
+    def _analytics_day() -> int:
+        return int(time.time() // 86400)
+
+    def _analytics_summary(self) -> dict:
+        day = self._analytics_day()
+        dau = sum(1 for key in self.tables if key.startswith(f"analytics:dau:{day}:"))
+        events = {}
+        funnel = []
+        for key, value in self.tables.items():
+            if key.startswith("analytics:event:"):
+                try:
+                    events[key[len("analytics:event:"):]] = int(float(value or 0))
+                except ValueError:
+                    events[key[len("analytics:event:"):]] = 0
+            elif key.startswith("analytics:funnel:"):
+                rest = key[len("analytics:funnel:"):]
+                order_text, _, step = rest.partition(":")
+                try:
+                    order = int(order_text)
+                    count = int(float(value or 0))
+                except ValueError:
+                    order, count = 0, 0
+                funnel.append({"order": order, "step": step, "count": count})
+        funnel.sort(key=lambda item: (item["order"], item["step"]))
+        rate = round(self._errors_count * 100.0 / self._updates_count, 2) if self._updates_count else 0.0
+        return {"dau": dau, "events": events, "funnel": funnel, "errorRate": rate}
 
     async def handle_message(
         self,
@@ -98,7 +134,7 @@ class Logic:
 
     def _admin_stats(self) -> dict:
         summary = self._database.admin_summary()
-        return {"updates": self._updates_count, "errors": self._errors_count, "users": len(self._known_users), "subscribers": sum(1 for key in self.tables if key.startswith("subscriber:")), "orders": int(summary["orders"]), "revenue": float(summary["revenue"]), "paid": int(summary["paid"]), "lastErrors": self._recent_errors[-5:]}
+        return {"updates": self._updates_count, "errors": self._errors_count, "users": len(self._known_users), "subscribers": sum(1 for key in self.tables if key.startswith("subscriber:")), "orders": int(summary["orders"]), "revenue": float(summary["revenue"]), "paid": int(summary["paid"]), "lastErrors": self._recent_errors[-5:], "analytics": self._analytics_summary()}
 
     def admin_stats_json(self) -> str:
         return json.dumps(self._admin_stats(), ensure_ascii=False)
@@ -107,6 +143,31 @@ class Logic:
         users = [{"id": user.id, "name": user.name, "username": user.username, "isAdmin": user.is_admin} for user in self._known_users.values()]
         return json.dumps({"project": "Score game", "variables": self.variables, "tables": self.tables, "users": users, "recentErrors": self._recent_errors, "database": self._database.backup_snapshot()}, ensure_ascii=False)
 
+
+    def restore_backup_json(self, raw: str) -> bool:
+        if not isinstance(raw, str) or len(raw) > 2_000_000:
+            return False
+        try:
+            payload = json.loads(raw)
+        except (ValueError, TypeError):
+            return False
+        if not isinstance(payload, dict):
+            return False
+        variables = payload.get("variables")
+        tables = payload.get("tables")
+        if not isinstance(variables, dict) or not isinstance(tables, dict):
+            return False
+        restored_variables: dict[str, int | float] = {}
+        for key, value in variables.items():
+            if isinstance(key, str) and isinstance(value, (int, float)) and not isinstance(value, bool):
+                restored_variables[key[:80]] = value
+        restored_tables: dict[str, str] = {}
+        for key, value in tables.items():
+            if isinstance(key, str) and isinstance(value, (str, int, float, bool)):
+                restored_tables[key[:120]] = str(value)
+        self.variables = restored_variables
+        self.tables = restored_tables
+        return True
 
     async def _run_b_db_set(self, transport: Transport) -> None:
         self._database.set(self._value_b_play_key(), self._value_b_play_name(), self._value_b_play_number())

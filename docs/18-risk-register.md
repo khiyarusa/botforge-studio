@@ -43,4 +43,9 @@
 | Template dependency vulnerabilities or non-reproducible builds | Minimal exact pins, Python/TS/Rust lockfiles (Rust `--locked` verified), CycloneDX SBOMs, OSV scan in CI; unmaintained transitive advisories reported separately |
 | Secret exposure during rotation | Runbook in `docs/33-runtime-hardening.md`; secrets only in env/secret store, logs redact token shapes, no secrets in projects/exports/SBOM/backups |
 | Grpc/supply-chain lockfile drift in committed examples | Committed-example tests compare generated lockfiles/SBOMs; Rust feature-specific lock templates verified with `--locked` |
+| Destructive migration loses data or cannot roll back | Safe migrations store inverse ops with rollback button; destructive drops are flagged and block automatic rollback; sample data migrates through renames; round-trip tests cover three engines |
+| Backup files leak project data or are unrecoverable | Optional AES-256-GCM/PBKDF2 encryption with in-memory passphrase; restore validates every document before writing; encrypted fixture restore drill runs in CI |
+| Multiple bots leak tokens between each other or into project files | Profiles store metadata only; tokens go to OS keychain scoped by projectId:profileId; mocked tests verify localStorage has no secrets; browser shows unavailable |
+| Analytics collects private user data | Only event/funnel names and counts; user id one-way hashed with FNV-1a; no message content; self-hosted tables/dashboard |
+| Bot data restore endpoint abused | Requires admin Bearer token; strict payload/size validation; restores only numeric variables/string tables, never executes SQL |
 

@@ -162,6 +162,17 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   regex_matches: { name: "Text matches regex", description: "Checks text against a regex" },
   text_sanitize: { name: "Sanitize text", description: "Cleans text with trim and case modes" },
   text_mask: { name: "Mask text", description: "Hides private email phone or card data" },
+  analytics_track: {
+    name: "Track event",
+    description: "Counts a privacy-friendly analytics event",
+  },
+  analytics_funnel: { name: "Funnel step", description: "Counts a funnel step in order" },
+  analytics_count: { name: "Event count", description: "Reads an analytics event count" },
+  analytics_dau: { name: "Daily active users", description: "Counts unique active users today" },
+  analytics_error_rate: {
+    name: "Error rate percent",
+    description: "Reads the error rate percentage",
+  },
 };
 
 describe("@botforge/blocks catalog", () => {

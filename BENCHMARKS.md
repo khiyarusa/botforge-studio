@@ -288,3 +288,16 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 | باندل فرانت‌اند | بدون تغییر UI: ۵ chunk؛ JS gzip ۴۴۵٬۹۹۱، ورودی ۱۲۴٬۲۸۷، CSS ۲۱٬۴۱۳، بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بودجه‌ها سبز) |
 | اسکرین‌شات‌ها | بدون صفحه تغییر‌یافته؛ همان ۳۰ اسکرین‌شات EN/FA RTL قبلی در CI سبز می‌مانند |
 
+## مرحله ۲۶ — داده، مهاجرت، پشتیبان و چند ربات
+
+اعداد محلی در ۲۱ دسامبر ۲۰۲۶ روی سرور توسعه ۲ هسته/۲ گیگابایت:
+
+| سنجه | نتیجه |
+|---|---:|
+| تست‌های TS | **۲۸۲** تست (۲۷۱ استودیو + ۷ UI + ۴ blocks) شامل migration round-trip سه موتور، backup/restore/رمزگذاری، profiles/keychain، analytics UI/model/engine و دیالوگ‌های EN/FA |
+| تست‌های Rust | **۷۷** تست شامل MySQL/seed round-trip، آنالیتیکس Python behavior، TS/Rust codegen، capability matrix با فیکسچرهای ۲۶ |
+| مهاجرت/backup | SQLite/PostgreSQL/MySQL: create/add/rename/rollback/seed SQL؛ AES-256-GCM+PBKDF2 (۱۲۰٬۰۰۰ تکرار)؛ drill رمزگذاری‌شده در CI |
+| باندل فرانت‌اند | ۵ chunk؛ ورودی ۱۳۴٬۳۱۵ بایت gzip؛ JS کل ۴۶۰٬۸۴۴ بایت gzip؛ CSS ۲۱٬۹۳۰ بایت gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بودجه‌ها سبز) |
+| اسکرین‌شات‌های EN/FA | **۳۸** تصویر روشن/تیره شامل طراح مهاجرت، پروفایل ربات‌ها، داشبورد تحلیلی و مرکز پشتیبان در EN/FA |
+| restores drill | `scripts/audit/restore_drill.mjs`: پروژه welcome-tests بازیابی، رمز اشتباه رد شد |
+

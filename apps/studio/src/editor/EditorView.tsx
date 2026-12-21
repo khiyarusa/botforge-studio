@@ -43,6 +43,9 @@ import { QuestCoach } from "../components/QuestCoach";
 import { LibraryDialog } from "../components/LibraryDialog";
 import { StateMachineDesigner } from "../components/StateMachineDesigner";
 import { ValidationToolboxDialog } from "../components/ValidationToolboxDialog";
+import { BackupCenterDialog } from "../components/BackupCenterDialog";
+import { BotProfilesDialog } from "../components/BotProfilesDialog";
+import { AnalyticsDashboardDialog } from "../components/AnalyticsDashboardDialog";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -217,6 +220,9 @@ export function EditorView({
   );
   const [stateMachineOpen, setStateMachineOpen] = useState(false);
   const [validationToolsOpen, setValidationToolsOpen] = useState(false);
+  const [botProfilesOpen, setBotProfilesOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
   const [analysisChecking, setAnalysisChecking] = useState(true);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
@@ -1689,6 +1695,33 @@ export function EditorView({
         >
           <Icon name="check" size={21} />
         </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setBotProfilesOpen(true)}
+          aria-label={t.botProfiles.title}
+          title={t.botProfiles.title}
+        >
+          <Icon name="mascot" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setAnalyticsOpen(true)}
+          aria-label={t.analytics.title}
+          title={t.analytics.title}
+        >
+          <Icon name="continue" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setBackupOpen(true)}
+          aria-label={t.backup.title}
+          title={t.backup.title}
+        >
+          <Icon name="save" size={21} />
+        </button>
 
         {settings.showEditorTools ? (
           <>
@@ -2020,6 +2053,18 @@ export function EditorView({
 
       {validationToolsOpen ? (
         <ValidationToolboxDialog onClose={() => setValidationToolsOpen(false)} />
+      ) : null}
+      {botProfilesOpen ? (
+        <BotProfilesDialog
+          project={{ id: project.id, name: project.name }}
+          onClose={() => setBotProfilesOpen(false)}
+        />
+      ) : null}
+
+      {analyticsOpen ? <AnalyticsDashboardDialog onClose={() => setAnalyticsOpen(false)} /> : null}
+
+      {backupOpen ? (
+        <BackupCenterDialog onClose={() => setBackupOpen(false)} onRestored={() => undefined} />
       ) : null}
 
       {exportOpen ? (

@@ -40,6 +40,8 @@ jobs:
       - name: Template dependency vulnerability scan (OSV)
         run: |
           node scripts/audit/osv_scan.mjs $(find examples -name sbom.cdx.json | sort) | tee docs/bench/osv-scan-report.json
+      - name: Automated encrypted restore drill
+        run: node scripts/audit/restore_drill.mjs
 
   frontend:
     name: Format, lint, typecheck, test and build (Node)

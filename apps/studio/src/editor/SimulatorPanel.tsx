@@ -54,6 +54,8 @@ export function SimulatorPanel({
   const [scene, setScene] = useState<SceneState>(() => createSceneState());
   const [virtualNow, setVirtualNow] = useState(0);
   const [lastError, setLastError] = useState("");
+  const [updatesCount, setUpdatesCount] = useState(0);
+  const [errorsCount, setErrorsCount] = useState(0);
   const [input, setInput] = useState("");
   const [miniAppScore, setMiniAppScore] = useState("12");
   const [pending, setPending] = useState<PendingRun | null>(null);
@@ -82,6 +84,8 @@ export function SimulatorPanel({
       nextMessageId: nextIdRef.current,
       virtualNow,
       lastError,
+      updatesCount,
+      errorsCount,
     };
   }
 
@@ -144,6 +148,8 @@ export function SimulatorPanel({
       setService({ ...base.service });
       setVirtualNow(base.virtualNow);
       setLastError(base.lastError);
+      setUpdatesCount(base.updatesCount);
+      setErrorsCount(base.errorsCount);
       setPending(null);
       onActiveBlockChange(null);
       announceSimulatorAction(trimmed, result);
@@ -160,6 +166,8 @@ export function SimulatorPanel({
       setService(result.finalState.service);
       setVirtualNow(result.finalState.virtualNow);
       setLastError(result.finalState.lastError);
+      setUpdatesCount(result.finalState.updatesCount);
+      setErrorsCount(result.finalState.errorsCount);
       nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
       const lastStep = result.steps[result.steps.length - 1];
       onActiveBlockChange(lastStep?.blockId ?? null);
@@ -288,6 +296,8 @@ export function SimulatorPanel({
     applyStep(step);
     const nextIndex = pending.index + 1;
     if (nextIndex >= pending.result.steps.length) {
+      setUpdatesCount(pending.result.finalState.updatesCount);
+      setErrorsCount(pending.result.finalState.errorsCount);
       setPending(null);
       announceSimulatorAction(pending.inputText, pending.result);
     } else {
@@ -326,6 +336,8 @@ export function SimulatorPanel({
     setService(createServiceState());
     setVirtualNow(0);
     setLastError("");
+    setUpdatesCount(0);
+    setErrorsCount(0);
     setPending(null);
     nextIdRef.current = createSimulatorState().nextMessageId;
     onActiveBlockChange(null);

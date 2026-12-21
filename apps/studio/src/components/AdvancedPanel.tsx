@@ -23,6 +23,7 @@ interface AdvancedPanelProps {
   onChange: (patch: Partial<AppSettings>) => void;
   onClose: () => void;
   onReset: () => void;
+  onOpenBackup?: () => void;
 }
 
 const themeOptions: ReadonlyArray<{ value: Theme; labelKey: "themeLight" | "themeDark" }> = [
@@ -62,6 +63,7 @@ export function AdvancedPanel({
   onChange,
   onClose,
   onReset,
+  onOpenBackup = undefined,
 }: AdvancedPanelProps) {
   const { t, locale } = useI18n();
   const pluginThemes = plugins.flatMap((plugin) => plugin.themes ?? []);
@@ -414,6 +416,15 @@ export function AdvancedPanel({
           </button>
         </div>
       </div>
+      {onOpenBackup ? (
+        <div className="backup-open-row">
+          <button type="button" className="secondary-button" onClick={onOpenBackup}>
+            <Icon name="save" size={17} />
+            <span>{t.backup.open}</span>
+          </button>
+        </div>
+      ) : null}
+
       {bugReportOpen ? (
         <BugReportDialog
           settings={settings}

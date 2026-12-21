@@ -376,3 +376,30 @@ fn stage_25_runtime_hardening_and_supply_chain_are_generated() {
     assert!(file(&map, "package-lock.json").contains("lockfileVersion\": 3"));
     assert!(file(&map, "sbom.cdx.json").contains("pkg:npm/grammy@1.48.0"));
 }
+
+#[test]
+fn stage_26_analytics_mysql_and_restore_generate_in_typescript() {
+    let ir = migrate_json(include_str!("../../../fixtures/ir/stage26-analytics.json")).unwrap();
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.ts");
+    for needle in [
+        "analyticsSummary",
+        "analytics:event:",
+        "analytics:funnel:",
+        "analytics:dau:",
+        "restoreBackupJson",
+        "errorRate",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in analytics TypeScript"
+        );
+    }
+    let mysql = migrate_json(include_str!("../../../fixtures/ir/stage26-mysql.json")).unwrap();
+    let mysql_files = file_map(&generate(&mysql, &ExportOptions::default()).unwrap());
+    let migration = file(&mysql_files, "migrations/0002_mig_2.sql");
+    assert!(migration.contains("AUTO_INCREMENT PRIMARY KEY"));
+    assert!(migration.contains("ENGINE=InnoDB"));
+    assert!(file(&mysql_files, "seeds/seed.sql").contains("Mina O''Neil"));
+}

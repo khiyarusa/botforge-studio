@@ -67,6 +67,11 @@ async fn admin_stats_backup_and_segments_work_locally() {
     let backup = logic.admin_backup_json();
     assert!(backup.contains("\"project\""));
     assert!(!backup.contains("ABCDEFGHIJKLMNOPQRSTUV"));
+    assert!(logic.restore_backup_json(&backup));
+    assert!(!logic.restore_backup_json("{ nope"));
+    assert!(logic.restore_backup_json(r#"{"variables":{"restore_check":3},"tables":{"restore_k":"ok"}}"#));
+    assert_eq!(logic.variables.get("restore_check"), Some(&3.0));
+    assert_eq!(logic.tables.get("restore_k").map(String::as_str), Some("ok"));
 }
 
 #[test]

@@ -116,6 +116,55 @@ export class Logic {
     return this.adminRecipientList(segment).slice(safeOffset, safeOffset + safeLimit);
   }
 
+  private analyticsHash(value: string): string {
+    let hashed = 2166136261;
+    for (const byte of new TextEncoder().encode(String(value))) {
+      hashed = Math.imul(hashed ^ byte, 16777619) >>> 0;
+    }
+    return hashed.toString(16).padStart(8, "0");
+  }
+
+  private analyticsDay(): number {
+    return Math.floor(Date.now() / 86_400_000);
+  }
+
+  private analyticsSummary(): {
+    dau: number;
+    events: Record<string, number>;
+    funnel: Array<{ order: number; step: string; count: number }>;
+    errorRate: number;
+  } {
+    const day = this.analyticsDay();
+    const prefix = `analytics:dau:${day}:`;
+    const dau = Object.keys(this.tables).filter((key) => key.startsWith(prefix)).length;
+    const events: Record<string, number> = {};
+    const funnel: Array<{ order: number; step: string; count: number }> = [];
+    for (const [key, value] of Object.entries(this.tables)) {
+      if (key.startsWith("analytics:event:")) {
+        const parsed = Number(value);
+        events[key.slice("analytics:event:".length)] = Number.isFinite(parsed) ? parsed : 0;
+      } else if (key.startsWith("analytics:funnel:")) {
+        const rest = key.slice("analytics:funnel:".length);
+        const separator = rest.indexOf(":");
+        if (separator > 0) {
+          const order = Number(rest.slice(0, separator));
+          const parsed = Number(value);
+          funnel.push({
+            order: Number.isFinite(order) ? order : 0,
+            step: rest.slice(separator + 1),
+            count: Number.isFinite(parsed) ? parsed : 0,
+          });
+        }
+      }
+    }
+    funnel.sort((a, b) => a.order - b.order || a.step.localeCompare(b.step));
+    const errorRate =
+      this.updatesCount > 0
+        ? Math.round((this.errorsCount / this.updatesCount) * 10_000) / 100
+        : 0;
+    return { dau, events, funnel, errorRate };
+  }
+
   adminStatsJson(): string {
     const summary = this.database.adminSummary();
     return JSON.stringify({
@@ -127,6 +176,7 @@ export class Logic {
       revenue: summary.revenue,
       paid: summary.paid,
       lastErrors: this.recentErrors.slice(-5),
+      analytics: this.analyticsSummary(),
     });
   }
 
@@ -141,6 +191,37 @@ export class Logic {
     });
   }
 
+
+  restoreBackupJson(raw: string): boolean {
+    if (typeof raw !== "string" || raw.length > 2_000_000) return false;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return false;
+    const record = payload as Record<string, unknown>;
+    const variables = record["variables"];
+    const tables = record["tables"];
+    if (variables === null || typeof variables !== "object" || Array.isArray(variables)) return false;
+    if (tables === null || typeof tables !== "object" || Array.isArray(tables)) return false;
+    const nextVariables: Record<string, number> = {};
+    for (const [key, value] of Object.entries(variables as Record<string, unknown>)) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        nextVariables[key.slice(0, 80)] = value;
+      }
+    }
+    const nextTables: Record<string, string> = {};
+    for (const [key, value] of Object.entries(tables as Record<string, unknown>)) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        nextTables[key.slice(0, 120)] = String(value);
+      }
+    }
+    this.variables = nextVariables;
+    this.tables = nextTables;
+    return true;
+  }
 
   private async run_b_daily_reward(transport: Transport): Promise<void> {
     void transport;

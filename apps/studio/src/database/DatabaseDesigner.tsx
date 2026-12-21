@@ -12,12 +12,19 @@ import {
   applySchemaChange,
   createDraftColumn,
   createDraftTable,
+  diffSchema,
   emptyDatabase,
   parseDatabaseBackup,
   sampleRows,
   serializeDatabaseBackup,
   validateDatabase,
 } from "./model";
+import {
+  generateSeedSql,
+  migrationHistory,
+  previewPendingDiff,
+  rollbackLastMigration,
+} from "./migration-designer";
 
 interface DatabaseDesignerProps {
   projectId: string;
@@ -237,8 +244,36 @@ export function DatabaseDesigner({
     setMessage(t.database.restored);
   }
 
+  function rollbackLatest() {
+    const result = rollbackLastMigration(draft);
+    if (result.rolledBack) {
+      setDraft(cloneDatabase(result.database));
+      onChange(result.database);
+      setMessage(t.database.rolledBack);
+      return;
+    }
+    setMessage(
+      result.reason === "unsafe" ? t.database.rollbackUnsafe : t.database.rollbackNoMigration,
+    );
+  }
+
+  async function copySeedSql() {
+    try {
+      await navigator.clipboard.writeText(seedSql);
+      setMessage(t.database.sqlCopied);
+    } catch {
+      setMessage(t.database.seedSql);
+    }
+  }
+
   const issues = validateDatabase(draft);
   const issueCodes = t.database.issueCodes as unknown as Record<string, string>;
+  const applied = database ?? emptyDatabase();
+  const pendingOps = diffSchema(applied.tables, draft.tables);
+  const pending = previewPendingDiff(applied.tables, draft.tables, pendingOps);
+  const history = migrationHistory(draft);
+  const seedSql = generateSeedSql(draft);
+  const lastRollbackSafe = history[0]?.safe ?? false;
 
   return (
     <div className="dialog-backdrop">
@@ -284,7 +319,11 @@ export function DatabaseDesigner({
               >
                 {DATABASE_ENGINES.map((engine) => (
                   <option key={engine} value={engine}>
-                    {engine === "sqlite" ? t.database.sqlite : t.database.postgres}
+                    {engine === "sqlite"
+                      ? t.database.sqlite
+                      : engine === "mysql"
+                        ? t.database.mysql
+                        : t.database.postgres}
                   </option>
                 ))}
               </select>
@@ -647,37 +686,84 @@ export function DatabaseDesigner({
           </section>
 
           <section className="database-migrations" aria-labelledby="database-migrations-title">
-            <h3 id="database-migrations-title">{t.database.migrations}</h3>
-            {draft.migrations.length === 0 ? (
-              <p className="field-hint">{t.database.noMigrations}</p>
-            ) : (
-              <ol className="migration-list">
-                {draft.migrations.map((migration) => (
-                  <li key={migration.id}>
-                    <strong>
-                      v{migration.version} · {migration.description}
-                    </strong>
-                    <span>
-                      {migration.ops
-                        .map((op) =>
-                          op.kind === "create_table"
-                            ? `create ${op.table.name}`
-                            : op.kind === "add_column"
-                              ? `add ${op.table_name}.${op.column.name}`
-                              : op.kind === "rename_column"
-                                ? `rename ${op.table_name}.${op.from}→${op.to}`
-                                : op.kind === "rename_table"
-                                  ? `rename ${op.from}→${op.to}`
-                                  : op.kind === "drop_column"
-                                    ? `drop ${op.table_name}.${op.column_name}`
-                                    : `drop ${op.table_name}`,
-                        )
-                        .join(", ")}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <div className="database-section-header">
+              <h3 id="database-migrations-title">{t.database.migrations}</h3>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={rollbackLatest}
+                disabled={draft.migrations.length === 0}
+              >
+                {t.database.rollbackLast}
+              </button>
+            </div>
+            <div className="migration-designer" data-testid="migration-designer">
+              <h4>{t.database.migrationDesigner}</h4>
+              <p className="field-hint">{t.database.migrationDesignerHint}</p>
+              <div className="migration-pending">
+                <strong>{t.database.pendingChanges}</strong>
+                {pending.ops.length === 0 ? (
+                  <p className="field-hint">{t.database.noPendingChanges}</p>
+                ) : (
+                  <>
+                    <ul>
+                      {pending.changes.map((change, index) => (
+                        <li key={`${change}-${index}`} dir="ltr">
+                          {change}
+                        </li>
+                      ))}
+                    </ul>
+                    <p
+                      className={pending.analysis.safe ? "migration-safe" : "migration-destructive"}
+                      role="status"
+                    >
+                      {pending.analysis.safe
+                        ? t.database.safeMigration
+                        : t.database.destructiveMigration}
+                    </p>
+                  </>
+                )}
+              </div>
+              <div className="migration-history">
+                {history.length === 0 ? (
+                  <p className="field-hint">{t.database.noMigrations}</p>
+                ) : (
+                  <ol className="migration-list">
+                    {history.map((item) => (
+                      <li key={item.version}>
+                        <strong>
+                          v{item.version} · {item.description}
+                        </strong>
+                        <span>{item.changes.join(", ")}</span>
+                        <span className={item.safe ? "migration-safe" : "migration-destructive"}>
+                          {item.safe ? t.database.rollbackSafe : t.database.rollbackUnsafeBadge}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <p className="field-hint">
+                  {lastRollbackSafe ? t.database.rollbackReady : t.database.rollbackNoMigration}
+                </p>
+              </div>
+              <div className="migration-seed">
+                <strong>{t.database.seedSql}</strong>
+                {seedSql.length === 0 ? (
+                  <p className="field-hint">{t.database.seedSqlEmpty}</p>
+                ) : (
+                  <>
+                    <pre dir="ltr">{seedSql}</pre>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void copySeedSql()}
+                    >
+                      {t.database.copySql}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </section>
         </div>
 

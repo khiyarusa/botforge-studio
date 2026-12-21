@@ -140,3 +140,17 @@ pub fn has_reliability_blocks(ir: &ProjectIr) -> bool {
             )
         })
 }
+
+/// Analytics + privacy-preserving dashboard blocks.
+pub fn has_analytics_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks.iter().any(|block| {
+        matches!(
+            block.block_type.as_str(),
+            "analytics_track"
+                | "analytics_funnel"
+                | "analytics_count"
+                | "analytics_dau"
+                | "analytics_error_rate"
+        )
+    })
+}

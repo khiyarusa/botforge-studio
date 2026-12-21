@@ -85,6 +85,11 @@ class BotLogicTests(unittest.IsolatedAsyncioTestCase):
         backup = logic.admin_backup_json()
         self.assertIn("project", backup)
         self.assertNotIn("ABCDEFGHIJKLMNOPQRSTUV", backup)
+        self.assertTrue(logic.restore_backup_json(backup))
+        self.assertFalse(logic.restore_backup_json("{ nope"))
+        self.assertTrue(logic.restore_backup_json(json.dumps({"variables": {"restore_check": 3}, "tables": {"restore_k": "ok"}})))
+        self.assertEqual(logic.variables.get("restore_check"), 3)
+        self.assertEqual(logic.tables.get("restore_k"), "ok")
 
     def test_mini_app_data_is_validated(self) -> None:
         self.assertEqual(Logic.validate_mini_app_data("{\"v\":1,\"game\":\"tap\",\"score\":42,\"duration\":15}"), 42)

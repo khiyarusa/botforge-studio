@@ -10,3 +10,9 @@
 - **بلوک‌های داده:** `db_set`, `db_update`, `db_get`, `db_delete`, `db_clear`, `db_count`, `db_sort`, `db_rank` روی جدول داخلی `data_items` (کلید، مقدار متنی، عدد) کار می‌کنند و در Python/TypeScript/Rust/شبیه‌ساز یکسان‌اند. `db_clear` خطرناک است و تأیید می‌گیرد.
 - **داده نمونه و پشتیبان:** سطرهای نمونه کنار هر جدول در طراح ویرایش می‌شوند و در فایل پروژه می‌مانند. دکمه‌های «پشتیبان دیتابیس» و «برگرداندن پشتیبان» طراحی را در localStorage با کلید `botforge.database-backup.v1.<projectId>` نگه می‌دارند.
 - **تست‌ها:** تست TS برای مدل/مایگریشن/رابطه/اعتبارسنجی/پشتیبان و UI طراح؛ تست شبیه‌ساز برای بلوک‌های داده؛ تست Rust برای SQL هر دو موتور، تولید همه قالب‌ها و اجرای واقعی تست‌های data/migration در نمونه‌های طلایی Python/TypeScript/Rust (`examples/*/score-game`) در CI.
+
+## Stage 26 — MySQL, migration designer and seed SQL
+- Added MySQL/MariaDB engine support with dialect-correct migration SQL and seed SQL for SQLite/PostgreSQL/MySQL.
+- Database dialog now includes a Migration designer section: live pending diff, safe/destructive analysis, safe rollback of the latest migration (with sample-data migration on renames), seed SQL preview/copy, and rollback badges in history.
+- Exports include `seeds/seed.sql` when sample rows exist; see `docs/34-data-scale-multibot.md`.
+

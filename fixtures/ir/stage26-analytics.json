@@ -1,0 +1,182 @@
+{
+  "irVersion": 1,
+  "projectId": "stage26-analytics",
+  "name": "Stage 26 analytics",
+  "blocks": [
+    {
+      "id": "evt-t",
+      "type": "event_command",
+      "fields": {
+        "command": "/track"
+      },
+      "next": "track"
+    },
+    {
+      "id": "track",
+      "type": "analytics_track",
+      "inputs": {
+        "event": "ev-pay"
+      },
+      "next": "f1"
+    },
+    {
+      "id": "ev-pay",
+      "type": "text_literal",
+      "fields": {
+        "value": "order_paid"
+      }
+    },
+    {
+      "id": "f1",
+      "type": "analytics_funnel",
+      "inputs": {
+        "step": "f-start"
+      },
+      "fields": {
+        "order": 1
+      },
+      "next": "f2"
+    },
+    {
+      "id": "f-start",
+      "type": "text_literal",
+      "fields": {
+        "value": "start"
+      }
+    },
+    {
+      "id": "f2",
+      "type": "analytics_funnel",
+      "inputs": {
+        "step": "f-pay"
+      },
+      "fields": {
+        "order": 2
+      },
+      "next": "send"
+    },
+    {
+      "id": "f-pay",
+      "type": "text_literal",
+      "fields": {
+        "value": "pay"
+      }
+    },
+    {
+      "id": "send",
+      "type": "send_message",
+      "inputs": {
+        "text": "joined"
+      }
+    },
+    {
+      "id": "joined",
+      "type": "text_join",
+      "inputs": {
+        "a": "prefix",
+        "b": "count-text"
+      }
+    },
+    {
+      "id": "prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Count:"
+      }
+    },
+    {
+      "id": "count-text",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "count"
+      }
+    },
+    {
+      "id": "count",
+      "type": "analytics_count",
+      "inputs": {
+        "event": "ev-pay2"
+      }
+    },
+    {
+      "id": "ev-pay2",
+      "type": "text_literal",
+      "fields": {
+        "value": "order_paid"
+      }
+    },
+    {
+      "id": "evt-s",
+      "type": "event_command",
+      "fields": {
+        "command": "/stats"
+      },
+      "next": "if"
+    },
+    {
+      "id": "if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "has-users"
+      },
+      "statements": {
+        "do": "send-stats"
+      }
+    },
+    {
+      "id": "has-users",
+      "type": "logic_compare_number",
+      "fields": {
+        "operator": ">"
+      },
+      "inputs": {
+        "a": "dau",
+        "b": "zero"
+      }
+    },
+    {
+      "id": "dau",
+      "type": "analytics_dau"
+    },
+    {
+      "id": "zero",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "send-stats",
+      "type": "send_message",
+      "inputs": {
+        "text": "rate-join"
+      }
+    },
+    {
+      "id": "rate-join",
+      "type": "text_join",
+      "inputs": {
+        "a": "rate-label",
+        "b": "rate-text"
+      }
+    },
+    {
+      "id": "rate-label",
+      "type": "text_literal",
+      "fields": {
+        "value": "Rate:"
+      }
+    },
+    {
+      "id": "rate-text",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "rate"
+      }
+    },
+    {
+      "id": "rate",
+      "type": "analytics_error_rate"
+    }
+  ]
+}

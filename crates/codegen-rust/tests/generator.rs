@@ -389,3 +389,27 @@ fn stage_25_runtime_hardening_and_supply_chain_are_generated() {
     assert!(file(&map, "Cargo.lock").contains("name = \"welcome_bot\""));
     assert!(file(&map, "sbom.cdx.json").contains("pkg:cargo/tokio@"));
 }
+
+#[test]
+fn stage_26_analytics_mysql_and_restore_generate_in_rust() {
+    let ir = migrate_json(include_str!("../../../fixtures/ir/stage26-analytics.json")).unwrap();
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "src/lib.rs");
+    for needle in [
+        "analytics_summary",
+        "analytics:event:",
+        "analytics:funnel:",
+        "analytics:dau:",
+        "restore_backup_json",
+        "errorRate",
+    ] {
+        assert!(code.contains(needle), "missing {needle} in analytics Rust");
+    }
+    let mysql = migrate_json(include_str!("../../../fixtures/ir/stage26-mysql.json")).unwrap();
+    let mysql_files = file_map(&generate(&mysql, &ExportOptions::default()).unwrap());
+    let migration = file(&mysql_files, "migrations/0002_mig_2.sql");
+    assert!(migration.contains("AUTO_INCREMENT PRIMARY KEY"));
+    assert!(migration.contains("ENGINE=InnoDB"));
+    assert!(file(&mysql_files, "seeds/seed.sql").contains("Mina O''Neil"));
+}

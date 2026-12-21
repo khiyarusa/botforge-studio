@@ -2,13 +2,15 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use botforge_export_common::database::{
-    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
+    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, seed_sql,
+    SqlEngine,
 };
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
-    has_json_blocks, has_scene_blocks, has_sleep_blocks, has_timing_blocks, is_external_block,
+    external_env_names, has_ai_blocks, has_analytics_blocks, has_email_blocks, has_error_blocks,
+    has_external_blocks, has_json_blocks, has_scene_blocks, has_sleep_blocks, has_timing_blocks,
+    is_external_block,
 };
 use botforge_export_common::supply_chain::render_sbom;
 use botforge_ir::{
@@ -183,6 +185,11 @@ pub fn supports_block(block_type: &str) -> bool {
         "regex_matches",
         "text_sanitize",
         "text_mask",
+        "analytics_track",
+        "analytics_funnel",
+        "analytics_count",
+        "analytics_dau",
+        "analytics_error_rate",
     ];
     supported.contains(&block_type)
 }
@@ -1065,7 +1072,7 @@ impl<'a> Generator<'a> {
         let timing_blocks = has_timing_blocks(self.ir);
         if let Some(import) = runtime_import {
             let _ = writeln!(out, "{import}");
-            out.push_str("import json\nimport re\n");
+            out.push_str("import json\nimport re\nimport time\n");
             if external {
                 out.push_str("import asyncio\nimport json\nimport os\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n");
             } else {
@@ -1148,6 +1155,44 @@ impl<'a> Generator<'a> {
         if mini_app {
             out.push_str(MINI_APP_VALIDATOR_PY);
         }
+        let analytics_methods = r#"    @staticmethod
+    def _analytics_hash(value: str) -> str:
+        hashed = 2166136261
+        for byte in str(value).encode("utf-8"):
+            hashed = ((hashed ^ byte) * 16777619) & 0xFFFFFFFF
+        return f"{hashed:08x}"
+
+    @staticmethod
+    def _analytics_day() -> int:
+        return int(time.time() // 86400)
+
+    def _analytics_summary(self) -> dict:
+        day = self._analytics_day()
+        dau = sum(1 for key in self.tables if key.startswith(f"analytics:dau:{day}:"))
+        events = {}
+        funnel = []
+        for key, value in self.tables.items():
+            if key.startswith("analytics:event:"):
+                try:
+                    events[key[len("analytics:event:"):]] = int(float(value or 0))
+                except ValueError:
+                    events[key[len("analytics:event:"):]] = 0
+            elif key.startswith("analytics:funnel:"):
+                rest = key[len("analytics:funnel:"):]
+                order_text, _, step = rest.partition(":")
+                try:
+                    order = int(order_text)
+                    count = int(float(value or 0))
+                except ValueError:
+                    order, count = 0, 0
+                funnel.append({"order": order, "step": step, "count": count})
+        funnel.sort(key=lambda item: (item["order"], item["step"]))
+        rate = round(self._errors_count * 100.0 / self._updates_count, 2) if self._updates_count else 0.0
+        return {"dau": dau, "events": events, "funnel": funnel, "errorRate": rate}
+
+"#;
+        let _ = has_analytics_blocks(self.ir);
+        out.push_str(analytics_methods);
         out.push_str("    async def handle_message(\n        self,\n        text: str,\n        user: User,\n        transport: Transport,\n        *,\n        is_button: bool = False,\n        mini_app_data: str | None = None,\n    ) -> None:\n");
         out.push_str("        is_mini_app = mini_app_data is not None\n");
         if mini_app {
@@ -1294,7 +1339,7 @@ impl<'a> Generator<'a> {
         } else {
             out.push_str("    def _admin_stats(self) -> dict:\n        summary = {\"orders\": 0, \"revenue\": 0.0, \"paid\": 0}\n");
         }
-        out.push_str("        return {\"updates\": self._updates_count, \"errors\": self._errors_count, \"users\": len(self._known_users), \"subscribers\": sum(1 for key in self.tables if key.startswith(\"subscriber:\")), \"orders\": int(summary[\"orders\"]), \"revenue\": float(summary[\"revenue\"]), \"paid\": int(summary[\"paid\"]), \"lastErrors\": self._recent_errors[-5:]}\n\n");
+        out.push_str("        return {\"updates\": self._updates_count, \"errors\": self._errors_count, \"users\": len(self._known_users), \"subscribers\": sum(1 for key in self.tables if key.startswith(\"subscriber:\")), \"orders\": int(summary[\"orders\"]), \"revenue\": float(summary[\"revenue\"]), \"paid\": int(summary[\"paid\"]), \"lastErrors\": self._recent_errors[-5:], \"analytics\": self._analytics_summary()}\n\n");
         out.push_str("    def admin_stats_json(self) -> str:\n        return json.dumps(self._admin_stats(), ensure_ascii=False)\n\n");
         let db_backup = if db_enabled {
             "self._database.backup_snapshot()"
@@ -1307,6 +1352,32 @@ impl<'a> Generator<'a> {
             py_string(&self.ir.name),
             db_backup
         );
+        out.push_str(r#"    def restore_backup_json(self, raw: str) -> bool:
+        if not isinstance(raw, str) or len(raw) > 2_000_000:
+            return False
+        try:
+            payload = json.loads(raw)
+        except (ValueError, TypeError):
+            return False
+        if not isinstance(payload, dict):
+            return False
+        variables = payload.get("variables")
+        tables = payload.get("tables")
+        if not isinstance(variables, dict) or not isinstance(tables, dict):
+            return False
+        restored_variables: dict[str, int | float] = {}
+        for key, value in variables.items():
+            if isinstance(key, str) and isinstance(value, (int, float)) and not isinstance(value, bool):
+                restored_variables[key[:80]] = value
+        restored_tables: dict[str, str] = {}
+        for key, value in tables.items():
+            if isinstance(key, str) and isinstance(value, (str, int, float, bool)):
+                restored_tables[key[:120]] = str(value)
+        self.variables = restored_variables
+        self.tables = restored_tables
+        return True
+
+"#);
 
         for block in &self.ir.blocks {
             if !self.reachable.contains(block.id.as_str()) {
@@ -1473,6 +1544,20 @@ impl<'a> Generator<'a> {
                 let _ = writeln!(out, "        text = str({text})");
                 let _ = writeln!(out, "        mode = {}", py_string(mode));
                 out.push_str("        if mode == \"email\":\n            trimmed = text.strip()\n            at = trimmed.find(\"@\")\n            if at > 0:\n                return trimmed[:1] + \"***\" + trimmed[at:]\n            return trimmed[:1] + \"***\"\n        if mode == \"phone\":\n            digits = re.sub(r\"[^0-9]\", \"\", text)\n            if len(digits) <= 2:\n                return \"*\" * len(digits) if digits else \"***\"\n            return \"*\" * (len(digits) - 2) + digits[-2:]\n        digits = re.sub(r\"[^0-9]\", \"\", text)\n        if not digits:\n            return \"****\"\n        visible = digits[-4:] if len(digits) > 4 else digits[-1:]\n        return \"*\" * max(0, len(digits) - len(visible)) + visible\n\n");
+            }
+            "analytics_count" => {
+                let event = self.value_call_or(block, "event", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        event_name = str({event}).strip()[:80] or \"event\""
+                );
+                out.push_str("        try:\n            return int(float(self.tables.get(f\"analytics:event:{event_name}\", \"0\") or \"0\"))\n        except ValueError:\n            return 0\n\n");
+            }
+            "analytics_dau" => {
+                out.push_str("        prefix = f\"analytics:dau:{self._analytics_day()}:\"\n        return sum(1 for key in self.tables if key.startswith(prefix))\n\n");
+            }
+            "analytics_error_rate" => {
+                out.push_str("        if not self._updates_count:\n            return 0.0\n        return round(self._errors_count * 100.0 / self._updates_count, 2)\n\n");
             }
             "db_get" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
@@ -1902,6 +1987,29 @@ impl<'a> Generator<'a> {
                     "            raise RuntimeError({})",
                     py_string(&message)
                 );
+                self.tail(block, out, "        ");
+            }
+            "analytics_track" => {
+                let event = self.value_call_or(block, "event", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        analytics_event = str({event}).strip()[:80] or \"event\""
+                );
+                out.push_str("        analytics_key = f\"analytics:event:{analytics_event}\"\n        try:\n            analytics_count = int(float(self.tables.get(analytics_key, \"0\") or \"0\")) + 1\n        except ValueError:\n            analytics_count = 1\n        self.tables[analytics_key] = str(analytics_count)\n        analytics_dau_key = f\"analytics:dau:{self._analytics_day()}:{self._analytics_hash(str(self._current_user.id))}\"\n        self.tables[analytics_dau_key] = \"1\"\n");
+                self.tail(block, out, "        ");
+            }
+            "analytics_funnel" => {
+                let step = self.value_call_or(block, "step", SocketType::Text);
+                let order = (field_number(block, "order").round() as i64).clamp(1, 50);
+                let _ = writeln!(
+                    out,
+                    "        funnel_step = str({step}).strip()[:80] or \"step\""
+                );
+                let _ = writeln!(
+                    out,
+                    "        funnel_key = f\"analytics:funnel:{order:02}:{{funnel_step}}\""
+                );
+                out.push_str("        try:\n            funnel_count = int(float(self.tables.get(funnel_key, \"0\") or \"0\")) + 1\n        except ValueError:\n            funnel_count = 1\n        self.tables[funnel_key] = str(funnel_count)\n");
                 self.tail(block, out, "        ");
             }
             "number_set" => {
@@ -2677,6 +2785,22 @@ async def _ops_backup(request):
     return web.Response(text=logic.admin_backup_json(), content_type="application/json")
 
 
+async def _ops_restore(request):
+    from aiohttp import web
+    if not _ops_authorized(request):
+        return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+    logic = _OPS_STATE.get("logic")
+    if logic is None:
+        return web.json_response({"ok": False, "error": "not-ready"}, status=503)
+    try:
+        raw = await request.text()
+    except Exception:
+        return web.json_response({"ok": False, "error": "invalid-backup"}, status=400)
+    if logic.restore_backup_json(raw):
+        return web.json_response({"ok": True})
+    return web.json_response({"ok": False, "error": "invalid-backup"}, status=400)
+
+
 async def _ops_broadcast(request):
     from aiohttp import web
     if not _ops_authorized(request):
@@ -2723,6 +2847,7 @@ def _register_ops_routes(app) -> None:
     app.router.add_get("/admin/api/backup", _ops_backup)
     app.router.add_post("/admin/api/backup", _ops_backup)
     app.router.add_post("/admin/api/broadcast", _ops_broadcast)
+    app.router.add_post("/admin/api/restore", _ops_restore)
 
 
 async def _run_admin_server(host: str, port: int) -> None:
@@ -3181,10 +3306,9 @@ def build_aiogram_app(token: str):
             )
         );
         out.push_str("from __future__ import annotations\n\n");
-        out.push_str("import asyncio\nimport json\nimport logging\nimport os\nimport re\n");
-        if has_timing_blocks(self.ir) {
-            out.push_str("import time\n");
-        }
+        out.push_str(
+            "import asyncio\nimport json\nimport logging\nimport os\nimport re\nimport time\n",
+        );
         if database_enabled(self.ir) {
             out.push_str("import sqlite3\n");
         }
@@ -3405,6 +3529,11 @@ def build_aiogram_app(token: str):
         out.push_str("        backup = logic.admin_backup_json()\n");
         out.push_str("        self.assertIn(\"project\", backup)\n");
         out.push_str("        self.assertNotIn(\"ABCDEFGHIJKLMNOPQRSTUV\", backup)\n");
+        out.push_str("        self.assertTrue(logic.restore_backup_json(backup))\n");
+        out.push_str("        self.assertFalse(logic.restore_backup_json(\"{ nope\"))\n");
+        out.push_str("        self.assertTrue(logic.restore_backup_json(json.dumps({\"variables\": {\"restore_check\": 3}, \"tables\": {\"restore_k\": \"ok\"}})))\n");
+        out.push_str("        self.assertEqual(logic.variables.get(\"restore_check\"), 3)\n");
+        out.push_str("        self.assertEqual(logic.tables.get(\"restore_k\"), \"ok\")\n");
         if has_mini_app_blocks(self.ir) {
             let logic_cls = match import_mode {
                 TestImport::SingleFile => "app.Logic",
@@ -4214,6 +4343,11 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 format!("migrations/{}", migration.file_name),
                 migration.sql.clone(),
             );
+        }
+        if let Some(database) = ir.database.as_ref() {
+            if let Some(seed) = seed_sql(database, plan.engine) {
+                files.insert("seeds/seed.sql".to_string(), seed);
+            }
         }
     }
     if let Some(mini_app) = ir.mini_app.as_ref().filter(|mini_app| mini_app.enabled) {

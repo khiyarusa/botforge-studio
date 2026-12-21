@@ -140,6 +140,32 @@ try {
   await page.getByRole("button", { name: en.simulator.advanceOneMinute }).click();
   results.push(await capture(page, "en-time-travel"));
 
+  await page.getByRole("button", { name: en.editor.databaseButton }).click();
+  await page.getByRole("dialog", { name: en.database.title }).waitFor();
+  await page.getByRole("button", { name: en.database.addTable }).click();
+  await page.locator(".migration-designer").waitFor();
+  results.push(await capture(page, "en-migration-designer"));
+  await page.getByRole("button", { name: en.database.close, exact: true }).click();
+
+  await page.getByRole("button", { name: en.botProfiles.title }).click();
+  await page.getByRole("dialog", { name: en.botProfiles.title }).waitFor();
+  await page.getByRole("button", { name: en.botProfiles.addProfile }).click();
+  await page.locator(".bot-profile-card").first().waitFor();
+  results.push(await capture(page, "en-bot-profiles"));
+  await page.getByRole("button", { name: en.botProfiles.close }).last().click();
+
+  await page.getByRole("button", { name: en.analytics.title }).click();
+  await page.getByRole("dialog", { name: en.analytics.title }).waitFor();
+  await page.getByRole("button", { name: en.analytics.loadSample }).click();
+  await page.getByTestId("analytics-dashboard-content").waitFor();
+  results.push(await capture(page, "en-analytics-dashboard"));
+  await page.getByRole("button", { name: en.analytics.close }).last().click();
+
+  await page.getByRole("button", { name: en.backup.title }).click();
+  await page.getByRole("dialog", { name: en.backup.title }).waitFor();
+  results.push(await capture(page, "en-backup-center"));
+  await page.getByRole("button", { name: en.backup.close }).last().click();
+
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
   await page.getByRole("button", { name: en.app.themeToDark }).click();
@@ -233,6 +259,36 @@ try {
   await page.locator(".simulator-time-travel").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: fa.simulator.advanceOneMinute }).click();
   results.push(await capture(page, "fa-time-travel"));
+
+  await page.getByRole("button", { name: fa.editor.databaseButton }).click();
+  await page.getByRole("dialog", { name: fa.database.title }).waitFor();
+  await page.getByRole("button", { name: fa.database.addTable }).click();
+  await page.locator(".migration-designer").waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-migration-designer"));
+  await page.getByRole("button", { name: fa.database.close, exact: true }).click();
+
+  await page.getByRole("button", { name: fa.botProfiles.title }).click();
+  await page.getByRole("dialog", { name: fa.botProfiles.title }).waitFor();
+  await page.getByRole("button", { name: fa.botProfiles.addProfile }).click();
+  await page.locator(".bot-profile-card").first().waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-bot-profiles"));
+  await page.getByRole("button", { name: fa.botProfiles.close }).last().click();
+
+  await page.getByRole("button", { name: fa.analytics.title }).click();
+  await page.getByRole("dialog", { name: fa.analytics.title }).waitFor();
+  await page.getByRole("button", { name: fa.analytics.loadSample }).click();
+  await page.getByTestId("analytics-dashboard-content").waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-analytics-dashboard"));
+  await page.getByRole("button", { name: fa.analytics.close }).last().click();
+
+  await page.getByRole("button", { name: fa.backup.title }).click();
+  await page.getByRole("dialog", { name: fa.backup.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-backup-center"));
+  await page.getByRole("button", { name: fa.backup.close }).last().click();
 
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();

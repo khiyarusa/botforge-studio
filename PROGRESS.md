@@ -1029,3 +1029,29 @@
 - تست بار شبکه‌ای/چندپروسه‌ای با Redis واقعی و بار تلگرام واقعی (نیاز سرویس/توکن) به CI/محیط استقرار موکول است؛ در این مرحله بار درون‌پروسه‌ای Logic و صف با سرور RESP ساختگی سنجیده شد.
 - دو advisory «unmaintained» تزریقی (chrono/proc-macro-error2 از teloxide) در گزارش OSV به‌صورت informational ثبت شد؛ جایگزینی teloxide در محدوده این مرحله نبود.
 
+## مرحله ۲۶ — داده، مقیاس و چند ربات (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **MySQL و طراح مهاجرت:** موتور `mysql` در TS/Rust/DB designer/`database.rs` (نوع‌ها، AUTO_INCREMENT، ENGINE=InnoDB، RENAME TABLE)؛ `database/migration-designer.ts` (diff زنده، تحلیل امن/مخرب، rollback معکوس، seed SQL برای سه موتور، حفظ داده نمونه هنگام rename)؛ بخش Migration designer در `DatabaseDesigner` (پیش‌نمایش تغییرات، وضعیت برگشت، دکمه برگشت آخرین مهاجرت، SQL داده اولیه/کپی، تاریخچه با نشان امنیت)؛ `rollback`/`rollbackSafe` در مدل TS/Rust؛ `seeds/seed.sql` در هر سه خروجی؛ فیکسچر `stage26-mysql.json` و تست‌های round-trip.
+- **پشتیبان/بازیابی رمزگذاری‌شده:** `backup/backup.ts` (AES-256-GCM/PBKDF2-SHA256، پاکت `botforge.backup.v1`، جمع‌آوری/بازیابی merge/replace، زمان‌بندی و نگهداری ۳ پشتیبان، `runRestoreDrill`)؛ `backup/bot-backup.ts` (دانلود/بازیابی/رمزگذاری داده ربات)؛ `BackupCenterDialog` در نوار ابزار + Advanced؛ endpoint امن `POST /admin/api/restore` و `restore_backup_json`/`restoreBackupJson` در سه زبان + تست‌های تولیدی؛ ورودی فایل/دکمه بازیابی و کارت‌های آنالیتیکس در `/admin`؛ اجرای خودکار پشتیبان موعددار در App؛ اسکریپت/فیکسچر `scripts/audit/restore_drill.mjs` + `fixtures/backup/restore-drill.backup.json` و سند `docs/restore-drill.md`.
+- **چند ربات و گاوصندوق:** `multibot/profiles.ts` + `BotProfilesDialog` (پروفایل‌های چند ربات، اعتبارسنجی env/HTTPS، فعال‌سازی، ذخیره متادیتا در `botforge.bot-profiles.v1`)؛ فرمان‌های Tauri `bot_secret_save/load/has/delete` با keyring سیستم‌عامل (`projectId:profileId`) و تست خالص اعتبار حساب؛ تست‌های UI/ماک تضمین می‌کنند راز در localStorage/پروژه نیست؛ کتابخانه بلوک مشترک/تب‌ها حفظ شد.
+- **آنالیتیکس و داشبورد:** ۵ بلوک جدید (`analytics_track`, `analytics_funnel`, `analytics_count`, `analytics_dau`, `analytics_error_rate`) با متن EN/FA، سند و نمونه `fixtures/tutorials/stage26-snippets.json`؛ `analytics/model.ts` (هش FNV-1a، رویداد/قیف/DAU/نرخ خطا، خلاصه از بکاپ)؛ شبیه‌ساز با `updatesCount`/`errorsCount` و جدول‌های تحلیلی؛ خروجی‌های سه زبان با `analyticsSummary`/`analytics_summary` در `/admin/api/stats` و کارت‌های `/admin`؛ `AnalyticsDashboardDialog` استودیو با داده نمونه/JSON بکاپ و نمودارها؛ فیکسچر `stage26-analytics.json` و تست‌های Python behavior/TS/Rust.
+- **مستندات:** `docs/34-data-scale-multibot.md`، `docs/restore-drill.md`، به‌روزرسانی docs/03، docs/04، docs/05، docs/08، docs/09، docs/12، docs/14، docs/17، docs/18، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-017)، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های واحد جدید ✅ — analytics/model، backup، profiles/keychain، migration-roundtrip، dialogها EN/FA، engine analytics؛ **۲۸۲ تست TS** (۲۷۱ استودیو + ۷ UI + ۴ blocks، ۶۹ فایل استودیو).
+- تست‌های Rust ✅ — **۷۷ تست** (`cargo test --workspace --exclude botforge-studio`) شامل MySQL/seed round-trip، analytics Python behavior، TS/Rust codegen و capability matrix با فیکسچرهای مرحله ۲۶؛ `cargo fmt --all -- --check` ✅.
+- تولید خروجی‌ها ✅ — ۳۶ مثال بازتولید و `committed_examples_match_generator` برای Python/TypeScript/Rust سبز؛ تست‌های همه مثال‌های Python و TS welcome-single و همه ۱۲ مثال Rust (`--locked`) سبز؛ فیکسچر `stage26-analytics` در TS typecheck+test (۵ تست) و Rust `cargo test --locked` (۴ تست) اجرا شد.
+- restores drill ✅ — `node scripts/audit/restore_drill.mjs` (رمزگشایی fixture رمزگذاری‌شده، اعتبارسنجی پروژه welcome-tests، رد رمز اشتباه).
+- `pnpm format:check` ✅ / `pnpm lint` ✅ (۰ خطا، ۱ هشدار react-refresh) / `pnpm typecheck` ✅ / `pnpm test` ✅ (۲۸۲).
+- باندل ✅ — ۵ chunk؛ ورودی ۱۳۴٬۳۱۵ gzip؛ کل JS ۴۶۰٬۸۴۴ gzip؛ CSS ۲۱٬۹۳۰ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (همه زیر بودجه).
+- اسکرین‌شات‌ها ✅ — **۳۸ تصویر EN/FA** (روشن/تیره) شامل ۸ تصویر جدید: migration-designer، bot-profiles، analytics-dashboard، backup-center در EN/FA با بررسی RTL و متن فارسی.
+- supply-chain/OSV ✅ — ۳۶ مثال، ۲۹۲ مؤلفه، ۰ آسیب‌پذیری actionable، ۲ هشدار اطلاعاتی unmaintained (chrono/proc-macro-error2)؛ `repo_audit` ✅.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار commit و اجرای CI لینوکس + Windows build.
+
+### عمداً به مرحله بعد ماند
+- اجرای واقعی MySQL/PostgreSQL در CI (نیاز سرویس/کانتینر) انجام نشد؛ round-trip روی تولید SQL/مدل و تست‌های Rust/TS پوشش داده شد.
+- پشتیبان‌گیری زمان‌بندی‌شده در سطح استودیو هنگام بازشدن اپ اجرا می‌شود (سرویس پس‌زمینه/کرون سیستم‌عامل خارج از محدوده آفلاین این مرحله است).
+

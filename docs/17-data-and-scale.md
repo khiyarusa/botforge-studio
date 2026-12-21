@@ -15,3 +15,6 @@
 - Redis queue depth is bounded by `BOTFORGE_QUEUE_MAX` (default 10000); `LLEN` is checked after the dedupe claim, and when full the seen key is released so the update is processed directly (no silent drop). Structured `queue.backpressure` logs expose depth/limit.
 - 1k/10k synthetic update load tests for generated Python/TypeScript/Rust bots publish wall/CPU/peak RSS in `BENCHMARKS.md` and `docs/bench/load-report.json`; fake RESP E2E test verifies dedupe, FIFO, cap and offline fallback.
 
+## Stage 26 — migrations and backups at scale
+- Migration designer supports rollback safety and MySQL/SQLite/PostgreSQL seed SQL; backups are encrypted (AES-256-GCM/PBKDF2), scheduled up to 3 local snapshots, and restorable with merge/replace; bot data restore endpoint validates shape. Analytics aggregates keep storage bounded to event/funnel keys and hashed daily DAU markers rather than per-message logs.
+

@@ -240,3 +240,11 @@
 - **`text_mask`** — Mask text — مخفی‌سازی ایمیل/تلفن/کارت. مثال: mask "mina@example.com" as email
 - **`schedule_job`** — زمان‌بندی کار با تأخیر در صف کارها (برای کارهای کند بدون قفل‌کردن پاسخ). مثال: after 1000 ms schedule job payload
 
+## مرحله ۲۶ — بلوک‌های تحلیلی و داده
+
+- **`analytics_track`** — ثبت رویداد تحلیلی با هش یک‌طرفه کاربر (بدون ذخیره شناسه خام) — مثال: track analytics event «order_paid»
+- **`analytics_funnel`** — ثبت مرحله قیف با ترتیب — مثال: funnel step «start» at order 1
+- **`analytics_count`** — خواندن تعداد رویداد — مثال: event count for «order_paid»
+- **`analytics_dau`** — کاربران فعال امروز (تعداد هش‌های یکتا) — مثال: daily active users today
+- **`analytics_error_rate`** — درصد خطا از به‌روزرسانی‌ها — مثال: error rate percent
+

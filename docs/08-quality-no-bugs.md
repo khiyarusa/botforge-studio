@@ -52,3 +52,9 @@
 - Supply chain: all 36 examples checked by `check_template_supply_chain.mjs` (minimal pins, lockfiles, SBOMs, lock-aware Dockerfiles) and OSV-scanned (`docs/bench/osv-scan-report.json`) with zero actionable vulnerabilities (BL-016); capability matrix test `crates/core/tests/capability_matrix.rs` enforces no silent block drops across all 117 blocks.
 - Runtime regression tests: generator tests assert failover/shutdown/dedupe/backpressure markers in all three languages; secret rotation runbook in `docs/33-runtime-hardening.md`; existing fuzz/autosave/atomic-write/screenshot gates unchanged.
 
+## Stage 26 — data, backup, multi-bot and analytics checks
+- Migration round-trip tests cover SQLite/PostgreSQL/MySQL (types, rollback, seed SQL, sample data preservation; BL-017), destructive rollback blocking, and MySQL generator outputs in all three languages.
+- Backup tests cover AES-256-GCM/PBKDF2 encryption, wrong/missing passphrase, wipe-and-restore of projects, merge/replace, schedule due/retention, restore drill, bot backup fetch/restore and UI dialogs EN/FA; automated CI drill `scripts/audit/restore_drill.mjs` decrypts a committed fixture and rejects wrong passphrases.
+- Multi-bot profile/keychain tests prove secrets never enter localStorage and call only `bot_secret_*` invoke commands; generated bot tests cover admin restore round-trips.
+- Analytics tests cover FNV-1a hashing (no raw ids/message text), event/funnel/DAU/error-rate semantics in simulator + exported Python behavior, TS/Rust codegen parity, dashboard UI EN/FA and learning snippets.
+

@@ -839,3 +839,97 @@ fn stage_25_runtime_hardening_and_supply_chain_are_generated() {
     assert!(file(&map, "requirements.lock").contains("aiohttp=="));
     assert!(file(&map, "sbom.cdx.json").contains("pkg:pypi/aiogram@3.34.0"));
 }
+
+#[test]
+fn stage_26_analytics_mysql_seed_and_restore_generate_and_run() {
+    let analytics_fixture = include_str!("../../../fixtures/ir/stage26-analytics.json");
+    let analytics_ir = migrate_json(analytics_fixture).expect("analytics fixture");
+    assert!(validate_project(&analytics_ir).valid);
+    let files = generate(&analytics_ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.py");
+    for needle in [
+        "def _analytics_summary",
+        "analytics:event:",
+        "analytics:funnel:",
+        "analytics:dau:",
+        "def _analytics_hash",
+        "errorRate",
+        "def restore_backup_json",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in analytics Python"
+        );
+    }
+    let dir = temp_dir("stage26-analytics");
+    write_files(&dir, &files);
+    let script = r#"
+import asyncio
+import json
+import sys
+sys.path.insert(0, ".")
+import bot as app
+
+class FakeTransport:
+    def __init__(self): self.messages = []
+    async def send_message(self, text, buttons=None, reply_to=None): self.messages.append(text)
+    async def send_media(self, *args): pass
+    async def send_keyboard(self, *args): pass
+    async def edit_message(self, *args): pass
+    async def delete_message(self, *args): pass
+    async def pin_message(self, *args): pass
+    async def send_to_channel(self, *args): pass
+    async def send_mini_app(self, *args): pass
+    async def warn_user(self, *args): pass
+    async def mute_user(self, *args): pass
+    async def ban_user(self, *args): pass
+    async def set_role(self, *args): pass
+
+async def main():
+    logic = app.Logic()
+    user = app.User(id=1001, name="Mina", username="mina_test")
+    transport = FakeTransport()
+    await logic.handle_message("/track", user, transport)
+    await logic.handle_message("/track", user, transport)
+    assert transport.messages == ["Count:1", "Count:2"], transport.messages
+    assert logic.tables["analytics:event:order_paid"] == "2"
+    assert logic.tables["analytics:funnel:01:start"] == "2"
+    assert logic.tables["analytics:funnel:02:pay"] == "2"
+    assert not any("1001" in key for key in logic.tables if key.startswith("analytics:"))
+    transport.messages.clear()
+    await logic.handle_message("/stats", user, transport)
+    assert transport.messages == ["Rate:0"], transport.messages
+    stats = json.loads(logic.admin_stats_json())
+    assert stats["analytics"]["events"]["order_paid"] == 2
+    assert stats["analytics"]["funnel"][0]["step"] == "start"
+    assert stats["analytics"]["dau"] >= 1
+    backup = logic.admin_backup_json()
+    assert logic.restore_backup_json(backup)
+    assert logic.restore_backup_json(json.dumps({"variables": {"x": 2}, "tables": {"t": "v"}}))
+    assert logic.variables["x"] == 2 and logic.tables["t"] == "v"
+    assert not logic.restore_backup_json("not-json")
+
+asyncio.run(main())
+"#;
+    std::fs::write(dir.join("check_stage26.py"), script).unwrap();
+    run_command(&dir, "python3", &["check_stage26.py"]);
+    run_command(
+        &dir,
+        "python3",
+        &["-m", "unittest", "discover", "-s", "tests", "-v"],
+    );
+    fs::remove_dir_all(dir).unwrap();
+
+    let mysql_fixture = include_str!("../../../fixtures/ir/stage26-mysql.json");
+    let mysql_ir = migrate_json(mysql_fixture).expect("mysql fixture");
+    assert!(validate_project(&mysql_ir).valid);
+    let mysql_files = generate(&mysql_ir, &ExportOptions::default()).unwrap();
+    let mysql_map = file_map(&mysql_files);
+    let migration = file(&mysql_map, "migrations/0002_mig_2.sql");
+    assert!(migration.contains("AUTO_INCREMENT PRIMARY KEY"));
+    assert!(migration.contains("ENGINE=InnoDB"));
+    assert!(migration.contains("DATETIME"));
+    assert!(file(&mysql_map, "seeds/seed.sql").contains("INSERT INTO `players`"));
+    assert!(file(&mysql_map, "seeds/seed.sql").contains("Mina O''Neil"));
+}

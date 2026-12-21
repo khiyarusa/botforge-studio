@@ -129,6 +129,55 @@ export class Logic {
     return this.adminRecipientList(segment).slice(safeOffset, safeOffset + safeLimit);
   }
 
+  private analyticsHash(value: string): string {
+    let hashed = 2166136261;
+    for (const byte of new TextEncoder().encode(String(value))) {
+      hashed = Math.imul(hashed ^ byte, 16777619) >>> 0;
+    }
+    return hashed.toString(16).padStart(8, "0");
+  }
+
+  private analyticsDay(): number {
+    return Math.floor(Date.now() / 86_400_000);
+  }
+
+  private analyticsSummary(): {
+    dau: number;
+    events: Record<string, number>;
+    funnel: Array<{ order: number; step: string; count: number }>;
+    errorRate: number;
+  } {
+    const day = this.analyticsDay();
+    const prefix = `analytics:dau:${day}:`;
+    const dau = Object.keys(this.tables).filter((key) => key.startsWith(prefix)).length;
+    const events: Record<string, number> = {};
+    const funnel: Array<{ order: number; step: string; count: number }> = [];
+    for (const [key, value] of Object.entries(this.tables)) {
+      if (key.startsWith("analytics:event:")) {
+        const parsed = Number(value);
+        events[key.slice("analytics:event:".length)] = Number.isFinite(parsed) ? parsed : 0;
+      } else if (key.startsWith("analytics:funnel:")) {
+        const rest = key.slice("analytics:funnel:".length);
+        const separator = rest.indexOf(":");
+        if (separator > 0) {
+          const order = Number(rest.slice(0, separator));
+          const parsed = Number(value);
+          funnel.push({
+            order: Number.isFinite(order) ? order : 0,
+            step: rest.slice(separator + 1),
+            count: Number.isFinite(parsed) ? parsed : 0,
+          });
+        }
+      }
+    }
+    funnel.sort((a, b) => a.order - b.order || a.step.localeCompare(b.step));
+    const errorRate =
+      this.updatesCount > 0
+        ? Math.round((this.errorsCount / this.updatesCount) * 10_000) / 100
+        : 0;
+    return { dau, events, funnel, errorRate };
+  }
+
   adminStatsJson(): string {
     const summary = { orders: 0, revenue: 0, paid: 0 };
     return JSON.stringify({
@@ -140,6 +189,7 @@ export class Logic {
       revenue: summary.revenue,
       paid: summary.paid,
       lastErrors: this.recentErrors.slice(-5),
+      analytics: this.analyticsSummary(),
     });
   }
 
@@ -154,6 +204,37 @@ export class Logic {
     });
   }
 
+
+  restoreBackupJson(raw: string): boolean {
+    if (typeof raw !== "string" || raw.length > 2_000_000) return false;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return false;
+    const record = payload as Record<string, unknown>;
+    const variables = record["variables"];
+    const tables = record["tables"];
+    if (variables === null || typeof variables !== "object" || Array.isArray(variables)) return false;
+    if (tables === null || typeof tables !== "object" || Array.isArray(tables)) return false;
+    const nextVariables: Record<string, number> = {};
+    for (const [key, value] of Object.entries(variables as Record<string, unknown>)) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        nextVariables[key.slice(0, 80)] = value;
+      }
+    }
+    const nextTables: Record<string, string> = {};
+    for (const [key, value] of Object.entries(tables as Record<string, unknown>)) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        nextTables[key.slice(0, 120)] = String(value);
+      }
+    }
+    this.variables = nextVariables;
+    this.tables = nextTables;
+    return true;
+  }
 
   private async run_b_send_1(transport: Transport): Promise<void> {
     void transport;
@@ -203,7 +284,7 @@ function buildUser(from: { id: number; first_name: string; last_name?: string; u
   };
 }
 
-const ADMIN_PANEL_HTML = "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'\" />\n    <title>BotForge Admin</title>\n    <style>\n      :root { color-scheme: light dark; }\n      * { box-sizing: border-box; }\n      body { margin: 0; padding: 1.25rem; font-family: \"Segoe UI\", system-ui, sans-serif; background: #faf5f0; color: #2b2140; }\n      main { max-width: 48rem; margin: 0 auto; display: grid; gap: 1rem; }\n      section { padding: 1rem; border: 1px solid #e6d9d0; border-radius: 1rem; background: #fff; display: grid; gap: 0.65rem; }\n      h1, h2 { margin: 0; }\n      label { display: grid; gap: 0.25rem; font-weight: 650; font-size: 0.9rem; }\n      input, select, textarea, button { font: inherit; border-radius: 0.65rem; border: 1px solid #d9cbc2; padding: 0.5rem 0.65rem; }\n      button { cursor: pointer; font-weight: 700; background: #5b3fd6; color: #fff; border-color: #5b3fd6; }\n      button.secondary { background: #fff; color: #2b2140; border-color: #d9cbc2; }\n      .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }\n      .row > label { flex: 1; min-width: 9rem; }\n      pre { margin: 0; padding: 0.75rem; overflow: auto; border-radius: 0.65rem; background: #f4eee8; font-size: 0.82rem; }\n      p { margin: 0; color: #5e5275; font-size: 0.88rem; }\n      .status { font-weight: 650; min-height: 1.3rem; }\n    </style>\n  </head>\n  <body>\n    <main>\n      <h1>BotForge Admin</h1>\n      <p>Read-only stats, segmented broadcasts and backups. The admin token from <code>BOTFORGE_ADMIN_TOKEN</code> stays only in this page's memory and is sent as a Bearer header.</p>\n      <section>\n        <label>Admin token <input id=\"token\" type=\"password\" autocomplete=\"off\" placeholder=\"BOTFORGE_ADMIN_TOKEN\" /></label>\n        <div class=\"row\">\n          <button id=\"refresh\" type=\"button\">Refresh stats</button>\n          <button id=\"backup\" type=\"button\" class=\"secondary\">Download backup JSON</button>\n        </div>\n        <p id=\"status\" class=\"status\" role=\"status\"></p>\n        <pre id=\"stats\">{}</pre>\n      </section>\n      <section>\n        <h2>Segmented broadcast</h2>\n        <p>Segment examples: <code>all</code>, <code>users</code>, <code>admins</code>, <code>subscribers</code>, <code>tag:vip</code>. Messages are paced by the bot transport and sent in resumable slices.</p>\n        <div class=\"row\">\n          <label>Segment <input id=\"segment\" value=\"all\" /></label>\n          <label>Offset <input id=\"offset\" type=\"number\" min=\"0\" value=\"0\" /></label>\n          <label>Limit <input id=\"limit\" type=\"number\" min=\"1\" max=\"100\" value=\"25\" /></label>\n        </div>\n        <label>Message <textarea id=\"message\" rows=\"3\" maxlength=\"4096\" placeholder=\"Short announcement...\"></textarea></label>\n        <div class=\"row\">\n          <button id=\"broadcast\" type=\"button\">Send broadcast slice</button>\n        </div>\n      </section>\n    </main>\n    <script>\n      (() => {\n        const tokenInput = document.getElementById(\"token\");\n        const statusEl = document.getElementById(\"status\");\n        const statsEl = document.getElementById(\"stats\");\n        const messageEl = document.getElementById(\"message\");\n        const segmentEl = document.getElementById(\"segment\");\n        const offsetEl = document.getElementById(\"offset\");\n        const limitEl = document.getElementById(\"limit\");\n        const headers = (json) => {\n          const headers = { Authorization: \"Bearer \" + tokenInput.value.trim() };\n          if (json) headers[\"Content-Type\"] = \"application/json\";\n          return headers;\n        };\n        const show = (text) => { statusEl.textContent = text; };\n        async function refresh() {\n          try {\n            const response = await fetch(\"/admin/api/stats\", { headers: headers(false) });\n            const payload = await response.json();\n            if (!response.ok) { show(\"Request failed: \" + (payload.error || response.status)); return; }\n            statsEl.textContent = JSON.stringify(payload, null, 2);\n            show(\"Stats updated.\");\n          } catch (error) { show(\"Could not reach the bot admin API.\"); }\n        }\n        async function backup() {\n          try {\n            const response = await fetch(\"/admin/api/backup\", { headers: headers(false) });\n            if (!response.ok) { show(\"Backup failed: \" + response.status); return; }\n            const blob = await response.blob();\n            const url = URL.createObjectURL(blob);\n            const link = document.createElement(\"a\");\n            link.href = url;\n            link.download = \"botforge-backup.json\";\n            link.click();\n            URL.revokeObjectURL(url);\n            show(\"Backup downloaded.\");\n          } catch (error) { show(\"Could not download backup.\"); }\n        }\n        async function broadcast() {\n          const text = messageEl.value.trim();\n          if (!text) { show(\"Write a message first.\"); return; }\n          try {\n            const response = await fetch(\"/admin/api/broadcast\", {\n              method: \"POST\",\n              headers: headers(true),\n              body: JSON.stringify({\n                text,\n                segment: segmentEl.value.trim() || \"all\",\n                offset: Math.max(0, Number(offsetEl.value) || 0),\n                limit: Math.max(1, Math.min(100, Number(limitEl.value) || 25)),\n              }),\n            });\n            const payload = await response.json();\n            if (!response.ok) { show(\"Broadcast failed: \" + (payload.error || response.status)); return; }\n            show(\"Sent \" + payload.sent + \" of \" + payload.total + \" (failed: \" + payload.failed + \").\");\n            if (typeof payload.nextOffset === \"number\") offsetEl.value = String(payload.nextOffset);\n          } catch (error) { show(\"Could not send broadcast.\"); }\n        }\n        document.getElementById(\"refresh\").addEventListener(\"click\", refresh);\n        document.getElementById(\"backup\").addEventListener(\"click\", backup);\n        document.getElementById(\"broadcast\").addEventListener(\"click\", broadcast);\n      })();\n    </script>\n  </body>\n</html>\n";
+const ADMIN_PANEL_HTML = "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'\" />\n    <title>BotForge Admin</title>\n    <style>\n      :root { color-scheme: light dark; }\n      * { box-sizing: border-box; }\n      body { margin: 0; padding: 1.25rem; font-family: \"Segoe UI\", system-ui, sans-serif; background: #faf5f0; color: #2b2140; }\n      main { max-width: 48rem; margin: 0 auto; display: grid; gap: 1rem; }\n      section { padding: 1rem; border: 1px solid #e6d9d0; border-radius: 1rem; background: #fff; display: grid; gap: 0.65rem; }\n      h1, h2 { margin: 0; }\n      label { display: grid; gap: 0.25rem; font-weight: 650; font-size: 0.9rem; }\n      input, select, textarea, button { font: inherit; border-radius: 0.65rem; border: 1px solid #d9cbc2; padding: 0.5rem 0.65rem; }\n      button { cursor: pointer; font-weight: 700; background: #5b3fd6; color: #fff; border-color: #5b3fd6; }\n      button.secondary { background: #fff; color: #2b2140; border-color: #d9cbc2; }\n      .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }\n      .row > label { flex: 1; min-width: 9rem; }\n      pre { margin: 0; padding: 0.75rem; overflow: auto; border-radius: 0.65rem; background: #f4eee8; font-size: 0.82rem; }\n      .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; }\n      .metric { padding: 0.65rem; border-radius: 0.65rem; background: #f4eee8; }\n      .metric strong { display: block; font-size: 1.25rem; }\n      .bar { height: 0.55rem; border-radius: 999px; background: #5b3fd6; margin-top: 0.25rem; }\n      p { margin: 0; color: #5e5275; font-size: 0.88rem; }\n      .status { font-weight: 650; min-height: 1.3rem; }\n    </style>\n  </head>\n  <body>\n    <main>\n      <h1>BotForge Admin</h1>\n      <p>Read-only stats, segmented broadcasts and backups. The admin token from <code>BOTFORGE_ADMIN_TOKEN</code> stays only in this page's memory and is sent as a Bearer header.</p>\n      <section>\n        <label>Admin token <input id=\"token\" type=\"password\" autocomplete=\"off\" placeholder=\"BOTFORGE_ADMIN_TOKEN\" /></label>\n        <div class=\"row\">\n          <button id=\"refresh\" type=\"button\">Refresh stats</button>\n          <button id=\"backup\" type=\"button\" class=\"secondary\">Download backup JSON</button>\n          <label>Restore backup JSON <input id=\"restoreFile\" type=\"file\" accept=\"application/json\" /></label>\n          <button id=\"restore\" type=\"button\" class=\"secondary\">Restore bot data</button>\n        </div>\n        <p id=\"status\" class=\"status\" role=\"status\"></p>\n        <pre id=\"stats\">{}</pre>\n      </section>\n      <section>\n        <h2>Analytics</h2>\n        <p>Privacy-friendly DAU uses one-way hashed user ids; no message content is stored. Events and funnel steps are aggregated in local tables.</p>\n        <div id=\"analytics\" class=\"analytics-grid\"><p>Refresh stats to load analytics.</p></div>\n      </section>\n      <section>\n        <h2>Segmented broadcast</h2>\n        <p>Segment examples: <code>all</code>, <code>users</code>, <code>admins</code>, <code>subscribers</code>, <code>tag:vip</code>. Messages are paced by the bot transport and sent in resumable slices.</p>\n        <div class=\"row\">\n          <label>Segment <input id=\"segment\" value=\"all\" /></label>\n          <label>Offset <input id=\"offset\" type=\"number\" min=\"0\" value=\"0\" /></label>\n          <label>Limit <input id=\"limit\" type=\"number\" min=\"1\" max=\"100\" value=\"25\" /></label>\n        </div>\n        <label>Message <textarea id=\"message\" rows=\"3\" maxlength=\"4096\" placeholder=\"Short announcement...\"></textarea></label>\n        <div class=\"row\">\n          <button id=\"broadcast\" type=\"button\">Send broadcast slice</button>\n        </div>\n      </section>\n    </main>\n    <script>\n      (() => {\n        const tokenInput = document.getElementById(\"token\");\n        const statusEl = document.getElementById(\"status\");\n        const statsEl = document.getElementById(\"stats\");\n        const messageEl = document.getElementById(\"message\");\n        const segmentEl = document.getElementById(\"segment\");\n        const offsetEl = document.getElementById(\"offset\");\n        const limitEl = document.getElementById(\"limit\");\n        const analyticsEl = document.getElementById(\"analytics\");\n        const restoreFileEl = document.getElementById(\"restoreFile\");\n        const headers = (json) => {\n          const headers = { Authorization: \"Bearer \" + tokenInput.value.trim() };\n          if (json) headers[\"Content-Type\"] = \"application/json\";\n          return headers;\n        };\n        const show = (text) => { statusEl.textContent = text; };\n        function metric(label, value, detail) {\n          const box = document.createElement(\"div\");\n          box.className = \"metric\";\n          const caption = document.createElement(\"span\");\n          caption.textContent = label;\n          const strong = document.createElement(\"strong\");\n          strong.textContent = String(value);\n          box.appendChild(caption);\n          box.appendChild(strong);\n          if (detail) {\n            const small = document.createElement(\"small\");\n            small.textContent = detail;\n            box.appendChild(small);\n          }\n          return box;\n        }\n        function renderAnalytics(analytics) {\n          analyticsEl.textContent = \"\";\n          if (!analytics) {\n            const empty = document.createElement(\"p\");\n            empty.textContent = \"No analytics data yet.\";\n            analyticsEl.appendChild(empty);\n            return;\n          }\n          analyticsEl.appendChild(metric(\"DAU today\", analytics.dau ?? 0, \"hashed active users\"));\n          analyticsEl.appendChild(metric(\"Error rate\", (analytics.errorRate ?? 0) + \"%\", \"errors / updates\"));\n          const events = analytics.events || {};\n          for (const [name, count] of Object.entries(events).sort((a, b) => b[1] - a[1]).slice(0, 8)) {\n            analyticsEl.appendChild(metric(\"Event: \" + name, count));\n          }\n          const funnel = Array.isArray(analytics.funnel) ? analytics.funnel : [];\n          for (const item of funnel) {\n            analyticsEl.appendChild(metric(item.order + \". \" + item.step, item.count, \"funnel step\"));\n          }\n        }\n        async function refresh() {\n          try {\n            const response = await fetch(\"/admin/api/stats\", { headers: headers(false) });\n            const payload = await response.json();\n            if (!response.ok) { show(\"Request failed: \" + (payload.error || response.status)); return; }\n            statsEl.textContent = JSON.stringify(payload, null, 2);\n            renderAnalytics(payload.analytics);\n            show(\"Stats updated.\");\n          } catch (error) { show(\"Could not reach the bot admin API.\"); }\n        }\n        async function backup() {\n          try {\n            const response = await fetch(\"/admin/api/backup\", { headers: headers(false) });\n            if (!response.ok) { show(\"Backup failed: \" + response.status); return; }\n            const blob = await response.blob();\n            const url = URL.createObjectURL(blob);\n            const link = document.createElement(\"a\");\n            link.href = url;\n            link.download = \"botforge-backup.json\";\n            link.click();\n            URL.revokeObjectURL(url);\n            show(\"Backup downloaded.\");\n          } catch (error) { show(\"Could not download backup.\"); }\n        }\n        async function restore() {\n          const file = restoreFileEl.files && restoreFileEl.files[0];\n          if (!file) { show(\"Choose a backup JSON file first.\"); return; }\n          try {\n            const raw = await file.text();\n            const response = await fetch(\"/admin/api/restore\", {\n              method: \"POST\",\n              headers: headers(true),\n              body: raw,\n            });\n            const payload = await response.json();\n            if (!response.ok) { show(\"Restore failed: \" + (payload.error || response.status)); return; }\n            show(\"Bot data restored.\");\n            await refresh();\n          } catch (error) { show(\"Could not restore the backup.\"); }\n        }\n        async function broadcast() {\n          const text = messageEl.value.trim();\n          if (!text) { show(\"Write a message first.\"); return; }\n          try {\n            const response = await fetch(\"/admin/api/broadcast\", {\n              method: \"POST\",\n              headers: headers(true),\n              body: JSON.stringify({\n                text,\n                segment: segmentEl.value.trim() || \"all\",\n                offset: Math.max(0, Number(offsetEl.value) || 0),\n                limit: Math.max(1, Math.min(100, Number(limitEl.value) || 25)),\n              }),\n            });\n            const payload = await response.json();\n            if (!response.ok) { show(\"Broadcast failed: \" + (payload.error || response.status)); return; }\n            show(\"Sent \" + payload.sent + \" of \" + payload.total + \" (failed: \" + payload.failed + \").\");\n            if (typeof payload.nextOffset === \"number\") offsetEl.value = String(payload.nextOffset);\n          } catch (error) { show(\"Could not send broadcast.\"); }\n        }\n        document.getElementById(\"refresh\").addEventListener(\"click\", refresh);\n        document.getElementById(\"backup\").addEventListener(\"click\", backup);\n        document.getElementById(\"restore\").addEventListener(\"click\", restore);\n        document.getElementById(\"broadcast\").addEventListener(\"click\", broadcast);\n      })();\n    </script>\n  </body>\n</html>\n";
 let activeOpsHandler: ((request: HttpRequest, response: ServerResponse) => Promise<boolean>) | null = null;
 
 function logStructured(level: "info" | "warn" | "error", event: string, fields: Record<string, unknown> = {}): void {
@@ -258,6 +339,24 @@ async function readJsonBody(request: HttpRequest): Promise<Record<string, unknow
   });
 }
 
+async function readRawBody(request: HttpRequest, maxBytes = 2_000_000): Promise<string | null> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        resolve(null);
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", () => resolve(null));
+  });
+}
+
 async function handleOpsRequest(
   request: HttpRequest,
   response: ServerResponse,
@@ -284,7 +383,7 @@ async function handleOpsRequest(
     response.end(ADMIN_PANEL_HTML);
     return true;
   }
-  const opsPaths = new Set(["/metrics", "/admin/api/stats", "/admin/api/backup", "/admin/api/broadcast"]);
+  const opsPaths = new Set(["/metrics", "/admin/api/stats", "/admin/api/backup", "/admin/api/broadcast", "/admin/api/restore"]);
   if (!opsPaths.has(path)) return false;
   if (!adminAuthorized(request)) {
     sendJson(response, 403, { ok: false, error: "forbidden" });
@@ -324,6 +423,15 @@ async function handleOpsRequest(
       "content-length": Buffer.byteLength(body),
     });
     response.end(body);
+    return true;
+  }
+  if (method === "POST" && path === "/admin/api/restore") {
+    const raw = await readRawBody(request);
+    if (raw === null || !logic.restoreBackupJson(raw)) {
+      sendJson(response, 400, { ok: false, error: "invalid-backup" });
+      return true;
+    }
+    sendJson(response, 200, { ok: true });
     return true;
   }
   if (method === "POST" && path === "/admin/api/broadcast") {

@@ -1,0 +1,56 @@
+{
+  "format": "botforge.stage26.snippets",
+  "schemaVersion": 1,
+  "blocks": {
+    "analytics_track": {
+      "en": {
+        "title": "Track event",
+        "snippet": "track analytics event «order_paid» after payment"
+      },
+      "fa": {
+        "title": "ثبت رویداد",
+        "snippet": "بعد از پرداخت رویداد تحلیلی «order_paid» را ثبت کن"
+      }
+    },
+    "analytics_funnel": {
+      "en": {
+        "title": "Funnel step",
+        "snippet": "funnel step «pay» at order 3"
+      },
+      "fa": {
+        "title": "مرحله قیف",
+        "snippet": "مرحله قیف «pay» را با ترتیب ۳ ثبت کن"
+      }
+    },
+    "analytics_count": {
+      "en": {
+        "title": "Event count",
+        "snippet": "event count for «order_paid» → 12"
+      },
+      "fa": {
+        "title": "تعداد رویداد",
+        "snippet": "تعداد رویداد «order_paid» → ۱۲"
+      }
+    },
+    "analytics_dau": {
+      "en": {
+        "title": "Daily active users",
+        "snippet": "daily active users today (hashed ids only)"
+      },
+      "fa": {
+        "title": "کاربران فعال روزانه",
+        "snippet": "کاربران فعال امروز (فقط هش یک‌طرفه)"
+      }
+    },
+    "analytics_error_rate": {
+      "en": {
+        "title": "Error rate %",
+        "snippet": "error rate percent → 5%"
+      },
+      "fa": {
+        "title": "درصد خطا",
+        "snippet": "درصد نرخ خطا → ۵٪"
+      }
+    }
+  }
+}

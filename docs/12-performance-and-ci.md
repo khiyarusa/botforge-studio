@@ -53,3 +53,6 @@
 - Queue backpressure check with in-process RESP server passes in CI Python job; supply-chain checks + OSV scan (292 unique components across 36 SBOMs, 0 actionable) run in CI docs job.
 - Frontend bundle unchanged (no UI code changed): entry 124,287 gzip, total JS 445,991 gzip, CSS 21,413 gzip, largest raw chunk 829,304; `check_frontend_budgets.mjs` stays green.
 
+## Stage 26 — data, backup and analytics budgets
+- Frontend bundle stays within all stage 19 budgets (entry ~130KB gzip class, total JS <500KB, CSS <35KB); new dialogs are code-split into the main app chunk. CI includes the automated encrypted restore drill step.
+

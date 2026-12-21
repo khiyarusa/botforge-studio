@@ -1,0 +1,171 @@
+{
+  "irVersion": 1,
+  "projectId": "stage26-mysql",
+  "name": "Stage 26 MySQL",
+  "database": {
+    "engine": "mysql",
+    "schemaVersion": 2,
+    "tables": [
+      {
+        "id": "t-players",
+        "name": "players",
+        "columns": [
+          {
+            "id": "c-id",
+            "name": "id",
+            "type": "text",
+            "primaryKey": true
+          },
+          {
+            "id": "c-name",
+            "name": "name",
+            "type": "text"
+          },
+          {
+            "id": "c-score",
+            "name": "score",
+            "type": "integer"
+          },
+          {
+            "id": "c-note",
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "id": "t-orders",
+        "name": "orders",
+        "columns": [
+          {
+            "id": "o-id",
+            "name": "id",
+            "type": "integer",
+            "primaryKey": true
+          },
+          {
+            "id": "o-total",
+            "name": "total",
+            "type": "real"
+          },
+          {
+            "id": "o-created",
+            "name": "created_at",
+            "type": "datetime"
+          }
+        ]
+      }
+    ],
+    "relations": [],
+    "migrations": [
+      {
+        "id": "mig-1",
+        "version": 1,
+        "createdAt": "2026-12-21T10:00:00.000Z",
+        "description": "Create players",
+        "ops": [
+          {
+            "kind": "create_table",
+            "table": {
+              "id": "t-players",
+              "name": "players",
+              "columns": [
+                {
+                  "id": "c-id",
+                  "name": "id",
+                  "type": "text",
+                  "primaryKey": true
+                },
+                {
+                  "id": "c-name",
+                  "name": "name",
+                  "type": "text"
+                },
+                {
+                  "id": "c-score",
+                  "name": "score",
+                  "type": "integer"
+                },
+                {
+                  "id": "c-note",
+                  "name": "note",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        ],
+        "rollback": [
+          {
+            "kind": "drop_table",
+            "table_name": "players"
+          }
+        ],
+        "rollbackSafe": true
+      },
+      {
+        "id": "mig-2",
+        "version": 2,
+        "createdAt": "2026-12-21T10:01:00.000Z",
+        "description": "Add player note",
+        "ops": [
+          {
+            "kind": "add_column",
+            "table_name": "players",
+            "column": {
+              "id": "c-note",
+              "name": "note",
+              "type": "text"
+            }
+          },
+          {
+            "kind": "create_table",
+            "table": {
+              "id": "t-orders",
+              "name": "orders",
+              "columns": [
+                {
+                  "id": "o-id",
+                  "name": "id",
+                  "type": "integer",
+                  "primaryKey": true
+                },
+                {
+                  "id": "o-total",
+                  "name": "total",
+                  "type": "real"
+                },
+                {
+                  "id": "o-created",
+                  "name": "created_at",
+                  "type": "datetime"
+                }
+              ]
+            }
+          }
+        ],
+        "rollback": [
+          {
+            "kind": "drop_table",
+            "table_name": "orders"
+          },
+          {
+            "kind": "drop_column",
+            "table_name": "players",
+            "column_name": "note"
+          }
+        ],
+        "rollbackSafe": true
+      }
+    ],
+    "sampleData": {
+      "players": [
+        {
+          "id": "p1",
+          "name": "Mina O'Neil"
+        }
+      ]
+    }
+  },
+  "blocks": []
+}

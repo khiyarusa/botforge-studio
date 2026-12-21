@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { AdvancedPanel } from "./components/AdvancedPanel";
+import { BackupCenterDialog } from "./components/BackupCenterDialog";
+import { isBackupDue, loadBackupSchedule, runScheduledBackup } from "./backup/backup";
 import { CommunityView } from "./components/CommunityView";
 import { ExamplesView } from "./components/ExamplesView";
 import { Header } from "./components/Header";
@@ -131,6 +133,7 @@ interface StudioFrameProps {
   onOpenAdvanced: () => void;
   onCloseAdvanced: () => void;
   onResetSettings: () => void;
+  openBackup: () => void;
   onHome: () => void;
   onNewProject: () => void;
   onTemplates: () => void;
@@ -180,6 +183,7 @@ function StudioFrame({
   onOpenAdvanced,
   onCloseAdvanced,
   onResetSettings,
+  openBackup,
   onHome,
   onNewProject,
   onTemplates,
@@ -341,6 +345,7 @@ function StudioFrame({
           onChange={onUpdateSettings}
           onClose={onCloseAdvanced}
           onReset={onResetSettings}
+          onOpenBackup={openBackup}
         />
       ) : null}
       <MascotHost />
@@ -353,6 +358,7 @@ export function App() {
   const [projects, setProjects] = useState<ProjectSummary[]>(() => loadProjects());
   const [view, setView] = useState<View>({ name: "home" });
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   const [learningProgress, setLearningProgress] = useState<LearningProgress>(() =>
     loadLearningProgress(),
   );
@@ -382,6 +388,19 @@ export function App() {
   useEffect(() => {
     saveWorkspaceTabs(openTabs);
   }, [openTabs]);
+
+  useEffect(() => {
+    const refreshProjects = () => setProjects(loadProjects());
+    window.addEventListener("botforge:projects-restored", refreshProjects);
+    return () => window.removeEventListener("botforge:projects-restored", refreshProjects);
+  }, []);
+
+  useEffect(() => {
+    const schedule = loadBackupSchedule();
+    if (isBackupDue(schedule)) {
+      void runScheduledBackup().catch(() => undefined);
+    }
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -805,6 +824,10 @@ export function App() {
         onOpenAdvanced={() => setAdvancedOpen(true)}
         onCloseAdvanced={() => setAdvancedOpen(false)}
         onResetSettings={resetSettings}
+        openBackup={() => {
+          setAdvancedOpen(false);
+          setBackupOpen(true);
+        }}
         onHome={() => setView({ name: "home" })}
         onNewProject={() => setView({ name: "new" })}
         onTemplates={() => setView({ name: "templates" })}
@@ -819,6 +842,9 @@ export function App() {
         onProjectSaved={handleProjectSaved}
         onImportProject={handleImportProject}
       />
+      {backupOpen ? (
+        <BackupCenterDialog onClose={() => setBackupOpen(false)} onRestored={() => undefined} />
+      ) : null}
     </I18nProvider>
   );
 }

@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use botforge_export_common::database::{
-    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
+    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, seed_sql,
+    SqlEngine,
 };
 use botforge_export_common::generate_response;
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
@@ -151,6 +152,11 @@ pub fn supports_block(block_type: &str) -> bool {
             | "regex_matches"
             | "text_sanitize"
             | "text_mask"
+            | "analytics_track"
+            | "analytics_funnel"
+            | "analytics_count"
+            | "analytics_dau"
+            | "analytics_error_rate"
     )
 }
 
@@ -910,6 +916,27 @@ async fn ops_backup(State(ops): State<OpsState>, headers: HeaderMap) -> Response
     ([("content-type", "application/json; charset=utf-8")], body).into_response()
 }
 
+async fn ops_restore(
+    State(ops): State<OpsState>,
+    headers: HeaderMap,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let raw = payload.to_string();
+    let mut logic = ops.state.logic.lock().await;
+    if logic.restore_backup_json(&raw) {
+        Json(serde_json::json!({"ok": true})).into_response()
+    } else {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"ok": false, "error": "invalid-backup"})),
+        )
+            .into_response()
+    }
+}
+
 async fn ops_broadcast(
     State(ops): State<OpsState>,
     headers: HeaderMap,
@@ -998,6 +1025,7 @@ fn ops_router(ops: OpsState) -> Router {
         .route("/admin/api/stats", get(ops_stats))
         .route("/admin/api/backup", get(ops_backup).post(ops_backup))
         .route("/admin/api/broadcast", post(ops_broadcast))
+        .route("/admin/api/restore", post(ops_restore))
         .with_state(ops)
 }
 
@@ -2514,10 +2542,60 @@ impl Database {
         out.push_str("        ids.into_iter().collect()\n    }\n\n");
         out.push_str("    pub fn admin_recipient_total(&self, segment: &str) -> usize {\n        self.admin_recipient_list(segment).len()\n    }\n\n");
         out.push_str("    pub fn admin_recipients(&self, segment: &str, offset: usize, limit: usize) -> Vec<String> {\n        let safe_limit = limit.clamp(1, 100);\n        self.admin_recipient_list(segment).into_iter().skip(offset).take(safe_limit).collect()\n    }\n\n");
+        out.push_str(
+            r#"    fn analytics_hash(value: &str) -> String {
+        let mut hashed: u32 = 2166136261;
+        for byte in value.as_bytes() {
+            hashed = (hashed ^ (*byte as u32)).wrapping_mul(16777619);
+        }
+        format!("{hashed:08x}")
+    }
+
+    fn analytics_day() -> i64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs() as i64
+            / 86400
+    }
+
+    fn analytics_summary(&self) -> serde_json::Value {
+        let day = Self::analytics_day();
+        let dau_prefix = format!("analytics:dau:{day}:");
+        let dau = self.tables.keys().filter(|key| key.starts_with(&dau_prefix)).count();
+        let mut events = serde_json::Map::new();
+        let mut funnel: Vec<serde_json::Value> = Vec::new();
+        for (key, value) in &self.tables {
+            if let Some(name) = key.strip_prefix("analytics:event:") {
+                let count = value.parse::<f64>().ok().unwrap_or(0.0) as i64;
+                events.insert(name.to_string(), serde_json::json!(count));
+            } else if let Some(rest) = key.strip_prefix("analytics:funnel:") {
+                if let Some((order_text, step)) = rest.split_once(':') {
+                    let order = order_text.parse::<i64>().unwrap_or(0);
+                    let count = value.parse::<f64>().ok().unwrap_or(0.0) as i64;
+                    funnel.push(serde_json::json!({"order": order, "step": step, "count": count}));
+                }
+            }
+        }
+        let error_rate = if self.updates_count > 0 {
+            ((self.errors_count as f64) * 10000.0 / (self.updates_count as f64)).round() / 100.0
+        } else {
+            0.0
+        };
+        serde_json::json!({
+            "dau": dau,
+            "events": events,
+            "funnel": funnel,
+            "errorRate": error_rate,
+        })
+    }
+
+"#,
+        );
         out.push_str("    pub fn admin_stats_json(&self) -> String {\n");
         let _ = writeln!(out, "        {db_summary}");
         out.push_str("        serde_json::json!({\n");
-        out.push_str("            \"updates\": self.updates_count,\n            \"errors\": self.errors_count,\n            \"users\": self.known_users.len(),\n            \"subscribers\": self.tables.keys().filter(|key| key.starts_with(\"subscriber:\")).count(),\n            \"orders\": orders,\n            \"revenue\": revenue,\n            \"paid\": paid,\n            \"lastErrors\": self.recent_errors.iter().rev().take(5).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>(),\n");
+        out.push_str("            \"updates\": self.updates_count,\n            \"errors\": self.errors_count,\n            \"users\": self.known_users.len(),\n            \"subscribers\": self.tables.keys().filter(|key| key.starts_with(\"subscriber:\")).count(),\n            \"orders\": orders,\n            \"revenue\": revenue,\n            \"paid\": paid,\n            \"lastErrors\": self.recent_errors.iter().rev().take(5).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>(),\n            \"analytics\": self.analytics_summary(),\n");
         out.push_str("        }).to_string()\n    }\n\n");
         out.push_str("    pub fn admin_backup_json(&self) -> String {\n");
         out.push_str("        let users: Vec<serde_json::Value> = self.known_users.values().map(|user| serde_json::json!({\n            \"id\": user.id, \"name\": user.name, \"username\": user.username, \"isAdmin\": user.is_admin\n        })).collect();\n");
@@ -2525,6 +2603,48 @@ impl Database {
             out,
             "        serde_json::json!({{\n            \"project\": {}, \"variables\": self.variables, \"tables\": self.tables, \"users\": users, \"recentErrors\": self.recent_errors, \"database\": {db_snapshot}\n        }}).to_string()\n    }}\n\n",
             rust_string(&self.ir.name)
+        );
+        out.push_str(
+            r#"    pub fn restore_backup_json(&mut self, raw: &str) -> bool {
+        if raw.len() > 2_000_000 {
+            return false;
+        }
+        let Ok(payload) = serde_json::from_str::<serde_json::Value>(raw) else {
+            return false;
+        };
+        let Some(object) = payload.as_object() else {
+            return false;
+        };
+        let Some(variables) = object.get("variables").and_then(serde_json::Value::as_object) else {
+            return false;
+        };
+        let Some(tables) = object.get("tables").and_then(serde_json::Value::as_object) else {
+            return false;
+        };
+        let mut next_variables = BTreeMap::new();
+        for (key, value) in variables {
+            if let Some(number) = value.as_f64() {
+                next_variables.insert(key.chars().take(80).collect::<String>(), number);
+            }
+        }
+        let mut next_tables = BTreeMap::new();
+        for (key, value) in tables {
+            let text = match value {
+                serde_json::Value::String(text) => Some(text.clone()),
+                serde_json::Value::Number(number) => Some(number.to_string()),
+                serde_json::Value::Bool(flag) => Some(flag.to_string()),
+                _ => None,
+            };
+            if let Some(text) = text {
+                next_tables.insert(key.chars().take(120).collect::<String>(), text);
+            }
+        }
+        self.variables = next_variables;
+        self.tables = next_tables;
+        true
+    }
+
+"#,
         );
 
         for block in &self.ir.blocks {
@@ -2683,6 +2803,18 @@ impl Database {
                 out.push_str("        let digits: String = mask_text.chars().filter(|character| character.is_ascii_digit()).collect();\n");
                 out.push_str("        if mask_mode == \"phone\" {\n            if digits.len() <= 2 {\n                return if digits.is_empty() { \"***\".to_string() } else { \"*\".repeat(digits.len()) };\n            }\n            let hidden = digits.len() - 2;\n            return format!(\"{}{}\", \"*\".repeat(hidden), &digits[hidden..]);\n        }\n");
                 out.push_str("        if digits.is_empty() {\n            return \"****\".to_string();\n        }\n        let visible = if digits.len() > 4 { digits[digits.len() - 4..].to_string() } else { digits[digits.len() - 1..].to_string() };\n        let hidden = digits.len().saturating_sub(visible.len());\n        format!(\"{}{}\", \"*\".repeat(hidden), visible)\n");
+            }
+            "analytics_count" => {
+                let event = self.value_call_or(block, "event", SocketType::Text);
+                let _ = writeln!(out, "        let analytics_event = {event};");
+                out.push_str("        let analytics_event = analytics_event.trim();\n        let analytics_event: String = if analytics_event.is_empty() { \"event\".to_string() } else { analytics_event.chars().take(80).collect() };\n");
+                out.push_str("        self.tables.get(&format!(\"analytics:event:{}\" , analytics_event))\n            .and_then(|value| value.parse::<f64>().ok())\n            .unwrap_or(0.0)\n");
+            }
+            "analytics_dau" => {
+                out.push_str("        let dau_prefix = format!(\"analytics:dau:{}:\", Self::analytics_day());\n        self.tables.keys().filter(|key| key.starts_with(&dau_prefix)).count() as f64\n");
+            }
+            "analytics_error_rate" => {
+                out.push_str("        if self.updates_count == 0 {\n            0.0\n        } else {\n            ((self.errors_count as f64) * 10000.0 / (self.updates_count as f64)).round() / 100.0\n        }\n");
             }
             "db_get" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
@@ -3082,6 +3214,21 @@ impl Database {
                     rust_string(&message)
                 );
                 out.push_str("            self.last_error = assert_message.clone();\n            return Err(BotError::Config(assert_message));\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "analytics_track" => {
+                let event = self.value_call_or(block, "event", SocketType::Text);
+                let _ = writeln!(out, "        let analytics_event = {event};");
+                out.push_str("        let analytics_event = analytics_event.trim();\n        let analytics_event = if analytics_event.is_empty() { \"event\".to_string() } else { analytics_event.chars().take(80).collect::<String>() };\n        let analytics_key = format!(\"analytics:event:{analytics_event}\");\n        let analytics_count = self.tables.get(&analytics_key).and_then(|value| value.parse::<f64>().ok()).unwrap_or(0.0).trunc() as i64 + 1;\n        self.tables.insert(analytics_key, analytics_count.to_string());\n        let dau_key = format!(\"analytics:dau:{}:{}\", Self::analytics_day(), Self::analytics_hash(&self.current_user.id.to_string()));\n        self.tables.insert(dau_key, \"1\".to_string());\n");
+                self.tail(block, out, "        ");
+            }
+            "analytics_funnel" => {
+                let step = self.value_call_or(block, "step", SocketType::Text);
+                let order = (field_number(block, "order").round() as i64).clamp(1, 50);
+                let _ = writeln!(out, "        let funnel_step = {step};");
+                out.push_str("        let funnel_step = funnel_step.trim();\n        let funnel_step = if funnel_step.is_empty() { \"step\".to_string() } else { funnel_step.chars().take(80).collect::<String>() };\n");
+                let _ = writeln!(out, "        let funnel_key = format!(\"analytics:funnel:{order:02}:{{funnel_step}}\");");
+                out.push_str("        let funnel_count = self.tables.get(&funnel_key).and_then(|value| value.parse::<f64>().ok()).unwrap_or(0.0).trunc() as i64 + 1;\n        self.tables.insert(funnel_key, funnel_count.to_string());\n");
                 self.tail(block, out, "        ");
             }
             "number_set" => {
@@ -4408,6 +4555,13 @@ async fn run() -> BotResult<()> {
         out.push_str("    let backup = logic.admin_backup_json();\n");
         out.push_str("    assert!(backup.contains(\"\\\"project\\\"\"));\n");
         out.push_str("    assert!(!backup.contains(\"ABCDEFGHIJKLMNOPQRSTUV\"));\n");
+        out.push_str("    assert!(logic.restore_backup_json(&backup));\n");
+        out.push_str("    assert!(!logic.restore_backup_json(\"{ nope\"));\n");
+        out.push_str("    assert!(logic.restore_backup_json(r#\"{\"variables\":{\"restore_check\":3},\"tables\":{\"restore_k\":\"ok\"}}\"#));\n");
+        out.push_str("    assert_eq!(logic.variables.get(\"restore_check\"), Some(&3.0));\n");
+        out.push_str(
+            "    assert_eq!(logic.tables.get(\"restore_k\").map(String::as_str), Some(\"ok\"));\n",
+        );
         out.push_str("}\n");
         if has_mini_app_blocks(self.ir) {
             out.push_str("\n#[test]\nfn mini_app_data_is_validated() {\n");
@@ -5191,6 +5345,11 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 format!("migrations/{}", migration.file_name),
                 migration.sql.clone(),
             );
+        }
+        if let Some(database) = ir.database.as_ref() {
+            if let Some(seed) = seed_sql(database, plan.engine) {
+                files.insert("seeds/seed.sql".to_string(), seed);
+            }
         }
     }
     if let Some(mini_app) = ir.mini_app.as_ref().filter(|mini_app| mini_app.enabled) {

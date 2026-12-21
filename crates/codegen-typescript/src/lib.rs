@@ -2,7 +2,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use botforge_export_common::database::{
-    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
+    database_enabled, database_plan, has_economy_blocks, migration_preservation_check, seed_sql,
+    SqlEngine,
 };
 use botforge_export_common::generate_response;
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
@@ -146,6 +147,11 @@ pub fn supports_block(block_type: &str) -> bool {
             | "regex_matches"
             | "text_sanitize"
             | "text_mask"
+            | "analytics_track"
+            | "analytics_funnel"
+            | "analytics_count"
+            | "analytics_dau"
+            | "analytics_error_rate"
     )
 }
 
@@ -1344,6 +1350,58 @@ impl<'a> Generator<'a> {
             "    const safeLimit = Math.min(100, Math.max(1, Math.trunc(Number(limit) || 25)));\n",
         );
         out.push_str("    return this.adminRecipientList(segment).slice(safeOffset, safeOffset + safeLimit);\n  }\n\n");
+        out.push_str(
+            r#"  private analyticsHash(value: string): string {
+    let hashed = 2166136261;
+    for (const byte of new TextEncoder().encode(String(value))) {
+      hashed = Math.imul(hashed ^ byte, 16777619) >>> 0;
+    }
+    return hashed.toString(16).padStart(8, "0");
+  }
+
+  private analyticsDay(): number {
+    return Math.floor(Date.now() / 86_400_000);
+  }
+
+  private analyticsSummary(): {
+    dau: number;
+    events: Record<string, number>;
+    funnel: Array<{ order: number; step: string; count: number }>;
+    errorRate: number;
+  } {
+    const day = this.analyticsDay();
+    const prefix = `analytics:dau:${day}:`;
+    const dau = Object.keys(this.tables).filter((key) => key.startsWith(prefix)).length;
+    const events: Record<string, number> = {};
+    const funnel: Array<{ order: number; step: string; count: number }> = [];
+    for (const [key, value] of Object.entries(this.tables)) {
+      if (key.startsWith("analytics:event:")) {
+        const parsed = Number(value);
+        events[key.slice("analytics:event:".length)] = Number.isFinite(parsed) ? parsed : 0;
+      } else if (key.startsWith("analytics:funnel:")) {
+        const rest = key.slice("analytics:funnel:".length);
+        const separator = rest.indexOf(":");
+        if (separator > 0) {
+          const order = Number(rest.slice(0, separator));
+          const parsed = Number(value);
+          funnel.push({
+            order: Number.isFinite(order) ? order : 0,
+            step: rest.slice(separator + 1),
+            count: Number.isFinite(parsed) ? parsed : 0,
+          });
+        }
+      }
+    }
+    funnel.sort((a, b) => a.order - b.order || a.step.localeCompare(b.step));
+    const errorRate =
+      this.updatesCount > 0
+        ? Math.round((this.errorsCount / this.updatesCount) * 10_000) / 100
+        : 0;
+    return { dau, events, funnel, errorRate };
+  }
+
+"#,
+        );
         out.push_str("  adminStatsJson(): string {\n");
         if db_enabled {
             out.push_str("    const summary = this.database.adminSummary();\n");
@@ -1352,9 +1410,41 @@ impl<'a> Generator<'a> {
         }
         out.push_str("    return JSON.stringify({\n");
         out.push_str("      updates: this.updatesCount,\n      errors: this.errorsCount,\n      users: this.knownUsers.size,\n      subscribers: Object.keys(this.tables).filter((key) => key.startsWith(\"subscriber:\")).length,\n");
-        out.push_str("      orders: summary.orders,\n      revenue: summary.revenue,\n      paid: summary.paid,\n      lastErrors: this.recentErrors.slice(-5),\n    });\n  }\n\n");
+        out.push_str("      orders: summary.orders,\n      revenue: summary.revenue,\n      paid: summary.paid,\n      lastErrors: this.recentErrors.slice(-5),\n      analytics: this.analyticsSummary(),\n    });\n  }\n\n");
         out.push_str("  adminBackupJson(): string {\n");
         let _ = writeln!(out, "    return JSON.stringify({{\n      project: {},\n      variables: this.variables,\n      tables: this.tables,\n      users: Array.from(this.knownUsers.values()),\n      recentErrors: this.recentErrors,\n      database: {},\n    }});\n  }}\n\n", js_string(&self.ir.name), if db_enabled { "this.database.backupSnapshot()" } else { "null" });
+        out.push_str(r#"  restoreBackupJson(raw: string): boolean {
+    if (typeof raw !== "string" || raw.length > 2_000_000) return false;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return false;
+    const record = payload as Record<string, unknown>;
+    const variables = record["variables"];
+    const tables = record["tables"];
+    if (variables === null || typeof variables !== "object" || Array.isArray(variables)) return false;
+    if (tables === null || typeof tables !== "object" || Array.isArray(tables)) return false;
+    const nextVariables: Record<string, number> = {};
+    for (const [key, value] of Object.entries(variables as Record<string, unknown>)) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        nextVariables[key.slice(0, 80)] = value;
+      }
+    }
+    const nextTables: Record<string, string> = {};
+    for (const [key, value] of Object.entries(tables as Record<string, unknown>)) {
+      if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+        nextTables[key.slice(0, 120)] = String(value);
+      }
+    }
+    this.variables = nextVariables;
+    this.tables = nextTables;
+    return true;
+  }
+
+"#);
 
         for block in &self.ir.blocks {
             if !self.reachable.contains(block.id.as_str()) {
@@ -1509,6 +1599,20 @@ impl<'a> Generator<'a> {
                 out.push_str("    const digits = maskText.replace(/[^0-9]/g, \"\");\n");
                 out.push_str("    if (maskMode === \"phone\") {\n      if (digits.length <= 2) return digits.length > 0 ? \"*\".repeat(digits.length) : \"***\";\n      return `${\"*\".repeat(digits.length - 2)}${digits.slice(-2)}`;\n    }\n");
                 out.push_str("    if (digits.length === 0) return \"****\";\n    const visible = digits.length > 4 ? digits.slice(-4) : digits.slice(-1);\n    return `${\"*\".repeat(Math.max(0, digits.length - visible.length))}${visible}`;\n");
+            }
+            "analytics_count" => {
+                let event = self.value_call_or(block, "event", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    const analyticsEvent = String({event}).trim().slice(0, 80) || \"event\";"
+                );
+                out.push_str("    const analyticsParsed = Number(this.tables[`analytics:event:${analyticsEvent}`] ?? \"0\");\n    return Number.isFinite(analyticsParsed) ? analyticsParsed : 0;\n");
+            }
+            "analytics_dau" => {
+                out.push_str("    const dauPrefix = `analytics:dau:${this.analyticsDay()}:`;\n    return Object.keys(this.tables).filter((key) => key.startsWith(dauPrefix)).length;\n");
+            }
+            "analytics_error_rate" => {
+                out.push_str("    return this.updatesCount > 0 ? Math.round((this.errorsCount / this.updatesCount) * 10_000) / 100 : 0;\n");
             }
             "db_get" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
@@ -1879,6 +1983,29 @@ impl<'a> Generator<'a> {
                 let _ = writeln!(out, "    if (!({condition})) {{");
                 let _ = writeln!(out, "      const assertMessage = {};", js_string(&message));
                 out.push_str("      this.lastError = assertMessage;\n      throw new Error(assertMessage);\n    }\n");
+                self.tail(block, out, "    ");
+            }
+            "analytics_track" => {
+                let event = self.value_call_or(block, "event", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    const analyticsEvent = String({event}).trim().slice(0, 80) || \"event\";"
+                );
+                out.push_str("    const analyticsKey = `analytics:event:${analyticsEvent}`;\n    const analyticsCurrent = Number(this.tables[analyticsKey] ?? \"0\");\n    this.tables[analyticsKey] = String(Math.max(0, Math.trunc(Number.isFinite(analyticsCurrent) ? analyticsCurrent : 0)) + 1);\n    this.tables[`analytics:dau:${this.analyticsDay()}:${this.analyticsHash(String(this.currentUser.id))}`] = \"1\";\n");
+                self.tail(block, out, "    ");
+            }
+            "analytics_funnel" => {
+                let step = self.value_call_or(block, "step", SocketType::Text);
+                let order = (field_number(block, "order").round() as i64).clamp(1, 50);
+                let _ = writeln!(
+                    out,
+                    "    const funnelStep = String({step}).trim().slice(0, 80) || \"step\";"
+                );
+                let _ = writeln!(
+                    out,
+                    "    const funnelKey = `analytics:funnel:{order:02}:${{funnelStep}}`;"
+                );
+                out.push_str("    const funnelCurrent = Number(this.tables[funnelKey] ?? \"0\");\n    this.tables[funnelKey] = String(Math.max(0, Math.trunc(Number.isFinite(funnelCurrent) ? funnelCurrent : 0)) + 1);\n");
                 self.tail(block, out, "    ");
             }
             "number_set" => {
@@ -2396,6 +2523,24 @@ async function readJsonBody(request: HttpRequest): Promise<Record<string, unknow
   });
 }
 
+async function readRawBody(request: HttpRequest, maxBytes = 2_000_000): Promise<string | null> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        resolve(null);
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", () => resolve(null));
+  });
+}
+
 async function handleOpsRequest(
   request: HttpRequest,
   response: ServerResponse,
@@ -2422,7 +2567,7 @@ async function handleOpsRequest(
     response.end(ADMIN_PANEL_HTML);
     return true;
   }
-  const opsPaths = new Set(["/metrics", "/admin/api/stats", "/admin/api/backup", "/admin/api/broadcast"]);
+  const opsPaths = new Set(["/metrics", "/admin/api/stats", "/admin/api/backup", "/admin/api/broadcast", "/admin/api/restore"]);
   if (!opsPaths.has(path)) return false;
   if (!adminAuthorized(request)) {
     sendJson(response, 403, { ok: false, error: "forbidden" });
@@ -2462,6 +2607,15 @@ async function handleOpsRequest(
       "content-length": Buffer.byteLength(body),
     });
     response.end(body);
+    return true;
+  }
+  if (method === "POST" && path === "/admin/api/restore") {
+    const raw = await readRawBody(request);
+    if (raw === null || !logic.restoreBackupJson(raw)) {
+      sendJson(response, 400, { ok: false, error: "invalid-backup" });
+      return true;
+    }
+    sendJson(response, 200, { ok: true });
     return true;
   }
   if (method === "POST" && path === "/admin/api/broadcast") {
@@ -3382,6 +3536,11 @@ export function buildBot(token: string): Bot {
   const backup = logic.adminBackupJson();
   assert.ok(backup.includes('"project"'));
   assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
+  assert.equal(logic.restoreBackupJson(backup), true);
+  assert.equal(logic.restoreBackupJson("{ nope"), false);
+  assert.equal(logic.restoreBackupJson(JSON.stringify({ variables: { restore_check: 3 }, tables: { restore_k: "ok" } })), true);
+  assert.equal(logic.variables["restore_check"], 3);
+  assert.equal(logic.tables["restore_k"], "ok");
 });
 "#;
         let _ = writeln!(out, "{admin_test}");
@@ -4124,6 +4283,11 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 format!("migrations/{}", migration.file_name),
                 migration.sql.clone(),
             );
+        }
+        if let Some(database) = ir.database.as_ref() {
+            if let Some(seed) = seed_sql(database, plan.engine) {
+                files.insert("seeds/seed.sql".to_string(), seed);
+            }
         }
     }
     if let Some(mini_app) = ir.mini_app.as_ref().filter(|mini_app| mini_app.enabled) {

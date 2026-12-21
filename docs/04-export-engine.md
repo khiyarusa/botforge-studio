@@ -12,3 +12,7 @@
 - Generated adapters share transport selection (`BOTFORGE_TRANSPORT`), webhook→polling failover (`transport.failover`), graceful SIGINT/SIGTERM shutdown (`bot.shutdown`) and a bounded 24h duplicate-update cache (`update.duplicate`); Redis queues honor `BOTFORGE_QUEUE_MAX` via `queue.backpressure` and fall back to direct handling.
 - See `docs/33-runtime-hardening.md` and `fixtures/ir/conformance-suite.json` for the 240-program parity suite.
 
+## Stage 26 — seeds, MySQL and bot restore
+- Database exports include `seeds/seed.sql` (dialect-aware INSERTs from sample rows) alongside migrations; MySQL dialect is supported next to SQLite/PostgreSQL.
+- Generated bots expose `restoreBackupJson` / `restore_backup_json` and token-protected `POST /admin/api/restore`; `/admin/api/stats` includes privacy-safe `analytics` summary; `/admin` renders analytics cards and restore controls.
+

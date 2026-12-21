@@ -1071,6 +1071,41 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
       { kind: "field-number", name: "delay_ms", min: 0, max: 3600000 },
     ],
   },
+  {
+    type: "analytics_track",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "event", socket: "text" }],
+  },
+  {
+    type: "analytics_funnel",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "step", socket: "text" },
+      { kind: "field-number", name: "order", min: 1, max: 50 },
+    ],
+  },
+  {
+    type: "analytics_count",
+    category: "automation",
+    output: "number",
+    parts: [{ kind: "input-value", name: "event", socket: "text" }],
+  },
+  {
+    type: "analytics_dau",
+    category: "automation",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "analytics_error_rate",
+    category: "automation",
+    output: "number",
+    parts: [],
+  },
 ];
 
 export function getBlockDefinition(type: string): BlockDefinition | undefined {
