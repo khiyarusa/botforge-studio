@@ -201,21 +201,6 @@ fn bot_secret_delete(project_id: String, profile_id: String) -> Result<(), Strin
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bot_secret_account_rejects_bad_ids() {
-        assert_eq!(
-            bot_secret_account("project-1", "bot_2").as_deref(),
-            Ok("project-1:bot_2")
-        );
-        assert!(bot_secret_account("", "bot").is_err());
-        assert!(bot_secret_account("project", "../bad").is_err());
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -239,4 +224,19 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running BotForge Studio");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bot_secret_account_rejects_bad_ids() {
+        assert_eq!(
+            bot_secret_account("project-1", "bot_2").as_deref(),
+            Ok("project-1:bot_2")
+        );
+        assert!(bot_secret_account("", "bot").is_err());
+        assert!(bot_secret_account("project", "../bad").is_err());
+    }
 }

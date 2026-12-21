@@ -2543,7 +2543,8 @@ impl Database {
         out.push_str("    pub fn admin_recipient_total(&self, segment: &str) -> usize {\n        self.admin_recipient_list(segment).len()\n    }\n\n");
         out.push_str("    pub fn admin_recipients(&self, segment: &str, offset: usize, limit: usize) -> Vec<String> {\n        let safe_limit = limit.clamp(1, 100);\n        self.admin_recipient_list(segment).into_iter().skip(offset).take(safe_limit).collect()\n    }\n\n");
         out.push_str(
-            r#"    fn analytics_hash(value: &str) -> String {
+            r#"    #[allow(dead_code)]
+    fn analytics_hash(value: &str) -> String {
         let mut hashed: u32 = 2166136261;
         for byte in value.as_bytes() {
             hashed = (hashed ^ (*byte as u32)).wrapping_mul(16777619);
@@ -2551,6 +2552,7 @@ impl Database {
         format!("{hashed:08x}")
     }
 
+    #[allow(dead_code)]
     fn analytics_day() -> i64 {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -2559,6 +2561,7 @@ impl Database {
             / 86400
     }
 
+    #[allow(dead_code)]
     fn analytics_summary(&self) -> serde_json::Value {
         let day = Self::analytics_day();
         let dau_prefix = format!("analytics:dau:{day}:");

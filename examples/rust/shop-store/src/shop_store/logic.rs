@@ -170,6 +170,7 @@ impl Logic {
         self.admin_recipient_list(segment).into_iter().skip(offset).take(safe_limit).collect()
     }
 
+    #[allow(dead_code)]
     fn analytics_hash(value: &str) -> String {
         let mut hashed: u32 = 2166136261;
         for byte in value.as_bytes() {
@@ -178,6 +179,7 @@ impl Logic {
         format!("{hashed:08x}")
     }
 
+    #[allow(dead_code)]
     fn analytics_day() -> i64 {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -186,6 +188,7 @@ impl Logic {
             / 86400
     }
 
+    #[allow(dead_code)]
     fn analytics_summary(&self) -> serde_json::Value {
         let day = Self::analytics_day();
         let dau_prefix = format!("analytics:dau:{day}:");
