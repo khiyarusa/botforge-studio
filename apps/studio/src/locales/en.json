@@ -147,7 +147,11 @@
     "done": "Done",
     "editorTools": "Editor tools",
     "showEditorTools": "Show power tools",
-    "showEditorToolsHint": "Adds copy, grouping, collapse, tidy up and the minimap to the editor toolbar."
+    "showEditorToolsHint": "Adds copy, grouping, collapse, tidy up and the minimap to the editor toolbar.",
+    "privacy": "Privacy & diagnostics",
+    "crashReports": "Send anonymous crash summaries",
+    "crashReportsHint": "Off by default. Only error names, secret-scrubbed short messages and a stack hash are kept locally; no blocks, chats, files or tokens.",
+    "bugBundle": "Download bug bundle"
   },
   "blockCategories": {
     "events": "Events",
@@ -1523,7 +1527,9 @@
     "downloadFailed": "Could not download the report on this device.",
     "close": "Close bug report",
     "done": "Done",
-    "safeNote": "Secrets and personal data are automatically removed."
+    "safeNote": "Secrets and personal data are automatically removed.",
+    "bundleDownload": "Download bundle (JSON)",
+    "bundleDownloaded": "Bug bundle downloaded."
   },
   "updates": {
     "title": "Updates",
@@ -1864,5 +1870,12 @@
       "desktopOnly": "Publishing writes files only in the desktop app.",
       "invokeFailed": "Deployment bundle failed. Please try again."
     }
+  },
+  "crash": {
+    "recoveredTitle": "Recovered latest autosave",
+    "recoveredMessage": "The last change was recovered after an unsafe close.",
+    "dismiss": "Got it",
+    "openFileFix": "Open another file",
+    "restoreBackupFix": "Restore backup"
   }
 }

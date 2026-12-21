@@ -824,3 +824,26 @@
 ### عمداً بعد از این مرحله ماند
 - سرور واقعی Redis در CI (پروتکل RESP با تست واحد/تولیدی و سرور ساختگی E2E محلی پوشش دارد و سرویس redis در compose تولیدی آمده)، سرویس خارجی گزارش خطا (Sentry/OpenTelemetry collector) و بنچمارک GUI/شروع سرد ویندوز در CI (به‌جای آن بودجه ورودی وب و گیت Windows build/install اجرا می‌شود) → در صورت نیاز در چرخه‌های بعدی محصول.
 - **پایان مراحل ۰۰ تا ۱۹:** همه مراحل نقشه راه با CI سبز (لینوکس + ویندوز) تحویل شدند؛ استودیو دارای ۱۰۴ بلوک، سه خروجی Python/TypeScript/Rust، هم‌خلبان/تاریخچه/نظر، مینی‌اپ، جادوگر استقرار/پنل ادمین و صف Redis/بودجه‌های کارایی است.
+
+## مرحله ۲۰ — ممیزی عمیق و مدیریت باگ (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **ممیزی کامل:** `scripts/audit/repo_audit.mjs --check` (۵۱۴ فایل، صفر TODO/FIXME، صفر سکرت، ۲۸۸ بسته Node با لایسنس کامل، صفر لایسنس ممنوع، مرزهای خطای مشخص) و گزارش `docs/audit/stage-20-audit.md`؛ ارتقای Vitest 3.2.7→5.1.2 برای رفع ۲ critical + ۳ moderate آسیب‌پذیری توسعه‌ای (`pnpm audit` = صفر)؛ افزودن فیلد لایسنس به packageهای استودیو/بلوک‌ها/UI؛ `BUGLOG.md` با BL-001..BL-005 (هر کدام علت/اصلاح/تست رگرسیون).
+- **تاکسونومی خطا و صفحه امن:** `errors/catalog.ts` (همه کدهای `ir.*` + ۴۱ کد دستی با عنوان/پیام/علت/راه‌حل EN/FA و action)، `ErrorNotice` با اصلاح یک‌کلیکی، `ErrorBoundary` بدون پشته خام، `ErrorNotice` در EditorView و پیام‌های موجود پروژه حفظ شدند.
+- **ایمنی کرش:** ژورنال `botforge.project-journal.v1.<id>` در `project-file.ts`، بازیابی خودکار + `recoveredFromJournal` + اعلان بازیابی در ویرایشگر؛ نوشتن اتمیک خروجی در `botforge-core` (اعتبارسنجی همه مسیرها، temp + rename، پاک‌سازی)؛ تست‌های kill-point (۵ نقطه)، ژورنال خراب، تست atomic؛ گزارش کرش ناشناس اختیاری (خاموش پیش‌فرض) با حذف سکرت + `botforge.bug-bundle.v1` و کلید privacy در Advanced و دکمه دانلود بسته در BugReportDialog.
+- **فازینگ/ویژگی:** `fuzz-deep.test.ts` (IR، پروژه، JSON بلوک، قالب، افزونه؛ env `BOTFORGE_FUZZ_ITERATIONS`؛ ۵٬۰۰۰ ورودی محلی تست شد)، گردش‌کار شبانه `.github/workflows/nightly-fuzz.yml` روی ۱۰۰٬۰۰۰ ورودی؛ به‌روزرسانی `crates/ir/tests/fuzz.rs` با env؛ تست‌های ویژگی TS (۱۲۰ برنامه معتبر + ۲۰۰ نامعتبر) و Rust (۲۰ برنامه تصادفی در سه زبان + رد ساختاریافته).
+- **اسکرین‌شات EN/FA RTL:** `scripts/screenshots/capture.mjs` با playwright-core/Chromium، خانه/Advanced/ویرایشگر انگلیسی و فارسی (`dir=rtl` و متن فارسی assert)، `docs/screenshots/` (۶ PNG + screenshots.json)؛ گام CI نصب Chromium + اجرا + artifact.
+- **مستندات:** `docs/audit/stage-20-audit.md`, `BUGLOG.md`, `docs/08-quality-no-bugs.md`, `docs/18-risk-register.md`, `docs/24-release-checklist.md`, README/fa, CHANGELOG, DECISIONS.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅ / `pnpm lint` ✅ / `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۸۴ تست TS پاس (۱۷۴ `apps/studio` شامل ۱۱ تست جدید کرش/خطا/فاز/ویژگی؛ ۶ UI؛ ۴ blocks).
+- `pnpm build` ✅ + `check_frontend_budgets.mjs` ✅ (ورودی ۷۹٬۹۰۸ بایت gzip، کل JS ۳۸۹٬۴۳۴، CSS ۱۸٬۰۲۹).
+- `cargo fmt --all -- --check` ✅ / `cargo clippy` کریت‌های هسته ✅ / `cargo test` ✅ — ۶۰ تست Rust (تست property جدید core).
+- `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری.
+- `node scripts/screenshots/capture.mjs` ✅ — ۶ اسکرین‌شات EN/FA با RTL تأییدشده.
+- فاز محلی: ۵٬۰۰۰ ورودی deep fuzz ✅ (۳۰۰ پیش‌فرض در تست عادی؛ ۱۰۰٬۰۰۰ در nightly).
+- اسکن سکرت محلی ✅ — صفر مورد.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

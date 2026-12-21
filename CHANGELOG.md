@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۲۰ — ممیزی عمیق و مدیریت باگ (بسط نسخه ۲):**
+  - **ممیزی و وابستگی‌ها:** اسکریپت `scripts/audit/repo_audit.mjs --check` (TODO/FIXME، اسکن سکرت، لایسنس ۲۸۸ بسته Node، مجوز فضای کاری، مرزهای خطا) و گزارش `docs/audit/stage-20-audit.md`؛ ارتقای Vitest 3.2.7 → 5.1.2 و رفع ۲ آسیب‌پذیری critical و ۳ moderate توسعه‌ای (`pnpm audit` = ۰ آسیب‌پذیری)؛ افزودن فیلد لایسنس `MIT OR Apache-2.0` به packageهای استودیو/بلوک‌ها/UI؛ `playwright-core` 1.66.1 برای اسکرین‌شات‌ها.
+  - **تاکسونومی خطا و مرز امن:** `errors/catalog.ts` با کد، عنوان/پیام/علت/راه‌حل انگلیسی و فارسی و دکمه اصلاح یک‌کلیکی برای همه کدهای IR، پروژه، خروجی/استقرار، جامعه/افزونه، هم‌خلبان، بررسی زنده، به‌روزرسانی و کرش؛ `ErrorNotice` و `ErrorBoundary` (بدون نمایش پشته خام)؛ `BUGLOG.md` برای رگرسیون‌های BL-001 تا BL-005.
+  - **ایمنی کرش:** ژورنال ذخیره خودکار `botforge.project-journal.v1.<id>` با بازیابی خودکار و اعلان بازیابی (`recoveredFromJournal`)؛ نوشتن اتمیک فایل‌های خروجی در هسته Rust (اعتبارسنجی همه مسیرها قبل از نوشتن، فایل موقت + rename، پاک‌سازی موقت)؛ تست‌های kill-point و ژورنال خراب؛ گزارش کرش ناشناس اختیاری (خاموش پیش‌فرض) بدون محتوای پروژه/توکن + خروجی `botforge.bug-bundle.v1` و تنظیم حریم خصوصی در Advanced.
+  - **فازینگ و ویژگی:** تست `fuzz-deep.test.ts` برای IR، پارسر پروژه، ورودی JSON بلوک‌ها، قالب‌ها و مانیفست افزونه‌ها با تعداد تکرار از `BOTFORGE_FUZZ_ITERATIONS`؛ گردش‌کار شبانه `.github/workflows/nightly-fuzz.yml` روی ۱۰۰٬۰۰۰ ورودی؛ تست‌های ویژگی TS (اعتبارسنجی/مهاجرت/شبیه‌سازی/رفت‌وبرگشت) و Rust (خروجی سه‌زبانه پروژه‌های تصادفی معتبر و رد ساختاریافته نامعتبر)؛ تست‌های Rust فاز با متغیر محیطی.
+  - **اسکرین‌شات EN/FA RTL:** اسکریپت `scripts/screenshots/capture.mjs` با Chromium/Playwright-core که خانه، Advanced و ویرایشگر را در انگلیسی و فارسی RTL می‌گیرد، `dir=rtl` و متن فارسی را بررسی می‌کند و `docs/screenshots/` را می‌سازد؛ اجرای آن در CI با آپلود artifact.
 - **مرحله ۱۹ — کارایی افراطی و مقیاس:**
   - تقسیم باندل فرانت‌اند با `manualChunks` (Blockly/React/locales) و کاهش ورودی اصلی از ~۳۹۲KB به ~۸۰KB gzip؛ اسکریپت `scripts/bench/check_frontend_budgets.mjs` با بودجه‌های JS/CSS و اجرای آن در CI بعد از build.
   - کش خروجی افزایشی در `botforge-core` (`cached_generate` بر اساس زبان+گزینه‌ها+IR، حداکثر ۳۲ ورودی، شمارنده hit/miss، `clear_export_cache`) و تست invalidation؛ بنچمارک CLI برای welcome و پروژه ۱٬۲۰۱ بلوکی در هر سه زبان با `--large --assert-budget` در CI و آپلود artifact `benchmark-results`.

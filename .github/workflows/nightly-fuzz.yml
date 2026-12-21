@@ -1,0 +1,33 @@
+name: Nightly fuzz
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Deep fuzz (100k mutated inputs)
+    runs-on: ubuntu-latest
+    env:
+      BOTFORGE_FUZZ_ITERATIONS: "100000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: TypeScript deep fuzz
+        run: pnpm --filter @botforge/studio exec vitest run src/quality/fuzz.test.ts src/quality/fuzz-deep.test.ts
+      - name: Rust IR fuzz
+        run: cargo test -p botforge-ir --test fuzz -- --nocapture
+      - name: Nightly report
+        if: always()
+        run: echo "Nightly fuzz completed with BOTFORGE_FUZZ_ITERATIONS=$BOTFORGE_FUZZ_ITERATIONS"

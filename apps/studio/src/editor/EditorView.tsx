@@ -36,8 +36,10 @@ import { ExplainDialog } from "../components/ExplainDialog";
 import { HistoryDialog } from "../components/HistoryDialog";
 import { DeployDialog } from "../components/DeployDialog";
 import { MiniAppDialog } from "../components/MiniAppDialog";
+import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonCoach } from "../components/LessonCoach";
 import { addSnapshot } from "../collab/history";
+import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState } from "../templates";
 import { getLesson } from "../learning/lessons";
 import { expandPluginMacros } from "../packs/macro";
@@ -153,6 +155,7 @@ export function EditorView({
   const [analysisChecking, setAnalysisChecking] = useState(true);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [migrationNotice, setMigrationNotice] = useState<{ backupKey: string } | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [databaseOpen, setDatabaseOpen] = useState(false);
   const [database, setDatabase] = useState<ProjectDatabase | undefined>(undefined);
@@ -342,6 +345,7 @@ export function EditorView({
       const loadedScenarios = loadResult.file.tests.scenarios;
       setScenarios(loadedScenarios);
       scenariosRef.current = loadedScenarios;
+      setRecoveryNotice(loadResult.recoveredFromJournal === true);
       setMigrationNotice(
         loadResult.migratedFrom !== undefined && loadResult.backupKey
           ? { backupKey: loadResult.backupKey }
@@ -356,6 +360,7 @@ export function EditorView({
       setScenarios([]);
       scenariosRef.current = [];
       setMigrationNotice(null);
+      setRecoveryNotice(false);
       setFileError({ code: loadResult.code });
       setSaveStatus("unsaved");
     } else {
@@ -366,6 +371,7 @@ export function EditorView({
       setScenarios([]);
       scenariosRef.current = [];
       setMigrationNotice(null);
+      setRecoveryNotice(false);
       setFileError(null);
     }
 
@@ -911,11 +917,6 @@ export function EditorView({
     ? (blockLocale[selectedBlockType]?.name ?? selectedBlockType)
     : null;
 
-  const errorText = fileError
-    ? ((t.editor.projectErrors as unknown as Record<string, string>)[fileError.code] ??
-      (t.editor.projectErrors as unknown as Record<string, string>).read ??
-      "")
-    : "";
   const issueText = connectionIssue ? describeConnectionIssue(connectionIssue, t) : null;
   const statusText =
     saveStatus === "saved"
@@ -986,21 +987,40 @@ export function EditorView({
         </div>
       </div>
 
-      {fileError ? (
-        <div className="editor-alert editor-alert-error" role="alert">
+      {recoveryNotice ? (
+        <div className="editor-alert editor-alert-info" role="status">
           <div>
-            <strong>{t.editor.openFileErrorTitle}</strong>
-            <p>{errorText}</p>
+            <strong>{t.crash.recoveredTitle}</strong>
+            <p>{t.crash.recoveredMessage}</p>
           </div>
           <button
             type="button"
-            className="icon-button"
-            onClick={() => setFileError(null)}
-            aria-label={t.editor.dismiss}
+            className="secondary-button"
+            onClick={() => setRecoveryNotice(false)}
           >
-            <Icon name="close" size={18} />
+            {t.crash.dismiss}
           </button>
         </div>
+      ) : null}
+
+      {fileError ? (
+        <ErrorNotice
+          code={fileError.code}
+          onDismiss={() => setFileError(null)}
+          onAction={(action) => {
+            if (action === "openFile") {
+              fileInputRef.current?.click();
+            } else if (action === "restoreBackup") {
+              handleRestoreBackup("");
+            } else if (action === "downloadBundle") {
+              downloadBugBundle(
+                `${fileError.code}\n${t.editor.projectErrors[fileError.code] ?? ""}`,
+              );
+            } else if (action === "reload") {
+              window.location.reload();
+            }
+          }}
+        />
       ) : null}
 
       {migrationNotice ? (

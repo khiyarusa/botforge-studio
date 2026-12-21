@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@botforge/ui";
 
 import { useI18n } from "../i18n";
+import { downloadBugBundle } from "../errors/crash-reports";
 import { buildBugReport } from "../quality/bug-report";
 import type { AppSettings } from "../settings";
 
@@ -67,6 +68,11 @@ export function BugReportDialog({
         setStatus(t.bugReport.copyFailed);
       }
     }
+  }
+
+  function handleBundle() {
+    const ok = downloadBugBundle(report);
+    setStatus(ok ? t.bugReport.bundleDownloaded : t.bugReport.downloadFailed);
   }
 
   function handleDownload() {
@@ -176,6 +182,10 @@ export function BugReportDialog({
           <button type="button" className="secondary-button" onClick={handleDownload}>
             <Icon name="save" size={18} />
             <span>{t.bugReport.download}</span>
+          </button>
+          <button type="button" className="secondary-button" onClick={handleBundle}>
+            <Icon name="bug" size={18} />
+            <span>{t.bugReport.bundleDownload}</span>
           </button>
           <button type="button" className="primary-button" onClick={onClose}>
             {t.bugReport.done}

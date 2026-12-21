@@ -10,6 +10,7 @@ import "@fontsource/noto-naskh-arabic/400.css";
 import "@botforge/ui/styles.css";
 
 import { App } from "./App";
+import { ErrorBoundary } from "./errors/ErrorBoundary";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -20,6 +21,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

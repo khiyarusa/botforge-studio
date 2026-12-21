@@ -8,6 +8,7 @@ import type { PluginManifest } from "@botforge/blocks";
 
 import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
+import { downloadBugBundle } from "../errors/crash-reports";
 import { BugReportDialog } from "./BugReportDialog";
 import { PackManagerDialog } from "./PackManagerDialog";
 
@@ -274,6 +275,29 @@ export function AdvancedPanel({
                 <small>{t.advanced.persianNumeralsHint}</small>
               </span>
             </label>
+          </section>
+
+          <section className="settings-group" aria-labelledby="settings-privacy">
+            <h3 id="settings-privacy">{t.advanced.privacy}</h3>
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={settings.crashReportsOptIn}
+                onChange={(event) => onChange({ crashReportsOptIn: event.target.checked })}
+              />
+              <span>
+                <strong>{t.advanced.crashReports}</strong>
+                <small>{t.advanced.crashReportsHint}</small>
+              </span>
+            </label>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => downloadBugBundle("BotForge Studio diagnostic bundle")}
+            >
+              <Icon name="bug" size={18} />
+              <span>{t.advanced.bugBundle}</span>
+            </button>
           </section>
 
           <section className="settings-group" aria-labelledby="settings-updates">

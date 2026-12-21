@@ -11,6 +11,7 @@ export const PROJECT_FILE_FORMAT = "botforge-project";
 export const PROJECT_FILE_VERSION = 3;
 export const PROJECT_DOCUMENT_PREFIX = "botforge.project.v1.";
 export const MIGRATION_BACKUP_PREFIX = "botforge.migration-backup.v1.";
+export const PROJECT_JOURNAL_PREFIX = "botforge.project-journal.v1.";
 
 export type ProjectFileErrorCode =
   "invalid-json" | "wrong-format" | "unsupported-version" | "invalid-fields";
@@ -297,13 +298,44 @@ export function migrationBackupKey(projectId: string): string {
   return `${MIGRATION_BACKUP_PREFIX}${projectId}`;
 }
 
-export function saveProjectDocument(file: BotForgeProjectFile): boolean {
+export function projectJournalStorageKey(projectId: string): string {
+  return `${PROJECT_JOURNAL_PREFIX}${projectId}`;
+}
+
+export function hasProjectJournal(projectId: string): boolean {
   try {
-    window.localStorage.setItem(projectDocumentStorageKey(file.id), serializeProjectFile(file));
+    const raw = window.localStorage.getItem(projectJournalStorageKey(projectId));
+    if (!raw) {
+      return false;
+    }
+    parseProjectFileDetailed(raw);
     return true;
   } catch {
     return false;
   }
+}
+
+export function saveProjectDocument(file: BotForgeProjectFile): boolean {
+  const payload = serializeProjectFile(file);
+  const mainKey = projectDocumentStorageKey(file.id);
+  const journalKey = projectJournalStorageKey(file.id);
+  try {
+    window.localStorage.setItem(journalKey, payload);
+  } catch {
+    return false;
+  }
+  try {
+    window.localStorage.setItem(mainKey, payload);
+  } catch {
+    // The journal still holds the newest complete save; the next load recovers it.
+    return true;
+  }
+  try {
+    window.localStorage.removeItem(journalKey);
+  } catch {
+    // A stale valid journal is identical to main and is cleaned on next load.
+  }
+  return true;
 }
 
 export type LoadProjectDocumentResult =
@@ -313,14 +345,71 @@ export type LoadProjectDocumentResult =
       file: BotForgeProjectFile;
       migratedFrom?: number;
       backupKey?: string;
+      recoveredFromJournal?: true;
     }
   | { status: "invalid"; code: ProjectFileErrorCode };
 
+function okFromRaw(
+  projectId: string,
+  raw: string,
+  recoveredFromJournal: boolean,
+): LoadProjectDocumentResult {
+  const parsed = parseProjectFileDetailed(raw);
+  if (parsed.migratedFrom !== undefined) {
+    const backupKey = migrationBackupKey(projectId);
+    try {
+      window.localStorage.setItem(backupKey, raw);
+    } catch {
+      // Keep migrating even if storage is full; the migrated file is in memory.
+    }
+    return {
+      status: "ok",
+      file: parsed.file,
+      migratedFrom: parsed.migratedFrom,
+      backupKey,
+      ...(recoveredFromJournal ? { recoveredFromJournal: true as const } : {}),
+    };
+  }
+  return {
+    status: "ok",
+    file: parsed.file,
+    ...(recoveredFromJournal ? { recoveredFromJournal: true as const } : {}),
+  };
+}
+
 export function loadProjectDocument(projectId: string): LoadProjectDocumentResult {
-  let raw: string | null;
+  const mainKey = projectDocumentStorageKey(projectId);
+  const journalKey = projectJournalStorageKey(projectId);
+  let raw: string | null = null;
+  let journal: string | null = null;
 
   try {
-    raw = window.localStorage.getItem(projectDocumentStorageKey(projectId));
+    journal = window.localStorage.getItem(journalKey);
+  } catch {
+    journal = null;
+  }
+  if (journal !== null) {
+    try {
+      const result = okFromRaw(projectId, journal, true);
+      try {
+        window.localStorage.setItem(mainKey, journal);
+        window.localStorage.removeItem(journalKey);
+      } catch {
+        // Keep the journal until storage works again.
+      }
+      return result;
+    } catch {
+      // Invalid journal: ignore it and fall back to the main document.
+      try {
+        window.localStorage.removeItem(journalKey);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  try {
+    raw = window.localStorage.getItem(mainKey);
   } catch {
     return { status: "missing" };
   }
@@ -330,17 +419,7 @@ export function loadProjectDocument(projectId: string): LoadProjectDocumentResul
   }
 
   try {
-    const parsed = parseProjectFileDetailed(raw);
-    if (parsed.migratedFrom !== undefined) {
-      const backupKey = migrationBackupKey(projectId);
-      try {
-        window.localStorage.setItem(backupKey, raw);
-      } catch {
-        // Keep migrating even if storage is full; the migrated file is in memory.
-      }
-      return { status: "ok", file: parsed.file, migratedFrom: parsed.migratedFrom, backupKey };
-    }
-    return { status: "ok", file: parsed.file };
+    return okFromRaw(projectId, raw, false);
   } catch (error) {
     if (error instanceof ProjectFileError) {
       return { status: "invalid", code: error.code };

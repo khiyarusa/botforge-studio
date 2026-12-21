@@ -272,11 +272,31 @@ fn write_export_files_inner(
         {
             return Err("invalid-path".to_string());
         }
+    }
+
+    let pid = std::process::id();
+    for (index, file) in files.iter().enumerate() {
+        let relative = Path::new(&file.path);
         let target = folder.join(relative);
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(|_| "destination-create-failed".to_string())?;
         }
-        fs::write(&target, &file.content).map_err(|_| "write-failed".to_string())?;
+        let temp_name = format!(
+            ".{}.botforge-tmp-{pid}-{index}",
+            target
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("file")
+        );
+        let temp = target.with_file_name(temp_name);
+        if fs::write(&temp, &file.content).is_err() {
+            let _ = fs::remove_file(&temp);
+            return Err("write-failed".to_string());
+        }
+        if fs::rename(&temp, &target).is_err() {
+            let _ = fs::remove_file(&temp);
+            return Err("write-failed".to_string());
+        }
     }
 
     Ok((files.len(), folder))
@@ -428,6 +448,15 @@ mod tests {
             fs::read_to_string(destination.join("bot.py")).unwrap(),
             "print('hi')\n"
         );
+        let leftovers: Vec<_> = fs::read_dir(&destination)
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().contains("botforge-tmp"))
+            .collect();
+        assert!(
+            leftovers.is_empty(),
+            "atomic writes must not leave temp files"
+        );
 
         let second: Value =
             serde_json::from_str(&write_export_files(destination.to_str().unwrap(), &files))
@@ -537,5 +566,48 @@ mod tests {
         let a = generate_python_export(VALID_WELCOME, "{}");
         let b = generate_python_export(VALID_WELCOME, "{}");
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn property_random_programs_export_consistently_and_never_panic() {
+        for index in 0..20_u64 {
+            let command = format!("/p{}", (index * 37) % 997);
+            let message = format!("Property hello {}", index * 13);
+            let ir = serde_json::json!({
+                "irVersion": 1,
+                "projectId": format!("prop-{index}"),
+                "name": format!("Property {index}"),
+                "blocks": [
+                    {"id": "evt", "type": "event_command", "fields": {"command": command}, "next": "send"},
+                    {"id": "send", "type": "send_message", "inputs": {"text": "text"}},
+                    {"id": "text", "type": "text_literal", "fields": {"value": message}}
+                ]
+            })
+            .to_string();
+            let report: Value = serde_json::from_str(&validate_project_json(&ir)).unwrap();
+            assert_eq!(report["valid"], Value::Bool(true), "{index}: {report}");
+            for generator in [
+                generate_python_export as fn(&str, &str) -> String,
+                generate_typescript_export,
+                generate_rust_export,
+            ] {
+                let response: Value = serde_json::from_str(&generator(&ir, "{}")).unwrap();
+                assert_eq!(response["ok"], Value::Bool(true), "{index}: {response}");
+                let files = response["files"].as_array().unwrap();
+                assert!(files
+                    .iter()
+                    .any(|file| file["content"].as_str().unwrap_or("").contains(&message)));
+            }
+            let invalid = ir.replace("\"event_command\"", "\"broken_block\"");
+            for generator in [
+                generate_python_export as fn(&str, &str) -> String,
+                generate_typescript_export,
+                generate_rust_export,
+            ] {
+                let response: Value = serde_json::from_str(&generator(&invalid, "{}")).unwrap();
+                assert_eq!(response["ok"], Value::Bool(false));
+                assert!(response["diagnostics"].is_array());
+            }
+        }
     }
 }

@@ -30,6 +30,8 @@ jobs:
           test -f docs/25-windows-install.md
           test -f docs/release-notes-1.0.md
           ls docs/stages/stage-*.md | wc -l
+      - name: Repository audit (TODO, licenses, boundaries)
+        run: node scripts/audit/repo_audit.mjs --check > audit-report.json
       - name: Secret scan (basic)
         run: |
           ! grep -RInE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |OPENSSH )?PRIVATE KEY-----)' --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=target --exclude-dir=dist . || (echo 'possible secret found' && exit 1)
@@ -58,6 +60,15 @@ jobs:
         run: pnpm build
       - name: Frontend performance budgets
         run: node scripts/bench/check_frontend_budgets.mjs
+      - name: Install Chromium for screenshot tests
+        run: pnpm exec playwright-core install chromium
+      - name: English and Persian RTL screenshot tests
+        run: node scripts/screenshots/capture.mjs --out artifacts/screenshots
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: artifacts/screenshots
 
   rust:
     name: Rust format, clippy and tests

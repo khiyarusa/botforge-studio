@@ -2,6 +2,14 @@ use botforge_ir::{migrate_json, validate_json};
 
 const VALID_WELCOME: &str = include_str!("../../../fixtures/ir/valid-welcome.json");
 
+fn iterations(default: usize) -> usize {
+    std::env::var("BOTFORGE_FUZZ_ITERATIONS")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(default)
+}
+
 struct Rng(u64);
 
 impl Rng {
@@ -30,7 +38,7 @@ impl Rng {
 #[test]
 fn validate_and_migrate_never_panic_on_random_text() {
     let mut rng = Rng(0x5f3759df);
-    for _ in 0..250 {
+    for _ in 0..iterations(250) {
         let raw = rng.random_text(160);
         let report = validate_json(&raw);
         assert_eq!(
@@ -49,7 +57,8 @@ fn validate_and_migrate_never_panic_on_random_text() {
 fn validate_returns_structured_reports_for_mutated_valid_ir() {
     let mut rng = Rng(0x1234abcd);
     let base: Vec<char> = VALID_WELCOME.chars().collect();
-    for iteration in 0..250 {
+    let total = iterations(250);
+    for iteration in 0..total {
         let mut mutated: Vec<char> = base.clone();
         match iteration % 4 {
             0 => {
@@ -86,7 +95,7 @@ fn validate_returns_structured_reports_for_mutated_valid_ir() {
 #[test]
 fn random_json_values_are_safe_for_validation() {
     let mut rng = Rng(0x0badf00d);
-    for _ in 0..250 {
+    for _ in 0..iterations(250) {
         let raw = format!(
             "{{\"irVersion\":{},\"projectId\":\"{}\",\"name\":\"{}\",\"blocks\":[]}}",
             rng.next() % 4,

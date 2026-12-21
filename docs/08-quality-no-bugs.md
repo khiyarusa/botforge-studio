@@ -10,3 +10,11 @@
 - **گزارش باگ داخل اپ:** در پنل حرفه‌ای دکمه «گزارش باگ» دیالوگ امن باز می‌کند؛ کاربر چه شد را می‌نویسد و پیش‌نمایش گزارش شامل نسخه اپ، تنظیمات، تعداد پروژه‌ها، پلتفرم و یادداشت است. `scrubSecrets` الگوهای توکن/کلید/Bearer/رمز را با `[redacted]` جایگزین می‌کند و هیچ محتوای پروژه، چت یا فایل ارسال نمی‌شود. دکمه‌های کپی و دانلود گزارش متنی وجود دارد و با Escape/دکمه بستن، فوکوس به پنل حرفه‌ای برمی‌گردد.
 - **چک‌لیست انتشار و سیاست رگرسیون:** `docs/24-release-checklist.md` شامل چک‌لیست انگلیسی/فارسی، شرط سبز بودن CI اوبونتو/ویندوز، مهاجرت نسخه‌های `.botforge`، اسکن سکرت، کارایی، دسترسی‌پذیری، بنچمارک و مسیر برگشت است. سیاست: رگرسیون بدون تست برگشتی بسته نمی‌شود؛ تست flaky باگ است و weaken کردن تست ممنوع است؛ رفع باگ‌های امنیتی/مهاجرت داده تست نگه‌داری قدیمی دارد.
 - **بنچمارک و روند:** اعداد شروع/حافظه سه زبان، زمان خروجی CLI، اندازه باندل فرانت‌اند، آرتیفکت ویندوز و کارایی ۵٬۰۰۰ بلوک در `BENCHMARKS.md` با مقایسه با مراحل ۰۲/۰۵/۰۶ منتشر شد؛ اسکریپت بازتولید `scripts/bench/export_bench.py` اضافه شد.
+
+
+## Stage 20 — permanent bug management
+- `BUGLOG.md` tracks every fixed bug with severity, root cause, fix and regression test.
+- Deep deterministic fuzz tests cover IR, project parser, block JSON import, template import and plugin manifests; nightly workflow runs 100k mutated inputs. Property tests prove random valid programs validate/simulate/export consistently and random invalid programs never crash.
+- Error catalog (`apps/studio/src/errors/catalog.ts`) covers every error code with EN/FA message, cause, fix and one-click action; ErrorBoundary prevents raw stack screens.
+- Autosave journal + atomic export writes + recovery notice protect against kill/crash; opt-in anonymous crash summaries and local bug bundle exclude project content and tokens.
+- EN/FA RTL screenshot tests run in CI and baselines live in `docs/screenshots/`.

@@ -31,3 +31,5 @@
 - [ ] دسترسی‌پذیری، RTL فارسی، کنتراست و کاهش حرکت بررسی شده باشد.
 - [ ] عددهای بنچمارک شروع، حافظه، زمان خروجی، اندازه بسته و ۵٬۰۰۰ بلوک با روند ثبت شده باشند.
 - [ ] مسیر برگشت و آرتیفکت قبلی در دسترس باشد.
+
+- [ ] **Bug management (v2):** `BUGLOG.md` updated for fixed bugs; error catalog covers new codes; fuzz/property/screenshot gates green.

@@ -15,3 +15,5 @@
 | Corrupt or hostile project files | Deterministic TS/Rust fuzzing, structured `ProjectFileError` codes, plain-language UI error, localStorage recovery |
 | Silent quality or performance regression | Performance budgets in tests, published benchmark trend, release checklist, regression requires a test |
 | Bug reports leaking secrets | In-app report includes settings/note only, `scrubSecrets` redacts tokens/keys before preview/copy/download |
+| Crash during autosave/export | Write-ahead journal + recovery notice; temp-file atomic rename in core; kill-point tests |
+| Unclassified error shown as raw stack | Central EN/FA error catalog + ErrorBoundary + catalog coverage test |
