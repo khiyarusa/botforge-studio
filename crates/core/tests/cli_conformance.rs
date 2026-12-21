@@ -9,6 +9,8 @@ use botforge_core::{
 };
 use serde_json::Value;
 
+type ExportGenerator = fn(&str, &str) -> String;
+
 fn fixture(relative: &str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
     fs::read_to_string(root.join(relative)).unwrap()
@@ -81,7 +83,7 @@ fn core_cli_export_is_byte_identical_to_gui_core_for_all_languages() {
     let options_path = dir.join("options.json");
     fs::write(&ir_path, &welcome).unwrap();
     fs::write(&options_path, "{}").unwrap();
-    let generators: [(&str, fn(&str, &str) -> String); 3] = [
+    let generators: [(&str, ExportGenerator); 3] = [
         ("python", generate_python_export),
         ("typescript", generate_typescript_export),
         ("rust", generate_rust_export),
