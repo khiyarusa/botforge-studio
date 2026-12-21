@@ -2,6 +2,7 @@ import { getBlockDefinition } from "@botforge/blocks";
 
 import type { IrBlock, IrFieldValue, ProjectIr } from "../ir/types";
 import { isValidMiniAppUrl, parseMiniAppScore } from "../miniapp/model";
+import { maskText, regexMatches, sanitizeText } from "../learning/validation-blocks";
 
 export interface FakeUser {
   id: number;
@@ -84,6 +85,8 @@ export interface SimulatorState {
   scene: SceneState;
   service: ServiceState;
   nextMessageId: number;
+  virtualNow: number;
+  lastError: string;
 }
 
 export function createGameState(): GameState {
@@ -121,6 +124,7 @@ export interface SimulationOptions {
   admin?: boolean;
   fakeUserName?: string;
   previousState?: SimulatorState;
+  virtualTime?: number;
 }
 
 export interface SimulatorInput {
@@ -141,6 +145,8 @@ export interface SimulationStep {
   game?: GameState;
   scene?: SceneState;
   service?: ServiceState;
+  virtualTime?: number;
+  error?: string;
 }
 
 export interface SimulationResult {
@@ -149,6 +155,7 @@ export interface SimulationResult {
   newMessages: ChatMessage[];
   finalState: SimulatorState;
   matchedEvent: boolean;
+  errors: string[];
 }
 
 export function createSimulatorState(): SimulatorState {
@@ -161,6 +168,8 @@ export function createSimulatorState(): SimulatorState {
     scene: createSceneState(),
     service: createServiceState(),
     nextMessageId: 1,
+    virtualNow: 0,
+    lastError: "",
   };
 }
 
@@ -174,6 +183,8 @@ export function cloneSimulatorState(state: SimulatorState): SimulatorState {
     scene: JSON.parse(JSON.stringify(state.scene)) as SceneState,
     service: { ...state.service },
     nextMessageId: state.nextMessageId,
+    virtualNow: state.virtualNow,
+    lastError: state.lastError,
   };
 }
 
@@ -194,6 +205,13 @@ interface EvalContext {
 }
 
 const MAX_STEPS_GUARD = 2000;
+
+class SimulatedRuntimeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SimulatedRuntimeError";
+  }
+}
 
 function fieldValue(block: IrBlock, name: string): IrFieldValue | undefined {
   return block.fields?.[name];
@@ -530,6 +548,22 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
       recordStep();
       return { kind: "number", value: better + 1 };
     }
+    case "regex_matches": {
+      const text = asText(evaluateInput(block, "text", context));
+      const pattern = asText(evaluateInput(block, "pattern", context));
+      recordStep();
+      return { kind: "boolean", value: regexMatches(text, pattern) };
+    }
+    case "text_sanitize": {
+      const text = asText(evaluateInput(block, "text", context));
+      recordStep();
+      return { kind: "text", value: sanitizeText(text, fieldText(block, "mode")) };
+    }
+    case "text_mask": {
+      const text = asText(evaluateInput(block, "text", context));
+      recordStep();
+      return { kind: "text", value: maskText(text, fieldText(block, "mode")) };
+    }
     case "text_equals": {
       const first = asText(evaluateInput(block, "a", context));
       const second = asText(evaluateInput(block, "b", context));
@@ -757,6 +791,149 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
       context.steps.push({ blockId: block.id });
       if (condition) {
         executeChain(block.statements?.do, context);
+      }
+      break;
+    }
+    case "try_catch": {
+      context.steps.push({ blockId: block.id });
+      context.state.lastError = "";
+      try {
+        executeChain(block.statements?.try, context);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        context.state.lastError = message;
+        context.steps.push({ blockId: block.id, error: message });
+        executeChain(block.statements?.catch, context);
+      }
+      break;
+    }
+    case "retry_backoff": {
+      context.steps.push({ blockId: block.id });
+      const attempts = Math.min(5, Math.max(1, Math.trunc(fieldNumber(block, "attempts"))));
+      const baseMs = Math.min(5000, Math.max(0, fieldNumber(block, "base_ms")));
+      let lastMessage = "";
+      let succeeded = false;
+      for (let attempt = 0; attempt < attempts; attempt += 1) {
+        context.state.lastError = "";
+        try {
+          executeChain(block.statements?.do, context);
+          succeeded = true;
+          break;
+        } catch (error) {
+          lastMessage = error instanceof Error ? error.message : String(error);
+          if (attempt < attempts - 1 && baseMs > 0) {
+            context.state.virtualNow += baseMs * 2 ** attempt;
+            context.steps.push({ blockId: block.id, virtualTime: context.state.virtualNow });
+          }
+        }
+      }
+      if (!succeeded) {
+        context.state.lastError = lastMessage;
+        throw new SimulatedRuntimeError(lastMessage || "retry failed");
+      }
+      break;
+    }
+    case "fallback_reply": {
+      context.steps.push({ blockId: block.id });
+      if (context.state.lastError.length > 0) {
+        const text = asText(evaluateInput(block, "text", context));
+        pushBotMessage(context, block, { text });
+        context.state.lastError = "";
+      }
+      break;
+    }
+    case "dead_letter": {
+      const payload = asText(evaluateInput(block, "payload", context));
+      const reason = asText(evaluateInput(block, "reason", context));
+      const count = Object.keys(context.state.tables).filter((key) =>
+        key.startsWith("dead_letter:"),
+      ).length;
+      const key = `dead_letter:${count + 1}`;
+      const value = `${payload}|${reason}`;
+      context.state.tables[key] = value;
+      context.steps.push({ blockId: block.id, table: { key, value } });
+      break;
+    }
+    case "delay_ms": {
+      const ms = Math.min(60000, Math.max(0, fieldNumber(block, "ms")));
+      context.state.virtualNow += ms;
+      context.steps.push({ blockId: block.id, virtualTime: context.state.virtualNow });
+      break;
+    }
+    case "schedule_job": {
+      const payload = asText(evaluateInput(block, "payload", context));
+      const delayMs = Math.min(3600000, Math.max(0, fieldNumber(block, "delay_ms")));
+      const due = context.state.virtualNow + delayMs;
+      const count = Object.keys(context.state.tables).filter((key) =>
+        key.startsWith("job:"),
+      ).length;
+      const key = `job:${count + 1}`;
+      const value = `${due}|${payload}`;
+      context.state.tables[key] = value;
+      context.steps.push({ blockId: block.id, table: { key, value }, virtualTime: due });
+      break;
+    }
+    case "rate_limit": {
+      context.steps.push({ blockId: block.id });
+      const key = `rate:${fieldText(block, "key") || "default"}`;
+      const limit = Math.max(1, Math.trunc(fieldNumber(block, "limit")));
+      const windowMs = Math.max(0, fieldNumber(block, "window_ms"));
+      const now = context.state.virtualNow;
+      const parts = (context.state.tables[key] ?? "").split(":");
+      let count = Number(parts[0] ?? "0");
+      let since = Number(parts[1] ?? "0");
+      if (!Number.isFinite(count) || !Number.isFinite(since) || now - since >= windowMs) {
+        count = 0;
+        since = now;
+      }
+      if (count < limit) {
+        count += 1;
+        const value = `${count}:${since}`;
+        context.state.tables[key] = value;
+        context.steps.push({ blockId: block.id, table: { key, value } });
+        executeChain(block.statements?.do, context);
+      }
+      break;
+    }
+    case "debounce": {
+      context.steps.push({ blockId: block.id });
+      const key = `debounce:${fieldText(block, "key") || "default"}`;
+      const windowMs = Math.max(0, fieldNumber(block, "window_ms"));
+      const now = context.state.virtualNow;
+      const last = Number(context.state.tables[key] ?? "");
+      if (!Number.isFinite(last) || now - last >= windowMs) {
+        const value = String(now);
+        context.state.tables[key] = value;
+        context.steps.push({ blockId: block.id, table: { key, value } });
+        executeChain(block.statements?.do, context);
+      }
+      break;
+    }
+    case "per_user_lock": {
+      context.steps.push({ blockId: block.id });
+      const key = `lock:${fieldText(block, "name") || "default"}:${context.user.id}`;
+      if (context.state.tables[key]) {
+        break;
+      }
+      context.state.tables[key] = "1";
+      context.steps.push({ blockId: block.id, table: { key, value: "1" } });
+      try {
+        executeChain(block.statements?.do, context);
+      } finally {
+        delete context.state.tables[key];
+        context.steps.push({ blockId: block.id, tableRemoved: key });
+      }
+      break;
+    }
+    case "assert_condition": {
+      const condition = asBoolean(evaluateInput(block, "condition", context));
+      context.steps.push({ blockId: block.id });
+      if (!condition) {
+        const label = fieldText(block, "label") || "assertion";
+        const message = `${label} failed`;
+        context.state.lastError = message;
+        context.steps.push({ blockId: block.id, error: message });
+        throw new SimulatedRuntimeError(message);
       }
       break;
     }
@@ -1349,6 +1526,10 @@ export function runSimulation(
   const state = options.previousState
     ? cloneSimulatorState(options.previousState)
     : createSimulatorState();
+  if (typeof options.virtualTime === "number" && Number.isFinite(options.virtualTime)) {
+    state.virtualNow = Math.max(0, options.virtualTime);
+  }
+  state.lastError = "";
   const byId = new Map(ir.blocks.map((block) => [block.id, block]));
   const user: FakeUser = {
     id: 1001,
@@ -1369,6 +1550,8 @@ export function runSimulation(
   const steps: SimulationStep[] = [];
   const newMessages: ChatMessage[] = [];
 
+  const errors: string[] = [];
+
   if (matchingEvents.length === 0) {
     return {
       steps,
@@ -1376,6 +1559,7 @@ export function runSimulation(
       newMessages,
       finalState: state,
       matchedEvent: false,
+      errors,
     };
   }
 
@@ -1394,7 +1578,14 @@ export function runSimulation(
 
   for (const eventBlock of matchingEvents) {
     context.steps.push({ blockId: eventBlock.id });
-    executeChain(eventBlock.next, context);
+    try {
+      executeChain(eventBlock.next, context);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      state.lastError = message;
+      errors.push(message);
+      context.steps.push({ blockId: eventBlock.id, error: message });
+    }
   }
 
   const messageIds = new Set(steps.map((step) => step.message?.id).filter(Boolean));
@@ -1410,5 +1601,6 @@ export function runSimulation(
     newMessages,
     finalState: state,
     matchedEvent: true,
+    errors,
   };
 }

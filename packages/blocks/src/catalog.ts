@@ -928,6 +928,149 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     output: "number",
     parts: [],
   },
+  {
+    type: "try_catch",
+    category: "logic",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [],
+    statementInputs: [
+      { name: "try", labelKey: "tryBody" },
+      { name: "catch", labelKey: "catchBody" },
+    ],
+  },
+  {
+    type: "retry_backoff",
+    category: "logic",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-number", name: "attempts", min: 1, max: 5 },
+      { kind: "field-number", name: "base_ms", min: 0, max: 5000 },
+    ],
+    statementInputs: [{ name: "do", labelKey: "do" }],
+  },
+  {
+    type: "fallback_reply",
+    category: "messages",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "text", socket: "text" }],
+  },
+  {
+    type: "dead_letter",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "payload", socket: "text" },
+      { kind: "input-value", name: "reason", socket: "text" },
+    ],
+  },
+  {
+    type: "delay_ms",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "field-number", name: "ms", min: 0, max: 60000 }],
+  },
+  {
+    type: "rate_limit",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "key", maxLength: 40 },
+      { kind: "field-number", name: "limit", min: 1, max: 1000 },
+      { kind: "field-number", name: "window_ms", min: 0, max: 600000 },
+    ],
+    statementInputs: [{ name: "do", labelKey: "do" }],
+  },
+  {
+    type: "debounce",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "key", maxLength: 40 },
+      { kind: "field-number", name: "window_ms", min: 0, max: 600000 },
+    ],
+    statementInputs: [{ name: "do", labelKey: "do" }],
+  },
+  {
+    type: "per_user_lock",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "field-text", name: "name", maxLength: 40 }],
+    statementInputs: [{ name: "do", labelKey: "do" }],
+  },
+  {
+    type: "assert_condition",
+    category: "logic",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "condition", socket: "boolean" },
+      { kind: "field-text", name: "label", maxLength: 80 },
+    ],
+  },
+  {
+    type: "regex_matches",
+    category: "text-numbers",
+    output: "boolean",
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      { kind: "input-value", name: "pattern", socket: "text" },
+    ],
+  },
+  {
+    type: "text_sanitize",
+    category: "text-numbers",
+    output: "text",
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      {
+        kind: "field-dropdown",
+        name: "mode",
+        options: [
+          { value: "trim", labelKey: "sanitizeTrim" },
+          { value: "lower", labelKey: "sanitizeLower" },
+          { value: "upper", labelKey: "sanitizeUpper" },
+          { value: "digits", labelKey: "sanitizeDigits" },
+          { value: "alnum", labelKey: "sanitizeAlnum" },
+          { value: "strip_html", labelKey: "sanitizeStripHtml" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "text_mask",
+    category: "text-numbers",
+    output: "text",
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      {
+        kind: "field-dropdown",
+        name: "mode",
+        options: [
+          { value: "email", labelKey: "maskEmail" },
+          { value: "phone", labelKey: "maskPhone" },
+          { value: "card", labelKey: "maskCard" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "schedule_job",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "payload", socket: "text" },
+      { kind: "field-number", name: "delay_ms", min: 0, max: 3600000 },
+    ],
+  },
 ];
 
 export function getBlockDefinition(type: string): BlockDefinition | undefined {

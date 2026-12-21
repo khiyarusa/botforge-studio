@@ -701,3 +701,104 @@ fn supports_every_catalog_block_type() {
         );
     }
 }
+
+#[test]
+fn stage_24_logic_blocks_generate_and_run_in_python() {
+    let fixture = include_str!("../../../fixtures/ir/stage24-logic.json");
+    let ir = migrate_json(fixture).expect("stage 24 fixture");
+    assert!(
+        validate_project(&ir).valid,
+        "{:?}",
+        validate_project(&ir).diagnostics
+    );
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.py");
+    for needle in [
+        "def _run_b_try",
+        "def _run_b_retry",
+        "self._last_error",
+        "asyncio.sleep",
+        "dead_letter:",
+        "job:",
+        "rate:demo",
+        "debounce:tap",
+        "lock:pay:",
+        "RuntimeError",
+        "re.search(pattern, text)",
+        "def _value_b_sanitized",
+        "def _value_b_masked",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in generated Python"
+        );
+    }
+    let dir = temp_dir("stage24");
+    write_files(&dir, &files);
+    let script = r#"
+import asyncio
+import sys
+sys.path.insert(0, ".")
+import bot as app
+
+class FakeTransport:
+    def __init__(self):
+        self.messages = []
+    async def send_message(self, text, buttons=None, reply_to=None):
+        self.messages.append({"text": text, "buttons": [b.text for b in (buttons or [])]})
+    async def send_media(self, kind, url, caption):
+        self.messages.append({"text": caption, "buttons": []})
+    async def send_keyboard(self, text, buttons):
+        self.messages.append({"text": text, "buttons": list(buttons)})
+    async def edit_message(self, message_id, text):
+        self.messages.append({"text": text, "buttons": []})
+    async def delete_message(self, message_id):
+        pass
+    async def pin_message(self, message_id):
+        pass
+    async def send_to_channel(self, chat_id, text):
+        self.messages.append({"text": f"[{chat_id}] {text}", "buttons": []})
+    async def send_mini_app(self, text, url, button):
+        self.messages.append({"text": text, "buttons": [button]})
+    async def warn_user(self, user, reason):
+        pass
+    async def mute_user(self, user, minutes):
+        pass
+    async def ban_user(self, user, reason):
+        pass
+    async def set_role(self, user, role):
+        pass
+
+async def main():
+    logic = app.Logic()
+    user = app.User(id=7, name="Mina", username="mina_test")
+    transport = FakeTransport()
+    await logic.handle_message("/logic", user, transport)
+    assert [message["text"] for message in transport.messages] == ["Sorry, try again.", "Finished."], transport.messages
+    assert logic.tables["dead_letter:1"] == "order-42|order check failed", logic.tables
+    transport.messages.clear()
+    await logic.handle_message("/retry", user, transport)
+    assert logic.variables["tries"] == 2, logic.variables
+    assert transport.messages[-1]["text"] == "Recovered!", transport.messages
+    transport.messages.clear()
+    await logic.handle_message("/async", user, transport)
+    assert [message["text"] for message in transport.messages] == ["Allowed", "Debounced", "Locked", "Async done"], transport.messages
+    assert any(key.startswith("job:1") and value.endswith("|digest") for key, value in logic.tables.items()), logic.tables
+    assert not any(key.startswith("lock:pay:") for key in logic.tables), logic.tables
+    transport.messages.clear()
+    await logic.handle_message("/validation", user, transport)
+    assert transport.messages[-1]["text"] == "m***@example.com|Hi", transport.messages
+
+asyncio.run(main())
+"#;
+    let script_path = dir.join("check_stage24.py");
+    fs::write(&script_path, script).unwrap();
+    run_command(&dir, "python3", &["check_stage24.py"]);
+    run_command(
+        &dir,
+        "python3",
+        &["-m", "unittest", "discover", "-s", "tests", "-v"],
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

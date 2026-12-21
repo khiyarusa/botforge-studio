@@ -953,3 +953,40 @@
 ### عمداً به مرحله بعد ماند
 - CLI فعلی برای export به باینری Rust نیاز دارد (در صورت نبود با Cargo ساخته می‌شود)؛ بسته‌بندی باینری CLI کنار نصب‌کننده در مرحله ۲۹ (انتشار ۲٫۰) برنامه‌ریزی شد.
 - SDK v2 فعلاً امضای ECDSA را با کلیدهای عمومی ثابت در برنامه بررسی می‌کند؛ مدیریت/چرخش کلیدهای ناشر و UI مدیریت اعتماد در بازارچه مرحله ۲۸ تکمیل می‌شود.
+
+## مرحله ۲۴ — ارتقای موتور منطق، ماشین حالت، async و اعتبارسنجی (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **طراح بصری ماشین حالت:** `statemachine/model.ts` (تعریف حالت/گذار/ویرایش امن، نرمال‌سازی، کامپایل به IR با متغیر `__sm_state` و گاردهای `logic_if`) + `components/StateMachineDesigner.tsx` (بوم SVG، فرم حالت‌ها/پاسخ/متغیر/گذارها، تریگر شروع، حالت آغازین، تبدیل به بلوک با snapshot تاریخچه)؛ ذخیره اختیاری `stateMachine` در فایل پروژه نسخه ۳؛ دکمه نوار ابزار و تست هم‌ارزی شبیه‌ساز با نسخه بلوکی روی فیکسچر `fixtures/statemachine/welcome-flow.json`.
+- **بلوک‌های خطا/پایداری:** `try_catch`، `retry_backoff`، `fallback_reply`، `dead_letter` در کاتالوگ TS، مدل/اعتبارسنج Rust (`ALL_BLOCK_TYPES`/`block_spec`)، شبیه‌ساز، هر سه خروجی و وثیقه‌های EN/FA؛ مدیریت `_last_error`/`lastError`/`last_error` با ریست در هر پیام و `finally` برای قفل.
+- **بلوک‌های async و سفر در زمان:** `delay_ms`، `schedule_job`، `rate_limit`، `debounce`، `per_user_lock` با `virtualNow` در وضعیت شبیه‌ساز، گزینه `virtualTime`، بخش Time travel در `SimulatorPanel` (+۱ ثانیه/+۱ دقیقه/خطای آخر) و `--time` در CLI؛ کلیدهای `job:<n>`/`rate:<key>`/`debounce:<key>`/`lock:<name>:<user>`/`dead_letter:<n>` در جدول‌ها با رفتار یکسان در سه زبان (مرز پنجره rate شامل `>=`).
+- **تست و سناریو:** `assert_condition`؛ `ScenarioStep` با `expectError`/`button` اختیاری سازگار با فایل‌های قدیمی، پنل سناریو با فیلدهای خطای مورد انتظار/payload دکمه و «اجرای همه سناریوها» + خلاصه؛ تست‌های تولیدی کنار کد در هر سه زبان همچنان تولید می‌شوند.
+- **اعتبارسنجی داده:** `regex_matches` (الگوی نامعتبر امن false)، `text_sanitize` و `text_mask` با توابع خالص `learning/validation-blocks.ts`؛ دیالوگ `ValidationToolboxDialog` (پیش‌فرض‌های regex، پاک‌سازی و ماسک با خروجی زنده) در نوار ابزار با EN/FA.
+- **برابری خروجی و شواهد:** `fixtures/ir/stage24-logic.json` شامل همه ۱۳ بلوک جدید؛ تست Python تولید+اجرای رفتاری+۷ unittest، تست‌های تولید TS/Rust؛ typecheck سخت‌گیرانه TS تولیدشده و `cargo clippy --all-targets -D warnings` روی Rust تولیدشده محلی سبز؛ `fixtures/tutorials/stage24-snippets.json` (نمونه آموزشی EN/FA هر ۱۳ بلوک) و تست پوشش یادگیری؛ ۳۰ اسکرین‌شات EN/FA شامل ماشین حالت، جعبه اعتبارسنجی و سفر در زمان؛ ارتقای امنیتی `fflate` به ۰٫۸٫۳ (صفر آسیب‌پذیری)؛ `docs/32-logic-engine.md` و به‌روزرسانی docs/03، docs/07، docs/08، docs/11، docs/12، docs/18، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-010..012).
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅ / `pnpm lint` ✅ / `pnpm typecheck` ✅
+- تست‌ها ✅ — **۲۶۱ تست TS** (۲۵۰ استودیو در ۶۲ فایل، ۷ UI، ۴ blocks) و **۶۹ تست Rust** (شامل `stage_24_logic_blocks_generate_and_run_in_python`، تولید TS/Rust، `cli_conformance`، golden migrationها و schema پوشش ۱۱۷ بلوک).
+- `pnpm build` ✅ + `check_frontend_budgets.mjs` ✅ — ۵ chunk؛ JS gzip **۴۴۵٬۹۹۱** (<۵۰۰KB)، ورودی **۱۲۴٬۲۸۷** (<۲۰۰KB)، CSS **۲۱٬۴۱۳** (<۳۵KB)، بزرگ‌ترین chunk خام ۸۲۹٬۳۰۴ (<۱٬۲۰۰KB).
+- خروجی‌ها ✅ — Python: اسکریپت رفتاری و ۷ تست unittest پاس؛ TypeScript: `tsc --noEmit -p tsconfig.json` و ۷ تست `node:test` پاس؛ Rust: `cargo clippy --all-targets -- -D warnings` و ۶ تست پاس.
+- `cargo fmt --all -- --check` ✅ / `cargo clippy` کریت‌های هسته/IR/export/codegen ✅ / `cargo test` ۶۹ تست ✅.
+- `node scripts/screenshots/capture.mjs` ✅ — **۳۰** اسکرین‌شات EN/FA روشن/تیره با RTL/فارسی تأییدشده؛ مجموع **۹٬۲۹۶٬۴۴۰** بایت.
+- `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری (fflate 0.8.3).
+- CLI محلی ✅ — `simulate --input /logic` (خطای گرفته‌شده + dead-letter) و `simulate --input /async --time 250 --expect "Async done"` با `virtualTime=251`.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار commit و اجرای CI لینوکس + Windows build.
+
+### عمداً به مرحله بعد ماند
+- گذارهای زمان‌دار/تایم‌اوت حالت‌ها، ورودی آزاد به‌جای متن دقیق و middleware pipeline (محدوده پیشرفته docs/11) در مرحله بعد یا hardening بررسی می‌شود؛ `job:`/`dead_letter:` فعلاً ردیف‌های جدول بدون worker/پاک‌سازی خودکار هستند و در مرحله ۲۵/۲۶ (runtime hardening/داده و مقیاس) به صف/پاک‌سازی/مقیاس می‌رسند.
+- محدودسازی زمانی regex برای الگوهای پیچیده کاربر (ReDoS) به‌عنوان ریسک ثبت شد؛ در این مرحله طول الگو محدود و خطای نامعتبر امن است.
+
+## خلاصه نقطه عطف — پایان مرحله ۲۴ (مراحل ۲۰ تا ۲۴)
+
+- **۲۰ — مدیریت باگ و ممیزی:** BUGLOG، کاتالوگ خطای EN/FA با اصلاح یک‌کلیکی، ژورنال اتمیک ذخیره و خروجی، گزارش کرش ناشناس اختیاری، فازینگ قطعی + nightly 100k و اسکرین‌شات RTL؛ پایه اعتماد v2.
+- **۲۱ — ظاهر اسکرچ‌مانند:** کلی‌مورفیسم، مغناطیس/culling بوم (۱٬۰۰۰ بلوک میانگین ~۱۶٫۷ms محلی و ۱۶٫۸ms ویندوز)، صداهای ملایم اختیاری، ماسکوت و تور onboarding قابل ادامه؛ گیت‌های walkthrough و benchmark در CI لینوکس/ویندوز.
+- **۲۲ — آموزش زنده و گالری:** داده نسخه‌دار EN/FA (۶ درس + ۳ مأموریت + ۲۲ ربات)، تورهای تعاملی با انتظار برای اقدام واقعی و سازگاری، ۳۱ تور × ۲ زبان در تست UI، walkthrough EN/FA ~۳–۴ ثانیه، پیشرفت/XP/نشان.
+- **۲۳ — انعطاف معماری:** Plugin SDK v2 با امضای ECDSA/پوسته/دسترسی network، CLI بدون رابط با خروجی بایت‌به‌بایت برابر GUI در سه زبان، واردکننده‌های BotFather/aiogram/ZIP با اسکن امنیتی، تب‌های چندپروژه‌ای و کتابخانه بلوک مشترک، golden migrationهای IR/پروژه.
+- **۲۴ — موتور منطق:** طراح بصری ماشین حالت با کامپایل به همان IR و تست هم‌ارزی، ۱۳ بلوک جدید خطا/async/تست/اعتبارسنجی با متن EN/FA و نمونه آموزشی، سفر در زمان شبیه‌ساز و CLI، سناریوی خطا/دکمه و اجرای همه، جعبه اعتبارسنجی زنده، برابری کامل خروجی سه زبان.
+- **تراز فعلی:** ۸ مرحله از ۹ مرحله بسط v2 (۲۰ تا ۲۸) انجام شده؛ ۱۱۷ بلوک، ۳ زبان خروجی، ۲۶۱ تست TS + ۶۹ تست Rust، ۳۰ اسکرین‌شات EN/FA، صفر آسیب‌پذیری شناخته‌شده. مرحله بعد: **۲۵ — برابری خروجی و سخت‌سازی runtime** (سناریوهای هم‌ارزی گسترده، بار ۱k/10k، graceful shutdown، failover وب‌هوک/پولینگ، idempotency، چرخش سکرت، SBOM/اسکن آسیب‌پذیری).
+

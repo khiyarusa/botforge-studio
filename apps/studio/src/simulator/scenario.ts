@@ -5,6 +5,8 @@ export interface ScenarioStep {
   id: string;
   input: string;
   expect: string;
+  expectError?: string;
+  button?: string;
 }
 
 export interface ProjectScenario {
@@ -17,7 +19,9 @@ export interface ScenarioStepResult {
   stepId: string;
   input: string;
   expected: string;
+  expectedError?: string;
   actual: string[];
+  errors: string[];
   passed: boolean;
 }
 
@@ -67,13 +71,17 @@ export function runScenario(
   for (const step of scenario.steps) {
     const input = step.input.trim();
     const expected = step.expect.trim();
+    const expectedError = (step.expectError ?? "").trim();
+    const buttonPayload = (step.button ?? "").trim();
 
-    if (input.length === 0 || expected.length === 0) {
+    if (input.length === 0 || (expected.length === 0 && expectedError.length === 0)) {
       steps.push({
         stepId: step.id,
         input,
         expected,
+        ...(expectedError.length > 0 ? { expectedError } : {}),
         actual: [],
+        errors: [],
         passed: false,
       });
       continue;
@@ -81,7 +89,12 @@ export function runScenario(
 
     const result = runSimulation(
       ir,
-      { text: input },
+      {
+        text: input,
+        ...(buttonPayload.length > 0
+          ? { button: { text: buttonPayload, payload: buttonPayload } }
+          : {}),
+      },
       {
         groupMode: options.groupMode,
         admin: options.admin,
@@ -94,15 +107,26 @@ export function runScenario(
       .filter((message) => message.sender === "bot")
       .map((message) => message.text);
     const normalizedExpected = normalizeText(expected);
-    const passed =
-      normalizedExpected.length > 0 &&
+    const normalizedExpectedError = normalizeText(expectedError);
+    const messagePassed =
+      normalizedExpected.length === 0 ||
       actual.some((text) => normalizeText(text).includes(normalizedExpected));
+    const allErrors = [
+      ...result.errors,
+      ...(state.lastError.length > 0 && result.errors.length === 0 ? [state.lastError] : []),
+    ];
+    const errorPassed =
+      normalizedExpectedError.length === 0 ||
+      allErrors.some((text) => normalizeText(text).includes(normalizedExpectedError));
+    const passed = messagePassed && errorPassed;
 
     steps.push({
       stepId: step.id,
       input,
       expected,
+      ...(expectedError.length > 0 ? { expectedError } : {}),
       actual,
+      errors: allErrors,
       passed,
     });
   }

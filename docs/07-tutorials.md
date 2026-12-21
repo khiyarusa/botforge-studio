@@ -45,3 +45,9 @@
 ## Stage 23 — community tutorial packs and importers
 - The Learn page now renders **Community tutorial packs** installed by SDK v2 plugins (`plugin.tutorials`): each card shows the installed plugin name, localized summary, step count and every localized step title/body/tip, plus **Open pack template** to create a project from its bundled template id (or a blank project). The sample v2 plugin adds the EN/FA **Party API greeter** pack.
 - New projects can also be imported from **New project → Import an existing bot** (`ImportersDialog`): BotFather command lists, best-effort aiogram Python skeletons (regex-only, never executed, with review warnings), or scanned template ZIPs. Imported bots become normal editable projects and can be completed/guided with the existing tutorial and quest tools.
+
+## Stage 24 — logic engine tutorial coverage
+- All 13 new blocks (error handling, async/time-travel, assert, regex/sanitize/mask) ship EN/FA name, description, sentence/defaults/options/statement labels, block explanation example and mini lesson, plus catalog examples.
+- `fixtures/tutorials/stage24-snippets.json` is the versioned EN/FA tutorial snippet fixture for those blocks; `apps/studio/src/learning/stage24-learning.test.ts` asserts every block has both locales, a usable explain example (no `%` placeholders), a Persian snippet and documentation coverage.
+- The toolbar opens the **state machine designer** (visual states/transitions → compiled blocks) and **validation toolbox** (live regex builder, sanitizer and mask examples); the simulator panel shows **Time travel** virtual clock controls and the last caught error.
+

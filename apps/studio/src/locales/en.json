@@ -867,6 +867,132 @@
       "name": "Mini app score",
       "description": "Validated score sent by the current Mini App session (0 when the data is invalid or out of range).",
       "sentence": "mini app score"
+    },
+    "try_catch": {
+      "name": "Try / catch",
+      "description": "Runs the try stack. If something fails, runs the catch stack instead of crashing.",
+      "sentence": "try / catch",
+      "statements": {
+        "tryBody": "try %1",
+        "catchBody": "if it fails %1"
+      }
+    },
+    "retry_backoff": {
+      "name": "Retry with backoff",
+      "description": "Tries the stack up to a few times, waiting longer between attempts.",
+      "sentence": "retry up to %1 times, waiting %2 ms first",
+      "defaults": {
+        "attempts": "3",
+        "base_ms": "10"
+      },
+      "statements": {
+        "do": "try this %1"
+      }
+    },
+    "fallback_reply": {
+      "name": "Fallback reply",
+      "description": "Sends a kind fallback message only after a caught error.",
+      "sentence": "fallback reply %1"
+    },
+    "dead_letter": {
+      "name": "Dead-letter queue",
+      "description": "Stores a failed update and its reason for later inspection.",
+      "sentence": "dead letter %1 reason %2"
+    },
+    "delay_ms": {
+      "name": "Delay",
+      "description": "Waits for a moment (using simulated time in the simulator).",
+      "sentence": "wait %1 ms",
+      "defaults": {
+        "ms": "100"
+      }
+    },
+    "rate_limit": {
+      "name": "Rate limit",
+      "description": "Allows the stack only a limited number of times per time window.",
+      "sentence": "limit %1 to %2 times per %3 ms",
+      "defaults": {
+        "key": "demo",
+        "limit": "3",
+        "window_ms": "60000"
+      },
+      "statements": {
+        "do": "allow %1"
+      }
+    },
+    "debounce": {
+      "name": "Debounce",
+      "description": "Ignores repeated triggers for the same key until the quiet window passes.",
+      "sentence": "debounce %1 for %2 ms",
+      "defaults": {
+        "key": "demo",
+        "window_ms": "500"
+      },
+      "statements": {
+        "do": "allow %1"
+      }
+    },
+    "per_user_lock": {
+      "name": "Per-user lock",
+      "description": "Runs the stack only if this user is not already inside the same lock.",
+      "sentence": "lock for this user %1",
+      "defaults": {
+        "name": "action"
+      },
+      "statements": {
+        "do": "do %1"
+      }
+    },
+    "assert_condition": {
+      "name": "Assert condition",
+      "description": "Continues only when the condition is true; otherwise raises an error for tests.",
+      "sentence": "assert %1 — %2",
+      "defaults": {
+        "label": "check"
+      }
+    },
+    "regex_matches": {
+      "name": "Text matches regex",
+      "description": "True when the text matches the regular expression pattern. Invalid patterns safely return false.",
+      "sentence": "%1 matches regex %2"
+    },
+    "text_sanitize": {
+      "name": "Sanitize text",
+      "description": "Cleans text: trim, change case, keep only digits or letters/numbers, or strip HTML tags.",
+      "sentence": "sanitize %1 as %2",
+      "defaults": {
+        "mode": "trim"
+      },
+      "options": {
+        "sanitizeTrim": "trim spaces",
+        "sanitizeLower": "lowercase",
+        "sanitizeUpper": "UPPERCASE",
+        "sanitizeDigits": "digits only",
+        "sanitizeAlnum": "letters and digits",
+        "sanitizeStripHtml": "strip HTML"
+      }
+    },
+    "text_mask": {
+      "name": "Mask text",
+      "description": "Hides sensitive parts of an email, phone number or card number before replying.",
+      "sentence": "mask %1 as %2",
+      "defaults": {
+        "mode": "email"
+      },
+      "options": {
+        "maskEmail": "email",
+        "maskPhone": "phone",
+        "maskCard": "card"
+      }
+    },
+    "schedule_job": {
+      "name": "Schedule delayed job",
+      "description": "Queues a job payload to run after a delay so slow work never blocks the chat reply.",
+      "sentence": "%1 after %2 ms",
+      "defaults": {
+        "delay_ms": "1000"
+      },
+      "options": {}
     }
   },
   "editor": {
@@ -1152,7 +1278,13 @@
     "miniAppScoreLabel": "Mini app score",
     "miniAppSend": "Send mini app score",
     "miniAppHint": "Simulates Telegram web_app_data with strict validation.",
-    "miniAppOpened": "Mini app opens inside Telegram; send a score below to test web_app_data."
+    "miniAppOpened": "Mini app opens inside Telegram; send a score below to test web_app_data.",
+    "timeTravel": "Time travel",
+    "timeTravelHint": "Virtual clock for delays, retries, rate limits and debounce. It never waits in real time.",
+    "virtualClock": "Virtual clock",
+    "advanceOneSecond": "+1 second",
+    "advanceOneMinute": "+1 minute",
+    "lastError": "Last error: {{message}}"
   },
   "scenarios": {
     "title": "Scenario tests",
@@ -1177,7 +1309,15 @@
     "stepMissing": "Fill in both boxes before running.",
     "emptyScenario": "Add at least one step.",
     "resultPassed": "This scenario passed! Your bot answered as expected.",
-    "resultFailed": "This scenario needs a fix. Compare what the bot said with what you expected."
+    "resultFailed": "This scenario needs a fix. Compare what the bot said with what you expected.",
+    "expectError": "Expected error (optional)",
+    "expectErrorPlaceholder": "check failed",
+    "button": "Button payload (optional)",
+    "buttonPlaceholder": "About",
+    "runAll": "Run all scenarios",
+    "allPassed": "All scenarios passed.",
+    "someFailed": "Some scenarios need a fix.",
+    "stepErrors": "Errors: {{errors}}"
   },
   "migration": {
     "noticeTitle": "Project upgraded",
@@ -2105,5 +2245,77 @@
     "full": "Your library is full (20 items). Delete one first.",
     "empty-name": "Give the library a name first.",
     "empty-state": "Select a real block on the canvas first."
+  },
+  "stateMachine": {
+    "title": "State machine designer",
+    "subtitle": "Draw conversation states and transitions, then compile them to normal blocks with one click.",
+    "close": "Close",
+    "entryTrigger": "Entry trigger",
+    "initialState": "Start state",
+    "addState": "Add state",
+    "blockCount": "{{count}} blocks ready",
+    "diagramLabel": "State diagram",
+    "startBadge": "START",
+    "transitionsShort": "links",
+    "stateName": "State name",
+    "removeState": "Remove state",
+    "reply": "Reply message",
+    "setVariable": "Set variable (optional)",
+    "setValue": "Value",
+    "optional": "optional",
+    "transitions": "Transitions",
+    "noTransitions": "No transitions yet.",
+    "trigger": "Trigger",
+    "triggerLabel": "Command, button or exact text",
+    "targetState": "Target state",
+    "removeTransition": "Remove transition",
+    "addTransition": "Add transition",
+    "triggers": {
+      "command": "Command",
+      "button": "Button",
+      "message": "Text"
+    },
+    "applied": "Compiled into the bot's blocks. Simulator and exports will use it.",
+    "apply": "Compile to blocks"
+  },
+  "validationTools": {
+    "title": "Validation toolbox",
+    "subtitle": "Build regex checks, clean text and mask private data with live examples before adding blocks.",
+    "close": "Close",
+    "regexTitle": "Regex builder",
+    "regexHint": "Pick a pattern or type your own; invalid patterns safely return no match.",
+    "presetLabel": "Preset",
+    "presets": {
+      "digits": "Digits only",
+      "email": "Email address",
+      "username": "Username",
+      "phone": "Phone number",
+      "url": "HTTPS URL",
+      "custom": "Custom"
+    },
+    "patternLabel": "Regular expression",
+    "sampleLabel": "Try some text",
+    "match": "Matches ✓",
+    "noMatch": "Does not match",
+    "sanitizeTitle": "Sanitizer",
+    "sanitizeHint": "Preview exactly what the Sanitize text block returns.",
+    "modeLabel": "Mode",
+    "sanitizeModes": {
+      "trim": "Trim spaces",
+      "lower": "lowercase",
+      "upper": "UPPERCASE",
+      "digits": "Digits only",
+      "alnum": "Letters and digits",
+      "strip_html": "Strip HTML"
+    },
+    "inputLabel": "Input",
+    "outputLabel": "Output",
+    "maskTitle": "Input mask",
+    "maskHint": "Hide private parts of emails, phones or card numbers before replying.",
+    "maskModes": {
+      "email": "Email",
+      "phone": "Phone",
+      "card": "Card number"
+    }
   }
 }

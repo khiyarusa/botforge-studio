@@ -6,6 +6,7 @@ import type { PluginManifest } from "@botforge/blocks";
 import { expandPluginMacros } from "./packs/macro";
 import type { ProjectSourceKind, ProjectSummary } from "./projects";
 import type { ProjectScenario, ScenarioStep } from "./simulator/scenario";
+import { normalizeStateMachine, type StateMachineDefinition } from "./statemachine/model";
 
 export const PROJECT_FILE_FORMAT = "botforge-project";
 export const PROJECT_FILE_VERSION = 3;
@@ -41,6 +42,7 @@ export interface BotForgeProjectFile {
   sourceId: string | null;
   ir: ProjectIr;
   tests: ProjectTests;
+  stateMachine?: StateMachineDefinition;
   editor: {
     kind: "blockly";
     workspace: Record<string, unknown>;
@@ -75,6 +77,7 @@ export function createProjectFile(
   database?: ProjectDatabase,
   plugins: readonly PluginManifest[] = [],
   miniApp?: ProjectMiniApp,
+  stateMachine?: StateMachineDefinition,
 ): BotForgeProjectFile {
   const rawIr = blocklyStateToIr(workspace, { id: project.id, name: project.name });
   const ir = plugins.length > 0 ? expandPluginMacros(rawIr, plugins) : rawIr;
@@ -100,6 +103,9 @@ export function createProjectFile(
         steps: scenario.steps.map((step) => ({ ...step })),
       })),
     },
+    ...(stateMachine
+      ? { stateMachine: JSON.parse(JSON.stringify(stateMachine)) as StateMachineDefinition }
+      : {}),
     editor: {
       kind: "blockly",
       workspace,
@@ -116,7 +122,13 @@ function normalizeScenarioStep(raw: unknown): ScenarioStep {
   ) {
     throw new ProjectFileError("invalid-fields", "Invalid scenario step");
   }
-  return { id: raw.id, input: raw.input, expect: raw.expect };
+  return {
+    id: raw.id,
+    input: raw.input,
+    expect: raw.expect,
+    ...(typeof raw.expectError === "string" ? { expectError: raw.expectError } : {}),
+    ...(typeof raw.button === "string" ? { button: raw.button } : {}),
+  };
 }
 
 function normalizeScenarios(raw: unknown): ProjectScenario[] {
@@ -222,6 +234,7 @@ function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile 
   }
   const scenarios = normalizeScenarios(record.tests.scenarios);
 
+  const stateMachine = normalizeStateMachine(record.stateMachine);
   return {
     file: {
       format: PROJECT_FILE_FORMAT,
@@ -229,6 +242,7 @@ function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile 
       ...envelope,
       ir,
       tests: { scenarios },
+      ...(stateMachine ? { stateMachine } : {}),
       editor,
     },
     ...(version === 2 ? { migratedFrom: 2 } : {}),
@@ -269,6 +283,7 @@ export function serializeProjectFile(file: BotForgeProjectFile): string {
       tests: {
         scenarios: file.tests.scenarios,
       },
+      ...(file.stateMachine ? { stateMachine: file.stateMachine } : {}),
       editor: {
         kind: "blockly",
         workspace: file.editor.workspace,

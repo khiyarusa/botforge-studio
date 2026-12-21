@@ -135,7 +135,7 @@ export function usage(): string {
     "",
     "Usage:",
     "  botforge validate <project.botforge|ir.json> [--json]",
-    "  botforge simulate <project.botforge|ir.json> --input <text> [--expect <text>] [--group] [--admin]",
+    "  botforge simulate <project.botforge|ir.json> --input <text> [--expect <text>] [--time <ms>] [--group] [--admin]",
     "  botforge test <project.botforge>",
     "  botforge export <project.botforge|ir.json> --language <python|typescript|rust> --out <dir> [--options <json>]",
     "",
@@ -196,10 +196,22 @@ export async function runCli(
           stderr: "",
         };
       }
+      const timeRaw = flagValue(rest, "--time");
+      let virtualTime: number | undefined;
+      if (timeRaw !== undefined) {
+        virtualTime = Number(timeRaw);
+        if (!Number.isFinite(virtualTime) || virtualTime < 0) {
+          throw new CliUsageError("--time needs a non-negative number of milliseconds");
+        }
+      }
       const result = runSimulation(
         loaded.ir,
         { text: input },
-        { groupMode: hasFlag(rest, "--group"), admin: hasFlag(rest, "--admin") },
+        {
+          groupMode: hasFlag(rest, "--group"),
+          admin: hasFlag(rest, "--admin"),
+          ...(virtualTime !== undefined ? { virtualTime } : {}),
+        },
       );
       const replies = botMessages(result.finalState.messages);
       const expectationMet =
@@ -217,6 +229,9 @@ export async function runCli(
         expectationMet,
         variables: result.finalState.variables,
         data: result.finalState.data,
+        tables: result.finalState.tables,
+        errors: result.errors,
+        virtualTime: result.finalState.virtualNow,
       };
       return { exitCode: ok ? 0 : 1, stdout: `${JSON.stringify(payload, null, 2)}\n`, stderr: "" };
     }

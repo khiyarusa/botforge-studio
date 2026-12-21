@@ -52,6 +52,8 @@ export function SimulatorPanel({
   const [game, setGame] = useState<GameState>(() => createGameState());
   const [service, setService] = useState<ServiceState>(() => createServiceState());
   const [scene, setScene] = useState<SceneState>(() => createSceneState());
+  const [virtualNow, setVirtualNow] = useState(0);
+  const [lastError, setLastError] = useState("");
   const [input, setInput] = useState("");
   const [miniAppScore, setMiniAppScore] = useState("12");
   const [pending, setPending] = useState<PendingRun | null>(null);
@@ -78,6 +80,8 @@ export function SimulatorPanel({
       scene,
       service,
       nextMessageId: nextIdRef.current,
+      virtualNow,
+      lastError,
     };
   }
 
@@ -138,6 +142,8 @@ export function SimulatorPanel({
       setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
       setScene(JSON.parse(JSON.stringify(base.scene)) as SceneState);
       setService({ ...base.service });
+      setVirtualNow(base.virtualNow);
+      setLastError(base.lastError);
       setPending(null);
       onActiveBlockChange(null);
       announceSimulatorAction(trimmed, result);
@@ -152,6 +158,8 @@ export function SimulatorPanel({
       setGame(result.finalState.game);
       setScene(result.finalState.scene);
       setService(result.finalState.service);
+      setVirtualNow(result.finalState.virtualNow);
+      setLastError(result.finalState.lastError);
       nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
       const lastStep = result.steps[result.steps.length - 1];
       onActiveBlockChange(lastStep?.blockId ?? null);
@@ -167,6 +175,8 @@ export function SimulatorPanel({
     setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
     setScene(JSON.parse(JSON.stringify(base.scene)) as SceneState);
     setService({ ...base.service });
+    setVirtualNow(base.virtualNow);
+    setLastError(base.lastError);
     setPending({ result, index: 0, inputText: trimmed });
     onActiveBlockChange(null);
   }
@@ -257,6 +267,12 @@ export function SimulatorPanel({
     if (step.service) {
       setService(step.service);
     }
+    if (typeof step.virtualTime === "number") {
+      setVirtualNow(step.virtualTime);
+    }
+    if (step.error) {
+      setLastError(step.error);
+    }
     onActiveBlockChange(step.blockId);
   }
 
@@ -291,6 +307,8 @@ export function SimulatorPanel({
     setGame(result.finalState.game);
     setScene(result.finalState.scene);
     setService(result.finalState.service);
+    setVirtualNow(result.finalState.virtualNow);
+    setLastError(result.finalState.lastError);
     nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
     const lastStep = result.steps[result.steps.length - 1];
     onActiveBlockChange(lastStep?.blockId ?? null);
@@ -306,6 +324,8 @@ export function SimulatorPanel({
     setGame(createGameState());
     setScene(createSceneState());
     setService(createServiceState());
+    setVirtualNow(0);
+    setLastError("");
     setPending(null);
     nextIdRef.current = createSimulatorState().nextMessageId;
     onActiveBlockChange(null);
@@ -432,6 +452,38 @@ export function SimulatorPanel({
         >
           {t.simulator.runAll}
         </button>
+      </div>
+
+      <div className="simulator-time-travel" data-tour="simulator-time">
+        <h3>{t.simulator.timeTravel}</h3>
+        <p className="side-subtitle">{t.simulator.timeTravelHint}</p>
+        <div className="simulator-time-readout" role="status" aria-live="polite">
+          <span>{t.simulator.virtualClock}</span>
+          <strong>
+            <bdi>{number(virtualNow)} ms</bdi>
+          </strong>
+        </div>
+        <div className="simulator-controls">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setVirtualNow((value) => value + 1000)}
+          >
+            {t.simulator.advanceOneSecond}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setVirtualNow((value) => value + 60000)}
+          >
+            {t.simulator.advanceOneMinute}
+          </button>
+        </div>
+        {lastError.length > 0 ? (
+          <p className="simulator-error" role="alert">
+            {interpolate(t.simulator.lastError, { message: lastError })}
+          </p>
+        ) : null}
       </div>
 
       <p className="simulator-active" role="status" aria-live="polite">

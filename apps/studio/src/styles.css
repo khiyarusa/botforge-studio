@@ -4473,3 +4473,251 @@ a.secondary-button {
   padding: 0;
   list-style: none;
 }
+
+/* Stage 24 — logic engine, state machine, time travel and validation tools */
+.simulator-time-travel {
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--color-border);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.simulator-time-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+}
+
+.simulator-error {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-danger, #b3261e) 12%, var(--color-surface));
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.scenario-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.scenario-summary {
+  margin: 0.35rem 0 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-md);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.statemachine-panel,
+.validation-tools-panel {
+  max-width: 62rem;
+  width: min(62rem, calc(100vw - 2rem));
+}
+
+.statemachine-body,
+.validation-tools-body {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.statemachine-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.statemachine-toolbar .field {
+  min-width: 12rem;
+}
+
+.statemachine-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.statemachine-diagram {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+  color: var(--color-muted);
+  padding: 0.5rem;
+  overflow: auto;
+}
+
+.statemachine-diagram svg {
+  display: block;
+  min-width: 28rem;
+  color: var(--color-primary);
+}
+
+.statemachine-diagram text {
+  fill: var(--color-text);
+  font-family: inherit;
+}
+
+.statemachine-diagram .statemachine-node rect {
+  filter: drop-shadow(0 3px 6px rgb(40 24 16 / 10%));
+}
+
+.statemachine-diagram .statemachine-node.is-initial rect {
+  stroke: var(--color-primary);
+}
+
+.statemachine-diagram .statemachine-edge text {
+  fill: var(--color-muted);
+}
+
+.statemachine-states {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+}
+
+.statemachine-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.statemachine-card-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.statemachine-card-header .field {
+  flex: 1;
+}
+
+.statemachine-inline-fields {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 0.5rem;
+}
+
+.statemachine-transitions {
+  display: grid;
+  gap: 0.4rem;
+  border-top: 1px dashed var(--color-border);
+  padding-top: 0.5rem;
+}
+
+.statemachine-transitions h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.statemachine-transition-row {
+  display: grid;
+  grid-template-columns: 0.9fr 1.2fr 1.1fr auto;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.statemachine-transition-row select,
+.statemachine-transition-row input {
+  min-width: 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.statemachine-applied {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-success, #1e7b45) 14%, var(--color-surface));
+  font-weight: 650;
+}
+
+.statemachine-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.validation-tools-body {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.validation-tool-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+}
+
+.validation-tool-card h3 {
+  margin: 0;
+}
+
+.validation-tool-card .side-subtitle {
+  margin: 0;
+}
+
+.validation-live-result,
+.validation-live-output {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.86rem;
+}
+
+.validation-live-result.is-pass {
+  border-color: color-mix(in srgb, var(--color-success, #1e7b45) 55%, var(--color-border));
+  color: var(--color-success, #1e7b45);
+  font-weight: 700;
+}
+
+.validation-live-result.is-fail {
+  border-color: color-mix(in srgb, var(--color-danger, #b3261e) 45%, var(--color-border));
+}
+
+.validation-live-output {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.validation-live-output code {
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .statemachine-transition-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .statemachine-inline-fields {
+    grid-template-columns: 1fr;
+  }
+}

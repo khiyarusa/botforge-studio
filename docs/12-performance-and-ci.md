@@ -40,3 +40,10 @@
 ## Stage 23 — plugin SDK v2, CLI and importers within budgets
 - Frontend bundle after stage 23: **5 chunks**, entry **117,407 bytes gzip** (< 200KB), total JS **435,083 bytes gzip** (< 500KB), CSS **20,735 bytes gzip** (< 35KB), largest raw chunk still 829,304 bytes (< 1.2MB). Added fflate 0.8.2 (MIT, 0 vulnerabilities) for bounded ZIP parsing.
 - Screenshot matrix grew to **24** EN/FA light/dark screens including new-project/import/library and plugin/workspace UI. Headless CLI uses Vite SSR for validator/simulator/scenario tests and the compiled Rust core binary for byte-identical exports; tests are included in `pnpm test` and `cargo test --workspace`.
+
+## Stage 24 — logic engine within budgets
+- Frontend bundle after stage 24: **5 chunks**, entry **124,287 bytes gzip** (< 200KB), total JS **445,991 bytes gzip** (< 500KB), CSS **21,413 bytes gzip** (< 35KB), largest raw chunk 829,304 bytes (< 1.2MB); `check_frontend_budgets.mjs` passes.
+- Tests: 261 TS (250 studio, 7 UI, 4 blocks; studio suite 62 files in 376.6s on the 2-core dev server) and 69 Rust; generated stage-24 TS/Rust exports typecheck and pass clippy locally; Python generated behavior script and unittest suite pass.
+- Screenshots: 30 EN/FA light/dark images (9,296,440 bytes) including state-machine designer, validation toolbox and simulator time-travel screens; RTL/Persian assertions pass.
+- Dependency: `fflate` upgraded to 0.8.3 to keep `pnpm audit` at 0 vulnerabilities.
+

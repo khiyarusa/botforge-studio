@@ -69,6 +69,43 @@ describe("stage 23 headless CLI", () => {
     expect(JSON.parse(noMatch.stdout)).toMatchObject({ matchedEvent: false });
   });
 
+  it("simulates stage 24 reliability blocks with time travel from the CLI", async () => {
+    const logic = await cli(["simulate", "fixtures/ir/stage24-logic.json", "--input", "/logic"]);
+    expect(logic.exitCode).toBe(0);
+    expect(JSON.parse(logic.stdout)).toMatchObject({
+      ok: true,
+      replies: ["Sorry, try again.", "Finished."],
+      errors: [],
+      tables: { "dead_letter:1": "order-42|order check failed" },
+    });
+    const timed = await cli([
+      "simulate",
+      "fixtures/ir/stage24-logic.json",
+      "--input",
+      "/async",
+      "--time",
+      "250",
+      "--expect",
+      "Async done",
+    ]);
+    expect(timed.exitCode).toBe(0);
+    expect(JSON.parse(timed.stdout)).toMatchObject({
+      ok: true,
+      virtualTime: 251,
+      replies: ["Allowed", "Debounced", "Locked", "Async done"],
+    });
+    const badTime = await cli([
+      "simulate",
+      "fixtures/ir/stage24-logic.json",
+      "--input",
+      "/logic",
+      "--time",
+      "-5",
+    ]);
+    expect(badTime.exitCode).toBe(2);
+    expect(badTime.stderr).toContain("--time");
+  });
+
   it("runs project scenario tests and reports missing scenarios plainly", async () => {
     const passed = await cli(["test", "fixtures/project/welcome-tests.botforge"]);
     expect(passed.exitCode).toBe(0);

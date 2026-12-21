@@ -1,0 +1,136 @@
+{
+  "format": "botforge.stage24.snippets",
+  "schemaVersion": 1,
+  "blocks": {
+    "try_catch": {
+      "en": {
+        "title": "Try / catch",
+        "snippet": "try { send_message 'Order received' } catch { fallback_reply 'Try again in a moment' }"
+      },
+      "fa": {
+        "title": "تلاش / جبران",
+        "snippet": "تلاش { پیام «سفارش ثبت شد» } جبران { جواب جایگزین «کمی بعد دوباره امتحان کن» }"
+      }
+    },
+    "retry_backoff": {
+      "en": {
+        "title": "Retry with backoff",
+        "snippet": "retry up to 3 times, waiting 10 ms first { assert_condition api_ok — api ready }"
+      },
+      "fa": {
+        "title": "تلاش دوباره با فاصله",
+        "snippet": "تا ۳ بار تلاش کن، شروع با ۱۰ میلی‌ثانیه { بررسی شرط api_ok — آماده‌بودن API }"
+      }
+    },
+    "fallback_reply": {
+      "en": {
+        "title": "Fallback reply",
+        "snippet": "try { send_media } catch { fallback_reply 'We could not send that file. Please try again.' }"
+      },
+      "fa": {
+        "title": "جواب جایگزین",
+        "snippet": "تلاش { ارسال فایل } جبران { جواب جایگزین «نتوانستیم فایل را بفرستیم. دوباره امتحان کن.» }"
+      }
+    },
+    "dead_letter": {
+      "en": {
+        "title": "Dead-letter queue",
+        "snippet": "dead_letter payload=message_text(received_message) reason=api_error"
+      },
+      "fa": {
+        "title": "صف نامه‌های مرده",
+        "snippet": "نامه مرده payload=متن پیام reason=خطای API"
+      }
+    },
+    "delay_ms": {
+      "en": {
+        "title": "Delay",
+        "snippet": "wait 500 ms { send_message 'Friendly reminder' }"
+      },
+      "fa": {
+        "title": "تأخیر",
+        "snippet": "صبر ۵۰۰ میلی‌ثانیه { پیام «یادآوری مهربان» }"
+      }
+    },
+    "schedule_job": {
+      "en": {
+        "title": "Schedule delayed job",
+        "snippet": "after 1000 ms schedule job 'send-daily-digest'"
+      },
+      "fa": {
+        "title": "زمان‌بندی کار با تأخیر",
+        "snippet": "بعد از ۱۰۰۰ میلی‌ثانیه کار «ارسال خلاصه روزانه» را زمان‌بندی کن"
+      }
+    },
+    "rate_limit": {
+      "en": {
+        "title": "Rate limit",
+        "snippet": "limit demo to 3 times per 60000 ms { send_message 'Allowed' }"
+      },
+      "fa": {
+        "title": "محدودیت نرخ",
+        "snippet": "محدودیت demo به ۳ بار در هر ۶۰۰۰۰ میلی‌ثانیه { پیام «مجاز» }"
+      }
+    },
+    "debounce": {
+      "en": {
+        "title": "Debounce",
+        "snippet": "debounce tap for 500 ms { send_message 'Ping once' }"
+      },
+      "fa": {
+        "title": "حذف تکرار سریع",
+        "snippet": "تکرار tap را تا ۵۰۰ میلی‌ثانیه نادیده بگیر { پیام «یک بار پینگ» }"
+      }
+    },
+    "per_user_lock": {
+      "en": {
+        "title": "Per-user lock",
+        "snippet": "lock for this user pay { send_message 'Payment started once' }"
+      },
+      "fa": {
+        "title": "قفل هر کاربر",
+        "snippet": "قفل برای این کاربر pay { پیام «پرداخت فقط یک بار شروع شد» }"
+      }
+    },
+    "assert_condition": {
+      "en": {
+        "title": "Assert condition",
+        "snippet": "assert text matches regex '^[0-9]+$' — digits only"
+      },
+      "fa": {
+        "title": "بررسی شرط",
+        "snippet": "بررسی تطبیق متن با regex '^[0-9]+$' — فقط رقم"
+      }
+    },
+    "regex_matches": {
+      "en": {
+        "title": "Text matches regex",
+        "snippet": "'12345' matches regex '^[0-9]+$'"
+      },
+      "fa": {
+        "title": "تطبیق متن با regex",
+        "snippet": "«12345» با regex '^[0-9]+$' بخواند"
+      }
+    },
+    "text_sanitize": {
+      "en": {
+        "title": "Sanitize text",
+        "snippet": "sanitize ' <b>Hello</b> ' as strip HTML → 'Hello'"
+      },
+      "fa": {
+        "title": "پاک‌سازی متن",
+        "snippet": "متن ' <b>سلام</b> ' را به شکل حذف HTML پاک کن → 'سلام'"
+      }
+    },
+    "text_mask": {
+      "en": {
+        "title": "Mask text",
+        "snippet": "mask 'mina@example.com' as email → 'm***@example.com'"
+      },
+      "fa": {
+        "title": "مخفی‌سازی متن",
+        "snippet": "متن 'mina@example.com' را مثل ایمیل مخفی کن → 'm***@example.com'"
+      }
+    }
+  }
+}

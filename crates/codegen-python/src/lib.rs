@@ -7,8 +7,8 @@ use botforge_export_common::database::{
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
-    has_scene_blocks, is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
+    has_json_blocks, has_scene_blocks, has_sleep_blocks, has_timing_blocks, is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -123,6 +123,19 @@ pub fn supports_block(block_type: &str) -> bool {
         "sprite_position",
         "scene_add_score",
         "scene_score",
+        "try_catch",
+        "retry_backoff",
+        "fallback_reply",
+        "dead_letter",
+        "delay_ms",
+        "schedule_job",
+        "rate_limit",
+        "debounce",
+        "per_user_lock",
+        "assert_condition",
+        "regex_matches",
+        "text_sanitize",
+        "text_mask",
     ];
     supported.contains(&block_type)
 }
@@ -1000,17 +1013,28 @@ impl<'a> Generator<'a> {
         let db_enabled = database_enabled(self.ir);
         let external = has_external_blocks(self.ir);
         let mini_app = has_mini_app_blocks(self.ir);
+        let error_blocks = has_error_blocks(self.ir);
+        let sleep_blocks = has_sleep_blocks(self.ir);
+        let timing_blocks = has_timing_blocks(self.ir);
         if let Some(import) = runtime_import {
             let _ = writeln!(out, "{import}");
             out.push_str("import json\nimport re\n");
             if external {
                 out.push_str("import asyncio\nimport json\nimport os\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n");
-            } else if db_enabled || has_json_blocks(self.ir) || mini_app {
-                if db_enabled {
-                    out.push_str("import os\n");
+            } else {
+                if sleep_blocks {
+                    out.push_str("import asyncio\n");
                 }
-                if has_json_blocks(self.ir) || mini_app {
-                    out.push_str("import json\n");
+                if timing_blocks {
+                    out.push_str("import time\n");
+                }
+                if db_enabled || has_json_blocks(self.ir) || mini_app {
+                    if db_enabled {
+                        out.push_str("import os\n");
+                    }
+                    if has_json_blocks(self.ir) || mini_app {
+                        out.push_str("import json\n");
+                    }
                 }
             }
             if db_enabled {
@@ -1051,6 +1075,9 @@ impl<'a> Generator<'a> {
         out.push_str("        self._current_user = User(id=0, name=\"\")\n");
         out.push_str("        self._incoming = IncomingMessage(id=\"\", text=\"\", sender=self._current_user)\n");
         out.push_str("        self._message_counter = 0\n");
+        if error_blocks {
+            out.push_str("        self._last_error = \"\"\n");
+        }
         if mini_app {
             out.push_str("        self._mini_app_score = 0\n");
         }
@@ -1083,6 +1110,9 @@ impl<'a> Generator<'a> {
         out.push_str("        self._updates_count += 1\n");
         out.push_str("        if user.id != 0:\n            self._known_users[user.id] = user\n            while len(self._known_users) > 5000:\n                self._known_users.pop(next(iter(self._known_users)))\n");
         out.push_str("        self._current_user = user\n");
+        if error_blocks {
+            out.push_str("        self._last_error = \"\"\n");
+        }
         out.push_str("        self._incoming = IncomingMessage(\n            id=f\"msg-{self._message_counter}\",\n            text=text,\n            sender=user,\n        )\n");
         out.push_str("        stripped = text.strip()\n");
         out.push_str("        command = stripped.split()[0] if stripped else \"\"\n");
@@ -1376,6 +1406,27 @@ impl<'a> Generator<'a> {
                 out.push_str("        subscribers = sum(1 for key in self.tables if key.startswith(\"subscriber:\"))\n");
                 out.push_str("        return f\"queued={queued}, scheduled={scheduled}, subscribers={subscribers}\"\n\n");
             }
+            "regex_matches" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let pattern = self.value_call_or(block, "pattern", SocketType::Text);
+                let _ = writeln!(out, "        text = str({text})");
+                let _ = writeln!(out, "        pattern = str({pattern})");
+                out.push_str("        try:\n            return re.search(pattern, text) is not None\n        except re.error:\n            return False\n\n");
+            }
+            "text_sanitize" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let mode = field_str(block, "mode");
+                let _ = writeln!(out, "        text = str({text})");
+                let _ = writeln!(out, "        mode = {}", py_string(mode));
+                out.push_str("        if mode == \"lower\":\n            return text.lower()\n        if mode == \"upper\":\n            return text.upper()\n        if mode == \"digits\":\n            return re.sub(r\"[^0-9]\", \"\", text)\n        if mode == \"alnum\":\n            return re.sub(r\"[^A-Za-z0-9]\", \"\", text)\n        if mode == \"strip_html\":\n            return re.sub(r\"<[^>]*>\", \"\", text).strip()\n        return text.strip()\n\n");
+            }
+            "text_mask" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let mode = field_str(block, "mode");
+                let _ = writeln!(out, "        text = str({text})");
+                let _ = writeln!(out, "        mode = {}", py_string(mode));
+                out.push_str("        if mode == \"email\":\n            trimmed = text.strip()\n            at = trimmed.find(\"@\")\n            if at > 0:\n                return trimmed[:1] + \"***\" + trimmed[at:]\n            return trimmed[:1] + \"***\"\n        if mode == \"phone\":\n            digits = re.sub(r\"[^0-9]\", \"\", text)\n            if len(digits) <= 2:\n                return \"*\" * len(digits) if digits else \"***\"\n            return \"*\" * (len(digits) - 2) + digits[-2:]\n        digits = re.sub(r\"[^0-9]\", \"\", text)\n        if not digits:\n            return \"****\"\n        visible = digits[-4:] if len(digits) > 4 else digits[-1:]\n        return \"*\" * max(0, len(digits) - len(visible)) + visible\n\n");
+            }
             "db_get" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
                 let _ = writeln!(out, "        return self._database.get({key})\n");
@@ -1515,6 +1566,24 @@ impl<'a> Generator<'a> {
         }
     }
 
+    fn write_statement_body(&self, block: &IrBlock, name: &str, out: &mut String, indent: &str) {
+        if let Some(body_id) = block.statements.get(name) {
+            if self.reachable.contains(body_id.as_str())
+                && self.by_id.contains_key(body_id.as_str())
+            {
+                let _ = writeln!(
+                    out,
+                    "{indent}await self._run_{}(transport)",
+                    self.name(body_id)
+                );
+            } else {
+                let _ = writeln!(out, "{indent}pass");
+            }
+        } else {
+            let _ = writeln!(out, "{indent}pass");
+        }
+    }
+
     fn write_run_method(&self, block: &IrBlock, out: &mut String) {
         let _ = writeln!(
             out,
@@ -1596,6 +1665,196 @@ impl<'a> Generator<'a> {
                 } else {
                     out.push_str("            pass\n");
                 }
+                self.tail(block, out, "        ");
+            }
+            "try_catch" => {
+                out.push_str("        try:\n");
+                if let Some(body_id) = block.statements.get("try") {
+                    if self.reachable.contains(body_id.as_str())
+                        && self.by_id.contains_key(body_id.as_str())
+                    {
+                        let _ = writeln!(
+                            out,
+                            "            await self._run_{}(transport)",
+                            self.name(body_id)
+                        );
+                    } else {
+                        out.push_str("            pass\n");
+                    }
+                } else {
+                    out.push_str("            pass\n");
+                }
+                out.push_str("        except Exception as error:\n            self._last_error = str(error) or \"error\"\n");
+                if let Some(body_id) = block.statements.get("catch") {
+                    if self.reachable.contains(body_id.as_str())
+                        && self.by_id.contains_key(body_id.as_str())
+                    {
+                        let _ = writeln!(
+                            out,
+                            "            await self._run_{}(transport)",
+                            self.name(body_id)
+                        );
+                    } else {
+                        out.push_str("            pass\n");
+                    }
+                } else {
+                    out.push_str("            pass\n");
+                }
+                self.tail(block, out, "        ");
+            }
+            "retry_backoff" => {
+                let attempts = (field_number(block, "attempts").round() as i64).clamp(1, 5);
+                let base_ms = field_number(block, "base_ms").clamp(0.0, 5000.0);
+                out.push_str("        last_retry_error = None\n");
+                let _ = writeln!(out, "        for attempt in range({attempts}):");
+                out.push_str("            self._last_error = \"\"\n            try:\n");
+                if let Some(body_id) = block.statements.get("do") {
+                    if self.reachable.contains(body_id.as_str())
+                        && self.by_id.contains_key(body_id.as_str())
+                    {
+                        let _ = writeln!(
+                            out,
+                            "                await self._run_{}(transport)",
+                            self.name(body_id)
+                        );
+                    } else {
+                        out.push_str("                pass\n");
+                    }
+                } else {
+                    out.push_str("                pass\n");
+                }
+                out.push_str("                last_retry_error = None\n                break\n");
+                out.push_str("            except Exception as error:\n                last_retry_error = error\n");
+                if attempts > 1 && base_ms > 0.0 {
+                    let _ = writeln!(
+                        out,
+                        "                if attempt < {}:
+                    await asyncio.sleep({} * (2 ** attempt) / 1000.0)",
+                        attempts - 1,
+                        format_number(base_ms)
+                    );
+                }
+                out.push_str("        if last_retry_error is not None:\n");
+                out.push_str(
+                    "            self._last_error = str(last_retry_error) or \"retry failed\"\n",
+                );
+                out.push_str("            raise last_retry_error\n");
+                self.tail(block, out, "        ");
+            }
+            "fallback_reply" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("        if self._last_error:\n");
+                let _ = writeln!(out, "            await transport.send_message({text})");
+                out.push_str("            self._last_error = \"\"\n");
+                self.tail(block, out, "        ");
+            }
+            "dead_letter" => {
+                let payload = self.value_call_or(block, "payload", SocketType::Text);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "        dead_payload = {payload}");
+                let _ = writeln!(out, "        dead_reason = {reason}");
+                out.push_str("        dead_count = sum(1 for key in self.tables if key.startswith(\"dead_letter:\"))\n");
+                out.push_str("        self.tables[f\"dead_letter:{dead_count + 1}\"] = f\"{dead_payload}|{dead_reason}\"\n");
+                self.tail(block, out, "        ");
+            }
+            "delay_ms" => {
+                let ms = field_number(block, "ms").clamp(0.0, 60000.0);
+                let _ = writeln!(out, "        await asyncio.sleep({:.3})", ms / 1000.0);
+                self.tail(block, out, "        ");
+            }
+            "schedule_job" => {
+                let payload = self.value_call_or(block, "payload", SocketType::Text);
+                let delay_ms = field_number(block, "delay_ms").clamp(0.0, 3600000.0);
+                let _ = writeln!(out, "        job_payload = {payload}");
+                out.push_str("        job_count = sum(1 for key in self.tables if key.startswith(\"job:\"))\n");
+                let _ = writeln!(
+                    out,
+                    "        job_due = int(time.time() * 1000) + {}",
+                    format_number(delay_ms)
+                );
+                out.push_str("        self.tables[f\"job:{job_count + 1}\"] = f\"{job_due}|{job_payload}\"\n");
+                self.tail(block, out, "        ");
+            }
+            "rate_limit" => {
+                let key = field_str(block, "key").trim();
+                let key = if key.is_empty() { "default" } else { key };
+                let limit = (field_number(block, "limit").round() as i64).max(1);
+                let window_ms = field_number(block, "window_ms").clamp(0.0, 600000.0);
+                let _ = writeln!(
+                    out,
+                    "        rate_key = {}",
+                    py_string(&format!("rate:{key}"))
+                );
+                let _ = writeln!(out, "        rate_now = time.monotonic() * 1000.0");
+                out.push_str("        rate_count = 0\n        rate_since = rate_now\n");
+                out.push_str("        rate_raw = self.tables.get(rate_key, \"\")\n");
+                out.push_str("        if \":\" in rate_raw:\n            raw_count, raw_since = rate_raw.split(\":\", 1)\n            try:\n                rate_count = int(float(raw_count))\n                rate_since = float(raw_since)\n            except ValueError:\n                rate_count = 0\n                rate_since = rate_now\n");
+                let _ = writeln!(out, "        if rate_now - rate_since >= {:.3}:", window_ms);
+                out.push_str("            rate_count = 0\n            rate_since = rate_now\n");
+                let _ = writeln!(out, "        if rate_count < {limit}:");
+                out.push_str(
+                    "            self.tables[rate_key] = f\"{rate_count + 1}:{rate_since:.3f}\"\n",
+                );
+                self.write_statement_body(block, "do", out, "            ");
+                self.tail(block, out, "        ");
+            }
+            "debounce" => {
+                let key = field_str(block, "key").trim();
+                let key = if key.is_empty() { "default" } else { key };
+                let window_ms = field_number(block, "window_ms").clamp(0.0, 600000.0);
+                let _ = writeln!(
+                    out,
+                    "        debounce_key = {}",
+                    py_string(&format!("debounce:{key}"))
+                );
+                out.push_str("        debounce_now = time.monotonic() * 1000.0\n");
+                out.push_str("        debounce_raw = self.tables.get(debounce_key)\n");
+                out.push_str("        debounce_last = None\n");
+                out.push_str("        if debounce_raw is not None:\n            try:\n                debounce_last = float(debounce_raw)\n            except ValueError:\n                debounce_last = None\n");
+                let _ = writeln!(
+                    out,
+                    "        if debounce_last is None or debounce_now - debounce_last >= {:.3}:",
+                    window_ms
+                );
+                out.push_str("            self.tables[debounce_key] = f\"{debounce_now:.3f}\"\n");
+                self.write_statement_body(block, "do", out, "            ");
+                self.tail(block, out, "        ");
+            }
+            "per_user_lock" => {
+                let name = field_str(block, "name").trim();
+                let name = if name.is_empty() { "default" } else { name };
+                let _ = writeln!(
+                    out,
+                    "        lock_key = {}",
+                    py_string(&format!("lock:{name}:")) + " + str(self._current_user.id)"
+                );
+                out.push_str("        if lock_key not in self.tables:\n            self.tables[lock_key] = \"1\"\n            try:\n");
+                self.write_statement_body(block, "do", out, "                ");
+                out.push_str(
+                    "            finally:\n                self.tables.pop(lock_key, None)\n",
+                );
+                self.tail(block, out, "        ");
+            }
+            "assert_condition" => {
+                let condition = self.value_call_or(block, "condition", SocketType::Boolean);
+                let label = field_str(block, "label");
+                let label = if label.trim().is_empty() {
+                    "assertion"
+                } else {
+                    label
+                };
+                let message = format!("{label} failed");
+                let _ = writeln!(out, "        if not ({condition}):");
+                let _ = writeln!(
+                    out,
+                    "            self._last_error = {}",
+                    py_string(&message)
+                );
+                let _ = writeln!(
+                    out,
+                    "            raise RuntimeError({})",
+                    py_string(&message)
+                );
                 self.tail(block, out, "        ");
             }
             "number_set" => {
@@ -2757,6 +3016,9 @@ def build_aiogram_app(token: str):
         );
         out.push_str("from __future__ import annotations\n\n");
         out.push_str("import asyncio\nimport json\nimport logging\nimport os\nimport re\n");
+        if has_timing_blocks(self.ir) {
+            out.push_str("import time\n");
+        }
         if database_enabled(self.ir) {
             out.push_str("import sqlite3\n");
         }

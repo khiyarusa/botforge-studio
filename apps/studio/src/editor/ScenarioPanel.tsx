@@ -57,16 +57,50 @@ export function ScenarioPanel({ getIr, scenarios, onChange }: ScenarioPanelProps
     }));
   }
 
+  function runAll() {
+    const ir = getIr();
+    setResults(
+      Object.fromEntries(
+        scenarios.map((scenario) => [
+          scenario.id,
+          runScenario(ir, scenario, { fakeUserName: t.simulator.userName }),
+        ]),
+      ),
+    );
+  }
+
+  const runResults = scenarios
+    .map((scenario) => results[scenario.id])
+    .filter((result): result is ScenarioResult => Boolean(result));
+
   return (
     <section className="side-card scenarios-panel" aria-labelledby="scenarios-panel-title">
       <div className="side-card-header">
         <h2 id="scenarios-panel-title">{t.scenarios.title}</h2>
-        <button type="button" className="text-button" onClick={addScenario}>
-          <Icon name="new" size={16} />
-          <span>{t.scenarios.addScenario}</span>
-        </button>
+        <div className="scenario-header-actions">
+          {scenarios.length > 0 ? (
+            <button type="button" className="text-button" onClick={runAll}>
+              {t.scenarios.runAll}
+            </button>
+          ) : null}
+          <button type="button" className="text-button" onClick={addScenario}>
+            <Icon name="new" size={16} />
+            <span>{t.scenarios.addScenario}</span>
+          </button>
+        </div>
       </div>
       <p className="side-subtitle">{t.scenarios.subtitle}</p>
+      {runResults.length > 0 ? (
+        <p
+          className={`scenario-summary ${runResults.every((result) => result.passed) ? "scenario-passed" : "scenario-failed"}`}
+          role="status"
+          aria-live="polite"
+        >
+          {runResults.every((result) => result.passed)
+            ? t.scenarios.allPassed
+            : t.scenarios.someFailed}
+        </p>
+      ) : null}
 
       {scenarios.length === 0 ? (
         <div className="side-empty-block">
@@ -153,6 +187,46 @@ export function ScenarioPanel({ getIr, scenarios, onChange }: ScenarioPanelProps
                             }))
                           }
                         />
+                        <label htmlFor={`scenario-${scenario.id}-${step.id}-error`}>
+                          {t.scenarios.expectError}
+                        </label>
+                        <input
+                          id={`scenario-${scenario.id}-${step.id}-error`}
+                          type="text"
+                          value={step.expectError ?? ""}
+                          placeholder={t.scenarios.expectErrorPlaceholder}
+                          dir="auto"
+                          onChange={(event) =>
+                            updateScenario(scenario.id, (current) => ({
+                              ...current,
+                              steps: current.steps.map((item) =>
+                                item.id === step.id
+                                  ? { ...item, expectError: event.target.value }
+                                  : item,
+                              ),
+                            }))
+                          }
+                        />
+                        <label htmlFor={`scenario-${scenario.id}-${step.id}-button`}>
+                          {t.scenarios.button}
+                        </label>
+                        <input
+                          id={`scenario-${scenario.id}-${step.id}-button`}
+                          type="text"
+                          value={step.button ?? ""}
+                          placeholder={t.scenarios.buttonPlaceholder}
+                          dir="auto"
+                          onChange={(event) =>
+                            updateScenario(scenario.id, (current) => ({
+                              ...current,
+                              steps: current.steps.map((item) =>
+                                item.id === step.id
+                                  ? { ...item, button: event.target.value }
+                                  : item,
+                              ),
+                            }))
+                          }
+                        />
                       </div>
                       <button
                         type="button"
@@ -205,7 +279,8 @@ export function ScenarioPanel({ getIr, scenarios, onChange }: ScenarioPanelProps
                         {result.steps.map((stepResult) => {
                           const missing =
                             stepResult.input.trim().length === 0 ||
-                            stepResult.expected.trim().length === 0;
+                            (stepResult.expected.trim().length === 0 &&
+                              (stepResult.expectedError ?? "").trim().length === 0);
                           return (
                             <li
                               key={stepResult.stepId}
@@ -220,6 +295,13 @@ export function ScenarioPanel({ getIr, scenarios, onChange }: ScenarioPanelProps
                                         : t.scenarios.noReply
                                     }`}
                               </span>
+                              {stepResult.errors.length > 0 ? (
+                                <small>
+                                  {interpolate(t.scenarios.stepErrors, {
+                                    errors: stepResult.errors.join(" | "),
+                                  })}
+                                </small>
+                              ) : null}
                               {!stepResult.passed && !missing ? (
                                 <small>
                                   {interpolate(t.scenarios.actual, {

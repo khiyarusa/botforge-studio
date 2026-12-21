@@ -8,8 +8,8 @@ use botforge_export_common::generate_response;
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_scene_blocks,
-    is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
+    has_scene_blocks, is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -132,6 +132,19 @@ pub fn supports_block(block_type: &str) -> bool {
             | "sprite_position"
             | "scene_add_score"
             | "scene_score"
+            | "try_catch"
+            | "retry_backoff"
+            | "fallback_reply"
+            | "dead_letter"
+            | "delay_ms"
+            | "schedule_job"
+            | "rate_limit"
+            | "debounce"
+            | "per_user_lock"
+            | "assert_condition"
+            | "regex_matches"
+            | "text_sanitize"
+            | "text_mask"
     )
 }
 
@@ -1166,6 +1179,9 @@ impl<'a> Generator<'a> {
         out.push_str("  private currentUser: User = { id: 0, name: \"\", username: \"\", isAdmin: false };\n");
         out.push_str("  private incoming: IncomingMessage = { id: \"\", text: \"\", sender: this.currentUser };\n");
         out.push_str("  private messageCounter = 0;\n");
+        if has_error_blocks(self.ir) {
+            out.push_str("  private lastError = \"\";\n");
+        }
         if external {
             out.push_str(TS_EXTERNAL_HELPERS);
         }
@@ -1180,6 +1196,9 @@ impl<'a> Generator<'a> {
             out.push_str("    this.miniAppScore = isMiniApp ? Logic.validateMiniAppData(options.miniAppData ?? \"\") : 0;\n");
         }
         out.push_str("    this.messageCounter += 1;\n");
+        if has_error_blocks(self.ir) {
+            out.push_str("    this.lastError = \"\";\n");
+        }
         out.push_str("    this.updatesCount += 1;\n");
         out.push_str("    if (user.id !== 0) {\n      this.knownUsers.set(user.id, { ...user });\n      if (this.knownUsers.size > 5000) {\n        const oldest = this.knownUsers.keys().next().value;\n        if (oldest !== undefined) this.knownUsers.delete(oldest);\n      }\n    }\n");
         out.push_str("    this.currentUser = user;\n");
@@ -1436,6 +1455,30 @@ impl<'a> Generator<'a> {
                 out.push_str("    const subscribers = keys.filter((key) => key.startsWith(\"subscriber:\")).length;\n");
                 out.push_str("    return `queued=${queued}, scheduled=${scheduled}, subscribers=${subscribers}`;\n");
             }
+            "regex_matches" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let pattern = self.value_call_or(block, "pattern", SocketType::Text);
+                let _ = writeln!(out, "    const regexText = String({text});");
+                let _ = writeln!(out, "    const regexPattern = String({pattern});");
+                out.push_str("    try {\n      return new RegExp(regexPattern).test(regexText);\n    } catch {\n      return false;\n    }\n");
+            }
+            "text_sanitize" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let mode = field_str(block, "mode");
+                let _ = writeln!(out, "    const sanitizeText = String({text});");
+                let _ = writeln!(out, "    const sanitizeMode: string = {};", js_string(mode));
+                out.push_str("    switch (sanitizeMode) {\n      case \"lower\":\n        return sanitizeText.toLowerCase();\n      case \"upper\":\n        return sanitizeText.toUpperCase();\n      case \"digits\":\n        return sanitizeText.replace(/[^0-9]/g, \"\");\n      case \"alnum\":\n        return sanitizeText.replace(/[^A-Za-z0-9]/g, \"\");\n      case \"strip_html\":\n        return sanitizeText.replace(/<[^>]*>/g, \"\").trim();\n      default:\n        return sanitizeText.trim();\n    }\n");
+            }
+            "text_mask" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let mode = field_str(block, "mode");
+                let _ = writeln!(out, "    const maskText = String({text});");
+                let _ = writeln!(out, "    const maskMode = {};", js_string(mode));
+                out.push_str("    if (maskMode === \"email\") {\n      const trimmed = maskText.trim();\n      const at = trimmed.indexOf(\"@\");\n      return at > 0 ? `${trimmed.slice(0, 1)}***${trimmed.slice(at)}` : `${trimmed.slice(0, 1)}***`;\n    }\n");
+                out.push_str("    const digits = maskText.replace(/[^0-9]/g, \"\");\n");
+                out.push_str("    if (maskMode === \"phone\") {\n      if (digits.length <= 2) return digits.length > 0 ? \"*\".repeat(digits.length) : \"***\";\n      return `${\"*\".repeat(digits.length - 2)}${digits.slice(-2)}`;\n    }\n");
+                out.push_str("    if (digits.length === 0) return \"****\";\n    const visible = digits.length > 4 ? digits.slice(-4) : digits.slice(-1);\n    return `${\"*\".repeat(Math.max(0, digits.length - visible.length))}${visible}`;\n");
+            }
             "db_get" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
                 let _ = writeln!(out, "    return this.database.get({key});");
@@ -1566,6 +1609,24 @@ impl<'a> Generator<'a> {
         out.push_str("  }\n\n");
     }
 
+    fn write_statement_body(&self, block: &IrBlock, name: &str, out: &mut String, indent: &str) {
+        if let Some(body_id) = block.statements.get(name) {
+            if self.reachable.contains(body_id.as_str())
+                && self.by_id.contains_key(body_id.as_str())
+            {
+                let _ = writeln!(
+                    out,
+                    "{indent}await this.run_{}(transport);",
+                    self.name(body_id)
+                );
+            } else {
+                let _ = writeln!(out, "{indent}// No blocks inside this stack yet.");
+            }
+        } else {
+            let _ = writeln!(out, "{indent}// No blocks inside this stack yet.");
+        }
+    }
+
     fn write_run_method(&self, block: &IrBlock, out: &mut String) {
         let _ = writeln!(
             out,
@@ -1650,6 +1711,143 @@ impl<'a> Generator<'a> {
                     out.push_str("      // No blocks inside this If yet.\n");
                 }
                 out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "try_catch" => {
+                out.push_str("    try {\n");
+                self.write_statement_body(block, "try", out, "      ");
+                out.push_str("    } catch (error) {\n      this.lastError = error instanceof Error ? error.message : String(error);\n");
+                self.write_statement_body(block, "catch", out, "      ");
+                out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "retry_backoff" => {
+                let attempts = (field_number(block, "attempts").round() as i64).clamp(1, 5);
+                let base_ms = field_number(block, "base_ms").clamp(0.0, 5000.0);
+                out.push_str("    let lastRetryError: unknown = null;\n");
+                let _ = writeln!(
+                    out,
+                    "    for (let attempt = 0; attempt < {attempts}; attempt += 1) {{"
+                );
+                out.push_str("      this.lastError = \"\";\n      try {\n");
+                self.write_statement_body(block, "do", out, "        ");
+                out.push_str("        lastRetryError = null;\n        break;\n      } catch (error) {\n        lastRetryError = error;\n");
+                if attempts > 1 && base_ms > 0.0 {
+                    let _ = writeln!(
+                        out,
+                        "        if (attempt < {}) {{\n          await new Promise((resolve) => setTimeout(resolve, {} * (2 ** attempt)));\n        }}",
+                        attempts - 1,
+                        format_number(base_ms)
+                    );
+                }
+                out.push_str("      }\n    }\n");
+                out.push_str("    if (lastRetryError !== null) {\n      this.lastError = lastRetryError instanceof Error ? lastRetryError.message : String(lastRetryError);\n      throw lastRetryError;\n    }\n");
+                self.tail(block, out, "    ");
+            }
+            "fallback_reply" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("    if (this.lastError.length > 0) {\n");
+                let _ = writeln!(out, "      await transport.sendMessage({text});");
+                out.push_str("      this.lastError = \"\";\n    }\n");
+                self.tail(block, out, "    ");
+            }
+            "dead_letter" => {
+                let payload = self.value_call_or(block, "payload", SocketType::Text);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "    const deadPayload = {payload};");
+                let _ = writeln!(out, "    const deadReason = {reason};");
+                out.push_str("    const deadCount = Object.keys(this.tables).filter((key) => key.startsWith(\"dead_letter:\")).length;\n");
+                out.push_str("    this.tables[`dead_letter:${deadCount + 1}`] = `${deadPayload}|${deadReason}`;\n");
+                self.tail(block, out, "    ");
+            }
+            "delay_ms" => {
+                let ms = field_number(block, "ms").clamp(0.0, 60000.0);
+                let _ = writeln!(
+                    out,
+                    "    await new Promise((resolve) => setTimeout(resolve, {}));",
+                    format_number(ms)
+                );
+                self.tail(block, out, "    ");
+            }
+            "schedule_job" => {
+                let payload = self.value_call_or(block, "payload", SocketType::Text);
+                let delay_ms = field_number(block, "delay_ms").clamp(0.0, 3600000.0);
+                let _ = writeln!(out, "    const jobPayload = {payload};");
+                out.push_str("    const jobCount = Object.keys(this.tables).filter((key) => key.startsWith(\"job:\")).length;\n");
+                let _ = writeln!(
+                    out,
+                    "    const jobDue = Date.now() + {};",
+                    format_number(delay_ms)
+                );
+                out.push_str(
+                    "    this.tables[`job:${jobCount + 1}`] = `${jobDue}|${jobPayload}`;\n",
+                );
+                self.tail(block, out, "    ");
+            }
+            "rate_limit" => {
+                let key = field_str(block, "key").trim();
+                let key = if key.is_empty() { "default" } else { key };
+                let limit = (field_number(block, "limit").round() as i64).max(1);
+                let window_ms = field_number(block, "window_ms").clamp(0.0, 600000.0);
+                let _ = writeln!(
+                    out,
+                    "    const rateKey = {};",
+                    js_string(&format!("rate:{key}"))
+                );
+                out.push_str("    const rateNow = Date.now();\n    const rateParts = (this.tables[rateKey] ?? \"\").split(\":\");\n");
+                out.push_str("    let rateCount = Number(rateParts[0] ?? \"0\");\n    let rateSince = Number(rateParts[1] ?? \"0\");\n");
+                out.push_str("    if (!Number.isFinite(rateCount) || !Number.isFinite(rateSince) || rateNow - rateSince >= ");
+                out.push_str(&format!("{:.3}", window_ms));
+                out.push_str(") {\n      rateCount = 0;\n      rateSince = rateNow;\n    }\n");
+                let _ = writeln!(out, "    if (rateCount < {limit}) {{");
+                out.push_str("      this.tables[rateKey] = `${rateCount + 1}:${rateSince}`;\n");
+                self.write_statement_body(block, "do", out, "      ");
+                out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "debounce" => {
+                let key = field_str(block, "key").trim();
+                let key = if key.is_empty() { "default" } else { key };
+                let window_ms = field_number(block, "window_ms").clamp(0.0, 600000.0);
+                let _ = writeln!(
+                    out,
+                    "    const debounceKey = {};",
+                    js_string(&format!("debounce:{key}"))
+                );
+                out.push_str("    const debounceNow = Date.now();\n    const debounceLast = Number(this.tables[debounceKey] ?? \"\");\n");
+                let _ = writeln!(out, "    if (!Number.isFinite(debounceLast) || debounceNow - debounceLast >= {:.3}) {{", window_ms);
+                out.push_str("      this.tables[debounceKey] = String(debounceNow);\n");
+                self.write_statement_body(block, "do", out, "      ");
+                out.push_str("    }\n");
+                self.tail(block, out, "    ");
+            }
+            "per_user_lock" => {
+                let name = field_str(block, "name").trim();
+                let name = if name.is_empty() { "default" } else { name };
+                let _ = writeln!(
+                    out,
+                    "    const lockKey = {} + String(this.currentUser.id);",
+                    js_string(&format!("lock:{name}:"))
+                );
+                out.push_str("    if (!(lockKey in this.tables)) {\n      this.tables[lockKey] = \"1\";\n      try {\n");
+                self.write_statement_body(block, "do", out, "        ");
+                out.push_str(
+                    "      } finally {\n        delete this.tables[lockKey];\n      }\n    }\n",
+                );
+                self.tail(block, out, "    ");
+            }
+            "assert_condition" => {
+                let condition = self.value_call_or(block, "condition", SocketType::Boolean);
+                let label = field_str(block, "label");
+                let label = if label.trim().is_empty() {
+                    "assertion"
+                } else {
+                    label
+                };
+                let message = format!("{label} failed");
+                let _ = writeln!(out, "    if (!({condition})) {{");
+                let _ = writeln!(out, "      const assertMessage = {};", js_string(&message));
+                out.push_str("      this.lastError = assertMessage;\n      throw new Error(assertMessage);\n    }\n");
                 self.tail(block, out, "    ");
             }
             "number_set" => {

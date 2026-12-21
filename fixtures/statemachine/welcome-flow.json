@@ -1,0 +1,69 @@
+{
+  "entryTrigger": "/start",
+  "initialStateId": "state-menu",
+  "states": [
+    {
+      "id": "state-menu",
+      "name": "Menu",
+      "reply": "Welcome! Pick an option.",
+      "setVariable": "",
+      "setValue": 0,
+      "transitions": [
+        {
+          "id": "tr-about",
+          "trigger": "button",
+          "label": "About",
+          "to": "state-about"
+        },
+        {
+          "id": "tr-help",
+          "trigger": "button",
+          "label": "Help",
+          "to": "state-help"
+        }
+      ]
+    },
+    {
+      "id": "state-about",
+      "name": "About",
+      "reply": "This bot is built with blocks in BotForge Studio.",
+      "setVariable": "",
+      "setValue": 0,
+      "transitions": [
+        {
+          "id": "tr-about-back",
+          "trigger": "button",
+          "label": "Back",
+          "to": "state-menu"
+        },
+        {
+          "id": "tr-about-about",
+          "trigger": "button",
+          "label": "About",
+          "to": "state-about"
+        }
+      ]
+    },
+    {
+      "id": "state-help",
+      "name": "Help",
+      "reply": "Ask a group admin for help.",
+      "setVariable": "",
+      "setValue": 0,
+      "transitions": [
+        {
+          "id": "tr-help-back",
+          "trigger": "button",
+          "label": "Back",
+          "to": "state-menu"
+        },
+        {
+          "id": "tr-help-about",
+          "trigger": "button",
+          "label": "About",
+          "to": "state-about"
+        }
+      ]
+    }
+  ]
+}

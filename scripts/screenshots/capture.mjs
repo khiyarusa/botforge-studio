@@ -122,6 +122,24 @@ try {
   results.push(await capture(page, "en-library"));
   await page.getByRole("button", { name: en.advanced.done }).click();
 
+  await page.getByRole("button", { name: en.stateMachine.title }).click();
+  await page.getByRole("dialog", { name: en.stateMachine.title }).waitFor();
+  await page.locator(".statemachine-diagram svg").waitFor();
+  results.push(await capture(page, "en-state-machine"));
+  await page.getByRole("button", { name: en.stateMachine.addState }).click();
+  await page.locator(".statemachine-node").nth(1).waitFor();
+  await page.getByRole("button", { name: en.stateMachine.close }).last().click();
+
+  await page.getByRole("button", { name: en.validationTools.title }).click();
+  await page.getByRole("dialog", { name: en.validationTools.title }).waitFor();
+  await page.getByTestId("sanitize-live-result").waitFor();
+  results.push(await capture(page, "en-validation-tools"));
+  await page.getByRole("button", { name: en.validationTools.close }).last().click();
+
+  await page.locator(".simulator-time-travel").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: en.simulator.advanceOneMinute }).click();
+  results.push(await capture(page, "en-time-travel"));
+
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
   await page.getByRole("button", { name: en.app.themeToDark }).click();
@@ -195,6 +213,26 @@ try {
   await assertRtl(page);
   results.push(await capture(page, "fa-library"));
   await page.getByRole("button", { name: fa.advanced.done }).click();
+
+  await page.getByRole("button", { name: fa.stateMachine.title }).click();
+  await page.getByRole("dialog", { name: fa.stateMachine.title }).waitFor();
+  await page.locator(".statemachine-diagram svg").waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-state-machine"));
+  await page.getByRole("button", { name: fa.stateMachine.addState }).click();
+  await page.locator(".statemachine-node").nth(1).waitFor();
+  await page.getByRole("button", { name: fa.stateMachine.close }).last().click();
+
+  await page.getByRole("button", { name: fa.validationTools.title }).click();
+  await page.getByRole("dialog", { name: fa.validationTools.title }).waitFor();
+  await page.getByTestId("sanitize-live-result").waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-validation-tools"));
+  await page.getByRole("button", { name: fa.validationTools.close }).last().click();
+
+  await page.locator(".simulator-time-travel").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: fa.simulator.advanceOneMinute }).click();
+  results.push(await capture(page, "fa-time-travel"));
 
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();

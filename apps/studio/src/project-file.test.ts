@@ -109,6 +109,64 @@ describe("BotForge project file v3", () => {
     expect(fileToProjectSummary(parsed)).toMatchObject({ id: "project-1", name: "My bot" });
   });
 
+  it("persists stage 24 state machine designs and scenario expectations", () => {
+    const file = createProjectFile(
+      summary,
+      workspace,
+      [
+        {
+          id: "scenario-24",
+          name: "Button flow",
+          steps: [
+            {
+              id: "step-24",
+              input: "About",
+              expect: "About",
+              expectError: "",
+              button: "About",
+            },
+            {
+              id: "step-25",
+              input: "/boom",
+              expect: "",
+              expectError: "check failed",
+            },
+          ],
+        },
+      ],
+      "2026-12-20T10:06:00.000Z",
+      undefined,
+      [],
+      undefined,
+      {
+        entryTrigger: "/go",
+        initialStateId: "menu",
+        states: [
+          {
+            id: "menu",
+            name: "Menu",
+            reply: "Hi",
+            setVariable: "visits",
+            setValue: 2,
+            transitions: [{ id: "t1", label: "Next", trigger: "button", to: "menu" }],
+          },
+        ],
+      },
+    );
+    const parsed = parseProjectFile(serializeProjectFile(file));
+    expect(parsed.stateMachine?.entryTrigger).toBe("/go");
+    expect(parsed.stateMachine?.states[0]?.setValue).toBe(2);
+    expect(parsed.tests.scenarios[0]?.steps[0]).toMatchObject({ button: "About" });
+    expect(parsed.tests.scenarios[0]?.steps[1]?.expectError).toBe("check failed");
+    expect(JSON.parse(serializeProjectFile(file))).toMatchObject({
+      stateMachine: { entryTrigger: "/go", states: [{ name: "Menu" }] },
+    });
+    const invalidMachine = parseProjectFile(
+      serializeProjectFile({ ...file, stateMachine: undefined }),
+    );
+    expect(invalidMachine.stateMachine).toBeUndefined();
+  });
+
   it("migrates old v1 editor-only projects to v3 with IR and keeps a backup", () => {
     const detailed = parseProjectFileDetailed(legacyBotforge);
     expect(detailed.migratedFrom).toBe(1);

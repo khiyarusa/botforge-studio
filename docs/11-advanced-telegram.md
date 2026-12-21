@@ -11,7 +11,7 @@ Goal: the most complex real Telegram bots must be buildable without dropping to 
 - Multi-bot: one project, many bots; shared blocks, per-bot settings, bot factory (create and manage child bots), multi-tenant SaaS mode with tenant isolation.
 
 ## Runtime engineering in generated bots
-- Visual FSM (conversation state machine) designer with timeouts, fallbacks and "back/cancel" everywhere.
+- Visual FSM (conversation state machine) designer — delivered in stage 24 (`docs/32-logic-engine.md`) with compile-to-IR conformance, error/fallback/retry blocks and back/cancel transitions; timed state transitions and middleware pipeline remain future work.
 - Visual middleware pipeline: auth, rate limit, logging, i18n, anti-spam, analytics — reorderable blocks.
 - Update deduplication and idempotency, flood-control-aware sending queues, retry with backoff, graceful shutdown, health checks.
 - Polling and webhook modes, local Bot API server support, horizontal scaling with Redis queues and distributed locks.

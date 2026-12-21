@@ -149,6 +149,19 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   },
   send_mini_app: { name: "Open mini app", description: "Sends a mini app button" },
   mini_app_score: { name: "Mini app score", description: "Validated mini app score" },
+  try_catch: { name: "Try / catch", description: "Runs catch stack when something fails" },
+  retry_backoff: { name: "Retry with backoff", description: "Tries a few times with longer waits" },
+  fallback_reply: { name: "Fallback reply", description: "Sends a fallback after a caught error" },
+  dead_letter: { name: "Dead-letter queue", description: "Stores failed updates with a reason" },
+  delay_ms: { name: "Delay", description: "Waits for a moment using virtual time" },
+  schedule_job: { name: "Schedule delayed job", description: "Queues a delayed job payload" },
+  rate_limit: { name: "Rate limit", description: "Limits how often a stack runs" },
+  debounce: { name: "Debounce", description: "Ignores fast repeated triggers" },
+  per_user_lock: { name: "Per-user lock", description: "Prevents overlapping runs per user" },
+  assert_condition: { name: "Assert condition", description: "Requires a condition to be true" },
+  regex_matches: { name: "Text matches regex", description: "Checks text against a regex" },
+  text_sanitize: { name: "Sanitize text", description: "Cleans text with trim and case modes" },
+  text_mask: { name: "Mask text", description: "Hides private email phone or card data" },
 };
 
 describe("@botforge/blocks catalog", () => {

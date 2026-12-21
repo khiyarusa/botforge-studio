@@ -92,3 +92,51 @@ fn collect_auth_env(block: &IrBlock, names: &mut BTreeSet<String>) {
         }
     }
 }
+
+/// Blocks that use the try/catch error channel (`last_error`).
+pub fn has_error_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks.iter().any(|block| {
+        matches!(
+            block.block_type.as_str(),
+            "try_catch" | "retry_backoff" | "fallback_reply" | "assert_condition"
+        )
+    })
+}
+
+/// Blocks that need an async sleep in the generated runtime.
+pub fn has_sleep_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks
+        .iter()
+        .any(|block| matches!(block.block_type.as_str(), "retry_backoff" | "delay_ms"))
+}
+
+/// Blocks that read wall-clock milliseconds (rate limit, debounce, jobs).
+pub fn has_timing_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks.iter().any(|block| {
+        matches!(
+            block.block_type.as_str(),
+            "rate_limit" | "debounce" | "schedule_job"
+        )
+    })
+}
+
+/// Blocks that need regular expressions in generated code.
+pub fn has_regex_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks
+        .iter()
+        .any(|block| matches!(block.block_type.as_str(), "regex_matches" | "text_sanitize"))
+}
+
+/// Blocks that store or inspect dead-letter jobs.
+pub fn has_reliability_blocks(ir: &ProjectIr) -> bool {
+    has_error_blocks(ir)
+        || has_sleep_blocks(ir)
+        || has_timing_blocks(ir)
+        || has_regex_blocks(ir)
+        || ir.blocks.iter().any(|block| {
+            matches!(
+                block.block_type.as_str(),
+                "dead_letter" | "per_user_lock" | "text_mask"
+            )
+        })
+}

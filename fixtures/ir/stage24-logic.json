@@ -1,0 +1,424 @@
+{
+  "irVersion": 1,
+  "projectId": "stage24-logic",
+  "name": "Stage 24 logic",
+  "blocks": [
+    {
+      "id": "evt-logic",
+      "type": "event_command",
+      "fields": {
+        "command": "/logic"
+      },
+      "next": "try"
+    },
+    {
+      "id": "try",
+      "type": "try_catch",
+      "statements": {
+        "try": "assert-fail",
+        "catch": "fallback"
+      },
+      "next": "after"
+    },
+    {
+      "id": "assert-fail",
+      "type": "assert_condition",
+      "fields": {
+        "label": "order check"
+      },
+      "inputs": {
+        "condition": "false1"
+      }
+    },
+    {
+      "id": "false1",
+      "type": "boolean_literal",
+      "fields": {
+        "value": "false"
+      }
+    },
+    {
+      "id": "fallback",
+      "type": "fallback_reply",
+      "inputs": {
+        "text": "sorry"
+      },
+      "next": "dead"
+    },
+    {
+      "id": "sorry",
+      "type": "text_literal",
+      "fields": {
+        "value": "Sorry, try again."
+      }
+    },
+    {
+      "id": "dead",
+      "type": "dead_letter",
+      "inputs": {
+        "payload": "payload1",
+        "reason": "reason1"
+      }
+    },
+    {
+      "id": "payload1",
+      "type": "text_literal",
+      "fields": {
+        "value": "order-42"
+      }
+    },
+    {
+      "id": "reason1",
+      "type": "text_literal",
+      "fields": {
+        "value": "order check failed"
+      }
+    },
+    {
+      "id": "after",
+      "type": "send_message",
+      "inputs": {
+        "text": "finished"
+      }
+    },
+    {
+      "id": "finished",
+      "type": "text_literal",
+      "fields": {
+        "value": "Finished."
+      }
+    },
+    {
+      "id": "evt-retry",
+      "type": "event_command",
+      "fields": {
+        "command": "/retry"
+      },
+      "next": "retry"
+    },
+    {
+      "id": "retry",
+      "type": "retry_backoff",
+      "fields": {
+        "attempts": 3,
+        "base_ms": 0
+      },
+      "statements": {
+        "do": "inc"
+      },
+      "next": "recovered"
+    },
+    {
+      "id": "inc",
+      "type": "number_set",
+      "fields": {
+        "name": "tries"
+      },
+      "inputs": {
+        "value": "plus"
+      },
+      "next": "assert-enough"
+    },
+    {
+      "id": "plus",
+      "type": "math_add",
+      "inputs": {
+        "a": "get-count",
+        "b": "one"
+      }
+    },
+    {
+      "id": "get-count",
+      "type": "number_get",
+      "fields": {
+        "name": "tries"
+      }
+    },
+    {
+      "id": "one",
+      "type": "number_literal",
+      "fields": {
+        "value": 1
+      }
+    },
+    {
+      "id": "assert-enough",
+      "type": "assert_condition",
+      "fields": {
+        "label": "enough tries"
+      },
+      "inputs": {
+        "condition": "cmp"
+      }
+    },
+    {
+      "id": "cmp",
+      "type": "logic_compare_number",
+      "fields": {
+        "operator": ">"
+      },
+      "inputs": {
+        "a": "get-count2",
+        "b": "one2"
+      }
+    },
+    {
+      "id": "get-count2",
+      "type": "number_get",
+      "fields": {
+        "name": "tries"
+      }
+    },
+    {
+      "id": "one2",
+      "type": "number_literal",
+      "fields": {
+        "value": 1
+      }
+    },
+    {
+      "id": "recovered",
+      "type": "send_message",
+      "inputs": {
+        "text": "recovered-txt"
+      }
+    },
+    {
+      "id": "recovered-txt",
+      "type": "text_literal",
+      "fields": {
+        "value": "Recovered!"
+      }
+    },
+    {
+      "id": "evt-async",
+      "type": "event_command",
+      "fields": {
+        "command": "/async"
+      },
+      "next": "delay"
+    },
+    {
+      "id": "delay",
+      "type": "delay_ms",
+      "fields": {
+        "ms": 1
+      },
+      "next": "job"
+    },
+    {
+      "id": "job",
+      "type": "schedule_job",
+      "inputs": {
+        "payload": "job-payload"
+      },
+      "fields": {
+        "delay_ms": 5
+      },
+      "next": "rate"
+    },
+    {
+      "id": "job-payload",
+      "type": "text_literal",
+      "fields": {
+        "value": "digest"
+      }
+    },
+    {
+      "id": "rate",
+      "type": "rate_limit",
+      "fields": {
+        "key": "demo",
+        "limit": 3,
+        "window_ms": 1000
+      },
+      "statements": {
+        "do": "allow"
+      },
+      "next": "debounce"
+    },
+    {
+      "id": "allow",
+      "type": "send_message",
+      "inputs": {
+        "text": "allowed"
+      }
+    },
+    {
+      "id": "allowed",
+      "type": "text_literal",
+      "fields": {
+        "value": "Allowed"
+      }
+    },
+    {
+      "id": "debounce",
+      "type": "debounce",
+      "fields": {
+        "key": "tap",
+        "window_ms": 10
+      },
+      "statements": {
+        "do": "debounced"
+      },
+      "next": "lock"
+    },
+    {
+      "id": "debounced",
+      "type": "send_message",
+      "inputs": {
+        "text": "debounced-txt"
+      }
+    },
+    {
+      "id": "debounced-txt",
+      "type": "text_literal",
+      "fields": {
+        "value": "Debounced"
+      }
+    },
+    {
+      "id": "lock",
+      "type": "per_user_lock",
+      "fields": {
+        "name": "pay"
+      },
+      "statements": {
+        "do": "locked"
+      },
+      "next": "done"
+    },
+    {
+      "id": "locked",
+      "type": "send_message",
+      "inputs": {
+        "text": "locked-txt"
+      }
+    },
+    {
+      "id": "locked-txt",
+      "type": "text_literal",
+      "fields": {
+        "value": "Locked"
+      }
+    },
+    {
+      "id": "done",
+      "type": "send_message",
+      "inputs": {
+        "text": "async-done"
+      }
+    },
+    {
+      "id": "async-done",
+      "type": "text_literal",
+      "fields": {
+        "value": "Async done"
+      }
+    },
+    {
+      "id": "evt-validation",
+      "type": "event_command",
+      "fields": {
+        "command": "/validation"
+      },
+      "next": "check"
+    },
+    {
+      "id": "check",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "matches"
+      },
+      "statements": {
+        "do": "send-validation"
+      }
+    },
+    {
+      "id": "matches",
+      "type": "regex_matches",
+      "inputs": {
+        "text": "digits",
+        "pattern": "digits-pattern"
+      }
+    },
+    {
+      "id": "digits",
+      "type": "text_literal",
+      "fields": {
+        "value": "12345"
+      }
+    },
+    {
+      "id": "digits-pattern",
+      "type": "text_literal",
+      "fields": {
+        "value": "^[0-9]+$"
+      }
+    },
+    {
+      "id": "send-validation",
+      "type": "send_message",
+      "inputs": {
+        "text": "combined"
+      }
+    },
+    {
+      "id": "combined",
+      "type": "text_join",
+      "inputs": {
+        "a": "masked",
+        "b": "joined"
+      }
+    },
+    {
+      "id": "masked",
+      "type": "text_mask",
+      "inputs": {
+        "text": "email"
+      },
+      "fields": {
+        "mode": "email"
+      }
+    },
+    {
+      "id": "email",
+      "type": "text_literal",
+      "fields": {
+        "value": "mina@example.com"
+      }
+    },
+    {
+      "id": "joined",
+      "type": "text_join",
+      "inputs": {
+        "a": "sep",
+        "b": "sanitized"
+      }
+    },
+    {
+      "id": "sep",
+      "type": "text_literal",
+      "fields": {
+        "value": "|"
+      }
+    },
+    {
+      "id": "sanitized",
+      "type": "text_sanitize",
+      "inputs": {
+        "text": "dirty"
+      },
+      "fields": {
+        "mode": "strip_html"
+      }
+    },
+    {
+      "id": "dirty",
+      "type": "text_literal",
+      "fields": {
+        "value": " <b>Hi</b> "
+      }
+    }
+  ]
+}

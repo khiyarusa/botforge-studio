@@ -41,6 +41,8 @@ import { LessonCoach } from "../components/LessonCoach";
 import { FirstTenMinutes } from "../components/FirstTenMinutes";
 import { QuestCoach } from "../components/QuestCoach";
 import { LibraryDialog } from "../components/LibraryDialog";
+import { StateMachineDesigner } from "../components/StateMachineDesigner";
+import { ValidationToolboxDialog } from "../components/ValidationToolboxDialog";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -92,6 +94,7 @@ import {
 import { BotForgeConnectionChecker } from "./connection-checker";
 import { describeConnectionIssue } from "./connection-messages";
 import { ScenarioPanel } from "./ScenarioPanel";
+import { createStateMachine, type StateMachineDefinition } from "../statemachine/model";
 import { SimulatorPanel } from "./SimulatorPanel";
 import { ValidationPanel } from "./ValidationPanel";
 import {
@@ -209,6 +212,11 @@ export function EditorView({
     blocklyStateToIr(emptyWorkspaceState(), { id: project.id, name: project.name }),
   );
   const [scenarios, setScenarios] = useState<ProjectScenario[]>([]);
+  const [stateMachine, setStateMachine] = useState<StateMachineDefinition>(() =>
+    createStateMachine(),
+  );
+  const [stateMachineOpen, setStateMachineOpen] = useState(false);
+  const [validationToolsOpen, setValidationToolsOpen] = useState(false);
   const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
   const [analysisChecking, setAnalysisChecking] = useState(true);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
@@ -248,6 +256,7 @@ export function EditorView({
   const analysisTimerRef = useRef<number | null>(null);
   const analysisRequestRef = useRef(0);
   const scenariosRef = useRef<ProjectScenario[]>(scenarios);
+  const stateMachineRef = useRef<StateMachineDefinition>(stateMachine);
   const irRef = useRef<ProjectIr>(ir);
   const refreshAnalysisRef = useRef<() => void>(() => undefined);
   const schedulePersistRef = useRef<() => void>(() => undefined);
@@ -312,6 +321,7 @@ export function EditorView({
       databaseRef.current,
       pluginsRef.current,
       miniAppRef.current,
+      stateMachineRef.current,
     );
     const saved = saveProjectDocument(file);
     if (saved) {
@@ -420,6 +430,9 @@ export function EditorView({
       const loadedScenarios = loadResult.file.tests.scenarios;
       setScenarios(loadedScenarios);
       scenariosRef.current = loadedScenarios;
+      const loadedMachine = loadResult.file.stateMachine ?? createStateMachine();
+      setStateMachine(loadedMachine);
+      stateMachineRef.current = loadedMachine;
       setRecoveryNotice(loadResult.recoveredFromJournal === true);
       setMigrationNotice(
         loadResult.migratedFrom !== undefined && loadResult.backupKey
@@ -434,6 +447,9 @@ export function EditorView({
       miniAppRef.current = undefined;
       setScenarios([]);
       scenariosRef.current = [];
+      const freshMachine = createStateMachine();
+      setStateMachine(freshMachine);
+      stateMachineRef.current = freshMachine;
       setMigrationNotice(null);
       setRecoveryNotice(false);
       setFileError({ code: loadResult.code });
@@ -445,6 +461,9 @@ export function EditorView({
       miniAppRef.current = undefined;
       setScenarios([]);
       scenariosRef.current = [];
+      const freshMachine = createStateMachine();
+      setStateMachine(freshMachine);
+      stateMachineRef.current = freshMachine;
       setMigrationNotice(null);
       setRecoveryNotice(false);
       setFileError(null);
@@ -874,6 +893,7 @@ export function EditorView({
       databaseRef.current,
       pluginsRef.current,
       miniAppRef.current,
+      stateMachineRef.current,
     );
     saveProjectDocument(file);
     projectRef.current = updatedProject;
@@ -987,6 +1007,39 @@ export function EditorView({
     schedulePersistRef.current();
   }
 
+  function handleStateMachineChange(nextMachine: StateMachineDefinition) {
+    setStateMachine(nextMachine);
+    stateMachineRef.current = nextMachine;
+    schedulePersistRef.current();
+  }
+
+  function handleStateMachineApply(candidate: ProjectIr) {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const current = currentSnapshot();
+    addSnapshot(projectRef.current.id, {
+      label: t.stateMachine.title,
+      ir: current.ir,
+      workspace: current.workspace,
+    });
+    try {
+      Blockly.serialization.workspaces.load(
+        irToWorkspaceState({ ...candidate, blocks: candidate.blocks }),
+        workspace,
+      );
+      workspace.clearUndo();
+      setBlockCount(workspace.getAllBlocks(false).length);
+      setSelectedBlockId(null);
+      setSelectedBlocklyType(null);
+      refreshAnalysisRef.current();
+      schedulePersistRef.current();
+    } catch {
+      showToast(t.copilot.errors.invalidIr);
+    }
+  }
+
   function handleDatabaseChange(nextDatabase: ProjectDatabase) {
     setDatabase(nextDatabase);
     databaseRef.current = nextDatabase;
@@ -1039,6 +1092,7 @@ export function EditorView({
             databaseRef.current,
             pluginsRef.current,
             miniAppRef.current,
+            stateMachineRef.current,
           ),
         );
         projectRef.current = updatedProject;
@@ -1617,6 +1671,24 @@ export function EditorView({
         >
           <Icon name="folder" size={21} />
         </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setStateMachineOpen(true)}
+          aria-label={t.stateMachine.title}
+          title={t.stateMachine.title}
+        >
+          <Icon name="group" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setValidationToolsOpen(true)}
+          aria-label={t.validationTools.title}
+          title={t.validationTools.title}
+        >
+          <Icon name="check" size={21} />
+        </button>
 
         {settings.showEditorTools ? (
           <>
@@ -1934,6 +2006,20 @@ export function EditorView({
           onChange={handleDatabaseChange}
           onClose={() => setDatabaseOpen(false)}
         />
+      ) : null}
+
+      {stateMachineOpen ? (
+        <StateMachineDesigner
+          project={{ id: project.id, name: project.name }}
+          machine={stateMachine}
+          onChange={handleStateMachineChange}
+          onApply={handleStateMachineApply}
+          onClose={() => setStateMachineOpen(false)}
+        />
+      ) : null}
+
+      {validationToolsOpen ? (
+        <ValidationToolboxDialog onClose={() => setValidationToolsOpen(false)} />
       ) : null}
 
       {exportOpen ? (

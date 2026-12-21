@@ -281,6 +281,8 @@ describe("simulator engine", () => {
       scene: { background: "#fff8f2", sprites: {}, score: 0 },
       service: { ok: false, status: 0, response: "", error: "", rssLatest: "", requests: 0 },
       nextMessageId: 1,
+      virtualNow: 0,
+      lastError: "",
     };
     const result = runSimulation(welcomeBot, { text: "/start" }, { previousState: state });
     expect(result.finalState.variables.score).toBe(7);
@@ -843,5 +845,328 @@ describe("scenario runner", () => {
     const blocked = runSimulation(unsafe, { text: "/play" });
     expect(blocked.matchedEvent).toBe(true);
     expect(blocked.newMessages).toEqual([]);
+  });
+});
+
+describe("stage 24 reliability, async, testing and validation blocks", () => {
+  it("catches errors with try/catch, sends a fallback reply and records dead letters", () => {
+    const bot = project([
+      { id: "evt", type: "event_command", fields: { command: "/boom" }, next: "try" },
+      {
+        id: "try",
+        type: "try_catch",
+        statements: { try: "assert", catch: "fallback" },
+        next: "after",
+      },
+      {
+        id: "assert",
+        type: "assert_condition",
+        fields: { label: "order check" },
+        inputs: { condition: "no" },
+      },
+      { id: "no", type: "boolean_literal", fields: { value: "false" } },
+      { id: "fallback", type: "fallback_reply", inputs: { text: "sorry" }, next: "dead" },
+      { id: "sorry", type: "text_literal", fields: { value: "Sorry, try again." } },
+      {
+        id: "dead",
+        type: "dead_letter",
+        inputs: { payload: "payload", reason: "reason" },
+      },
+      { id: "payload", type: "text_literal", fields: { value: "order-42" } },
+      { id: "reason", type: "text_literal", fields: { value: "order check failed" } },
+      { id: "after", type: "send_message", inputs: { text: "done" } },
+      { id: "done", type: "text_literal", fields: { value: "Finished." } },
+    ]);
+    const result = runSimulation(bot, { text: "/boom" });
+    expect(result.errors).toEqual([]);
+    expect(result.newMessages.map((message) => message.text)).toEqual([
+      "Sorry, try again.",
+      "Finished.",
+    ]);
+    expect(result.finalState.lastError).toBe("");
+    expect(result.finalState.tables["dead_letter:1"]).toBe("order-42|order check failed");
+  });
+
+  it("retries with exponential backoff using virtual time and surfaces final failures", () => {
+    const bot = project([
+      { id: "evt", type: "event_command", fields: { command: "/retry" }, next: "retry" },
+      {
+        id: "retry",
+        type: "retry_backoff",
+        fields: { attempts: 3, base_ms: 10 },
+        statements: { do: "inc" },
+        next: "send",
+      },
+      {
+        id: "inc",
+        type: "number_set",
+        fields: { name: "count" },
+        inputs: { value: "plus" },
+        next: "assert",
+      },
+      { id: "plus", type: "math_add", inputs: { a: "get1", b: "one" } },
+      { id: "get1", type: "number_get", fields: { name: "count" } },
+      { id: "one", type: "number_literal", fields: { value: 1 } },
+      {
+        id: "assert",
+        type: "assert_condition",
+        fields: { label: "enough tries" },
+        inputs: { condition: "cmp" },
+      },
+      {
+        id: "cmp",
+        type: "logic_compare_number",
+        fields: { operator: ">" },
+        inputs: { a: "get2", b: "one2" },
+      },
+      { id: "get2", type: "number_get", fields: { name: "count" } },
+      { id: "one2", type: "number_literal", fields: { value: 1 } },
+      { id: "send", type: "send_message", inputs: { text: "ok" } },
+      { id: "ok", type: "text_literal", fields: { value: "Recovered!" } },
+    ]);
+    const result = runSimulation(bot, { text: "/retry" });
+    expect(result.errors).toEqual([]);
+    expect(result.finalState.variables.count).toBe(2);
+    expect(result.finalState.virtualNow).toBe(10);
+    expect(result.newMessages[0]?.text).toBe("Recovered!");
+
+    const failing = project([
+      { id: "evt", type: "event_command", fields: { command: "/fail" }, next: "retry" },
+      {
+        id: "retry",
+        type: "retry_backoff",
+        fields: { attempts: 2, base_ms: 5 },
+        statements: { do: "assert" },
+        next: "send",
+      },
+      {
+        id: "assert",
+        type: "assert_condition",
+        fields: { label: "never" },
+        inputs: { condition: "no" },
+      },
+      { id: "no", type: "boolean_literal", fields: { value: "false" } },
+      { id: "send", type: "send_message", inputs: { text: "never" } },
+      { id: "never", type: "text_literal", fields: { value: "Never" } },
+    ]);
+    const failed = runSimulation(failing, { text: "/fail" });
+    expect(failed.errors).toEqual(["never failed"]);
+    expect(failed.finalState.virtualNow).toBe(5);
+    expect(failed.newMessages).toEqual([]);
+  });
+
+  it("travels in virtual time for delays, scheduled jobs, rate limits and debounce", () => {
+    const bot = project([
+      { id: "evt", type: "event_command", fields: { command: "/later" }, next: "delay" },
+      { id: "delay", type: "delay_ms", fields: { ms: 100 }, next: "job" },
+      {
+        id: "job",
+        type: "schedule_job",
+        inputs: { payload: "payload" },
+        fields: { delay_ms: 50 },
+        next: "send",
+      },
+      { id: "payload", type: "text_literal", fields: { value: "digest" } },
+      { id: "send", type: "send_message", inputs: { text: "done" } },
+      { id: "done", type: "text_literal", fields: { value: "Scheduled." } },
+      {
+        id: "evt-advance",
+        type: "event_command",
+        fields: { command: "/advance" },
+        next: "advance",
+      },
+      { id: "advance", type: "delay_ms", fields: { ms: 1001 } },
+      { id: "evt-rate", type: "event_command", fields: { command: "/rate" }, next: "rate" },
+      {
+        id: "rate",
+        type: "rate_limit",
+        fields: { key: "demo", limit: 2, window_ms: 1000 },
+        statements: { do: "allow" },
+      },
+      { id: "allow", type: "send_message", inputs: { text: "allowed" } },
+      { id: "allowed", type: "text_literal", fields: { value: "Allowed" } },
+      {
+        id: "evt-debounce",
+        type: "event_command",
+        fields: { command: "/debounce" },
+        next: "debounce",
+      },
+      {
+        id: "debounce",
+        type: "debounce",
+        fields: { key: "tap", window_ms: 500 },
+        statements: { do: "allow2" },
+      },
+      { id: "allow2", type: "send_message", inputs: { text: "allowed2" } },
+      { id: "allowed2", type: "text_literal", fields: { value: "Ping" } },
+    ]);
+    const first = runSimulation(bot, { text: "/later" });
+    expect(first.finalState.virtualNow).toBe(100);
+    expect(first.finalState.tables["job:1"]).toBe("150|digest");
+    expect(first.newMessages[0]?.text).toBe("Scheduled.");
+
+    let state = runSimulation(
+      bot,
+      { text: "/rate" },
+      { previousState: first.finalState },
+    ).finalState;
+    state = runSimulation(bot, { text: "/rate" }, { previousState: state }).finalState;
+    const third = runSimulation(bot, { text: "/rate" }, { previousState: state });
+    expect(third.newMessages).toEqual([]);
+    state = third.finalState;
+    state = runSimulation(bot, { text: "/advance" }, { previousState: state }).finalState;
+    expect(state.virtualNow).toBe(1101);
+    const afterWindow = runSimulation(bot, { text: "/rate" }, { previousState: state });
+    expect(afterWindow.newMessages[0]?.text).toBe("Allowed");
+    state = afterWindow.finalState;
+
+    const debounceOne = runSimulation(bot, { text: "/debounce" }, { previousState: state });
+    expect(debounceOne.newMessages[0]?.text).toBe("Ping");
+    const debounceTwo = runSimulation(
+      bot,
+      { text: "/debounce" },
+      {
+        previousState: debounceOne.finalState,
+      },
+    );
+    expect(debounceTwo.newMessages).toEqual([]);
+    const advanced = runSimulation(
+      bot,
+      { text: "/advance" },
+      {
+        previousState: debounceTwo.finalState,
+      },
+    );
+    const debounceThree = runSimulation(
+      bot,
+      { text: "/debounce" },
+      {
+        previousState: advanced.finalState,
+      },
+    );
+    expect(debounceThree.newMessages[0]?.text).toBe("Ping");
+
+    const explicitTime = runSimulation(bot, { text: "/later" }, { virtualTime: 500 });
+    expect(explicitTime.finalState.virtualNow).toBe(600);
+  });
+
+  it("blocks re-entering a per-user lock", () => {
+    const bot = project([
+      { id: "evt", type: "event_command", fields: { command: "/lock" }, next: "outer" },
+      {
+        id: "outer",
+        type: "per_user_lock",
+        fields: { name: "pay" },
+        statements: { do: "inner" },
+        next: "send-outer",
+      },
+      {
+        id: "inner",
+        type: "per_user_lock",
+        fields: { name: "pay" },
+        statements: { do: "send-inner" },
+      },
+      { id: "send-inner", type: "send_message", inputs: { text: "inner" } },
+      { id: "inner", type: "text_literal", fields: { value: "Inside" } },
+      { id: "send-outer", type: "send_message", inputs: { text: "outer" } },
+      { id: "outer", type: "text_literal", fields: { value: "Outer done" } },
+    ]);
+    // Fix duplicate id by using distinct ids for literal blocks.
+    const fixed = project([
+      { id: "evt", type: "event_command", fields: { command: "/lock" }, next: "outer" },
+      {
+        id: "outer",
+        type: "per_user_lock",
+        fields: { name: "pay" },
+        statements: { do: "inner" },
+        next: "send-outer",
+      },
+      {
+        id: "inner",
+        type: "per_user_lock",
+        fields: { name: "pay" },
+        statements: { do: "send-inner" },
+      },
+      { id: "send-inner", type: "send_message", inputs: { text: "txt-inner" } },
+      { id: "txt-inner", type: "text_literal", fields: { value: "Inside" } },
+      { id: "send-outer", type: "send_message", inputs: { text: "txt-outer" } },
+      { id: "txt-outer", type: "text_literal", fields: { value: "Outer done" } },
+    ]);
+    void bot;
+    const result = runSimulation(fixed, { text: "/lock" });
+    expect(result.newMessages.map((message) => message.text)).toEqual(["Outer done"]);
+    expect(Object.keys(result.finalState.tables).some((key) => key.startsWith("lock:pay:"))).toBe(
+      false,
+    );
+  });
+
+  it("validates regexes, sanitizes text and masks private data", () => {
+    const bot = project([
+      { id: "evt", type: "event_command", fields: { command: "/check" }, next: "if" },
+      {
+        id: "if",
+        type: "logic_if",
+        inputs: { condition: "match" },
+        statements: { do: "send" },
+      },
+      {
+        id: "match",
+        type: "regex_matches",
+        inputs: { text: "digits", pattern: "pattern" },
+      },
+      { id: "digits", type: "text_literal", fields: { value: "12345" } },
+      { id: "pattern", type: "text_literal", fields: { value: "^[0-9]+$" } },
+      { id: "send", type: "send_message", inputs: { text: "out" } },
+      {
+        id: "out",
+        type: "text_join",
+        inputs: { a: "masked", b: "joined" },
+      },
+      {
+        id: "masked",
+        type: "text_mask",
+        inputs: { text: "email" },
+        fields: { mode: "email" },
+      },
+      { id: "email", type: "text_literal", fields: { value: "mina@example.com" } },
+      {
+        id: "joined",
+        type: "text_join",
+        inputs: { a: "sep", b: "clean" },
+      },
+      { id: "sep", type: "text_literal", fields: { value: "|" } },
+      {
+        id: "clean",
+        type: "text_sanitize",
+        inputs: { text: "dirty" },
+        fields: { mode: "strip_html" },
+      },
+      { id: "dirty", type: "text_literal", fields: { value: " <b>Hi</b> " } },
+    ]);
+    const result = runSimulation(bot, { text: "/check" });
+    expect(result.newMessages[0]?.text).toBe("m***@example.com|Hi");
+
+    const invalid = runSimulation(
+      project([
+        { id: "evt", type: "event_message", next: "if" },
+        {
+          id: "if",
+          type: "logic_if",
+          inputs: { condition: "match" },
+          statements: { do: "send" },
+        },
+        {
+          id: "match",
+          type: "regex_matches",
+          inputs: { text: "sample", pattern: "bad" },
+        },
+        { id: "sample", type: "text_literal", fields: { value: "abc" } },
+        { id: "bad", type: "text_literal", fields: { value: "(" } },
+        { id: "send", type: "send_message", inputs: { text: "txt" } },
+        { id: "txt", type: "text_literal", fields: { value: "Match" } },
+      ]),
+      { text: "hello" },
+    );
+    expect(invalid.newMessages).toEqual([]);
   });
 });

@@ -337,3 +337,30 @@ fn committed_examples_match_generator() {
         );
     }
 }
+
+#[test]
+fn stage_24_logic_blocks_generate_in_rust() {
+    let fixture = include_str!("../../../fixtures/ir/stage24-logic.json");
+    let ir = migrate_json(fixture).expect("stage 24 fixture");
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "src/lib.rs");
+    for needle in [
+        "last_error: String",
+        "BotError::Config",
+        "tokio::time::sleep",
+        "regex::Regex::new",
+        "dead_letter:",
+        "job:",
+        "rate_key",
+        "debounce_key",
+        "lock_key",
+        "last_retry_error",
+        "mask_mode",
+        "sanitize_mode",
+    ] {
+        assert!(code.contains(needle), "missing {needle} in generated Rust");
+    }
+    assert!(file(&map, "Cargo.toml").contains("regex = \"1\""));
+    assert!(file(&map, "tests/bot.rs").contains("FakeTelegramTransport"));
+}

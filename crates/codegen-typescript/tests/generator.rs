@@ -315,3 +315,32 @@ fn committed_examples_match_generator() {
         );
     }
 }
+
+#[test]
+fn stage_24_logic_blocks_generate_in_typescript() {
+    let fixture = include_str!("../../../fixtures/ir/stage24-logic.json");
+    let ir = migrate_json(fixture).expect("stage 24 fixture");
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.ts");
+    for needle in [
+        "private lastError = \"\";",
+        "catch (error)",
+        "new Promise((resolve) => setTimeout",
+        "new RegExp(regexPattern)",
+        "dead_letter:",
+        "job:",
+        "rateKey",
+        "debounceKey",
+        "lockKey",
+        "throw new Error(assertMessage)",
+        "sanitizeText.replace(/<[^>]*>/g",
+        "const maskMode =",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in generated TypeScript"
+        );
+    }
+    assert!(file(&map, "tests/bot.test.ts").contains("FakeTelegramTransport"));
+}

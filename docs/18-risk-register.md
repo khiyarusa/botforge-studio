@@ -30,3 +30,10 @@
 | Best-effort aiogram/Python import misrepresents source | Regex-only, never executes Python; clearly labeled best-effort; f-strings/inline keyboards produce warnings; every imported block is standard editable core IR and validated |
 | Shared block library ID collisions across projects | Libraries save ID-less Blockly states; inserting appends fresh IDs with `recordUndo` so two projects can safely reuse the same stack |
 | CLI drifts from GUI exports | CLI export delegates to the Rust core binary using the same generator and atomic writer as Tauri commands; Rust conformance test asserts byte equality for all three languages; CLI smoke runs on Linux and Windows CI |
+| State-machine design drifts from block behavior or produces invalid IR | Compiler emits only core IR blocks, validates in tests, and conformance tests compare compiled vs hand-built block simulator behavior; applying saves an undo snapshot |
+| Retry/rate-limit/debounce bugs hide behind real-time waits | Simulator uses a virtual clock with explicit `virtualTime`/UI advance controls; delay/backoff/rate boundaries have deterministic tests across simulator + generators |
+| Per-user locks leak when an inner block throws | `finally` release in simulator/Python/TS and captured result/remove in Rust; lock re-entrancy test covers nested locks |
+| Scheduled jobs and dead letters grow unbounded in tables | Documented table keys (`job:<n>`, `dead_letter:<n>`) are bounded per update but not automatically pruned; draining/pruning and durable queues are follow-up work for runtime hardening/data-scale stages |
+| User regex patterns cause slow backtracking in generated bots | Patterns are capped at 160 characters and invalid patterns fail safely, but complex user-authored regex still runs in-process; presets are recommended in the Validation toolbox and ReDoS timeouts are a future hardening item |
+| Generated TS/Rust diverges in sanitizer/mask behavior | Pure TS helpers tested directly; matching implementations generated in Python/TypeScript/Rust and exercised by the stage-24 fixture export checks |
+

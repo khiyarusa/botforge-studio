@@ -223,3 +223,20 @@
 - پک‌ها: `discord-alerts` (وب‌هوک/امبد دیسکورد)، `automation-demo` (`json_make` + `json_get`) و `game2d-demo` (`sprite_create`/`sprite_move`/`sprite_touching`/`scene_add_score`).
 - مینی‌اپ بازی: `/play` با `send_mini_app` بازی را باز می‌کند و `event_mini_app` + `mini_app_score` امتیاز اعتبارسنجی‌شده را با `send_message` جواب می‌دهد؛ قالب `mini-app-game` و طراحی `miniapp/index.html` را در هر سه زبان می‌سازد.
 - نمونه‌های طلایی `examples/{python,typescript,rust}/{score-game,quiz-game,shop-store,ai-assistant,api-hub,discord-alerts,automation-demo,game2d-demo,mini-app-game}` تست‌های داده، مایگریشن، اقتصاد اتمی، مقاومت سرویس بیرونی، بلوک‌های پک و اعتبارسنجی مینی‌اپ را دارند.
+
+## مرحله ۲۴ — بلوک‌های خطا، async، تست و اعتبارسنجی داده
+
+- **`try_catch`** — Try / catch — اجرای زنجیره تلاش و در صورت خطا اجرای زنجیره جبران. مثال: try send_message catch fallback_reply
+- **`retry_backoff`** — Retry with backoff — چند بار تلاش با فاصله نمایی. مثال: retry up to 3 times, waiting 10 ms first
+- **`fallback_reply`** — Fallback reply — ارسال پیام مهربان بعد از خطا. مثال: fallback reply "Try again in a moment"
+- **`dead_letter`** — Dead-letter queue — ذخیره به‌روزرسانی ناموفق با دلیل. مثال: dead letter payload reason
+- **`delay_ms`** — Delay — تأخیر با زمان مجازی در شبیه‌ساز. مثال: wait 100 ms
+- **`rate_limit`** — Rate limit — محدودکردن تعداد اجرا در بازه زمانی. مثال: limit demo to 3 times per 60000 ms
+- **`per_user_lock`** — Per-user lock — جلوگیری از اجرای هم‌زمان برای یک کاربر. مثال: lock for this user action
+- **`debounce`** — Debounce — نادیده‌گرفتن تکرارهای سریع. مثال: debounce demo for 500 ms
+- **`assert_condition`** — Assert condition — تست شرط و ایجاد خطای کنترل‌شده. مثال: assert condition — check
+- **`regex_matches`** — Text matches regex — بررسی تطبیق متن با الگوی regex. مثال: text matches regex ^[a-z]+$
+- **`text_sanitize`** — Sanitize text — پاک‌سازی متن (trim/lower/upper/digits/alnum/strip_html). مثال: sanitize " <b>Hi</b> " as strip_html
+- **`text_mask`** — Mask text — مخفی‌سازی ایمیل/تلفن/کارت. مثال: mask "mina@example.com" as email
+- **`schedule_job`** — زمان‌بندی کار با تأخیر در صف کارها (برای کارهای کند بدون قفل‌کردن پاسخ). مثال: after 1000 ms schedule job payload
+

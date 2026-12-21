@@ -36,3 +36,11 @@
 - Importers tests cover BotFather parsing/limits, aiogram regex safety/no execution/warnings, ZIP path traversal, size limits, secret scanner rejection, bad archives, valid template extraction and real dialog/file upload flows.
 - Workspace tests cover tab normalization/persistence/switching/closing and block-library serialization, malformed storage normalization, real cross-workspace block stack copy/insert/delete.
 - Project-file tests add golden v1 + v2 fixtures migrating forward to v3.
+
+## Stage 24 — logic engine, state machine and validation checks
+- State machine conformance: `apps/studio/src/statemachine/model.test.ts` compiles `fixtures/statemachine/welcome-flow.json` to valid IR and drives `/start`, button flows (including self-transitions and wrong-state buttons) through the simulator on both the compiled state machine and a hand-built block version, asserting identical messages, buttons and variables; scenario runner tests cover button payloads and expected errors.
+- New block tests: simulator engine tests for try/catch + fallback + dead-letter, retry/backoff virtual time and failure propagation, delay/scheduled jobs/rate-limit/debounce virtual time boundaries, per-user lock re-entrancy, regex invalid-pattern safety, sanitizer and mask outputs; pure helper tests in `learning/validation-blocks.test.ts`; UI tests for state-machine and validation dialogs in EN and FA.
+- Parity gates: `fixtures/ir/stage24-logic.json` covers all 13 new blocks; generated Python executes behavioral assertions plus its 7 unittest cases; generated TypeScript/Rust generator tests assert parity markers, and local export checks typecheck TS under strict mode and run `cargo clippy -D warnings` on generated Rust. Rust IR schema covers all 117 blocks.
+- Persistence/regression: project-file round-trip covers optional `stateMachine` and scenario `expectError`/`button` fields; CLI simulate tests cover `--time` and stage-24 fixture behavior; learning test covers EN/FA snippets and explanations; screenshot matrix includes state-machine, validation toolbox and time-travel screens in EN/FA RTL.
+- Dependency/security: `fflate` bumped to 0.8.3 (BL-012), `pnpm audit` = 0; repo audit clean.
+

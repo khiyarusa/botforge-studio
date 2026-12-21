@@ -15,8 +15,8 @@ use botforge_export_common::generate_response;
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_scene_blocks,
-    is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
+    has_regex_blocks, has_scene_blocks, is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -137,6 +137,19 @@ pub fn supports_block(block_type: &str) -> bool {
             | "sprite_position"
             | "scene_add_score"
             | "scene_score"
+            | "try_catch"
+            | "retry_backoff"
+            | "fallback_reply"
+            | "dead_letter"
+            | "delay_ms"
+            | "schedule_job"
+            | "rate_limit"
+            | "debounce"
+            | "per_user_lock"
+            | "assert_condition"
+            | "regex_matches"
+            | "text_sanitize"
+            | "text_mask"
     )
 }
 
@@ -1523,6 +1536,9 @@ pub trait Transport: Send + Sync {
 
     fn logic_import_names(&self) -> Vec<&'static str> {
         let mut names = vec!["BotResult", "IncomingMessage", "Transport", "User"];
+        if has_error_blocks(self.ir) {
+            names.push("BotError");
+        }
         if self.reachable_has("send_buttons") {
             names.push("Button");
         }
@@ -1533,6 +1549,7 @@ pub trait Transport: Send + Sync {
             || self.reachable_has("send_buttons")
             || self.reachable_has("send_mini_app")
             || self.reachable_has("reply_to_message")
+            || self.reachable_has("fallback_reply")
         {
             names.push("SendOptions");
         }
@@ -2170,6 +2187,9 @@ impl Database {
         if mini_app {
             out.push_str("    #[allow(dead_code)]\n    mini_app_score: f64,\n");
         }
+        if has_error_blocks(self.ir) {
+            out.push_str("    #[allow(dead_code)]\n    last_error: String,\n");
+        }
         out.push_str("    pub variables: BTreeMap<String, f64>,\n");
         out.push_str("    pub tables: BTreeMap<String, String>,\n");
         out.push_str("    current_user: User,\n");
@@ -2226,6 +2246,9 @@ impl Database {
         if mini_app {
             out.push_str("            mini_app_score: 0.0,\n");
         }
+        if has_error_blocks(self.ir) {
+            out.push_str("            last_error: String::new(),\n");
+        }
         out.push_str("            variables: BTreeMap::new(),\n");
         out.push_str("            tables: BTreeMap::new(),\n");
         out.push_str("            current_user,\n");
@@ -2257,6 +2280,9 @@ impl Database {
             out.push_str("        self.mini_app_score = mini_app_data\n            .map(Self::validate_mini_app_data)\n            .unwrap_or(0.0);\n");
         }
         out.push_str("        self.message_counter += 1;\n");
+        if has_error_blocks(self.ir) {
+            out.push_str("        self.last_error.clear();\n");
+        }
         out.push_str("        self.updates_count += 1;\n");
         out.push_str("        if user.id != 0 {\n            self.known_users.insert(user.id, user.clone());\n            if self.known_users.len() > 5000 {\n                if let Some(oldest) = self.known_users.keys().next().copied() {\n                    self.known_users.remove(&oldest);\n                }\n            }\n        }\n");
         out.push_str("        self.current_user = user.clone();\n");
@@ -2528,6 +2554,36 @@ impl Database {
                 out.push_str("        let subscribers = self.tables.keys().filter(|key| key.starts_with(\"subscriber:\")).count();\n");
                 out.push_str("        format!(\"queued={queued}, scheduled={scheduled}, subscribers={subscribers}\")\n");
             }
+            "regex_matches" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let pattern = self.value_call_or(block, "pattern", SocketType::Text);
+                let _ = writeln!(out, "        let regex_text = {text};");
+                let _ = writeln!(out, "        let regex_pattern = {pattern};");
+                out.push_str("        regex::Regex::new(&regex_pattern).map(|pattern| pattern.is_match(&regex_text)).unwrap_or(false)\n");
+            }
+            "text_sanitize" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let mode = field_str(block, "mode");
+                let _ = writeln!(out, "        let sanitize_text = {text};");
+                let _ = writeln!(out, "        let sanitize_mode = {};", rust_string(mode));
+                out.push_str("        match sanitize_mode {\n");
+                out.push_str("            \"lower\" => sanitize_text.to_lowercase(),\n");
+                out.push_str("            \"upper\" => sanitize_text.to_uppercase(),\n");
+                out.push_str("            \"digits\" => sanitize_text.chars().filter(|character| character.is_ascii_digit()).collect(),\n");
+                out.push_str("            \"alnum\" => sanitize_text.chars().filter(|character| character.is_ascii_alphanumeric()).collect(),\n");
+                out.push_str("            \"strip_html\" => regex::Regex::new(\"<[^>]*>\").map(|pattern| pattern.replace_all(&sanitize_text, \"\").trim().to_string()).unwrap_or_else(|_| sanitize_text.trim().to_string()),\n");
+                out.push_str("            _ => sanitize_text.trim().to_string(),\n        }\n");
+            }
+            "text_mask" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let mode = field_str(block, "mode");
+                let _ = writeln!(out, "        let mask_text = {text};");
+                let _ = writeln!(out, "        let mask_mode = {};", rust_string(mode));
+                out.push_str("        if mask_mode == \"email\" {\n            let trimmed = mask_text.trim();\n            if let Some(at) = trimmed.find('@') {\n                if at > 0 {\n                    let first: String = trimmed.chars().take(1).collect();\n                    return format!(\"{}***{}\", first, &trimmed[at..]);\n                }\n            }\n            let first: String = trimmed.chars().take(1).collect();\n            return format!(\"{}***\", first);\n        }\n");
+                out.push_str("        let digits: String = mask_text.chars().filter(|character| character.is_ascii_digit()).collect();\n");
+                out.push_str("        if mask_mode == \"phone\" {\n            if digits.len() <= 2 {\n                return if digits.is_empty() { \"***\".to_string() } else { \"*\".repeat(digits.len()) };\n            }\n            let hidden = digits.len() - 2;\n            return format!(\"{}{}\", \"*\".repeat(hidden), &digits[hidden..]);\n        }\n");
+                out.push_str("        if digits.is_empty() {\n            return \"****\".to_string();\n        }\n        let visible = if digits.len() > 4 { digits[digits.len() - 4..].to_string() } else { digits[digits.len() - 1..].to_string() };\n        let hidden = digits.len().saturating_sub(visible.len());\n        format!(\"{}{}\", \"*\".repeat(hidden), visible)\n");
+            }
             "db_get" => {
                 let key = self.value_call_or(block, "key", SocketType::Text);
                 let _ = writeln!(out, "        self.database.get(&{key})");
@@ -2652,6 +2708,35 @@ impl Database {
         out.push_str("    }\n\n");
     }
 
+    fn statement_call(&self, block: &IrBlock, name: &str) -> String {
+        if let Some(body_id) = block.statements.get(name) {
+            if self.reachable.contains(body_id.as_str())
+                && self.by_id.contains_key(body_id.as_str())
+            {
+                return format!("self.run_{}(transport).await", self.name(body_id));
+            }
+        }
+        "Ok::<(), BotError>(())".to_string()
+    }
+
+    fn write_statement_body(&self, block: &IrBlock, name: &str, out: &mut String, indent: &str) {
+        if let Some(body_id) = block.statements.get(name) {
+            if self.reachable.contains(body_id.as_str())
+                && self.by_id.contains_key(body_id.as_str())
+            {
+                let _ = writeln!(
+                    out,
+                    "{indent}self.run_{}(transport).await?;",
+                    self.name(body_id)
+                );
+            } else {
+                let _ = writeln!(out, "{indent}// No blocks inside this stack yet.");
+            }
+        } else {
+            let _ = writeln!(out, "{indent}// No blocks inside this stack yet.");
+        }
+    }
+
     fn write_run_method(&self, block: &IrBlock, out: &mut String) {
         let _ = writeln!(
             out,
@@ -2743,6 +2828,160 @@ impl Database {
                     out.push_str("            // No blocks inside this If yet.\n");
                 }
                 out.push_str("        }\n");
+                self.tail(block, out, "        ");
+            }
+            "try_catch" => {
+                let try_call = self.statement_call(block, "try");
+                let _ = writeln!(out, "        let try_result = {try_call};");
+                out.push_str("        match try_result {\n            Ok(()) => {}\n            Err(error) => {\n                self.last_error = error.to_string();\n");
+                if let Some(body_id) = block.statements.get("catch") {
+                    if self.reachable.contains(body_id.as_str())
+                        && self.by_id.contains_key(body_id.as_str())
+                    {
+                        let _ = writeln!(
+                            out,
+                            "                self.run_{}(transport).await?;",
+                            self.name(body_id)
+                        );
+                    }
+                }
+                out.push_str("            }\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "retry_backoff" => {
+                let attempts = (field_number(block, "attempts").round() as i64).clamp(1, 5);
+                let base_ms = field_number(block, "base_ms").clamp(0.0, 5000.0);
+                let body_call = self.statement_call(block, "do");
+                out.push_str("        let mut last_retry_error: Option<BotError> = None;\n");
+                let needs_attempt = attempts > 1 && base_ms > 0.0;
+                let loop_var = if needs_attempt { "attempt" } else { "_attempt" };
+                let _ = writeln!(out, "        for {loop_var} in 0..{attempts}u32 {{");
+                out.push_str("            self.last_error.clear();\n");
+                let _ = writeln!(out, "            let retry_result = {body_call};");
+                out.push_str("            match retry_result {\n                Ok(()) => {\n                    last_retry_error = None;\n                    break;\n                }\n                Err(error) => {\n                    last_retry_error = Some(error);\n");
+                if needs_attempt {
+                    let _ = writeln!(
+                        out,
+                        "                    if attempt + 1 < {attempts}u32 {{\n                        tokio::time::sleep(std::time::Duration::from_secs_f64({} * (2_f64.powi(attempt as i32)) / 1000.0)).await;\n                    }}",
+                        rust_number(base_ms)
+                    );
+                }
+                out.push_str("                }\n            }\n        }\n");
+                out.push_str("        if let Some(error) = last_retry_error {\n            self.last_error = error.to_string();\n            return Err(error);\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "fallback_reply" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                out.push_str("        if !self.last_error.is_empty() {\n");
+                let _ = writeln!(out, "            let fallback_text = {text};");
+                out.push_str("            transport.send_message(&fallback_text, &SendOptions::default()).await?;\n            self.last_error.clear();\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "dead_letter" => {
+                let payload = self.value_call_or(block, "payload", SocketType::Text);
+                let reason = self.value_call_or(block, "reason", SocketType::Text);
+                let _ = writeln!(out, "        let dead_payload = {payload};");
+                let _ = writeln!(out, "        let dead_reason = {reason};");
+                out.push_str("        let dead_count = self.tables.keys().filter(|key| key.starts_with(\"dead_letter:\")).count();\n        self.tables.insert(format!(\"dead_letter:{}\", dead_count + 1), format!(\"{}|{}\", dead_payload, dead_reason));\n");
+                self.tail(block, out, "        ");
+            }
+            "delay_ms" => {
+                let ms = field_number(block, "ms").clamp(0.0, 60000.0);
+                let _ = writeln!(
+                    out,
+                    "        tokio::time::sleep(std::time::Duration::from_secs_f64({:.3})).await;",
+                    ms / 1000.0
+                );
+                self.tail(block, out, "        ");
+            }
+            "schedule_job" => {
+                let payload = self.value_call_or(block, "payload", SocketType::Text);
+                let delay_ms = field_number(block, "delay_ms").clamp(0.0, 3600000.0);
+                let _ = writeln!(out, "        let job_payload = {payload};");
+                out.push_str("        let job_count = self.tables.keys().filter(|key| key.starts_with(\"job:\")).count();\n");
+                out.push_str("        let job_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as i64;\n");
+                let _ = writeln!(
+                    out,
+                    "        let job_due = job_now + {}i64;",
+                    (delay_ms.round() as i64)
+                );
+                out.push_str("        self.tables.insert(format!(\"job:{}\", job_count + 1), format!(\"{}|{}\", job_due, job_payload));\n");
+                self.tail(block, out, "        ");
+            }
+            "rate_limit" => {
+                let key = field_str(block, "key").trim();
+                let key = if key.is_empty() { "default" } else { key };
+                let limit = (field_number(block, "limit").round() as i64).max(1);
+                let window_ms = field_number(block, "window_ms").clamp(0.0, 600000.0);
+                let _ = writeln!(
+                    out,
+                    "        let rate_key = {};",
+                    rust_string(&format!("rate:{key}"))
+                );
+                out.push_str("        let rate_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as f64;\n");
+                out.push_str("        let rate_raw = self.tables.get(rate_key).cloned().unwrap_or_default();\n        let mut rate_count = 0i64;\n        let mut rate_since = rate_now;\n        if let Some((count_raw, since_raw)) = rate_raw.split_once(':') {\n            if let (Ok(count), Ok(since)) = (count_raw.parse::<i64>(), since_raw.parse::<f64>()) {\n                rate_count = count;\n                rate_since = since;\n            }\n        }\n");
+                let _ = writeln!(
+                    out,
+                    "        if rate_now - rate_since >= {:.3} {{",
+                    window_ms
+                );
+                out.push_str(
+                    "            rate_count = 0;\n            rate_since = rate_now;\n        }\n",
+                );
+                let _ = writeln!(out, "        if rate_count < {limit} {{");
+                out.push_str("            self.tables.insert(rate_key.to_string(), format!(\"{}:{:.3}\", rate_count + 1, rate_since));\n");
+                self.write_statement_body(block, "do", out, "            ");
+                out.push_str("        }\n");
+                self.tail(block, out, "        ");
+            }
+            "debounce" => {
+                let key = field_str(block, "key").trim();
+                let key = if key.is_empty() { "default" } else { key };
+                let window_ms = field_number(block, "window_ms").clamp(0.0, 600000.0);
+                let _ = writeln!(
+                    out,
+                    "        let debounce_key = {};",
+                    rust_string(&format!("debounce:{key}"))
+                );
+                out.push_str("        let debounce_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as f64;\n");
+                out.push_str("        let debounce_last = self.tables.get(debounce_key).and_then(|value| value.parse::<f64>().ok());\n");
+                let _ = writeln!(out, "        if debounce_last.map(|last| debounce_now - last >= {:.3}).unwrap_or(true) {{", window_ms);
+                out.push_str("            self.tables.insert(debounce_key.to_string(), format!(\"{:.3}\", debounce_now));\n");
+                self.write_statement_body(block, "do", out, "            ");
+                out.push_str("        }\n");
+                self.tail(block, out, "        ");
+            }
+            "per_user_lock" => {
+                let name = field_str(block, "name").trim();
+                let name = if name.is_empty() { "default" } else { name };
+                let _ = writeln!(
+                    out,
+                    "        let lock_key = {};",
+                    rust_string(&format!("lock:{name}:"))
+                        + ".to_string() + &self.current_user.id.to_string()"
+                );
+                let lock_call = self.statement_call(block, "do");
+                out.push_str("        if !self.tables.contains_key(&lock_key) {\n            self.tables.insert(lock_key.clone(), \"1\".to_string());\n");
+                let _ = writeln!(out, "            let lock_result = {lock_call};");
+                out.push_str("            self.tables.remove(&lock_key);\n            lock_result?;\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "assert_condition" => {
+                let condition = self.value_call_or(block, "condition", SocketType::Boolean);
+                let label = field_str(block, "label");
+                let label = if label.trim().is_empty() {
+                    "assertion"
+                } else {
+                    label
+                };
+                let message = format!("{label} failed");
+                let _ = writeln!(out, "        if !({condition}) {{");
+                let _ = writeln!(
+                    out,
+                    "            let assert_message = {}.to_string();",
+                    rust_string(&message)
+                );
+                out.push_str("            self.last_error = assert_message.clone();\n            return Err(BotError::Config(assert_message));\n        }\n");
                 self.tail(block, out, "        ");
             }
             "number_set" => {
@@ -4403,6 +4642,9 @@ fn economy_is_atomic_and_replay_safe() {
         }
         if has_external_blocks(self.ir) {
             out.push_str("reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] }\n");
+        }
+        if has_regex_blocks(self.ir) {
+            out.push_str("regex = \"1\"\n");
         }
         out.push_str("serde_json = \"1\"\n");
         out
