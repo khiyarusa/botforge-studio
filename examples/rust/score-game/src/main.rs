@@ -1,5 +1,6 @@
 // teloxide adapter: environment settings, polling or webhook, retries and logging.
 use std::env;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -17,15 +18,42 @@ use teloxide::types::{
     ReactionType, Recipient, UserId, WebAppInfo,
 };
 use teloxide::update_listeners;
+use teloxide::update_listeners::webhooks;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Mutex;
 
-use score_game::{BotError, BotResult, Logic, SendOptions, Transport, User};
+use score_game::{resolve_transport, BotError, BotResult, Logic, SendOptions, Transport, User};
 
 
 struct AppState {
     logic: Mutex<Logic>,
     min_interval: Duration,
+    seen_updates: Mutex<Vec<(String, Instant)>>,
+}
+
+const SEEN_UPDATE_LIMIT: usize = 4096;
+const UPDATE_TTL: Duration = Duration::from_secs(86_400);
+
+async fn is_duplicate_update(state: &AppState, key: &str) -> bool {
+    if key.is_empty() {
+        return false;
+    }
+    let mut seen = state.seen_updates.lock().await;
+    let now = Instant::now();
+    if seen
+        .iter()
+        .any(|(existing, at)| existing == key && now.duration_since(*at) < UPDATE_TTL)
+    {
+        return true;
+    }
+    seen.retain(|(_, at)| now.duration_since(*at) < UPDATE_TTL);
+    seen.retain(|(existing, _)| existing != key);
+    seen.push((key.to_string(), now));
+    if seen.len() > SEEN_UPDATE_LIMIT {
+        let overflow = seen.len() - SEEN_UPDATE_LIMIT;
+        seen.drain(0..overflow);
+    }
+    false
 }
 
 fn recipient_from_text(chat_id: &str) -> Recipient {
@@ -564,6 +592,28 @@ async fn queue_enqueue(queue: &str, event: &serde_json::Value) -> Result<bool, S
     if !is_new {
         return Ok(true);
     }
+    let max_depth = env::var("BOTFORGE_QUEUE_MAX")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|value| *value >= 1)
+        .unwrap_or(10_000);
+    let depth = match redis_command(&["LLEN", queue]).await? {
+        Some(Resp::Int(value)) if value >= 0 => value as usize,
+        Some(Resp::Bulk(Some(text))) => text.parse::<usize>().unwrap_or(0),
+        _ => {
+            let _ = redis_command(&["DEL", &seen_key]).await;
+            return Ok(false);
+        }
+    };
+    if depth >= max_depth {
+        let _ = redis_command(&["DEL", &seen_key]).await;
+        log_structured(
+            "warn",
+            "queue.backpressure",
+            serde_json::json!({"depth": depth, "max_depth": max_depth}),
+        );
+        return Ok(false);
+    }
     let payload = serde_json::to_string(event).map_err(|error| error.to_string())?;
     match redis_command(&["RPUSH", queue, &payload]).await {
         Ok(Some(_)) => Ok(true),
@@ -995,6 +1045,11 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
     let Some(trigger) = trigger else {
         return Ok(());
     };
+    let update_key = format!("message:{}:{}", message.chat.id.0, message.id.0);
+    if is_duplicate_update(&state, &update_key).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "message"}));
+        return Ok(());
+    }
     let user = build_user(sender);
     let event = serde_json::json!({
         "key": format!("message:{}:{}", message.chat.id.0, message.id.0),
@@ -1023,6 +1078,10 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     let user = build_user(&query.from);
     let query_id = query.id.clone();
     bot.answer_callback_query(query_id.clone()).await?;
+    if is_duplicate_update(&state, &format!("callback:{}", query_id.0)).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "callback"}));
+        return Ok(());
+    }
     let event = serde_json::json!({
         "key": format!("callback:{}", query_id.0),
         "text": data,
@@ -1054,6 +1113,10 @@ async fn handle_reaction(
     let user = build_user(from);
     let chat_id = reaction.chat.id;
     let incoming_id = reaction.message_id.0;
+    if is_duplicate_update(&state, &format!("reaction:{}:{}:{}", chat_id.0, incoming_id, emoji)).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "reaction"}));
+        return Ok(());
+    }
     let event = serde_json::json!({
         "key": format!("reaction:{}:{}:{}", chat_id.0, incoming_id, emoji),
         "text": format!("[reaction] {emoji}"),
@@ -1076,6 +1139,10 @@ async fn handle_poll_answer(
     let Some(from) = answer.voter.user() else {
         return Ok(());
     };
+    if is_duplicate_update(&state, &format!("poll:{}:{}", answer.poll_id.0, from.id.0)).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "poll"}));
+        return Ok(());
+    }
     let user = build_user(from);
     let event = serde_json::json!({
         "key": format!("poll:{}:{}", answer.poll_id.0, user.id),
@@ -1116,15 +1183,98 @@ async fn run() -> BotResult<()> {
     let state = Arc::new(AppState {
         logic: Mutex::new(Logic::new()),
         min_interval: Duration::from_secs_f64(min_interval),
+        seen_updates: Mutex::new(Vec::new()),
     });
     let bot = Bot::new(&token);
     spawn_queue_workers(Arc::clone(&state), bot.clone());
-    let handler = dptree::entry()
-        .branch(Update::filter_message().endpoint(handle_message))
-        .branch(Update::filter_callback_query().endpoint(handle_callback))
-        .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
-        .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
     info!("Starting bot: Score game");
+    let configured_transport = "polling";
+    let transport = {
+        let env_transport = env::var("BOTFORGE_TRANSPORT").ok();
+        resolve_transport(configured_transport, env_transport.as_deref())
+    };
+    if transport == "webhook" {
+        let missing_webhook = "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.";
+        let webhook_result: BotResult<()> = async {
+            let base_url = require_env("WEBHOOK_BASE_URL", "https://example.com", missing_webhook)?;
+            let path = env::var("WEBHOOK_PATH")
+                .unwrap_or_else(|_| "/telegram".to_string())
+                .trim()
+                .to_string();
+            let path = if path.is_empty() { "/telegram".to_string() } else { path };
+            let port = env::var("PORT")
+                .ok()
+                .and_then(|value| value.trim().parse::<u16>().ok())
+                .unwrap_or(8080);
+            let address = SocketAddr::from(([0, 0, 0, 0], port));
+            let public_url = format!("{}{}", base_url.trim_end_matches('/'), path)
+                .parse::<url::Url>()
+                .map_err(|error| BotError::Config(format!("Invalid WEBHOOK_BASE_URL: {error}")))?;
+            let mut webhook_options = webhooks::Options::new(address, public_url).path(path);
+            if let Ok(secret) = env::var("WEBHOOK_SECRET") {
+                let secret = secret.trim();
+                if !secret.is_empty() && secret != "replace-me-with-a-random-secret" {
+                    webhook_options = webhook_options.secret_token(secret.to_string());
+                }
+            }
+            let (listener, stop_future, app) = webhooks::axum_to_router(bot.clone(), webhook_options)
+                .await
+                .map_err(|error| BotError::Webhook(error.to_string()))?;
+            let ops_state = OpsState { state: Arc::clone(&state), bot: bot.clone(), started: Instant::now() };
+            let app = app.merge(ops_router(ops_state));
+            let server_task = tokio::spawn(async move {
+                match tokio::net::TcpListener::bind(address).await {
+                    Ok(tcp_listener) => {
+                        info!("{}", serde_json::json!({"event": "webhook.listening", "port": port}));
+                        if let Err(error) = axum::serve(tcp_listener, app)
+                            .with_graceful_shutdown(stop_future)
+                            .await
+                        {
+                            log::error!("{}", serde_json::json!({"event": "webhook.server_failed", "error": error.to_string()}));
+                        }
+                    }
+                    Err(error) => {
+                        log::error!("{}", serde_json::json!({"event": "webhook.bind_failed", "error": error.to_string()}));
+                    }
+                }
+            });
+            let handler = dptree::entry()
+                .branch(Update::filter_message().endpoint(handle_message))
+                .branch(Update::filter_callback_query().endpoint(handle_callback))
+                .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
+                .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
+            let mut dispatcher = Dispatcher::builder(bot.clone(), handler)
+                .dependencies(dptree::deps![Arc::clone(&state)])
+                .build();
+            let dispatch = dispatcher.try_dispatch_with_listener(
+                listener,
+                LoggingErrorHandler::with_custom_text("An error from the update listener"),
+            );
+            tokio::select! {
+                result = dispatch => {
+                    result?;
+                    let _ = server_task.await;
+                }
+                _ = tokio::signal::ctrl_c() => {
+                    log_structured("info", "bot.shutdown", serde_json::json!({"transport": "webhook"}));
+                    server_task.abort();
+                }
+            }
+            Ok(())
+        }
+        .await;
+        if webhook_result.is_ok() {
+            return Ok(());
+        }
+        let error = webhook_result
+            .err()
+            .unwrap_or_else(|| BotError::Config("webhook failed".to_string()));
+        log_structured(
+            "warn",
+            "transport.failover",
+            serde_json::json!({"from_transport": "webhook", "to_transport": "polling", "reason": error.to_string()}),
+        );
+    }
     let ops_port_text = env::var("BOTFORGE_ADMIN_PORT")
         .ok()
         .map(|value| value.trim().to_string())
@@ -1139,15 +1289,30 @@ async fn run() -> BotResult<()> {
     }
     log_structured("info", "bot.starting", serde_json::json!({"transport": "polling"}));
     let listener = update_listeners::polling_default(bot.clone()).await;
+    let handler = dptree::entry()
+        .branch(Update::filter_message().endpoint(handle_message))
+        .branch(Update::filter_callback_query().endpoint(handle_callback))
+        .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
+        .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])
         .build();
-    dispatcher
-        .try_dispatch_with_listener(
-            listener,
-            LoggingErrorHandler::with_custom_text("An error from the update listener"),
-        )
-        .await?;
+    let dispatch = dispatcher.try_dispatch_with_listener(
+        listener,
+        LoggingErrorHandler::with_custom_text("An error from the update listener"),
+    );
+    let mut graceful = false;
+    tokio::select! {
+        result = dispatch => {
+            result?;
+        }
+        _ = tokio::signal::ctrl_c() => {
+            graceful = true;
+        }
+    }
+    if graceful {
+        log_structured("info", "bot.shutdown", serde_json::json!({"transport": "polling"}));
+    }
     Ok(())
 }
 

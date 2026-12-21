@@ -6,3 +6,9 @@
 
 
 بلوک‌های پک تلگرام مرحله ۰۷ در هر سه تولیدکننده یک قرارداد ترابری مشترک دارند (`send_message`, `send_media`, `send_keyboard`, `edit_message`, `delete_message`, `pin_message`, `send_to_channel`, `warn_user`, `mute_user`, `ban_user`, `set_role`). آداپتورها این عملیات را به API واقعی aiogram/grammY/teloxide نگاشت می‌کنند و تست‌ها/شبیه‌ساز از ترابری فرضی استفاده می‌کنند. رویداد `event_schedule` فقط وقتی `BOTFORGE_ADMIN_CHAT_ID` عددی در `.env` باشد در پس‌زمینه اجرا می‌شود و رویدادهای رسانه‌ای با triggerهای `[photo]`, `[file]`, `[join]`, `[reaction] <emoji>`, `[poll]`, `[schedule:<every>]` به Logic می‌رسند. بلوک‌های خطرناک در کاتالوگ علامت‌گذاری شده‌اند و UI قبل از نگه‌داشتنشان تأیید می‌گیرد.
+
+## Stage 25 — lockfiles, SBOM and runtime hardening in every export
+- Every export includes minimal pinned dependencies plus lockfiles: Python `requirements.lock` (18-package aiogram closure), TypeScript `package-lock.json` v3, and a feature-matched Rust `Cargo.lock` that passes `--locked`. A CycloneDX 1.5 `sbom.cdx.json` lists purls for each ecosystem.
+- Generated adapters share transport selection (`BOTFORGE_TRANSPORT`), webhook→polling failover (`transport.failover`), graceful SIGINT/SIGTERM shutdown (`bot.shutdown`) and a bounded 24h duplicate-update cache (`update.duplicate`); Redis queues honor `BOTFORGE_QUEUE_MAX` via `queue.backpressure` and fall back to direct handling.
+- See `docs/33-runtime-hardening.md` and `fixtures/ir/conformance-suite.json` for the 240-program parity suite.
+

@@ -36,4 +36,11 @@
 | Scheduled jobs and dead letters grow unbounded in tables | Documented table keys (`job:<n>`, `dead_letter:<n>`) are bounded per update but not automatically pruned; draining/pruning and durable queues are follow-up work for runtime hardening/data-scale stages |
 | User regex patterns cause slow backtracking in generated bots | Patterns are capped at 160 characters and invalid patterns fail safely, but complex user-authored regex still runs in-process; presets are recommended in the Validation toolbox and ReDoS timeouts are a future hardening item |
 | Generated TS/Rust diverges in sanitizer/mask behavior | Pure TS helpers tested directly; matching implementations generated in Python/TypeScript/Rust and exercised by the stage-24 fixture export checks |
+| Silent export divergence between languages | 240-program conformance suite compares simulator + Python + TypeScript + Rust in CI; capability matrix test exports all 117 blocks and rejects unsupported markers |
+| Webhook misconfiguration or Telegram outage takes bot offline | Runtime webhook→polling failover with sanitized `transport.failover` logging and `BOTFORGE_TRANSPORT` override; graceful SIGINT/SIGTERM shutdown |
+| Duplicate webhook retries double-process updates | Bounded 24h in-memory update-key cache per process plus Redis `SET NX EX 86400` queue dedupe; unit/E2E checks |
+| Redis queue grows unbounded or drops updates under load | `BOTFORGE_QUEUE_MAX` depth cap with seen-key release and direct-processing fallback; fake RESP backpressure test in CI |
+| Template dependency vulnerabilities or non-reproducible builds | Minimal exact pins, Python/TS/Rust lockfiles (Rust `--locked` verified), CycloneDX SBOMs, OSV scan in CI; unmaintained transitive advisories reported separately |
+| Secret exposure during rotation | Runbook in `docs/33-runtime-hardening.md`; secrets only in env/secret store, logs redact token shapes, no secrets in projects/exports/SBOM/backups |
+| Grpc/supply-chain lockfile drift in committed examples | Committed-example tests compare generated lockfiles/SBOMs; Rust feature-specific lock templates verified with `--locked` |
 

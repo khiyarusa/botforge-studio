@@ -1,0 +1,25 @@
+{
+  "scannedAt": "2026-12-21T17:15:49.054Z",
+  "sbomFiles": 36,
+  "uniqueComponents": 292,
+  "ecosystems": [
+    "cargo",
+    "npm",
+    "pypi"
+  ],
+  "vulnerabilities": [],
+  "informational": [
+    {
+      "id": "RUSTSEC-2026-0543",
+      "kind": "unmaintained",
+      "summary": "chrono is unmaintained",
+      "purl": "pkg:cargo/chrono@0.4.46"
+    },
+    {
+      "id": "RUSTSEC-2026-0173",
+      "kind": "unmaintained",
+      "summary": "proc-macro-error2 is unmaintained",
+      "purl": "pkg:cargo/proc-macro-error2@2.0.1"
+    }
+  ]
+}

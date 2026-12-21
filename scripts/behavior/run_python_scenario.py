@@ -15,13 +15,46 @@ class FakeTransport:
     def __init__(self):
         self.messages = []
 
-    async def send_message(self, text, options=None):
+    async def send_message(self, text, buttons=None, reply_to=None):
         self.messages.append(
             {
                 "text": text,
-                "buttons": [[button.text for button in (options or {}).get("buttons", [])]],
+                "buttons": [[button.text for button in (buttons or [])]],
             }
         )
+
+    async def send_media(self, kind, url, caption):
+        self.messages.append({"text": caption or f"[{kind}] {url}", "buttons": [[]]})
+
+    async def send_keyboard(self, text, buttons):
+        self.messages.append({"text": text, "buttons": [list(buttons)]})
+
+    async def edit_message(self, message_id, text):
+        self.messages.append({"text": text, "buttons": [[]]})
+
+    async def delete_message(self, message_id):
+        pass
+
+    async def pin_message(self, message_id):
+        pass
+
+    async def send_to_channel(self, chat_id, text):
+        self.messages.append({"text": f"[{chat_id}] {text}", "buttons": [[]]})
+
+    async def send_mini_app(self, text, url, button):
+        self.messages.append({"text": text, "buttons": [[button]]})
+
+    async def warn_user(self, user, reason):
+        pass
+
+    async def mute_user(self, user, minutes):
+        pass
+
+    async def ban_user(self, user, reason):
+        pass
+
+    async def set_role(self, user, role):
+        pass
 
 
 async def main() -> None:

@@ -89,6 +89,16 @@ pub enum BotError {
 
 pub type BotResult<T> = Result<T, BotError>;
 
+pub fn resolve_transport(configured: &str, env_value: Option<&str>) -> String {
+    let raw = env_value.map(str::to_string).unwrap_or_else(|| std::env::var("BOTFORGE_TRANSPORT").unwrap_or_default());
+    let override_value = raw.trim().to_ascii_lowercase();
+    if override_value == "polling" || override_value == "webhook" {
+        return override_value;
+    }
+    if configured == "webhook" { "webhook".to_string() } else { "polling".to_string() }
+}
+
+
 // Bot logic generated from BotForge Studio IR. Edit it freely.
 use std::collections::BTreeMap;
 

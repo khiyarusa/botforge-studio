@@ -247,6 +247,14 @@ fn committed_examples_match_generator() {
         read_tree(&root.join("welcome-single")),
         file_map(&generate(&ir, &single_options).unwrap())
     );
+    let conformance_ir =
+        migrate_json(include_str!("../../../fixtures/ir/conformance-suite.json")).unwrap();
+    let conformance = file_map(&generate(&conformance_ir, &single_options).unwrap());
+    assert_eq!(read_tree(&root.join("conformance")), conformance);
+    assert!(conformance.contains_key("package-lock.json"));
+    assert!(conformance.contains_key("sbom.cdx.json"));
+    assert!(file(&conformance, "package-lock.json").contains("lockfileVersion\": 3"));
+    assert!(file(&conformance, "sbom.cdx.json").contains("pkg:npm/grammy@1.48.0"));
 
     let multi_options = ExportOptions {
         output_mode: OutputMode::MultiFile,
@@ -343,4 +351,28 @@ fn stage_24_logic_blocks_generate_in_typescript() {
         );
     }
     assert!(file(&map, "tests/bot.test.ts").contains("FakeTelegramTransport"));
+}
+
+#[test]
+fn stage_25_runtime_hardening_and_supply_chain_are_generated() {
+    let files = generate(&sample_ir(), &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.ts");
+    for needle in [
+        "export function resolveTransport",
+        "export function isDuplicateUpdate",
+        "transport.failover",
+        "bot.shutdown",
+        "BOTFORGE_TRANSPORT",
+        "update.duplicate",
+        "webhookCallback",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in generated TypeScript"
+        );
+    }
+    assert!(file(&map, "package.json").contains("\"grammy\": \"1.48.0\""));
+    assert!(file(&map, "package-lock.json").contains("lockfileVersion\": 3"));
+    assert!(file(&map, "sbom.cdx.json").contains("pkg:npm/grammy@1.48.0"));
 }

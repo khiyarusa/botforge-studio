@@ -10,3 +10,8 @@
 - Redis update queue: set `BOTFORGE_REDIS_URL=redis://[:password@]host:6379/0` and `BOTFORGE_WORKERS=1..32`. Incoming message/callback/reaction/poll/schedule events are deduplicated with `SET <queue>:seen:<eventKey> 1 NX EX 86400` and pushed with `RPUSH`; workers pop with `LPOP` and run `Logic.handleMessage`. Multiple webhook workers can share one Redis queue; if Redis is missing or unreachable the adapter logs a structured warning and handles the event directly, so single-process/offline bots keep working. Keys use `botforge:<package>:updates`.
 - Docker compose deployment bundles include a `redis:7-alpine` service with AOF persistence and `BOTFORGE_REDIS_URL=redis://redis:6379/0`; PaaS/VPS users can point `BOTFORGE_REDIS_URL` at a managed Redis.
 - Export/editor scaling: content-hash export cache in Rust core, Vite manualChunks, 10,000-block headless budget test and CI budget checks (`scripts/bench/*`). Multi-tenant server mode and vector/full-text stores remain future work.
+
+## Stage 25 — queue backpressure and load evidence
+- Redis queue depth is bounded by `BOTFORGE_QUEUE_MAX` (default 10000); `LLEN` is checked after the dedupe claim, and when full the seen key is released so the update is processed directly (no silent drop). Structured `queue.backpressure` logs expose depth/limit.
+- 1k/10k synthetic update load tests for generated Python/TypeScript/Rust bots publish wall/CPU/peak RSS in `BENCHMARKS.md` and `docs/bench/load-report.json`; fake RESP E2E test verifies dedupe, FIFO, cap and offline fallback.
+

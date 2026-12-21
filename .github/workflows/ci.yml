@@ -35,6 +35,11 @@ jobs:
       - name: Secret scan (basic)
         run: |
           ! grep -RInE '(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |OPENSSH )?PRIVATE KEY-----)' --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=target --exclude-dir=dist . || (echo 'possible secret found' && exit 1)
+      - name: Template supply-chain checks (minimal pins, lockfiles, SBOMs)
+        run: node scripts/audit/check_template_supply_chain.mjs
+      - name: Template dependency vulnerability scan (OSV)
+        run: |
+          node scripts/audit/osv_scan.mjs $(find examples -name sbom.cdx.json | sort) | tee docs/bench/osv-scan-report.json
 
   frontend:
     name: Format, lint, typecheck, test and build (Node)
@@ -152,11 +157,14 @@ jobs:
           python -m unittest discover -s examples/python/automation-demo/tests -v
           python -m unittest discover -s examples/python/game2d-demo/tests -v
           python -m unittest discover -s examples/python/mini-app-game/tests -v
+          python -m unittest discover -s examples/python/conformance/tests -v
       - name: Compile generated Python examples
         run: python -m compileall -q examples/python
+      - name: Queue backpressure, dedupe and FIFO check (fake RESP server)
+        run: python3 scripts/behavior/check_queue_backpressure.py examples/python/conformance/bot.py
       - name: Install generated bot runtime and check aiogram adapter
         run: |
-          python -m pip install --disable-pip-version-check --no-cache-dir -r examples/python/welcome-single/requirements.txt
+          python -m pip install --disable-pip-version-check --no-cache-dir -r examples/python/welcome-single/requirements.lock
           python - <<'PY'
           import sys
 
@@ -191,13 +199,13 @@ jobs:
       - name: Install, typecheck and test single-file TS example
         working-directory: examples/typescript/welcome-single
         run: |
-          npm install --no-audit --no-fund --no-package-lock
+          npm ci --no-audit --no-fund
           npm run typecheck
           npm test
       - name: Install, typecheck and test multi-file TS example
         working-directory: examples/typescript/welcome-multi
         run: |
-          npm install --no-audit --no-fund --no-package-lock
+          npm ci --no-audit --no-fund
           npm run typecheck
           npm test
       - name: Verify grammY adapter builds
@@ -212,13 +220,13 @@ jobs:
       - name: Install, typecheck and test database score-game TS example
         working-directory: examples/typescript/score-game
         run: |
-          npm install --no-audit --no-fund --no-package-lock
+          npm ci --no-audit --no-fund
           npm run typecheck
           npm test
       - name: Install, typecheck and test games, shop, service and pack TS examples
         run: |
           for example in quiz-game shop-store ai-assistant api-hub discord-alerts automation-demo game2d-demo mini-app-game; do
-            (cd "examples/typescript/$example" && npm install --no-audit --no-fund --no-package-lock && npm run typecheck && npm test)
+            (cd "examples/typescript/$example" && npm ci --no-audit --no-fund && npm run typecheck && npm test)
           done
       - name: Shared Python/TypeScript behavioral scenario
         run: |
@@ -243,29 +251,50 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Lint and test generated Rust single-file example (fake Telegram, no token)
         run: |
-          cargo clippy --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
-          cargo test --manifest-path examples/rust/welcome-single/Cargo.toml
+          cargo clippy --locked --manifest-path examples/rust/welcome-single/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path examples/rust/welcome-single/Cargo.toml
       - name: Lint and test generated Rust multi-file example (fake Telegram, no token)
         run: |
-          cargo clippy --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
-          cargo test --manifest-path examples/rust/welcome-multi/Cargo.toml
+          cargo clippy --locked --manifest-path examples/rust/welcome-multi/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path examples/rust/welcome-multi/Cargo.toml
       - name: Lint and test generated Rust database example and migrations
         run: |
-          cargo clippy --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
-          cargo test --manifest-path examples/rust/score-game/Cargo.toml
+          cargo clippy --locked --manifest-path examples/rust/score-game/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path examples/rust/score-game/Cargo.toml
       - name: Lint and test generated Rust games, shop, service and pack examples
         run: |
-          for example in quiz-game shop-store ai-assistant api-hub discord-alerts automation-demo game2d-demo mini-app-game; do
-            cargo clippy --manifest-path "examples/rust/$example/Cargo.toml" --all-targets -- -D warnings
-            cargo test --manifest-path "examples/rust/$example/Cargo.toml"
+          for example in quiz-game shop-store ai-assistant api-hub discord-alerts automation-demo game2d-demo mini-app-game conformance; do
+            cargo clippy --locked --manifest-path "examples/rust/$example/Cargo.toml" --all-targets -- -D warnings
+            cargo test --locked --manifest-path "examples/rust/$example/Cargo.toml"
           done
       - name: Build compiled TypeScript example for shared scenario
         working-directory: examples/typescript/welcome-single
         run: |
-          npm install --no-audit --no-fund --no-package-lock
+          npm ci --no-audit --no-fund
           npm run build
+      - name: Build compiled TypeScript conformance suite
+        working-directory: examples/typescript/conformance
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Build Rust load-test runner and run 1k/10k synthetic updates
+        run: |
+          cargo build --manifest-path scripts/bench/load_rust_runner/Cargo.toml
+          node scripts/bench/load_test_bots.mjs \
+            --python-dir examples/python/welcome-single \
+            --ts-entry examples/typescript/welcome-single/dist/bot.js \
+            --rust-runner target/rust-export/debug/botforge-load-runner \
+            --out load-report.json
+      - name: Upload load test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-report
+          path: load-report.json
       - name: Shared Python, TypeScript and Rust behavioral scenario
         run: |
           cargo build --manifest-path scripts/behavior/rust_runner/Cargo.toml
@@ -274,3 +303,12 @@ jobs:
             examples/typescript/welcome-single/dist/bot.js \
             fixtures/behavior/greeting-scenario.json \
             target/rust-export/debug/botforge-parity-runner
+      - name: Stage 25 conformance suite (240 programs on simulator + Python + TypeScript + Rust)
+        run: |
+          cargo build --manifest-path scripts/behavior/conformance_runner/Cargo.toml
+          node scripts/behavior/check_conformance_suite.mjs \
+            examples/python/conformance \
+            examples/typescript/conformance/dist/bot.js \
+            target/rust-export/debug/botforge-conformance-runner \
+            fixtures/behavior/conformance-expected.json \
+            fixtures/behavior/conformance-scenario.json

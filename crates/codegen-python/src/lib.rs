@@ -10,12 +10,59 @@ use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
     has_json_blocks, has_scene_blocks, has_sleep_blocks, has_timing_blocks, is_external_block,
 };
+use botforge_export_common::supply_chain::render_sbom;
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
 };
 use serde_json::Value;
 
 pub const AIOGRAM_VERSION: &str = "3.34.0";
+
+/// Pinned minimal runtime closure for aiogram 3.34.0 (regenerate with pip-compile).
+const PYTHON_LOCK_PACKAGES: &[(&str, &str)] = &[
+    ("aiofiles", "25.1.0"),
+    ("aiogram", AIOGRAM_VERSION),
+    ("aiohappyeyeballs", "2.7.1"),
+    ("aiohttp", "3.14.5"),
+    ("aiosignal", "1.4.0"),
+    ("annotated-types", "0.8.0"),
+    ("attrs", "26.1.0"),
+    ("certifi", "2026.11.20"),
+    ("frozenlist", "1.8.0"),
+    ("idna", "3.22"),
+    ("magic-filter", "1.0.12"),
+    ("multidict", "7.3.0"),
+    ("propcache", "0.5.4"),
+    ("pydantic", "2.14.4"),
+    ("pydantic_core", "2.50.5"),
+    ("typing-inspection", "0.4.5"),
+    ("typing_extensions", "4.16.0"),
+    ("yarl", "1.25.1"),
+];
+
+fn python_lock_file() -> String {
+    let mut out = String::from(
+        "# Pinned transitive runtime lock for aiogram 3.34.0. Regenerate with pip-compile.\n",
+    );
+    for (name, version) in PYTHON_LOCK_PACKAGES {
+        out.push_str(&format!("{name}=={version}\n"));
+    }
+    out
+}
+
+fn python_sbom(project_name: &str) -> String {
+    let components: Vec<(String, String, String)> = PYTHON_LOCK_PACKAGES
+        .iter()
+        .map(|(name, version)| {
+            (
+                (*name).to_string(),
+                (*version).to_string(),
+                format!("pkg:pypi/{name}@{version}"),
+            )
+        })
+        .collect();
+    render_sbom(project_name, &components)
+}
 
 pub fn supports_block(block_type: &str) -> bool {
     let supported = [
@@ -2288,7 +2335,7 @@ impl<'a> Generator<'a> {
     #[allow(clippy::redundant_locals)]
     fn adapter_code(&self) -> String {
         let mut out = String::new();
-        out.push_str("import json\nimport re\nimport socket\nimport time\nfrom urllib.parse import unquote, urlparse\n\n");
+        out.push_str("import json\nimport re\nimport signal\nimport socket\nimport time\nfrom urllib.parse import unquote, urlparse\n\n");
         let _ = writeln!(
             out,
             "{}",
@@ -2434,6 +2481,17 @@ async def _queue_enqueue(event: dict) -> bool:
         return False
     if not (isinstance(reply, str) and reply.upper() == "OK"):
         return True
+    try:
+        max_depth = max(1, int(os.environ.get("BOTFORGE_QUEUE_MAX", "10000") or "10000"))
+    except ValueError:
+        max_depth = 10000
+    depth_ok, _depth_disabled, depth_reply = await _redis_command(["LLEN", UPDATE_QUEUE])
+    depth = depth_reply if isinstance(depth_reply, int) else 0
+    if not depth_ok or depth >= max_depth:
+        await _redis_command(["DEL", seen_key])
+        if depth_ok and depth >= max_depth:
+            _log_structured("warn", "queue.backpressure", depth=depth, max_depth=max_depth)
+        return False
     ok, _disabled, _reply = await _redis_command(
         ["RPUSH", UPDATE_QUEUE, json.dumps(event, ensure_ascii=False)]
     )
@@ -2452,6 +2510,98 @@ async def _queue_pop():
 
 _OPS_STATE: dict = {}
 _ADMIN_PANEL_HTML = __ADMIN_PANEL_HTML__
+_SEEN_UPDATES: dict = {}
+_SEEN_UPDATE_LIMIT = 4096
+_UPDATE_TTL_SECONDS = 86400.0
+
+
+def _is_duplicate_update(key: str) -> bool:
+    if not key:
+        return False
+    now = time.monotonic()
+    seen_at = _SEEN_UPDATES.get(key)
+    if seen_at is not None and now - seen_at < _UPDATE_TTL_SECONDS:
+        return True
+    _SEEN_UPDATES[key] = now
+    if len(_SEEN_UPDATES) > _SEEN_UPDATE_LIMIT:
+        stale = sorted(_SEEN_UPDATES, key=lambda item: _SEEN_UPDATES[item])[: len(_SEEN_UPDATES) - _SEEN_UPDATE_LIMIT]
+        for item in stale:
+            _SEEN_UPDATES.pop(item, None)
+    return False
+
+
+def resolve_transport(configured: str, env_value: str | None = None) -> str:
+    raw = env_value if env_value is not None else os.environ.get("BOTFORGE_TRANSPORT", "")
+    override = raw.strip().lower()
+    if override in ("polling", "webhook"):
+        return override
+    return "webhook" if configured == "webhook" else "polling"
+
+
+def _install_stop_event() -> asyncio.Event:
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for name in ("SIGINT", "SIGTERM"):
+        sig = getattr(signal, name, None)
+        if sig is None:
+            continue
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except (NotImplementedError, RuntimeError, ValueError):
+            pass
+    return stop
+
+
+async def _run_polling(bot, dispatcher) -> None:
+    if not _OPS_STATE.get("admin_started"):
+        ops_port = os.environ.get("BOTFORGE_ADMIN_PORT", "").strip() or os.environ.get("PORT", "").strip()
+        if ops_port.isdigit():
+            try:
+                ops_host = os.environ.get("BOTFORGE_ADMIN_HOST", "127.0.0.1").strip() or "127.0.0.1"
+                asyncio.get_running_loop().create_task(_run_admin_server(ops_host, int(ops_port)))
+                _OPS_STATE["admin_started"] = True
+            except RuntimeError:
+                pass
+    failed = False
+    for attempt in range(3):
+        stop = _install_stop_event()
+        _log_structured("info", "bot.starting", transport="polling", attempt=attempt + 1)
+        polling_task = asyncio.create_task(dispatcher.start_polling(bot))
+        stop_task = asyncio.create_task(stop.wait())
+        await asyncio.wait({polling_task, stop_task}, return_when=asyncio.FIRST_COMPLETED)
+        if stop.is_set():
+            _log_structured("info", "bot.shutdown", transport="polling")
+            try:
+                await dispatcher.stop_polling()
+            except Exception:
+                pass
+            polling_task.cancel()
+            try:
+                await polling_task
+            except asyncio.CancelledError:
+                pass
+            except Exception:
+                pass
+            failed = False
+            break
+        stop_task.cancel()
+        try:
+            await stop_task
+        except asyncio.CancelledError:
+            pass
+        error = polling_task.exception() if not polling_task.cancelled() else None
+        if error is None:
+            failed = False
+            break
+        failed = True
+        _log_structured("warn", "polling.failed", attempt=attempt + 1, reason=str(error))
+        await asyncio.sleep(min(2.0, 0.2 * (attempt + 1)))
+    if failed:
+        _log_structured("error", "bot.stopped", transport="polling")
+    try:
+        await bot.session.close()
+    except Exception:
+        pass
 
 
 def _log_structured(level: str, event: str, **fields) -> None:
@@ -2794,6 +2944,10 @@ def build_aiogram_app(token: str):
             trigger = message.text
         if trigger is None:
             return
+        update_key = f"message:{message.chat.id}:{message.message_id}"
+        if _is_duplicate_update(update_key):
+            _log_structured("info", "update.duplicate", kind="message")
+            return
         user = build_user(source)
         await dispatch_event(
             {
@@ -2815,6 +2969,9 @@ def build_aiogram_app(token: str):
         if callback.data is None or callback.from_user is None or callback.message is None:
             return
         await callback.answer()
+        if _is_duplicate_update(f"callback:{callback.id}"):
+            _log_structured("info", "update.duplicate", kind="callback")
+            return
         user = build_user(callback.from_user)
         await dispatch_event(
             {
@@ -2837,6 +2994,9 @@ def build_aiogram_app(token: str):
         emoji = next((getattr(item, "emoji", None) for item in reaction.new_reaction if getattr(item, "emoji", None)), None)
         if emoji is None:
             return
+        if _is_duplicate_update(f"reaction:{reaction.chat.id}:{getattr(reaction, 'message_id', 0)}:{emoji}"):
+            _log_structured("info", "update.duplicate", kind="reaction")
+            return
         user = build_user(reaction.user)
         await dispatch_event(
             {
@@ -2854,6 +3014,9 @@ def build_aiogram_app(token: str):
     @dispatcher.poll_answer()
     async def handle_poll_answer(answer) -> None:
         if getattr(answer, "user", None) is None:
+            return
+        if _is_duplicate_update(f"poll:{getattr(answer, 'poll_id', '')}:{getattr(answer.user, 'id', 0)}"):
+            _log_structured("info", "update.duplicate", kind="poll")
             return
         user = build_user(answer.user)
         await dispatch_event(
@@ -2929,61 +3092,64 @@ def build_aiogram_app(token: str):
             py_string(&missing_token)
         );
         out.push_str("    bot, dispatcher = build_aiogram_app(token)\n");
-        match self.options.transport {
-            TransportMode::Polling => {
-                out.push_str(
-                    "    _log_structured(\"info\", \"bot.starting\", transport=\"polling\")\n",
-                );
-                out.push_str("    await dispatcher.start_polling(bot)\n\n\n");
-            }
-            TransportMode::Webhook => {
-                out.push_str("    from aiohttp import web\n");
-                out.push_str("    from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application\n\n");
-                out.push_str("    base_url = os.environ.get(\"WEBHOOK_BASE_URL\", \"\").strip()\n");
-                out.push_str("    if not base_url or base_url == \"https://example.com\":\n");
-                let missing_webhook = self.runtime_text(
-                    "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
-                    "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
-                );
-                let _ = writeln!(
-                    out,
-                    "        raise SystemExit({})",
-                    py_string(&missing_webhook)
-                );
-                out.push_str("    path = os.environ.get(\"WEBHOOK_PATH\", \"/telegram\").strip() or \"/telegram\"\n");
-                out.push_str("    secret = os.environ.get(\"WEBHOOK_SECRET\", \"\").strip()\n");
-                out.push_str("    app = web.Application()\n");
-                out.push_str("    _register_ops_routes(app)\n");
-                out.push_str("    handler = SimpleRequestHandler(dispatcher=dispatcher, bot=bot, secret_token=secret or None)\n");
-                out.push_str("    handler.register(app, path=path)\n");
-                out.push_str("    setup_application(app, dispatcher, bot=bot)\n");
-                out.push_str("    await bot.set_webhook(f\"{base_url.rstrip('/')}{path}\", secret_token=secret or None)\n");
-                out.push_str("    runner = web.AppRunner(app)\n");
-                out.push_str("    await runner.setup()\n");
-                out.push_str("    site = web.TCPSite(runner, \"0.0.0.0\", int(os.environ.get(\"PORT\", \"8080\")))\n");
-                out.push_str("    await site.start()\n");
-                out.push_str("    _log_structured(\"info\", \"webhook.listening\", port=int(os.environ.get(\"PORT\", \"8080\")))\n");
-                out.push_str("    await asyncio.Event().wait()\n\n\n");
-            }
-        }
+        let configured = match self.options.transport {
+            TransportMode::Polling => "polling",
+            TransportMode::Webhook => "webhook",
+        };
+        let _ = writeln!(
+            out,
+            "    mode = resolve_transport({})",
+            py_string(configured)
+        );
+        out.push_str("    if mode == \"webhook\":\n");
+        out.push_str("        try:\n");
+        out.push_str("            from aiohttp import web\n");
+        out.push_str("            from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application\n");
+        out.push_str("            base_url = os.environ.get(\"WEBHOOK_BASE_URL\", \"\").strip()\n");
+        out.push_str("            if not base_url or base_url == \"https://example.com\":\n");
+        let missing_webhook = self.runtime_text(
+            "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
+            "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
+        );
+        let _ = writeln!(
+            out,
+            "                raise RuntimeError({})",
+            py_string(&missing_webhook)
+        );
+        out.push_str("            path = os.environ.get(\"WEBHOOK_PATH\", \"/telegram\").strip() or \"/telegram\"\n");
+        out.push_str("            secret = os.environ.get(\"WEBHOOK_SECRET\", \"\").strip()\n");
+        out.push_str("            port = int(os.environ.get(\"PORT\", \"8080\"))\n");
+        out.push_str("            app = web.Application()\n");
+        out.push_str("            _register_ops_routes(app)\n");
+        out.push_str("            handler = SimpleRequestHandler(dispatcher=dispatcher, bot=bot, secret_token=secret or None)\n");
+        out.push_str("            handler.register(app, path=path)\n");
+        out.push_str("            setup_application(app, dispatcher, bot=bot)\n");
+        out.push_str("            await bot.set_webhook(f\"{base_url.rstrip('/')}{path}\", secret_token=secret or None)\n");
+        out.push_str("            runner = web.AppRunner(app)\n");
+        out.push_str("            await runner.setup()\n");
+        out.push_str("            site = web.TCPSite(runner, \"0.0.0.0\", port)\n");
+        out.push_str("            await site.start()\n");
+        out.push_str("            _log_structured(\"info\", \"webhook.listening\", port=port)\n");
+        out.push_str("            stop = _install_stop_event()\n");
+        out.push_str("            await stop.wait()\n");
+        out.push_str(
+            "            _log_structured(\"info\", \"bot.shutdown\", transport=\"webhook\")\n",
+        );
+        out.push_str("            try:\n                await bot.delete_webhook()\n            except Exception:\n                pass\n");
+        out.push_str("            await runner.cleanup()\n");
+        out.push_str("            try:\n                await bot.session.close()\n            except Exception:\n                pass\n");
+        out.push_str("        except Exception as error:\n");
+        out.push_str("            _log_structured(\"warn\", \"transport.failover\", from_transport=\"webhook\", to_transport=\"polling\", reason=str(error))\n");
+        out.push_str("            await _run_polling(bot, dispatcher)\n");
+        out.push_str("    else:\n");
+        out.push_str("        await _run_polling(bot, dispatcher)\n\n\n");
         let mut out = out;
         out = out.replace("__ADMIN_PANEL_HTML__", &py_string(admin_panel_html()));
         out = out.replace(
             "__QUEUE_NAME__",
             &py_string(&format!("botforge:{}:updates", self.package)),
         );
-        let polling_ops = if self.options.transport == TransportMode::Polling {
-            r#"    _ops_port = os.environ.get("BOTFORGE_ADMIN_PORT", "").strip() or os.environ.get("PORT", "").strip()
-    if _ops_port.isdigit():
-        try:
-            _ops_host = os.environ.get("BOTFORGE_ADMIN_HOST", "127.0.0.1").strip() or "127.0.0.1"
-            asyncio.get_running_loop().create_task(_run_admin_server(_ops_host, int(_ops_port)))
-        except RuntimeError:
-            pass"#
-        } else {
-            ""
-        };
-        out = out.replace("__START_POLLING_OPS__\n", &format!("{polling_ops}\n"));
+        out = out.replace("__START_POLLING_OPS__\n", "");
         out
     }
 
@@ -3669,7 +3835,7 @@ def build_aiogram_app(token: str):
         out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
         out.push_str("# Optional Redis update queue for horizontal scaling (redis://[:password@]host:6379/0).\n");
         out.push_str("BOTFORGE_REDIS_URL=\n");
-        out.push_str("BOTFORGE_WORKERS=1\n");
+        out.push_str("BOTFORGE_WORKERS=1\nBOTFORGE_QUEUE_MAX=10000\n# Optional transport override: polling or webhook (webhook falls back to polling on failure).\nBOTFORGE_TRANSPORT=\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }
@@ -3741,8 +3907,8 @@ def build_aiogram_app(token: str):
         out.push_str("FROM python:3.12-slim\n\n");
         out.push_str("WORKDIR /app\n");
         out.push_str("ENV PYTHONDONTWRITEBYTECODE=1 \\\n    PYTHONUNBUFFERED=1\n\n");
-        out.push_str("COPY requirements.txt ./\n");
-        out.push_str("RUN pip install --no-cache-dir -r requirements.txt\n\n");
+        out.push_str("COPY requirements.txt requirements.lock ./\n");
+        out.push_str("RUN pip install --no-cache-dir -r requirements.lock\n\n");
         out.push_str("COPY . .\n\n");
         if self.options.transport == TransportMode::Webhook {
             out.push_str("EXPOSE 8080\n\n");
@@ -4033,6 +4199,8 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
         "requirements.txt".to_string(),
         format!("aiogram=={AIOGRAM_VERSION}\n"),
     );
+    files.insert("requirements.lock".to_string(), python_lock_file());
+    files.insert("sbom.cdx.json".to_string(), python_sbom(&ir.name));
     files.insert(".env.example".to_string(), generator.env_example());
     files.insert("run.sh".to_string(), generator.run_sh());
     files.insert("run.bat".to_string(), generator.run_bat());

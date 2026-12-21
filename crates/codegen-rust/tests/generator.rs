@@ -34,10 +34,7 @@ fn read_tree(root: &Path) -> BTreeMap<String, String> {
         for entry in fs::read_dir(current).unwrap() {
             let entry = entry.unwrap();
             let path = entry.path();
-            if path
-                .file_name()
-                .is_some_and(|name| name == "target" || name == "Cargo.lock")
-            {
+            if path.file_name().is_some_and(|name| name == "target") {
                 continue;
             }
             if path.is_dir() {
@@ -78,7 +75,7 @@ fn generates_single_file_rust_project() {
     assert!(!map.contains_key("Dockerfile"));
     assert!(file(&map, "Cargo.toml").contains("teloxide = { version = \"0.17.0\""));
     assert!(file(&map, "Cargo.toml").contains("default-features = false"));
-    assert!(file(&map, "Cargo.toml").contains("features = [\"rustls\"]"));
+    assert!(file(&map, "Cargo.toml").contains("features = [\"rustls\", \"webhooks-axum\"]"));
     assert!(file(&map, "Cargo.toml").contains("[workspace]"));
     assert!(file(&map, "src/lib.rs").contains("pub struct Logic"));
     assert!(file(&map, "src/lib.rs").contains("pub enum BotError"));
@@ -269,6 +266,14 @@ fn committed_examples_match_generator() {
         read_tree(&root.join("welcome-single")),
         file_map(&generate(&ir, &single_options).unwrap())
     );
+    let conformance_ir =
+        migrate_json(include_str!("../../../fixtures/ir/conformance-suite.json")).unwrap();
+    let conformance = file_map(&generate(&conformance_ir, &single_options).unwrap());
+    assert_eq!(read_tree(&root.join("conformance")), conformance);
+    assert!(conformance.contains_key("Cargo.lock"));
+    assert!(conformance.contains_key("sbom.cdx.json"));
+    assert!(file(&conformance, "Cargo.lock").contains("name = \"conformance_bot\""));
+    assert!(file(&conformance, "sbom.cdx.json").contains("pkg:cargo/teloxide@0.17.0"));
 
     let multi_options = ExportOptions {
         output_mode: OutputMode::MultiFile,
@@ -363,4 +368,24 @@ fn stage_24_logic_blocks_generate_in_rust() {
     }
     assert!(file(&map, "Cargo.toml").contains("regex = \"1\""));
     assert!(file(&map, "tests/bot.rs").contains("FakeTelegramTransport"));
+}
+
+#[test]
+fn stage_25_runtime_hardening_and_supply_chain_are_generated() {
+    let files = generate(&sample_ir(), &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "src/main.rs");
+    for needle in [
+        "resolve_transport",
+        "is_duplicate_update",
+        "transport.failover",
+        "bot.shutdown",
+        "BOTFORGE_TRANSPORT",
+        "update.duplicate",
+        "tokio::signal::ctrl_c",
+    ] {
+        assert!(code.contains(needle), "missing {needle} in generated Rust");
+    }
+    assert!(file(&map, "Cargo.lock").contains("name = \"welcome_bot\""));
+    assert!(file(&map, "sbom.cdx.json").contains("pkg:cargo/tokio@"));
 }

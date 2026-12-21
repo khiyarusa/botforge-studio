@@ -11,6 +11,7 @@ use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
     has_scene_blocks, is_external_block,
 };
+use botforge_export_common::supply_chain::render_sbom;
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
 };
@@ -146,6 +147,36 @@ pub fn supports_block(block_type: &str) -> bool {
             | "text_sanitize"
             | "text_mask"
     )
+}
+
+const PACKAGE_LOCK_TEMPLATE: &str = include_str!("package-lock.tmpl");
+
+fn typescript_lock_file(package: &str) -> String {
+    PACKAGE_LOCK_TEMPLATE.replace("__PACKAGE_NAME__", package)
+}
+
+fn typescript_sbom(project_name: &str) -> String {
+    let template: Value = serde_json::from_str(PACKAGE_LOCK_TEMPLATE)
+        .expect("embedded TypeScript package lock must be valid JSON");
+    let mut components: Vec<(String, String, String)> = Vec::new();
+    if let Some(packages) = template.get("packages").and_then(Value::as_object) {
+        for (path, meta) in packages {
+            if path.is_empty() {
+                continue;
+            }
+            let Some(version) = meta.get("version").and_then(Value::as_str) else {
+                continue;
+            };
+            let name = path
+                .rsplit("node_modules/")
+                .next()
+                .unwrap_or(path)
+                .to_string();
+            let purl = format!("pkg:npm/{name}@{version}");
+            components.push((name, version.to_string(), purl));
+        }
+    }
+    render_sbom(project_name, &components)
 }
 
 fn quote_sql(identifier: &str) -> String {
@@ -2499,6 +2530,31 @@ interface RedisTarget {
 type RedisReply = string | number | null | RedisReply[];
 
 const UPDATE_QUEUE = __QUEUE_NAME__;
+const SEEN_UPDATES = new Map<string, number>();
+const SEEN_UPDATE_LIMIT = 4096;
+const SEEN_UPDATE_TTL_MS = 86_400_000;
+
+export function resolveTransport(configured: string, envValue?: string): "polling" | "webhook" {
+  const raw = envValue !== undefined ? envValue : (process.env["BOTFORGE_TRANSPORT"] ?? "");
+  const override = raw.trim().toLowerCase();
+  if (override === "polling" || override === "webhook") return override;
+  return configured === "webhook" ? "webhook" : "polling";
+}
+
+export function isDuplicateUpdate(key: string): boolean {
+  if (!key) return false;
+  const now = Date.now();
+  const seenAt = SEEN_UPDATES.get(key);
+  if (seenAt !== undefined && now - seenAt < SEEN_UPDATE_TTL_MS) return true;
+  SEEN_UPDATES.set(key, now);
+  if (SEEN_UPDATES.size > SEEN_UPDATE_LIMIT) {
+    const stale = [...SEEN_UPDATES.entries()]
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, SEEN_UPDATES.size - SEEN_UPDATE_LIMIT);
+    for (const [staleKey] of stale) SEEN_UPDATES.delete(staleKey);
+  }
+  return false;
+}
 
 function redisTarget(): RedisTarget | null {
   const raw = (process.env["BOTFORGE_REDIS_URL"] ?? "").trim();
@@ -2613,6 +2669,17 @@ async function queueEnqueue(event: QueuedEvent): Promise<boolean> {
   if (!claim.ok) return false;
   const isNew = typeof claim.reply === "string" && claim.reply.toUpperCase() === "OK";
   if (!isNew) return true;
+  const maxDepthRaw = Number((process.env["BOTFORGE_QUEUE_MAX"] ?? "10000").trim());
+  const maxDepth = Number.isFinite(maxDepthRaw) && maxDepthRaw >= 1 ? Math.trunc(maxDepthRaw) : 10000;
+  const depthResult = await redisCommand(["LLEN", UPDATE_QUEUE]);
+  const depth = depthResult.ok && typeof depthResult.reply === "number" ? depthResult.reply : 0;
+  if (!depthResult.ok || depth >= maxDepth) {
+    await redisCommand(["DEL", seenKey]);
+    if (depthResult.ok && depth >= maxDepth) {
+      logStructured("warn", "queue.backpressure", { depth, maxDepth });
+    }
+    return false;
+  }
   const push = await redisCommand(["RPUSH", UPDATE_QUEUE, JSON.stringify(event)]);
   if (!push.ok) {
     await redisCommand(["DEL", seenKey]);
@@ -2840,6 +2907,10 @@ export function buildBot(token: string): Bot {
       trigger = message.text;
     }
     if (!trigger || !sender) return;
+    if (isDuplicateUpdate(`message:${message.chat.id}:${message.message_id}`)) {
+      logStructured("info", "update.duplicate", { kind: "message" });
+      return;
+    }
     const user = buildUser(sender);
     await dispatchQueuedEvent({
       key: `message:${message.chat.id}:${message.message_id}`,
@@ -2864,6 +2935,10 @@ export function buildBot(token: string): Bot {
     const data = query?.data;
     if (!query || !from || !data || chatId === undefined) return;
     await ctx.answerCallbackQuery();
+    if (isDuplicateUpdate(`callback:${query.id}`)) {
+      logStructured("info", "update.duplicate", { kind: "callback" });
+      return;
+    }
     const user = buildUser(from);
     await dispatchQueuedEvent({
       key: `callback:${query.id}`,
@@ -2885,6 +2960,10 @@ export function buildBot(token: string): Bot {
       .map((item) => ("emoji" in item ? item.emoji : undefined))
       .find((value) => value !== undefined);
     if (!from || !emoji) return;
+    if (isDuplicateUpdate(`reaction:${reaction.chat.id}:${reaction.message_id}:${emoji}`)) {
+      logStructured("info", "update.duplicate", { kind: "reaction" });
+      return;
+    }
     const user = buildUser(from);
     await dispatchQueuedEvent({
       key: `reaction:${reaction.chat.id}:${reaction.message_id}:${emoji}`,
@@ -2903,6 +2982,10 @@ export function buildBot(token: string): Bot {
     const answer = ctx.pollAnswer;
     const from = answer.user;
     if (!from) return;
+    if (isDuplicateUpdate(`poll:${answer.poll_id}:${from.id}`)) {
+      logStructured("info", "update.duplicate", { kind: "poll" });
+      return;
+    }
     const user = buildUser(from);
     await dispatchQueuedEvent({
       key: `poll:${answer.poll_id}:${user.id}`,
@@ -3012,44 +3095,66 @@ export function buildBot(token: string): Bot {
         let _ = writeln!(out, "    {},", js_string(&missing_token));
         out.push_str("  );\n");
         out.push_str("  const bot = buildBot(token);\n");
-        match self.options.transport {
-            TransportMode::Polling => {
-                out.push_str(
-                    "  logStructured(\"info\", \"bot.starting\", { transport: \"polling\" });\n",
-                );
-                out.push_str("  await bot.start();\n");
-            }
-            TransportMode::Webhook => {
-                out.push_str("  const baseUrl = requireEnv(\n");
-                out.push_str("    \"WEBHOOK_BASE_URL\",\n");
-                out.push_str("    \"https://example.com\",\n");
-                let missing_webhook = self.runtime_text(
-                    "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
-                    "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
-                );
-                let _ = writeln!(out, "    {},", js_string(&missing_webhook));
-                out.push_str("  );\n");
-                out.push_str("  const path = (process.env[\"WEBHOOK_PATH\"] ?? \"/telegram\").trim() || \"/telegram\";\n");
-                out.push_str(
-                    "  const secret = (process.env[\"WEBHOOK_SECRET\"] ?? \"\").trim();\n",
-                );
-                out.push_str("  const port = Number(process.env[\"PORT\"] ?? \"8080\");\n");
-                out.push_str("  const callback = webhookCallback(bot, \"http\", secret ? { secretToken: secret } : undefined);\n");
-                out.push_str("  const server = createServer((request, response) => {\n");
-                out.push_str("    void (async () => {\n");
-                out.push_str("      if (activeOpsHandler && (await activeOpsHandler(request, response))) return;\n");
-                out.push_str("      await callback(request, response);\n");
-                out.push_str("    })().catch((error: unknown) => {\n");
-                out.push_str("      logStructured(\"error\", \"webhook.request_failed\", { error: error instanceof Error ? error.message : \"unknown\" });\n");
-                out.push_str("      if (!response.headersSent) sendJson(response, 500, { ok: false, error: \"internal\" });\n");
-                out.push_str("    });\n");
-                out.push_str("  });\n");
-                out.push_str("  await new Promise<void>((resolve) => server.listen(port, \"0.0.0.0\", resolve));\n");
-                out.push_str("  await bot.api.setWebhook(`${baseUrl.replace(/\\/+$/, \"\")}${path}`, secret ? { secret_token: secret } : undefined);\n");
-                out.push_str("  logStructured(\"info\", \"webhook.listening\", { port });\n");
-                out.push_str("  await new Promise<void>(() => undefined);\n");
-            }
-        }
+        let configured = match self.options.transport {
+            TransportMode::Polling => "polling",
+            TransportMode::Webhook => "webhook",
+        };
+        let _ = writeln!(
+            out,
+            "  const configuredTransport = {};",
+            js_string(configured)
+        );
+        out.push_str("  const transport = resolveTransport(configuredTransport);\n");
+        out.push_str("  if (transport === \"webhook\") {\n");
+        out.push_str("    try {\n");
+        out.push_str("      const baseUrl = requireEnv(\n");
+        out.push_str("        \"WEBHOOK_BASE_URL\",\n");
+        out.push_str("        \"https://example.com\",\n");
+        let missing_webhook = self.runtime_text(
+            "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
+            "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
+        );
+        let _ = writeln!(out, "        {},", js_string(&missing_webhook));
+        out.push_str("      );\n");
+        out.push_str("      const path = (process.env[\"WEBHOOK_PATH\"] ?? \"/telegram\").trim() || \"/telegram\";\n");
+        out.push_str("      const secret = (process.env[\"WEBHOOK_SECRET\"] ?? \"\").trim();\n");
+        out.push_str("      const port = Number(process.env[\"PORT\"] ?? \"8080\");\n");
+        out.push_str("      if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error(\"Invalid PORT\");\n");
+        out.push_str("      const callback = webhookCallback(bot, \"http\", secret ? { secretToken: secret } : undefined);\n");
+        out.push_str("      const server = createServer((request, response) => {\n");
+        out.push_str("        void (async () => {\n");
+        out.push_str("          if (activeOpsHandler && (await activeOpsHandler(request, response))) return;\n");
+        out.push_str("          await callback(request, response);\n");
+        out.push_str("        })().catch((error: unknown) => {\n");
+        out.push_str("          logStructured(\"error\", \"webhook.request_failed\", { error: error instanceof Error ? error.message : \"unknown\" });\n");
+        out.push_str("          if (!response.headersSent) sendJson(response, 500, { ok: false, error: \"internal\" });\n");
+        out.push_str("        });\n");
+        out.push_str("      });\n");
+        out.push_str("      await new Promise<void>((resolve, reject) => { server.once(\"error\", reject); server.listen(port, \"0.0.0.0\", resolve); });\n");
+        out.push_str("      try {\n        await bot.api.setWebhook(`${baseUrl.replace(/\\/+$/, \"\")}${path}`, secret ? { secret_token: secret } : undefined);\n      } catch (error) {\n        await new Promise<void>((resolve) => server.close(() => resolve()));\n        throw error;\n      }\n");
+        out.push_str("      logStructured(\"info\", \"webhook.listening\", { port });\n");
+        out.push_str("      await new Promise<void>((resolve) => {\n");
+        out.push_str("        let stopping = false;\n");
+        out.push_str("        const shutdown = () => {\n          if (stopping) return;\n          stopping = true;\n          logStructured(\"info\", \"bot.shutdown\", { transport: \"webhook\" });\n          server.close(() => resolve());\n        };\n");
+        out.push_str("        process.once(\"SIGINT\", shutdown);\n        process.once(\"SIGTERM\", shutdown);\n");
+        out.push_str("      });\n");
+        out.push_str("      await bot.stop().catch(() => undefined);\n");
+        out.push_str("      return;\n");
+        out.push_str("    } catch (error: unknown) {\n");
+        out.push_str("      logStructured(\"warn\", \"transport.failover\", { from_transport: \"webhook\", to_transport: \"polling\", reason: error instanceof Error ? error.message : \"unknown\" });\n");
+        out.push_str("    }\n");
+        out.push_str("  }\n");
+        out.push_str("  await new Promise<void>((resolve) => {\n");
+        out.push_str("    let stopping = false;\n");
+        out.push_str("    const shutdown = () => {\n      if (stopping) return;\n      stopping = true;\n      logStructured(\"info\", \"bot.shutdown\", { transport: \"polling\" });\n      void bot.stop().catch(() => undefined).finally(() => resolve());\n    };\n");
+        out.push_str(
+            "    process.once(\"SIGINT\", shutdown);\n    process.once(\"SIGTERM\", shutdown);\n",
+        );
+        out.push_str(
+            "    logStructured(\"info\", \"bot.starting\", { transport: \"polling\" });\n",
+        );
+        out.push_str("    void bot.start().catch((error: unknown) => {\n      logStructured(\"error\", \"polling.failed\", { reason: error instanceof Error ? error.message : \"unknown\" });\n      resolve();\n    });\n");
+        out.push_str("  });\n");
         out.push_str("}\n\n");
         out.push_str(
             "if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {\n",
@@ -3077,12 +3182,7 @@ export function buildBot(token: string): Bot {
     }
 
     fn grammy_import(&self) -> &'static str {
-        match self.options.transport {
-            TransportMode::Polling => "import { Bot, InlineKeyboard } from \"grammy\";\n",
-            TransportMode::Webhook => {
-                "import { Bot, InlineKeyboard, webhookCallback } from \"grammy\";\n"
-            }
-        }
+        "import { Bot, InlineKeyboard, webhookCallback } from \"grammy\";\n"
     }
 
     fn http_import(&self) -> &'static str {
@@ -3705,7 +3805,7 @@ export function buildBot(token: string): Bot {
         out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
         out.push_str("# Optional Redis update queue for horizontal scaling (redis://[:password@]host:6379/0).\n");
         out.push_str("BOTFORGE_REDIS_URL=\n");
-        out.push_str("BOTFORGE_WORKERS=1\n");
+        out.push_str("BOTFORGE_WORKERS=1\nBOTFORGE_QUEUE_MAX=10000\n# Optional transport override: polling or webhook (webhook falls back to polling on failure).\nBOTFORGE_TRANSPORT=\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }
@@ -3761,15 +3861,15 @@ export function buildBot(token: string): Bot {
         let mut out = String::new();
         out.push_str("FROM node:22-slim AS build\n\n");
         out.push_str("WORKDIR /app\n");
-        out.push_str("COPY package.json ./\n");
-        out.push_str("RUN npm install --no-audit --no-fund\n\n");
+        out.push_str("COPY package.json package-lock.json ./\n");
+        out.push_str("RUN npm ci --no-audit --no-fund\n\n");
         out.push_str("COPY . .\n");
         out.push_str("RUN npm run build\n\n");
         out.push_str("FROM node:22-slim\n\n");
         out.push_str("WORKDIR /app\n");
         out.push_str("ENV NODE_ENV=production\n");
-        out.push_str("COPY package.json ./\n");
-        out.push_str("RUN npm install --omit=dev --no-audit --no-fund\n");
+        out.push_str("COPY package.json package-lock.json ./\n");
+        out.push_str("RUN npm ci --omit=dev --no-audit --no-fund\n");
         out.push_str("COPY --from=build /app/dist ./dist\n");
         out.push_str("COPY .env.example ./.env.example\n\n");
         if self.options.transport == TransportMode::Webhook {
@@ -4037,6 +4137,11 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
         generator.test_code(test_import),
     );
     files.insert("package.json".to_string(), generator.package_json());
+    files.insert(
+        "package-lock.json".to_string(),
+        typescript_lock_file(&generator.package),
+    );
+    files.insert("sbom.cdx.json".to_string(), typescript_sbom(&ir.name));
     files.insert("tsconfig.json".to_string(), generator.tsconfig());
     files.insert(".env.example".to_string(), generator.env_example());
     files.insert(".gitignore".to_string(), generator.gitignore());

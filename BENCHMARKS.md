@@ -265,3 +265,26 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 
 یادداشت: افزایش ~۳KB gzip ورودی و ~۱۱KB gzip کل JS نسبت به مرحله ۲۳ به‌خاطر طراح ماشین حالت، جعبه ابزار اعتبارسنجی، بخش سفر در زمان و متن‌های EN/FA جدید است و همچنان با حاشیه به‌اندازه کافی زیر بودجه‌های مرحله ۱۹ می‌ماند. خروجی‌های مرحله ۲۴ جدا از نمونه‌های طلایی قدیمی بررسی شدند؛ TS/Rust تولیدشده در محیط محلی کامپایل شدند (نصب وابستگی‌ها در CI export jobs برای نمونه‌های طلایی جدا انجام می‌شود).
 
+## مرحله ۲۵ — برابری خروجی، تست بار و سخت‌سازی runtime
+
+اعداد محلی در ۲۱ دسامبر ۲۰۲۶ روی سرور توسعه ۲ هسته/۲ گیگابایت (رکورد خام در `docs/bench/load-report.json`؛ ۵۰ به‌روزرسانی warmup، ترابری فرضی، `/start` تکراری):
+
+| بک‌اند | ۱٬۰۰۰ به‌روزرسانی wall / CPU / اوج RSS | ۱۰٬۰۰۰ به‌روزرسانی wall / CPU / اوج RSS |
+|---|---:|---:|
+| Python (aiogram Logic) | ۱٫۵۰ms / ۱٫۵۱ms / ۲۰٬۴۹۲KB | ۲۹٫۸۷ms / ۲۹٫۸۷ms / ۲۰٬۶۸۰KB |
+| TypeScript (grammY Logic) | ۲٫۲۳ms / ۲٫۲۷ms / ۷۶٬۶۵۶KB | ۳۸٫۴۶ms / ۶۷٫۹۹ms / ۷۵٬۵۶۴KB |
+| Rust (teloxide Logic) | ۱٫۴۲ms / ۰ms* / ۳٬۴۵۶KB | ۱۴٫۱۷ms / ۱۰ms* / ۳٬۴۷۲KB |
+
+\* CPU در Rust از `/proc/self/stat` با دانه‌بندی ۱۰ms خوانده می‌شود؛ مقادیر ۱۰ms و ۰ms یعنی مصرف زیر یک tick تا یک tick. بودجه CI: ۱٬۰۰۰ به‌روزرسانی <۱۰s و ۱۰٬۰۰۰ <۶۰s.
+
+| سنجه مرحله ۲۵ | نتیجه |
+|---|---:|
+| مجموعه هم‌ارزی | **۲۴۰ برنامه / ۲۴۰ گام** روی شبیه‌ساز + Python + TypeScript + Rust، برابری کامل observable (پیام‌ها/دکمه‌ها/متغیرها/جدول‌ها) |
+| تست‌های تولیدی هم‌ارزی | Python ۲۴۳ تست در ~۰٫۷s؛ TypeScript ۲۴۳ تست در ~۱٫۵s؛ Rust ۲۴۲ تست در ~۰٫۲s |
+| صف/backpressure | تست RESP ساختگی: dedupe، FIFO، سقف `BOTFORGE_QUEUE_MAX=2`، تخلیه و fallback قطعی Redis ✅ |
+| زنجیره تأمین | ۳۶ SBOM (CycloneDX 1.5)، ۲۹۲ کامپوننت یکتا (cargo/npm/pypi)، OSV: **۰ آسیب‌پذیری اقدام‌پذیر**؛ ۲ advisory «unmaintained» تزریقی (chrono/proc-macro-error2) گزارش شد |
+| تست‌های TS / Rust | **۲۶۲** تست TS (۲۵۱ استودیو/۷ UI/۴ blocks) و **۷۳** تست Rust (شامل capability matrix و generator tests) |
+| قفل‌ها | Python `requirements.lock` (۱۸ بسته)؛ TS `package-lock.json` v3؛ Rust `Cargo.lock` feature-specific و سبز با `--locked` برای conformance/welcome-single/score-game/ai-assistant |
+| باندل فرانت‌اند | بدون تغییر UI: ۵ chunk؛ JS gzip ۴۴۵٬۹۹۱، ورودی ۱۲۴٬۲۸۷، CSS ۲۱٬۴۱۳، بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بودجه‌ها سبز) |
+| اسکرین‌شات‌ها | بدون صفحه تغییر‌یافته؛ همان ۳۰ اسکرین‌شات EN/FA RTL قبلی در CI سبز می‌مانند |
+

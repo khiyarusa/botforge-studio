@@ -995,3 +995,31 @@
 - **۲۴ — موتور منطق:** طراح بصری ماشین حالت با کامپایل به همان IR و تست هم‌ارزی، ۱۳ بلوک جدید خطا/async/تست/اعتبارسنجی با متن EN/FA و نمونه آموزشی، سفر در زمان شبیه‌ساز و CLI، سناریوی خطا/دکمه و اجرای همه، جعبه اعتبارسنجی زنده، برابری کامل خروجی سه زبان.
 - **تراز فعلی:** ۸ مرحله از ۹ مرحله بسط v2 (۲۰ تا ۲۸) انجام شده؛ ۱۱۷ بلوک، ۳ زبان خروجی، ۲۶۱ تست TS + ۶۹ تست Rust، ۳۰ اسکرین‌شات EN/FA، صفر آسیب‌پذیری شناخته‌شده. مرحله بعد: **۲۵ — برابری خروجی و سخت‌سازی runtime** (سناریوهای هم‌ارزی گسترده، بار ۱k/10k، graceful shutdown، failover وب‌هوک/پولینگ، idempotency، چرخش سکرت، SBOM/اسکن آسیب‌پذیری).
 
+## مرحله ۲۵ — برابری خروجی و سخت‌سازی runtime (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **مجموعه هم‌ارزی ۲۴۰ برنامه‌ای:** `scripts/behavior/build_conformance.mjs` فیکسچرهای `fixtures/ir/conformance-suite.json` (۲۴۶۰ بلوک/۲۴۰ برنامه در ۸ خانواده)، `fixtures/behavior/conformance-scenario.json` (۲۴۰ گام) و `conformance-expected.json` (خروجی شبیه‌ساز) را قطعی می‌سازد؛ `apps/studio/src/simulator/conformance.test.ts` خروجی شبیه‌ساز را با expected مقایسه می‌کند؛ `scripts/behavior/run_simulator_scenario.mjs` و `check_conformance_suite.mjs` برابری کامل شبیه‌ساز + Python + TypeScript + Rust را بررسی می‌کنند؛ `examples/{python,typescript,rust}/conformance` و `scripts/behavior/conformance_runner` اضافه شدند و گام CI در `rust-export` قرار گرفت.
+- **تست بار و backpressure:** `scripts/bench/load_test_bots.mjs` + `load_python.py` + `load_ts.mjs` + `load_rust_runner` برای ۱٬۰۰۰ و ۱۰٬۰۰۰ به‌روزرسانی `/start` با گزارش `docs/bench/load-report.json` (زمان/CPU/RSS) و گام CI + artifact `load-report` + بودجه ۱۰s/۶۰s؛ `BOTFORGE_QUEUE_MAX` (پیش‌فرض ۱۰۰۰۰) با `LLEN`/`queue.backpressure` و پردازش مستقیم در سه زبان؛ تست `scripts/behavior/check_queue_backpressure.py` با سرور RESP ساختگی (dedupe/FIFO/سقف/fallback) در CI Python job.
+- **سخت‌سازی runtime در سه آداپتور:** `BOTFORGE_TRANSPORT` + `resolve_transport`/`resolveTransport`، fallback وب‌هوک→پولینگ با `transport.failover`، خاموشی ملایم SIGINT/SIGTERM (`bot.shutdown`/`ctrl_c`)، کش محدود ۴۰۹۶ ورودی/TTL ۲۴ساعت (`update.duplicate`)؛ افزودن `tokio/signal` و `webhooks-axum` و ری‌اکسپورت `resolve_transport`؛ `BOTFORGE_QUEUE_MAX`/`BOTFORGE_TRANSPORT` در `.env.example`.
+- **رژیم وابستگی و زنجیره تأمین:** `requirements.lock` پین‌شده (۱۸ بسته) کنار `requirements.txt` حداقلی؛ `package-lock.json` v3 و پین دقیق TS؛ ۸ قالب `Cargo.lock` متناسب با rusqlite/reqwest/regex و سبز با `--locked`؛ `sbom.cdx.json` (CycloneDX 1.5) در همه خروجی‌ها؛ Dockerfileهای lock-aware؛ ارتقای `rusqlite` 0.44 (`libsqlite3-sys` 0.41 برای رفع RUSTSEC-2026-0459)؛ اسکریپت‌های `scripts/audit/check_template_supply_chain.mjs` و `osv_scan.mjs` (گزارش `docs/bench/osv-scan-report.json`: ۲۹۲ کامپوننت/۳۶ SBOM، ۰ آسیب‌پذیری اقدام‌پذیر، ۲ advisory informational برای chrono/proc-macro-error2 تزریقی) و گام CI در `docs` job؛ `crates/core/tests/capability_matrix.rs` برای جلوگیری از حذف خاموش بلوک‌ها.
+- **مستندات:** `docs/33-runtime-hardening.md` (راهنمای چرخش راز EN/FA + runtime + supply chain)، به‌روزرسانی docs/04، docs/08، docs/09، docs/12، docs/14، docs/17، docs/18، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-013..016).
+
+### دروازه‌های محلی
+- هم‌ارزی ✅ — `check_conformance_suite.mjs`: ۲۴۰ برنامه روی شبیه‌ساز + Python + TypeScript + Rust کاملاً یکسان؛ تست‌های تولیدی: Python ۲۴۳، TypeScript ۲۴۳، Rust ۲۴۲ پاس؛ `cargo test --manifest-path examples/rust/conformance/Cargo.toml` پاس.
+- صف/backpressure ✅ — `check_queue_backpressure.py` (dedupe/FIFO/سقف ۲/آزادسازی/fallback قطعی) و خروجی `queue.backpressure`.
+- بار ✅ — `load_test_bots.mjs`: Python 1k ۱٫۵۰ms/20.5MB و 10k ۲۹٫۸۷ms/20.7MB؛ TypeScript 1k ۲٫۲۳ms/76.7MB و 10k ۳۸٫۴۶ms/75.6MB؛ Rust 1k ۱٫۴۲ms/3.46MB و 10k ۱۴٫۱۷ms/3.47MB (جزئیات در BENCHMARKS).
+- زنجیره تأمین ✅ — `check_template_supply_chain.mjs` برای ۳۶ مثال؛ OSV ۰ آسیب‌پذیری اقدام‌پذیر؛ `cargo check --locked` روی conformance/welcome-single/score-game/ai-assistant سبز؛ تست‌های committed examples سه زبان سبز.
+- `cargo fmt --all -- --check` ✅ / `cargo clippy` کریت‌ها ✅ / `cargo test` **۷۳ تست Rust** ✅ (شامل `capability_matrix`، تست‌های تولید هر سه زبان و committed examples؛ `examples/rust/conformance` هم ۲۴۲ تست + clippy `-D warnings` پاس).
+- `pnpm format:check` ✅ / `pnpm lint` ✅ / `pnpm typecheck` ✅ / تست‌ها ✅ — **۲۶۲ تست TS** (۲۵۱ استودیو در ۶۳ فایل، ۷ UI، ۴ blocks؛ کل استودیو ۵۰۱٫۸s روی ۲ هسته).
+- `pnpm build` ✅ + `check_frontend_budgets.mjs` ✅ — ۵ chunk؛ JS gzip ۴۴۵٬۹۹۱، ورودی ۱۲۴٬۲۸۷، CSS ۲۱٬۴۱۳، بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بدون تغییر UI).
+- خروجی‌های نمونه: همه ۱۲ پروژه Python تولیدی unittest پاس؛ TypeScript conformance/welcome-single/score-game/ai-assistant/game2d-demo/welcome-multi با `tsc --strict` پاس؛ Rust conformance/welcome-single/score-game/ai-assistant با `cargo check --locked` پاس.
+- `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری.
+- اسکرین‌شات‌ها: هیچ صفحه UI در این مرحله تغییر نکرد؛ همان ۳۰ اسکرین‌شات EN/FA RTL در CI سبز است.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار commit و اجرای CI لینوکس + Windows build.
+
+### عمداً به مرحله بعد ماند
+- تست بار شبکه‌ای/چندپروسه‌ای با Redis واقعی و بار تلگرام واقعی (نیاز سرویس/توکن) به CI/محیط استقرار موکول است؛ در این مرحله بار درون‌پروسه‌ای Logic و صف با سرور RESP ساختگی سنجیده شد.
+- دو advisory «unmaintained» تزریقی (chrono/proc-macro-error2 از teloxide) در گزارش OSV به‌صورت informational ثبت شد؛ جایگزینی teloxide در محدوده این مرحله نبود.
+

@@ -18,6 +18,7 @@ use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_error_blocks, has_external_blocks,
     has_regex_blocks, has_scene_blocks, is_external_block,
 };
+use botforge_export_common::supply_chain::render_sbom;
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
 };
@@ -151,6 +152,82 @@ pub fn supports_block(block_type: &str) -> bool {
             | "text_sanitize"
             | "text_mask"
     )
+}
+
+const CARGO_LOCK_TEMPLATES: [&str; 8] = [
+    include_str!("Cargo.lock.0.tmpl"),
+    include_str!("Cargo.lock.1.tmpl"),
+    include_str!("Cargo.lock.2.tmpl"),
+    include_str!("Cargo.lock.3.tmpl"),
+    include_str!("Cargo.lock.4.tmpl"),
+    include_str!("Cargo.lock.5.tmpl"),
+    include_str!("Cargo.lock.6.tmpl"),
+    include_str!("Cargo.lock.7.tmpl"),
+];
+
+fn semver_key(version: &str) -> Vec<u64> {
+    version
+        .split(|character: char| !character.is_ascii_digit())
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse::<u64>().ok())
+        .collect()
+}
+
+fn rust_lock_file(ir: &ProjectIr, package: &str) -> (String, Vec<(String, String, String)>) {
+    let mut bits = 0usize;
+    if database_enabled(ir) {
+        bits |= 1;
+    }
+    if botforge_export_common::services::has_external_blocks(ir) {
+        bits |= 2;
+    }
+    if botforge_export_common::services::has_regex_blocks(ir) {
+        bits |= 4;
+    }
+    let template = CARGO_LOCK_TEMPLATES[bits].replace("__PACKAGE_NAME__", package);
+    let marker = "[[package]]";
+    let Some(first) = template.find(marker) else {
+        return (template, Vec::new());
+    };
+    let header = template[..first].to_string();
+    let mut blocks: Vec<(String, String, String)> = Vec::new();
+    for chunk in template[first..].split(marker).skip(1) {
+        let text = format!("{marker}{chunk}");
+        let mut name = String::new();
+        let mut version = String::new();
+        for line in chunk.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("name = \"") {
+                name = rest.trim_end_matches('"').to_string();
+            } else if let Some(rest) = trimmed.strip_prefix("version = \"") {
+                version = rest.trim_end_matches('"').to_string();
+            }
+        }
+        if !name.is_empty() {
+            blocks.push((name, version, text.trim_end().to_string() + "\n\n"));
+        }
+    }
+    blocks.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| semver_key(&a.1).cmp(&semver_key(&b.1)))
+            .then_with(|| a.1.cmp(&b.1))
+    });
+    let components: Vec<(String, String, String)> = blocks
+        .iter()
+        .filter(|(name, _, _)| name != package)
+        .map(|(name, version, _)| {
+            (
+                name.clone(),
+                version.clone(),
+                format!("pkg:cargo/{name}@{version}"),
+            )
+        })
+        .collect();
+    let mut output = header;
+    for (_, _, text) in &blocks {
+        output.push_str(text);
+    }
+    (output, components)
 }
 
 fn quote_sql(identifier: &str) -> String {
@@ -1153,6 +1230,28 @@ async fn queue_enqueue(queue: &str, event: &serde_json::Value) -> Result<bool, S
     if !is_new {
         return Ok(true);
     }
+    let max_depth = env::var("BOTFORGE_QUEUE_MAX")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|value| *value >= 1)
+        .unwrap_or(10_000);
+    let depth = match redis_command(&["LLEN", queue]).await? {
+        Some(Resp::Int(value)) if value >= 0 => value as usize,
+        Some(Resp::Bulk(Some(text))) => text.parse::<usize>().unwrap_or(0),
+        _ => {
+            let _ = redis_command(&["DEL", &seen_key]).await;
+            return Ok(false);
+        }
+    };
+    if depth >= max_depth {
+        let _ = redis_command(&["DEL", &seen_key]).await;
+        log_structured(
+            "warn",
+            "queue.backpressure",
+            serde_json::json!({"depth": depth, "max_depth": max_depth}),
+        );
+        return Ok(false);
+    }
     let payload = serde_json::to_string(event).map_err(|error| error.to_string())?;
     match redis_command(&["RPUSH", queue, &payload]).await {
         Ok(Some(_)) => Ok(true),
@@ -1530,7 +1629,8 @@ pub trait Transport: Send + Sync {
         out.push_str("    #[error(\"database error: {0}\")]\n");
         out.push_str("    Database(String),\n");
         out.push_str("}\n\n");
-        out.push_str("pub type BotResult<T> = Result<T, BotError>;\n");
+        out.push_str("pub type BotResult<T> = Result<T, BotError>;\n\n");
+        out.push_str("pub fn resolve_transport(configured: &str, env_value: Option<&str>) -> String {\n    let raw = env_value.map(str::to_string).unwrap_or_else(|| std::env::var(\"BOTFORGE_TRANSPORT\").unwrap_or_default());\n    let override_value = raw.trim().to_ascii_lowercase();\n    if override_value == \"polling\" || override_value == \"webhook\" {\n        return override_value;\n    }\n    if configured == \"webhook\" { \"webhook\".to_string() } else { \"polling\".to_string() }\n}\n\n");
         out
     }
 
@@ -3471,9 +3571,7 @@ impl Database {
             r##"use std::env;
 "##,
         );
-        if self.options.transport == TransportMode::Webhook {
-            out.push_str("use std::net::SocketAddr;\n");
-        }
+        out.push_str("use std::net::SocketAddr;\n");
         out.push_str(
             r##"use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -3493,16 +3591,13 @@ use teloxide::types::{
 };
 "##,
         );
-        match self.options.transport {
-            TransportMode::Polling => out.push_str("use teloxide::update_listeners;\n"),
-            TransportMode::Webhook => {
-                out.push_str("use teloxide::update_listeners::webhooks;\n");
-            }
-        }
+        out.push_str(
+            "use teloxide::update_listeners;\nuse teloxide::update_listeners::webhooks;\n",
+        );
         out.push_str("use tokio::io::{AsyncReadExt, AsyncWriteExt};\nuse tokio::sync::Mutex;\n\n");
         let _ = writeln!(
             out,
-            "use {crate_name}::{{BotError, BotResult, Logic, SendOptions, Transport, User}};"
+            "use {crate_name}::{{resolve_transport, BotError, BotResult, Logic, SendOptions, Transport, User}};"
         );
         out.push_str(
             r##"
@@ -3510,6 +3605,32 @@ use teloxide::types::{
 struct AppState {
     logic: Mutex<Logic>,
     min_interval: Duration,
+    seen_updates: Mutex<Vec<(String, Instant)>>,
+}
+
+const SEEN_UPDATE_LIMIT: usize = 4096;
+const UPDATE_TTL: Duration = Duration::from_secs(86_400);
+
+async fn is_duplicate_update(state: &AppState, key: &str) -> bool {
+    if key.is_empty() {
+        return false;
+    }
+    let mut seen = state.seen_updates.lock().await;
+    let now = Instant::now();
+    if seen
+        .iter()
+        .any(|(existing, at)| existing == key && now.duration_since(*at) < UPDATE_TTL)
+    {
+        return true;
+    }
+    seen.retain(|(_, at)| now.duration_since(*at) < UPDATE_TTL);
+    seen.retain(|(existing, _)| existing != key);
+    seen.push((key.to_string(), now));
+    if seen.len() > SEEN_UPDATE_LIMIT {
+        let overflow = seen.len() - SEEN_UPDATE_LIMIT;
+        seen.drain(0..overflow);
+    }
+    false
 }
 
 fn recipient_from_text(chat_id: &str) -> Recipient {
@@ -3826,6 +3947,11 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
     let Some(trigger) = trigger else {
         return Ok(());
     };
+    let update_key = format!("message:{}:{}", message.chat.id.0, message.id.0);
+    if is_duplicate_update(&state, &update_key).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "message"}));
+        return Ok(());
+    }
     let user = build_user(sender);
     let event = serde_json::json!({
         "key": format!("message:{}:{}", message.chat.id.0, message.id.0),
@@ -3854,6 +3980,10 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     let user = build_user(&query.from);
     let query_id = query.id.clone();
     bot.answer_callback_query(query_id.clone()).await?;
+    if is_duplicate_update(&state, &format!("callback:{}", query_id.0)).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "callback"}));
+        return Ok(());
+    }
     let event = serde_json::json!({
         "key": format!("callback:{}", query_id.0),
         "text": data,
@@ -3885,6 +4015,10 @@ async fn handle_reaction(
     let user = build_user(from);
     let chat_id = reaction.chat.id;
     let incoming_id = reaction.message_id.0;
+    if is_duplicate_update(&state, &format!("reaction:{}:{}:{}", chat_id.0, incoming_id, emoji)).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "reaction"}));
+        return Ok(());
+    }
     let event = serde_json::json!({
         "key": format!("reaction:{}:{}:{}", chat_id.0, incoming_id, emoji),
         "text": format!("[reaction] {emoji}"),
@@ -3907,6 +4041,10 @@ async fn handle_poll_answer(
     let Some(from) = answer.voter.user() else {
         return Ok(());
     };
+    if is_duplicate_update(&state, &format!("poll:{}:{}", answer.poll_id.0, from.id.0)).await {
+        log_structured("info", "update.duplicate", serde_json::json!({"kind": "poll"}));
+        return Ok(());
+    }
     let user = build_user(from);
     let event = serde_json::json!({
         "key": format!("poll:{}:{}", answer.poll_id.0, user.id),
@@ -3954,14 +4092,10 @@ async fn run() -> BotResult<()> {
     let state = Arc::new(AppState {
         logic: Mutex::new(Logic::new()),
         min_interval: Duration::from_secs_f64(min_interval),
+        seen_updates: Mutex::new(Vec::new()),
     });
     let bot = Bot::new(&token);
     spawn_queue_workers(Arc::clone(&state), bot.clone());
-    let handler = dptree::entry()
-        .branch(Update::filter_message().endpoint(handle_message))
-        .branch(Update::filter_callback_query().endpoint(handle_callback))
-        .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
-        .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
 "##,
         );
         let bot_name = &self.ir.name;
@@ -4009,10 +4143,103 @@ async fn run() -> BotResult<()> {
             out.push_str("        }\n");
             out.push_str("    }\n");
         }
-        match self.options.transport {
-            TransportMode::Polling => {
-                out.push_str(
-                    r##"    let ops_port_text = env::var("BOTFORGE_ADMIN_PORT")
+        let configured = match self.options.transport {
+            TransportMode::Polling => "polling",
+            TransportMode::Webhook => "webhook",
+        };
+        let _ = writeln!(
+            out,
+            "    let configured_transport = {};",
+            rust_string(configured)
+        );
+        out.push_str(
+            r##"    let transport = {
+        let env_transport = env::var("BOTFORGE_TRANSPORT").ok();
+        resolve_transport(configured_transport, env_transport.as_deref())
+    };
+    if transport == "webhook" {
+        let missing_webhook = __MISSING_WEBHOOK__;
+        let webhook_result: BotResult<()> = async {
+            let base_url = require_env("WEBHOOK_BASE_URL", "https://example.com", missing_webhook)?;
+            let path = env::var("WEBHOOK_PATH")
+                .unwrap_or_else(|_| "/telegram".to_string())
+                .trim()
+                .to_string();
+            let path = if path.is_empty() { "/telegram".to_string() } else { path };
+            let port = env::var("PORT")
+                .ok()
+                .and_then(|value| value.trim().parse::<u16>().ok())
+                .unwrap_or(8080);
+            let address = SocketAddr::from(([0, 0, 0, 0], port));
+            let public_url = format!("{}{}", base_url.trim_end_matches('/'), path)
+                .parse::<url::Url>()
+                .map_err(|error| BotError::Config(format!("Invalid WEBHOOK_BASE_URL: {error}")))?;
+            let mut webhook_options = webhooks::Options::new(address, public_url).path(path);
+            if let Ok(secret) = env::var("WEBHOOK_SECRET") {
+                let secret = secret.trim();
+                if !secret.is_empty() && secret != "replace-me-with-a-random-secret" {
+                    webhook_options = webhook_options.secret_token(secret.to_string());
+                }
+            }
+            let (listener, stop_future, app) = webhooks::axum_to_router(bot.clone(), webhook_options)
+                .await
+                .map_err(|error| BotError::Webhook(error.to_string()))?;
+            let ops_state = OpsState { state: Arc::clone(&state), bot: bot.clone(), started: Instant::now() };
+            let app = app.merge(ops_router(ops_state));
+            let server_task = tokio::spawn(async move {
+                match tokio::net::TcpListener::bind(address).await {
+                    Ok(tcp_listener) => {
+                        info!("{}", serde_json::json!({"event": "webhook.listening", "port": port}));
+                        if let Err(error) = axum::serve(tcp_listener, app)
+                            .with_graceful_shutdown(stop_future)
+                            .await
+                        {
+                            log::error!("{}", serde_json::json!({"event": "webhook.server_failed", "error": error.to_string()}));
+                        }
+                    }
+                    Err(error) => {
+                        log::error!("{}", serde_json::json!({"event": "webhook.bind_failed", "error": error.to_string()}));
+                    }
+                }
+            });
+            let handler = dptree::entry()
+                .branch(Update::filter_message().endpoint(handle_message))
+                .branch(Update::filter_callback_query().endpoint(handle_callback))
+                .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
+                .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
+            let mut dispatcher = Dispatcher::builder(bot.clone(), handler)
+                .dependencies(dptree::deps![Arc::clone(&state)])
+                .build();
+            let dispatch = dispatcher.try_dispatch_with_listener(
+                listener,
+                LoggingErrorHandler::with_custom_text("An error from the update listener"),
+            );
+            tokio::select! {
+                result = dispatch => {
+                    result?;
+                    let _ = server_task.await;
+                }
+                _ = tokio::signal::ctrl_c() => {
+                    log_structured("info", "bot.shutdown", serde_json::json!({"transport": "webhook"}));
+                    server_task.abort();
+                }
+            }
+            Ok(())
+        }
+        .await;
+        if webhook_result.is_ok() {
+            return Ok(());
+        }
+        let error = webhook_result
+            .err()
+            .unwrap_or_else(|| BotError::Config("webhook failed".to_string()));
+        log_structured(
+            "warn",
+            "transport.failover",
+            serde_json::json!({"from_transport": "webhook", "to_transport": "polling", "reason": error.to_string()}),
+        );
+    }
+    let ops_port_text = env::var("BOTFORGE_ADMIN_PORT")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -4026,84 +4253,37 @@ async fn run() -> BotResult<()> {
     }
     log_structured("info", "bot.starting", serde_json::json!({"transport": "polling"}));
     let listener = update_listeners::polling_default(bot.clone()).await;
+    let handler = dptree::entry()
+        .branch(Update::filter_message().endpoint(handle_message))
+        .branch(Update::filter_callback_query().endpoint(handle_callback))
+        .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
+        .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])
         .build();
-    dispatcher
-        .try_dispatch_with_listener(
-            listener,
-            LoggingErrorHandler::with_custom_text("An error from the update listener"),
-        )
-        .await?;
-"##,
-                );
-            }
-            TransportMode::Webhook => {
-                let missing_webhook = self.runtime_text(
-                    "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
-                    "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
-                );
-                let _ = writeln!(
-                    out,
-                    "    let base_url = require_env(\n        \"WEBHOOK_BASE_URL\",\n        \"https://example.com\",\n        {},\n    )?;",
-                    rust_string(&missing_webhook)
-                );
-                out.push_str(
-                    r##"    let path = env::var("WEBHOOK_PATH")
-        .unwrap_or_else(|_| "/telegram".to_string())
-        .trim()
-        .to_string();
-    let path = if path.is_empty() { "/telegram".to_string() } else { path };
-    let port = env::var("PORT")
-        .ok()
-        .and_then(|value| value.trim().parse::<u16>().ok())
-        .unwrap_or(8080);
-    let address = SocketAddr::from(([0, 0, 0, 0], port));
-    let public_url = format!("{}{}", base_url.trim_end_matches('/'), path)
-        .parse::<url::Url>()
-        .map_err(|error| BotError::Config(format!("Invalid WEBHOOK_BASE_URL: {error}")))?;
-    let mut webhook_options = webhooks::Options::new(address, public_url).path(path);
-    if let Ok(secret) = env::var("WEBHOOK_SECRET") {
-        let secret = secret.trim();
-        if !secret.is_empty() && secret != "replace-me-with-a-random-secret" {
-            webhook_options = webhook_options.secret_token(secret.to_string());
+    let dispatch = dispatcher.try_dispatch_with_listener(
+        listener,
+        LoggingErrorHandler::with_custom_text("An error from the update listener"),
+    );
+    let mut graceful = false;
+    tokio::select! {
+        result = dispatch => {
+            result?;
+        }
+        _ = tokio::signal::ctrl_c() => {
+            graceful = true;
         }
     }
-    let (listener, stop_future, app) = webhooks::axum_to_router(bot.clone(), webhook_options)
-        .await
-        .map_err(|error| BotError::Webhook(error.to_string()))?;
-    let ops_state = OpsState { state: Arc::clone(&state), bot: bot.clone(), started: Instant::now() };
-    let app = app.merge(ops_router(ops_state));
-    let server_task = tokio::spawn(async move {
-        match tokio::net::TcpListener::bind(address).await {
-            Ok(tcp_listener) => {
-                info!("{}", serde_json::json!({"event": "webhook.listening", "port": port}));
-                if let Err(error) = axum::serve(tcp_listener, app)
-                    .with_graceful_shutdown(stop_future)
-                    .await
-                {
-                    log::error!("{}", serde_json::json!({"event": "webhook.server_failed", "error": error.to_string()}));
-                }
-            }
-            Err(error) => {
-                log::error!("{}", serde_json::json!({"event": "webhook.bind_failed", "error": error.to_string()}));
-            }
-        }
-    });
-    let mut dispatcher = Dispatcher::builder(bot, handler)
-        .dependencies(dptree::deps![state])
-        .build();
-    dispatcher
-        .try_dispatch_with_listener(
-            listener,
-            LoggingErrorHandler::with_custom_text("An error from the update listener"),
-        )
-        .await?;
-    let _ = server_task.await;
+    if graceful {
+        log_structured("info", "bot.shutdown", serde_json::json!({"transport": "polling"}));
+    }
 "##,
-                );
-            }
-        }
+        );
+        let missing_webhook = self.runtime_text(
+            "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
+            "آدرس WEBHOOK_BASE_URL پیدا نشد. برای اجرای حالت وب‌هوک آن را در .env بگذار.",
+        );
+        out = out.replace("__MISSING_WEBHOOK__", &rust_string(&missing_webhook));
         out.push_str("    Ok(())\n}\n");
         let mut out = out;
         let ops_code = rust_ops_code(admin_panel_html());
@@ -4615,10 +4795,7 @@ fn economy_is_atomic_and_replay_safe() {
     }
 
     fn cargo_toml(&self) -> String {
-        let features = match self.options.transport {
-            TransportMode::Polling => "\"rustls\"".to_string(),
-            TransportMode::Webhook => "\"rustls\", \"webhooks-axum\"".to_string(),
-        };
+        let features = "\"rustls\", \"webhooks-axum\"".to_string();
         let mut out = String::new();
         out.push_str("[package]\n");
         let _ = writeln!(out, "name = \"{}\"", self.package);
@@ -4630,7 +4807,7 @@ fn economy_is_atomic_and_replay_safe() {
         out.push_str("log = \"0.4\"\n");
         out.push_str("chrono = \"0.4\"\n");
         out.push_str("thiserror = \"2\"\n");
-        out.push_str("tokio = { version = \"1\", features = [\"macros\", \"rt-multi-thread\", \"sync\", \"time\", \"net\", \"io-util\"] }\n");
+        out.push_str("tokio = { version = \"1\", features = [\"macros\", \"rt-multi-thread\", \"sync\", \"time\", \"net\", \"io-util\", \"signal\"] }\n");
         out.push_str("axum = \"0.8\"\n");
         let _ = writeln!(
             out,
@@ -4638,7 +4815,7 @@ fn economy_is_atomic_and_replay_safe() {
         );
         out.push_str("url = \"2\"\n");
         if database_enabled(self.ir) {
-            out.push_str("rusqlite = { version = \"0.32\", features = [\"bundled\"] }\n");
+            out.push_str("rusqlite = { version = \"0.44\", features = [\"bundled\"] }\n");
         }
         if has_external_blocks(self.ir) {
             out.push_str("reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] }\n");
@@ -4664,7 +4841,7 @@ fn economy_is_atomic_and_replay_safe() {
         out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
         out.push_str("# Optional Redis update queue for horizontal scaling (redis://[:password@]host:6379/0).\n");
         out.push_str("BOTFORGE_REDIS_URL=\n");
-        out.push_str("BOTFORGE_WORKERS=1\n");
+        out.push_str("BOTFORGE_WORKERS=1\nBOTFORGE_QUEUE_MAX=10000\n# Optional transport override: polling or webhook (webhook falls back to polling on failure).\nBOTFORGE_TRANSPORT=\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }
@@ -4726,9 +4903,9 @@ fn economy_is_atomic_and_replay_safe() {
         let mut out = String::new();
         out.push_str("FROM rust:1.82-slim AS build\n\n");
         out.push_str("WORKDIR /app\n");
-        out.push_str("COPY Cargo.toml ./\n");
+        out.push_str("COPY Cargo.toml Cargo.lock ./\n");
         out.push_str("COPY src ./src\n");
-        out.push_str("RUN cargo build --release\n\n");
+        out.push_str("RUN cargo build --release --locked\n\n");
         out.push_str("FROM debian:bookworm-slim\n\n");
         out.push_str("WORKDIR /app\n");
         out.push_str("RUN apt-get update \\\n    && apt-get install -y --no-install-recommends ca-certificates \\\n    && rm -rf /var/lib/apt/lists/*\n");
@@ -4909,7 +5086,7 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
 
     let generator = Generator::new(ir, options);
     let mut files: BTreeMap<String, String> = BTreeMap::new();
-    let reexports = "pub use logic::Logic;\npub use runtime::{\n    BotError, BotResult, Button, IncomingMessage, SendOptions, TableRow, Transport, User,\n};\n";
+    let reexports = "pub use logic::Logic;\npub use runtime::{\n    resolve_transport, BotError, BotResult, Button, IncomingMessage, SendOptions, TableRow, Transport, User,\n};\n";
 
     match options.output_mode {
         OutputMode::SingleFile => {
@@ -4948,7 +5125,7 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 }
                 let _ = writeln!(
                     root,
-                    "pub use {package}::runtime::{{\n    BotError, BotResult, Button, IncomingMessage, SendOptions, TableRow, Transport, User,\n}};"
+                    "pub use {package}::runtime::{{\n    BotError, BotResult, Button, IncomingMessage, SendOptions, TableRow, Transport, User,\n    resolve_transport,\n}};"
                 );
                 files.insert("src/lib.rs".to_string(), root);
                 let modules = if database_enabled(ir) {
@@ -5025,6 +5202,12 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
     files.insert("src/main.rs".to_string(), generator.main_code());
     files.insert("tests/bot.rs".to_string(), generator.test_code());
     files.insert("Cargo.toml".to_string(), generator.cargo_toml());
+    let (lockfile, components) = rust_lock_file(ir, &generator.package);
+    files.insert("Cargo.lock".to_string(), lockfile);
+    files.insert(
+        "sbom.cdx.json".to_string(),
+        render_sbom(&ir.name, &components),
+    );
     files.insert(".env.example".to_string(), generator.env_example());
     files.insert(".gitignore".to_string(), generator.gitignore());
     files.insert("run.sh".to_string(), generator.run_sh());

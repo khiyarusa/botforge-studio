@@ -40,3 +40,10 @@
 - استودیو TS: `deploy/api.test.ts` (اعتبارسنجی تنظیمات، پل Tauri و حالت desktop-only)، `deploy/telegram.test.ts` (توکن/وب‌هوک/سلامت با fetch ساختگی، خطاها و عدم بازگشت توکن)، `components/DeployDialog.test.tsx` (جریان کامل انتخاب PaaS/Fly/وب‌هوک، بررسی زنده توکن/وب‌هوک، ساخت/پیش‌نمایش/انتشار بسته، بررسی سلامت و نبود توکن در `localStorage`).
 - بررسی عملی محلی: سرور ops تولیدشده TypeScript با `BOTFORGE_ADMIN_PORT` اجرا و `/health`, `/admin`, `/admin/api/stats`, `/metrics`, `/admin/api/backup`, `/admin/api/broadcast` و پاسخ ۴۰۳ بدون توکن آزمایش شد؛ نمونه‌های Python/Rust تست‌های رفتاری جدید را پاس کردند.
 - عمداً در CI تست واقعی تلگرام/میزبان انجام نمی‌شود (نیاز به توکن/حساب/شبکه)؛ بررسی‌های زنده با fetch ساختگی تست و در اپ واقعی اختیاری‌اند.
+
+## Stage 25 — runtime lifecycle and failover
+- Generated bots read `BOTFORGE_TRANSPORT` (`polling`/`webhook`) to override the export setting; if webhook setup fails (missing/invalid base URL, port conflict, bind/`setWebhook` error) they log `transport.failover` and start polling automatically. Polling mode also honors the override.
+- SIGINT/SIGTERM triggers graceful shutdown (`bot.shutdown`); webhook servers close via graceful shutdown hooks, polling stops/disposes cleanly and bot sessions are closed where supported.
+- Duplicate webhook deliveries are suppressed for 24h in a bounded in-memory cache (`update.duplicate`) and, with Redis configured, via `SET NX EX 86400`. Queue backpressure: `BOTFORGE_QUEUE_MAX` caps Redis queue depth; when full the adapter logs `queue.backpressure` and handles the update directly instead of dropping it.
+- Secret rotation runbook: `docs/33-runtime-hardening.md`.
+

@@ -5,6 +5,7 @@ pub mod deploy;
 pub mod miniapp;
 pub mod ops;
 pub mod services;
+pub mod supply_chain;
 
 use botforge_ir::{migrate_json, validate_project, Diagnostic, ProjectIr};
 use serde::{Deserialize, Serialize};

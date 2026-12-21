@@ -44,3 +44,11 @@
 - Persistence/regression: project-file round-trip covers optional `stateMachine` and scenario `expectError`/`button` fields; CLI simulate tests cover `--time` and stage-24 fixture behavior; learning test covers EN/FA snippets and explanations; screenshot matrix includes state-machine, validation toolbox and time-travel screens in EN/FA RTL.
 - Dependency/security: `fflate` bumped to 0.8.3 (BL-012), `pnpm audit` = 0; repo audit clean.
 
+## Stage 25 — parity, load and supply-chain quality gates
+- Conformance: 240-program mega bot verified identically on simulator (studio test) and Python/TypeScript/Rust exports (`scripts/behavior/check_conformance_suite.mjs`, CI `rust-export`); generated example tests pass (Python 243, TypeScript 243, Rust 242).
+- Suite totals: 262 TS tests (251 studio / 7 UI / 4 blocks) and 73 Rust tests; generated conformance examples pass unittest/node:test/cargo test.
+- Load: `scripts/bench/load_test_bots.mjs` measures 1k/10k updates wall/CPU/RSS for all three generated bots (`docs/bench/load-report.json`), CI budget gates and artifact `load-report`.
+- Queue/backpressure: `scripts/behavior/check_queue_backpressure.py` fake RESP server verifies dedupe, FIFO, `BOTFORGE_QUEUE_MAX` backpressure and offline fallback; generated tests cover RESP encode/parse.
+- Supply chain: all 36 examples checked by `check_template_supply_chain.mjs` (minimal pins, lockfiles, SBOMs, lock-aware Dockerfiles) and OSV-scanned (`docs/bench/osv-scan-report.json`) with zero actionable vulnerabilities (BL-016); capability matrix test `crates/core/tests/capability_matrix.rs` enforces no silent block drops across all 117 blocks.
+- Runtime regression tests: generator tests assert failover/shutdown/dedupe/backpressure markers in all three languages; secret rotation runbook in `docs/33-runtime-hardening.md`; existing fuzz/autosave/atomic-write/screenshot gates unchanged.
+

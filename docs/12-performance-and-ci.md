@@ -47,3 +47,9 @@
 - Screenshots: 30 EN/FA light/dark images (9,296,440 bytes) including state-machine designer, validation toolbox and simulator time-travel screens; RTL/Persian assertions pass.
 - Dependency: `fflate` upgraded to 0.8.3 to keep `pnpm audit` at 0 vulnerabilities.
 
+## Stage 25 — conformance, load and supply-chain CI
+- Conformance suite: 240 programs (2,460 blocks) identical across simulator + Python + TypeScript + Rust (`check_conformance_suite.mjs`); Python 243 / TypeScript 243 / Rust 242 generated tests pass locally.
+- Load report (`docs/bench/load-report.json`): 10k updates in ~30ms Python / ~38ms TypeScript / ~14ms Rust with ~20.7MB / ~75.6MB / ~3.5MB peak RSS on the 2-core dev server; CI uploads `load-report.json` and enforces 10s/60s budgets for 1k/10k.
+- Queue backpressure check with in-process RESP server passes in CI Python job; supply-chain checks + OSV scan (292 unique components across 36 SBOMs, 0 actionable) run in CI docs job.
+- Frontend bundle unchanged (no UI code changed): entry 124,287 gzip, total JS 445,991 gzip, CSS 21,413 gzip, largest raw chunk 829,304; `check_frontend_budgets.mjs` stays green.
+

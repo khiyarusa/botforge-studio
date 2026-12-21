@@ -1,0 +1,113 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "pkg:npm/@grammyjs/types@5.2.0",
+      "name": "@grammyjs/types",
+      "purl": "pkg:npm/@grammyjs/types@5.2.0",
+      "type": "library",
+      "version": "5.2.0"
+    },
+    {
+      "bom-ref": "pkg:npm/@types/node@22.20.8",
+      "name": "@types/node",
+      "purl": "pkg:npm/@types/node@22.20.8",
+      "type": "library",
+      "version": "22.20.8"
+    },
+    {
+      "bom-ref": "pkg:npm/abort-controller@3.0.0",
+      "name": "abort-controller",
+      "purl": "pkg:npm/abort-controller@3.0.0",
+      "type": "library",
+      "version": "3.0.0"
+    },
+    {
+      "bom-ref": "pkg:npm/debug@4.4.3",
+      "name": "debug",
+      "purl": "pkg:npm/debug@4.4.3",
+      "type": "library",
+      "version": "4.4.3"
+    },
+    {
+      "bom-ref": "pkg:npm/event-target-shim@5.0.1",
+      "name": "event-target-shim",
+      "purl": "pkg:npm/event-target-shim@5.0.1",
+      "type": "library",
+      "version": "5.0.1"
+    },
+    {
+      "bom-ref": "pkg:npm/grammy@1.48.0",
+      "name": "grammy",
+      "purl": "pkg:npm/grammy@1.48.0",
+      "type": "library",
+      "version": "1.48.0"
+    },
+    {
+      "bom-ref": "pkg:npm/ms@2.1.3",
+      "name": "ms",
+      "purl": "pkg:npm/ms@2.1.3",
+      "type": "library",
+      "version": "2.1.3"
+    },
+    {
+      "bom-ref": "pkg:npm/node-fetch@2.7.0",
+      "name": "node-fetch",
+      "purl": "pkg:npm/node-fetch@2.7.0",
+      "type": "library",
+      "version": "2.7.0"
+    },
+    {
+      "bom-ref": "pkg:npm/tr46@0.0.3",
+      "name": "tr46",
+      "purl": "pkg:npm/tr46@0.0.3",
+      "type": "library",
+      "version": "0.0.3"
+    },
+    {
+      "bom-ref": "pkg:npm/typescript@5.7.2",
+      "name": "typescript",
+      "purl": "pkg:npm/typescript@5.7.2",
+      "type": "library",
+      "version": "5.7.2"
+    },
+    {
+      "bom-ref": "pkg:npm/undici-types@6.21.0",
+      "name": "undici-types",
+      "purl": "pkg:npm/undici-types@6.21.0",
+      "type": "library",
+      "version": "6.21.0"
+    },
+    {
+      "bom-ref": "pkg:npm/webidl-conversions@3.0.1",
+      "name": "webidl-conversions",
+      "purl": "pkg:npm/webidl-conversions@3.0.1",
+      "type": "library",
+      "version": "3.0.1"
+    },
+    {
+      "bom-ref": "pkg:npm/whatwg-url@5.0.0",
+      "name": "whatwg-url",
+      "purl": "pkg:npm/whatwg-url@5.0.0",
+      "type": "library",
+      "version": "5.0.0"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "project",
+      "name": "AI assistant",
+      "type": "application",
+      "version": "0.1.0"
+    },
+    "tools": [
+      {
+        "name": "BotForge Studio",
+        "vendor": "BotForge",
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "specVersion": "1.5",
+  "version": 1
+}

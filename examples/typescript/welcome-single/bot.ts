@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage as HttpRequest, type ServerResponse } from "node:http";
 import { createConnection } from "node:net";
 import { pathToFileURL } from "node:url";
-import { Bot, InlineKeyboard } from "grammy";
+import { Bot, InlineKeyboard, webhookCallback } from "grammy";
 
 // Shared data types and transport contract for the generated bot.
 export interface User {
@@ -392,6 +392,31 @@ interface RedisTarget {
 type RedisReply = string | number | null | RedisReply[];
 
 const UPDATE_QUEUE = "botforge:welcome_bot:updates";
+const SEEN_UPDATES = new Map<string, number>();
+const SEEN_UPDATE_LIMIT = 4096;
+const SEEN_UPDATE_TTL_MS = 86_400_000;
+
+export function resolveTransport(configured: string, envValue?: string): "polling" | "webhook" {
+  const raw = envValue !== undefined ? envValue : (process.env["BOTFORGE_TRANSPORT"] ?? "");
+  const override = raw.trim().toLowerCase();
+  if (override === "polling" || override === "webhook") return override;
+  return configured === "webhook" ? "webhook" : "polling";
+}
+
+export function isDuplicateUpdate(key: string): boolean {
+  if (!key) return false;
+  const now = Date.now();
+  const seenAt = SEEN_UPDATES.get(key);
+  if (seenAt !== undefined && now - seenAt < SEEN_UPDATE_TTL_MS) return true;
+  SEEN_UPDATES.set(key, now);
+  if (SEEN_UPDATES.size > SEEN_UPDATE_LIMIT) {
+    const stale = [...SEEN_UPDATES.entries()]
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, SEEN_UPDATES.size - SEEN_UPDATE_LIMIT);
+    for (const [staleKey] of stale) SEEN_UPDATES.delete(staleKey);
+  }
+  return false;
+}
 
 function redisTarget(): RedisTarget | null {
   const raw = (process.env["BOTFORGE_REDIS_URL"] ?? "").trim();
@@ -506,6 +531,17 @@ async function queueEnqueue(event: QueuedEvent): Promise<boolean> {
   if (!claim.ok) return false;
   const isNew = typeof claim.reply === "string" && claim.reply.toUpperCase() === "OK";
   if (!isNew) return true;
+  const maxDepthRaw = Number((process.env["BOTFORGE_QUEUE_MAX"] ?? "10000").trim());
+  const maxDepth = Number.isFinite(maxDepthRaw) && maxDepthRaw >= 1 ? Math.trunc(maxDepthRaw) : 10000;
+  const depthResult = await redisCommand(["LLEN", UPDATE_QUEUE]);
+  const depth = depthResult.ok && typeof depthResult.reply === "number" ? depthResult.reply : 0;
+  if (!depthResult.ok || depth >= maxDepth) {
+    await redisCommand(["DEL", seenKey]);
+    if (depthResult.ok && depth >= maxDepth) {
+      logStructured("warn", "queue.backpressure", { depth, maxDepth });
+    }
+    return false;
+  }
   const push = await redisCommand(["RPUSH", UPDATE_QUEUE, JSON.stringify(event)]);
   if (!push.ok) {
     await redisCommand(["DEL", seenKey]);
@@ -751,6 +787,10 @@ export function buildBot(token: string): Bot {
       trigger = message.text;
     }
     if (!trigger || !sender) return;
+    if (isDuplicateUpdate(`message:${message.chat.id}:${message.message_id}`)) {
+      logStructured("info", "update.duplicate", { kind: "message" });
+      return;
+    }
     const user = buildUser(sender);
     await dispatchQueuedEvent({
       key: `message:${message.chat.id}:${message.message_id}`,
@@ -775,6 +815,10 @@ export function buildBot(token: string): Bot {
     const data = query?.data;
     if (!query || !from || !data || chatId === undefined) return;
     await ctx.answerCallbackQuery();
+    if (isDuplicateUpdate(`callback:${query.id}`)) {
+      logStructured("info", "update.duplicate", { kind: "callback" });
+      return;
+    }
     const user = buildUser(from);
     await dispatchQueuedEvent({
       key: `callback:${query.id}`,
@@ -796,6 +840,10 @@ export function buildBot(token: string): Bot {
       .map((item) => ("emoji" in item ? item.emoji : undefined))
       .find((value) => value !== undefined);
     if (!from || !emoji) return;
+    if (isDuplicateUpdate(`reaction:${reaction.chat.id}:${reaction.message_id}:${emoji}`)) {
+      logStructured("info", "update.duplicate", { kind: "reaction" });
+      return;
+    }
     const user = buildUser(from);
     await dispatchQueuedEvent({
       key: `reaction:${reaction.chat.id}:${reaction.message_id}:${emoji}`,
@@ -814,6 +862,10 @@ export function buildBot(token: string): Bot {
     const answer = ctx.pollAnswer;
     const from = answer.user;
     if (!from) return;
+    if (isDuplicateUpdate(`poll:${answer.poll_id}:${from.id}`)) {
+      logStructured("info", "update.duplicate", { kind: "poll" });
+      return;
+    }
     const user = buildUser(from);
     await dispatchQueuedEvent({
       key: `poll:${answer.poll_id}:${user.id}`,
@@ -838,8 +890,70 @@ export async function main(): Promise<void> {
     "Missing TELEGRAM_BOT_TOKEN. Copy .env.example to .env and set your bot token.",
   );
   const bot = buildBot(token);
-  logStructured("info", "bot.starting", { transport: "polling" });
-  await bot.start();
+  const configuredTransport = "polling";
+  const transport = resolveTransport(configuredTransport);
+  if (transport === "webhook") {
+    try {
+      const baseUrl = requireEnv(
+        "WEBHOOK_BASE_URL",
+        "https://example.com",
+        "Missing WEBHOOK_BASE_URL. Set it in .env to run webhook mode.",
+      );
+      const path = (process.env["WEBHOOK_PATH"] ?? "/telegram").trim() || "/telegram";
+      const secret = (process.env["WEBHOOK_SECRET"] ?? "").trim();
+      const port = Number(process.env["PORT"] ?? "8080");
+      if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error("Invalid PORT");
+      const callback = webhookCallback(bot, "http", secret ? { secretToken: secret } : undefined);
+      const server = createServer((request, response) => {
+        void (async () => {
+          if (activeOpsHandler && (await activeOpsHandler(request, response))) return;
+          await callback(request, response);
+        })().catch((error: unknown) => {
+          logStructured("error", "webhook.request_failed", { error: error instanceof Error ? error.message : "unknown" });
+          if (!response.headersSent) sendJson(response, 500, { ok: false, error: "internal" });
+        });
+      });
+      await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(port, "0.0.0.0", resolve); });
+      try {
+        await bot.api.setWebhook(`${baseUrl.replace(/\/+$/, "")}${path}`, secret ? { secret_token: secret } : undefined);
+      } catch (error) {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+        throw error;
+      }
+      logStructured("info", "webhook.listening", { port });
+      await new Promise<void>((resolve) => {
+        let stopping = false;
+        const shutdown = () => {
+          if (stopping) return;
+          stopping = true;
+          logStructured("info", "bot.shutdown", { transport: "webhook" });
+          server.close(() => resolve());
+        };
+        process.once("SIGINT", shutdown);
+        process.once("SIGTERM", shutdown);
+      });
+      await bot.stop().catch(() => undefined);
+      return;
+    } catch (error: unknown) {
+      logStructured("warn", "transport.failover", { from_transport: "webhook", to_transport: "polling", reason: error instanceof Error ? error.message : "unknown" });
+    }
+  }
+  await new Promise<void>((resolve) => {
+    let stopping = false;
+    const shutdown = () => {
+      if (stopping) return;
+      stopping = true;
+      logStructured("info", "bot.shutdown", { transport: "polling" });
+      void bot.stop().catch(() => undefined).finally(() => resolve());
+    };
+    process.once("SIGINT", shutdown);
+    process.once("SIGTERM", shutdown);
+    logStructured("info", "bot.starting", { transport: "polling" });
+    void bot.start().catch((error: unknown) => {
+      logStructured("error", "polling.failed", { reason: error instanceof Error ? error.message : "unknown" });
+      resolve();
+    });
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

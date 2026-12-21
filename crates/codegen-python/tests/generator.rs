@@ -372,6 +372,17 @@ fn committed_examples_match_generator() {
     let single_expected = file_map(&generate(&ir, &single_options).unwrap());
     assert_eq!(read_tree(&root.join("welcome-single")), single_expected);
 
+    let conformance_ir =
+        migrate_json(include_str!("../../../fixtures/ir/conformance-suite.json")).unwrap();
+    let conformance_files = file_map(&generate(&conformance_ir, &single_options).unwrap());
+    assert_eq!(read_tree(&root.join("conformance")), conformance_files);
+    for path in ["requirements.lock", "sbom.cdx.json"] {
+        assert!(conformance_files.contains_key(path), "missing {path}");
+    }
+    assert!(file(&conformance_files, "requirements.lock").contains("aiogram==3.34.0"));
+    assert!(file(&conformance_files, "sbom.cdx.json").contains("\"bomFormat\": \"CycloneDX\""));
+    assert!(!conformance_files.contains_key("Dockerfile"));
+
     let multi_options = ExportOptions {
         output_mode: OutputMode::MultiFile,
         structure: FolderStructure::Package,
@@ -801,4 +812,30 @@ asyncio.run(main())
         &["-m", "unittest", "discover", "-s", "tests", "-v"],
     );
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn stage_25_runtime_hardening_and_supply_chain_are_generated() {
+    let files = generate(&sample_ir(), &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.py");
+    for needle in [
+        "def resolve_transport",
+        "def _is_duplicate_update",
+        "async def _run_polling",
+        "transport.failover",
+        "bot.shutdown",
+        "BOTFORGE_TRANSPORT",
+        "update.duplicate",
+        "BOTFORGE_QUEUE_MAX",
+        "queue.backpressure",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in generated Python"
+        );
+    }
+    assert_eq!(file(&map, "requirements.txt"), "aiogram==3.34.0\n");
+    assert!(file(&map, "requirements.lock").contains("aiohttp=="));
+    assert!(file(&map, "sbom.cdx.json").contains("pkg:pypi/aiogram@3.34.0"));
 }

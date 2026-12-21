@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-21T17:16:12.561Z",
+  "platform": "linux",
+  "node": "v22.23.5",
+  "bots": {
+    "python": "examples/python/welcome-single",
+    "typescript": "examples/typescript/welcome-single/dist/bot.js",
+    "rust": "target/rust-export/debug/botforge-load-runner"
+  },
+  "results": [
+    {
+      "backend": "python",
+      "updates": 1000,
+      "wallMs": 1.504,
+      "cpuMs": 1.513,
+      "msPerUpdate": 0.0015,
+      "peakRssKb": 20492,
+      "messages": 1000
+    },
+    {
+      "backend": "typescript",
+      "updates": 1000,
+      "wallMs": 2.23,
+      "cpuMs": 2.267,
+      "msPerUpdate": 0.0022,
+      "peakRssKb": 76656,
+      "messages": 1000
+    },
+    {
+      "backend": "rust",
+      "cpuMs": 0,
+      "messages": 1000,
+      "msPerUpdate": 0.0014,
+      "peakRssKb": 3456,
+      "updates": 1000,
+      "wallMs": 1.419
+    },
+    {
+      "backend": "python",
+      "updates": 10000,
+      "wallMs": 29.865,
+      "cpuMs": 29.867,
+      "msPerUpdate": 0.003,
+      "peakRssKb": 20680,
+      "messages": 10000
+    },
+    {
+      "backend": "typescript",
+      "updates": 10000,
+      "wallMs": 38.46,
+      "cpuMs": 67.987,
+      "msPerUpdate": 0.0038,
+      "peakRssKb": 75564,
+      "messages": 10000
+    },
+    {
+      "backend": "rust",
+      "cpuMs": 10,
+      "messages": 10000,
+      "msPerUpdate": 0.0014,
+      "peakRssKb": 3472,
+      "updates": 10000,
+      "wallMs": 14.167
+    }
+  ]
+}

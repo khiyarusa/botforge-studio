@@ -12,9 +12,9 @@ env_logger = "0.11"
 log = "0.4"
 chrono = "0.4"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "io-util"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "io-util", "signal"] }
 axum = "0.8"
-teloxide = { version = "0.17.0", default-features = false, features = ["rustls"] }
+teloxide = { version = "0.17.0", default-features = false, features = ["rustls", "webhooks-axum"] }
 url = "2"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 serde_json = "1"
