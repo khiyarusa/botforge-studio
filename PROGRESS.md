@@ -1077,8 +1077,10 @@
 - اسکرین‌شات‌ها ✅ — **۴۶ PNG** شامل ۸ جدید EN/FA/جامعه؛ RTL عربی بررسی شد.
 - repo audit/restore drill ✅؛ فایل‌های CI همگام (`diff -q`).
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار commit و اجرای CI لینوکس + Windows build.
+### شاهد CI (commit `82991fb`)
+- CI لینوکس ✅ — run `50915535328` (Docs با locale audit/plain-language/restore drill/OSV، Frontend با ۲۹۹ تست TS + build + budgets + ساخت فقط با کیبورد + axe-core روی ۱۳ صفحه + ۴۶ اسکرین‌شات + walkthrough + quest، Rust fmt/clippy/tests، Python/TypeScript/Rust exports همه سبز).
+- Windows build ✅ — run `50915535421`.
+- رفع دو خطای اجرای اول CI: ایجاد پوشه گزارش‌ها در `keyboard_build.mjs`/`axe_checks.mjs` (`mkcore`/`mkdirSync recursive`) و مقاوم‌سازی اسکریپت بوم کیبورد با انتظار برای فوکوس/انتخاب بلوک/اعلان اتصال و پاک‌کردن فیلد با Backspace؛ اجرای محلی ۳ بار پشت‌سرهم سبز.
 
 ### عمداً به مرحله بعد ماند
 - زبان‌های جامعه فعلاً ۸۶ رشته هسته را ترجمه می‌کنند و بقیه از انگلیسی می‌آیند (الگوی مشارکت مرحله‌به‌مرحله)؛ اضافه‌کردن زبان بیشتر فقط با فایل JSON و بدون تغییر کد ممکن است.
