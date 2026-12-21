@@ -13,5 +13,4 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
-examples/rust/**/Cargo.lock
 scripts/behavior/rust_runner/Cargo.lock
