@@ -653,3 +653,26 @@
 
 ### عمداً به مرحله بعد ماند
 - پشتیبانی کامل Discord Gateway/Slash Commands (نیاز به توکن زنده و کتابخانه discord)، بازی دوبعدی پیشرفته‌تر/رندر گرافیکی واقعی و بازارچه/امضای افزونه‌ها → مراحل ۱۵ و ۱۶؛ در این مرحله پک‌های وب‌هوک دیسکورد، JSON، بازی دوبعدی AABB و سیستم افزونه ماکروی امن با مستند کامل تحویل شد.
+
+## مرحله ۱۵ — جامعه و بازارچه قالب
+
+### کارهای انجام‌شده
+- **مدل گالری و اسکن امنیتی:** `apps/studio/src/community/model.ts` با `validateTemplatePackage`, `createTemplatePackage`, `scanSharedText`, `load/saveCommunityItems`, `rateItem`, `averageRating`, `slugId`؛ فرمت `botforge.template.v1` شامل فقط متادیتا و IR معتبر؛ رد فیلد ناشناخته، حجم >۴۰۰KB/۵۰۰ بلوک، بلوک خطرناک، سکرت/Bearer/کلید خصوصی، `<script>`/HTML/`eval`، آدرس با رمز یا `file://`؛ اسکن مشترک برای افزونه `botforge.plugin.v1`؛ اعتبارسنجی مجدد هنگام بارگذاری `localStorage`.
+- **گالری جامعه UI:** `apps/studio/src/components/CommunityView.tsx` با پنج قالب منتخب و امتیاز اولیه، ستاره‌دهی ۱–۵ ذخیره‌شده در `botforge.community.ratings.v1`، استفاده یک‌کلیکی از قالب به‌عنوان پروژه واقعی (`irToWorkspaceState` + `createProjectFile`)، اشتراک پروژه فعلی (انتخاب پروژه، نویسنده/توضیح، آماده‌سازی/دانلود/کپی/انتشار محلی در `botforge.community.items.v1`)، واردکردن قالب/افزونه از متن یا فایل، کارت‌های نمایشگاه/چالش و لینک‌های حاکمیت؛ دسترسی از `TemplatesView` با دکمه «بازکردن گالری جامعه» و view جدید `community` در App.
+- **نصب افزونه اشتراکی:** کارت افزونه گالری با همان `onInstallPlugin` امن App (اعتبارسنج مرحله ۱۴) نصب می‌شود.
+- **حاکمیت/مشارکت:** `COMMUNITY.md`, `docs/27-community-governance.md`, `docs/28-community-showcase.md`, به‌روزرسانی `CONTRIBUTING.md` و سه فرم Issue در `.github/ISSUE_TEMPLATE/` (`good-first-issue`, `template_proposal`, `translation`)؛ نقشه راه عمومی و `DECISIONS.md` مرجع تصمیم‌ها؛ مسیر ادامه بدون صاحب‌یگانه.
+- **مستندات:** `README.md`, `README.fa.md`, `CHANGELOG.md`, `DECISIONS.md` و `PROGRESS.md` به‌روز شدند.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۴۸ تست TS پاس (۱۳۷ `apps/studio` شامل ۹ تست مدل/UI/حاکمیت جامعه؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۱۵ — جامعه و بازارچه قالب:**
+  - گالری جامعه داخل اپ (`CommunityView`) با پنج قالب منتخب، امتیازدهی ۱ تا ۵ ستاره ذخیره‌شده محلی، «استفاده از قالب» یک‌کلیکی برای ساخت پروژه واقعی، نمایشگاه و چالش ماهانه و لینک‌های حاکمیت.
+  - اشتراک امن قالب با فرمت `botforge.template.v1` (فقط متادیتا + IR هسته، بدون workspace/سکرت) در `apps/studio/src/community/model.ts`: اعتبارسنجی فرمت/فیلد/اندازه (حداکثر ۴۰۰KB و ۵۰۰ بلوک)، اعتبار IR، رد بلوک خطرناک، اسکن الگوهای سکرت/Bearer/کلید خصوصی، اسکریپت/HTML، آدرس با رمز/user:pass و فیلد ناشناخته؛ آماده‌سازی/دانلود/کپی/انتشار محلی و واردکردن قالب یا افزونه از متن/فایل با پیام‌های ساده انگلیسی/فارسی.
+  - نصب افزونه‌های اشتراکی از گالری با همان اعتبارسنج امن و ذخیره امن `localStorage` (`botforge.community.items.v1` و `botforge.community.ratings.v1`) با نادیده‌گرفتن ورودی خراب.
+  - حاکمیت و مشارکت: `COMMUNITY.md`، `docs/27-community-governance.md`، `docs/28-community-showcase.md`، به‌روزرسانی `CONTRIBUTING.md` و فرم‌های Issue (`good-first-issue`, `template_proposal`, `translation`)؛ مسیر مشارکت بدون سکرت، چرخش نگه‌دارنده و ادامه جامعه بدون صاحب‌یگانه.
+  - تست‌های `community/model.test.ts` (۶ تست)، `community/CommunityView.test.tsx` (۳ تست UI) و `community/governance.test.ts` (سند/امنیت)؛ مجموع ۱۴۸ تست TS و ۴۶ تست Rust پاس.
 - **مرحله ۱۴ — پک‌های توسعه:**
   - ۱۱ بلوک جدید (مجموع ۱۰۱) در سه دسته/پک: دیسکورد (`discord_webhook`, `discord_embed` با وب‌هوک `.env`)، اتوماسیون/API (`json_get`, `json_make`) و بازی دوبعدی (`scene_set_background`, `sprite_create`, `sprite_move`, `sprite_touching`, `sprite_position`, `scene_add_score`, `scene_score`) در Rust IR، کاتالوگ TS، localeها، شبیه‌ساز و هر سه خروجی Python/TypeScript/Rust.
   - شبیه‌ساز با `SceneState` زنده (پس‌زمینه، شخصیت‌ها، برخورد AABB، امتیاز) و پشتیبانی Discord/JSON؛ تست‌های قالب‌های `discord-alerts`, `automation-demo`, `game2d-demo` و نمونه‌های طلایی سه‌زبانه در CI.

@@ -7,9 +7,10 @@ import { PageHeader } from "./PageHeader";
 interface TemplatesViewProps {
   onBack: () => void;
   onUse: (source: StarterSource) => void;
+  onCommunity: () => void;
 }
 
-export function TemplatesView({ onBack, onUse }: TemplatesViewProps) {
+export function TemplatesView({ onBack, onUse, onCommunity }: TemplatesViewProps) {
   const { t } = useI18n();
 
   const items: StarterViewItem[] = [
@@ -148,6 +149,13 @@ export function TemplatesView({ onBack, onUse }: TemplatesViewProps) {
             </button>
           </article>
         ))}
+      </div>
+
+      <div className="view-actions">
+        <button type="button" className="secondary-button" onClick={onCommunity}>
+          <Icon name="examples" size={18} />
+          <span>{t.templates.communityButton}</span>
+        </button>
       </div>
     </div>
   );

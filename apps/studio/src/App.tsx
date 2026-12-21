@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { AdvancedPanel } from "./components/AdvancedPanel";
+import { CommunityView } from "./components/CommunityView";
 import { ExamplesView } from "./components/ExamplesView";
 import { Header } from "./components/Header";
 import { HomeView } from "./components/HomeView";
@@ -43,12 +44,14 @@ import {
 } from "./packs/registry";
 import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
 import type { StarterSource } from "./starters";
-import { templateDatabase, templateWorkspaceState } from "./templates";
+import type { TemplatePackage } from "./community/model";
+import { irToWorkspaceState, templateDatabase, templateWorkspaceState } from "./templates";
 
 type View =
   | { name: "home" }
   | { name: "new"; source?: StarterSource }
   | { name: "templates" }
+  | { name: "community" }
   | { name: "examples" }
   | { name: "learn" }
   | { name: "recent" }
@@ -76,6 +79,8 @@ interface StudioFrameProps {
   onHome: () => void;
   onNewProject: () => void;
   onTemplates: () => void;
+  onCommunity: () => void;
+  onUseCommunityTemplate: (pkg: TemplatePackage) => void;
   onExamples: () => void;
   onLearn: () => void;
   onContinue: () => void;
@@ -108,6 +113,8 @@ function StudioFrame({
   onHome,
   onNewProject,
   onTemplates,
+  onCommunity,
+  onUseCommunityTemplate,
   onExamples,
   onLearn,
   onContinue,
@@ -174,7 +181,18 @@ function StudioFrame({
           />
         ) : null}
 
-        {view.name === "templates" ? <TemplatesView onBack={onHome} onUse={onUseStarter} /> : null}
+        {view.name === "templates" ? (
+          <TemplatesView onBack={onHome} onUse={onUseStarter} onCommunity={onCommunity} />
+        ) : null}
+
+        {view.name === "community" ? (
+          <CommunityView
+            onBack={onHome}
+            projects={projects}
+            onUseTemplate={onUseCommunityTemplate}
+            onInstallPlugin={onInstallPlugin}
+          />
+        ) : null}
 
         {view.name === "examples" ? (
           <ExamplesView
@@ -335,6 +353,22 @@ export function App() {
     setView({ name: "new", source });
   }
 
+  function handleUseCommunityTemplate(pkg: TemplatePackage) {
+    const now = new Date().toISOString();
+    const project: ProjectSummary = {
+      id: createProjectId(),
+      name: pkg.name,
+      sourceKind: "template",
+      sourceId: pkg.id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const workspace = irToWorkspaceState(pkg.ir);
+    saveProjectDocument(createProjectFile(project, workspace, [], now, pkg.ir.database));
+    commitProjects((current) => upsertProject(current, project));
+    setView({ name: "workspace", projectId: project.id, session: 0 });
+  }
+
   function handleStartLesson(lessonId: string, projectName: string) {
     const lesson = getLesson(lessonId);
     if (!lesson) {
@@ -437,6 +471,8 @@ export function App() {
         onHome={() => setView({ name: "home" })}
         onNewProject={() => setView({ name: "new" })}
         onTemplates={() => setView({ name: "templates" })}
+        onCommunity={() => setView({ name: "community" })}
+        onUseCommunityTemplate={handleUseCommunityTemplate}
         onExamples={() => setView({ name: "examples" })}
         onLearn={() => setView({ name: "learn" })}
         onContinue={handleContinue}

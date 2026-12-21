@@ -37,3 +37,11 @@ cargo test --workspace
 ```
 
 CI must be green before the next stage starts.
+
+## Community contributions (stage 15)
+
+- Start with a `good first issue` or `help wanted` issue; issue forms for bugs, templates/plugins, translations and good first tasks live in `.github/ISSUE_TEMPLATE/`.
+- Never include secrets, `.env` values, tokens or private chats in issues, templates, plugins or commits. Use the in-app **Advanced → Report a bug** report (secrets are scrubbed) or the forms.
+- Templates are shared through **Community gallery → Share your template**; the security scanner in `apps/studio/src/community/model.ts` blocks secrets, scripts, private URLs, dangerous blocks, oversized/invalid IR and unknown fields before publishing.
+- Plugins/blocks follow `docs/15-plugin-system.md` (`botforge.plugin.v1`, declarative statement macros only) and install through **Advanced → Packs & plugins**.
+- Translations edit `apps/studio/src/locales/en.json`/`fa.json` keeping key and placeholder parity; see `docs/27-community-governance.md` and `COMMUNITY.md` for maintainer rotation, decisions, moderation and continuity (the project can continue without a single owner).
