@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-21T11:17:55.395Z",
+  "passed": true,
+  "browser": "161.0.8219.4",
+  "platform": "win32",
+  "target": {
+    "underTenMinutes": true,
+    "limitMs": 600000
+  },
+  "locales": {
+    "en": {
+      "passed": true,
+      "totalMs": 2042,
+      "taskMs": 506,
+      "underTenMinutes": true,
+      "direction": "ltr",
+      "steps": [
+        {
+          "name": "home opens",
+          "atMs": 1439,
+          "detail": ""
+        },
+        {
+          "name": "learn page and quest map visible",
+          "atMs": 1532,
+          "detail": ""
+        },
+        {
+          "name": "hello quest opened",
+          "atMs": 1704,
+          "detail": ""
+        },
+        {
+          "name": "real simulator highlighted for the action step",
+          "atMs": 1809,
+          "detail": ""
+        },
+        {
+          "name": "bot answered /start and quest advanced",
+          "atMs": 1949,
+          "detail": ""
+        },
+        {
+          "name": "quest completed with XP and badge",
+          "atMs": 2038,
+          "detail": "506 ms"
+        }
+      ],
+      "persistedQuestState": {
+        "xp": 30,
+        "completedTours": [
+          "quest:hello"
+        ],
+        "badges": [
+          "hello-star"
+        ],
+        "activeTourId": null,
+        "activeStepIndex": 0,
+        "activeProjectId": null
+      }
+    },
+    "fa": {
+      "passed": true,
+      "totalMs": 1981,
+      "taskMs": 496,
+      "underTenMinutes": true,
+      "direction": "rtl",
+      "steps": [
+        {
+          "name": "home opens",
+          "atMs": 1407,
+          "detail": ""
+        },
+        {
+          "name": "learn page and quest map visible",
+          "atMs": 1483,
+          "detail": ""
+        },
+        {
+          "name": "hello quest opened",
+          "atMs": 1648,
+          "detail": ""
+        },
+        {
+          "name": "real simulator highlighted for the action step",
+          "atMs": 1763,
+          "detail": ""
+        },
+        {
+          "name": "bot answered /start and quest advanced",
+          "atMs": 1914,
+          "detail": ""
+        },
+        {
+          "name": "quest completed with XP and badge",
+          "atMs": 1979,
+          "detail": "496 ms"
+        }
+      ],
+      "persistedQuestState": {
+        "xp": 30,
+        "completedTours": [
+          "quest:hello"
+        ],
+        "badges": [
+          "hello-star"
+        ],
+        "activeTourId": null,
+        "activeStepIndex": 0,
+        "activeProjectId": null
+      }
+    }
+  }
+}

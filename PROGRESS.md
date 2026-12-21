@@ -910,8 +910,13 @@
 - `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری.
 - اسکن سکرت محلی ✅ — صفر مورد.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI لینوکس و Windows build (شامل walkthrough زمان‌دار EN/FA).
+### شاهد CI (commit `f0a781f`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50788476805](https://github.com/khiyarusa/botforge-studio/actions/runs/50788476805)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۲۱۹ تست TS (شامل ۳۱ تور × ۲ زبان end-to-end در UI)، گیت بودجه (ورودی ۱۰۴٬۳۷۸ gzip، JS کل ۴۱۸٬۴۹۷، CSS ۲۰٬۳۱۹)، ۱۸ اسکرین‌شات EN/FA RTL، walkthrough زمان‌دار EN/FA و artifact `stage22-evidence`
+  - Rust format, clippy and tests ✅ — ۶۰ تست Rust شامل اعتبارسنجی/خروجی سه‌زبانه همه ۲۲ قالب (از جمله سه قالب جدید)
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50788476897](https://github.com/khiyarusa/botforge-studio/actions/runs/50788476897)؛ نصب‌کننده NSIS و تست نصب تمیز سبز + walkthrough زمان‌دار ویندوز: EN ۲٫۰۴s کل (۰٫۵۱s مأموریت)، FA RTL ۱٫۹۸s کل (۰٫۵۰s مأموریت)؛ artifact `stage22-windows-evidence` شامل `docs/usability/stage-22-beginner-report-windows.json`.
 
 ### عمداً به مرحله بعد ماند
 - ترجمه جامعه/بازخورد ترجمه درون‌برنامه‌ای و تورهای تصویری human-recorded به مرحله ۲۷ (دسترسی‌پذیری/i18n) موکول شد؛ در این مرحله JSON نسخه‌دار EN/FA + تست برابری locale و walkthrough EN/FA فراهم شد.

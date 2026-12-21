@@ -34,3 +34,7 @@ This is an automated, repeatable timing of the critical path; it is not a substi
 ## Every tutorial, not only this one
 
 `TutorialsEN.test.tsx` and `TutorialsFA.test.tsx` drive **all** tutorial content end-to-end in the real UI in both languages: six guided lessons, three quests (including real simulator/canvas action steps) and all 22 example-gallery guided tours. Data tests also simulate every gallery/quest command against its template to ensure the expected reply exists before a learner ever sees it.
+
+## Windows CI result
+
+`docs/usability/stage-22-beginner-report-windows.json` — passed on GitHub Actions `windows-latest` (Chromium 161 headless, `win32`): EN 2.04 s total / 0.51 s quest task; FA RTL 1.98 s total / 0.50 s quest task. Both are well inside the 10-minute target; the Windows artifact also includes the stage21 drag benchmark evidence.
