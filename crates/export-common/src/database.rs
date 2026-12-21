@@ -300,6 +300,7 @@ mod tests {
             ir_version: 1,
             project_id: "p".to_string(),
             name: "Db".to_string(),
+            mini_app: None,
             database: Some(ProjectDatabase {
                 engine: "postgres".to_string(),
                 schema_version: 2,

@@ -23,6 +23,7 @@ interface SimulatorPanelProps {
   getIr: () => ProjectIr;
   activeBlockName: string | null;
   onActiveBlockChange: (blockId: string | null) => void;
+  hasMiniApp?: boolean;
 }
 
 interface PendingRun {
@@ -34,6 +35,7 @@ export function SimulatorPanel({
   getIr,
   activeBlockName,
   onActiveBlockChange,
+  hasMiniApp = false,
 }: SimulatorPanelProps) {
   const { t, number } = useI18n();
   const [groupMode, setGroupMode] = useState(false);
@@ -46,6 +48,7 @@ export function SimulatorPanel({
   const [service, setService] = useState<ServiceState>(() => createServiceState());
   const [scene, setScene] = useState<SceneState>(() => createSceneState());
   const [input, setInput] = useState("");
+  const [miniAppScore, setMiniAppScore] = useState("12");
   const [pending, setPending] = useState<PendingRun | null>(null);
   const nextIdRef = useRef(1);
 
@@ -72,7 +75,7 @@ export function SimulatorPanel({
     };
   }
 
-  function submitInput(text: string, button?: ChatButton) {
+  function submitInput(text: string, button?: ChatButton, miniAppData?: string) {
     const trimmed = text.trim();
     if (!trimmed) {
       return;
@@ -81,7 +84,11 @@ export function SimulatorPanel({
     const base = baseState();
     const result = runSimulation(
       getIr(),
-      { text: trimmed, ...(button ? { button } : {}) },
+      {
+        text: trimmed,
+        ...(button ? { button } : {}),
+        ...(miniAppData !== undefined ? { miniAppData } : {}),
+      },
       {
         groupMode,
         admin,
@@ -129,7 +136,25 @@ export function SimulatorPanel({
   }
 
   function handleButton(button: ChatButton) {
+    if (button.webApp) {
+      const base = baseState();
+      const systemMessage: ChatMessage = {
+        id: `msg-${nextIdRef.current}`,
+        sender: "system",
+        text: t.simulator.miniAppOpened,
+      };
+      nextIdRef.current += 1;
+      setChat([...base.messages, systemMessage]);
+      return;
+    }
     submitInput(button.text, button);
+  }
+
+  function submitMiniAppScore() {
+    const parsed = Number(miniAppScore);
+    const score = Number.isFinite(parsed) ? Math.min(100000, Math.max(0, Math.round(parsed))) : 0;
+    const duration = getIr().miniApp?.durationSeconds ?? 15;
+    submitInput("[mini_app]", undefined, JSON.stringify({ v: 1, game: "tap", score, duration }));
   }
 
   function applyStep(step: SimulationResult["steps"][number]) {
@@ -231,6 +256,7 @@ export function SimulatorPanel({
     nextIdRef.current = createSimulatorState().nextMessageId;
     onActiveBlockChange(null);
     setInput("");
+    setMiniAppScore("12");
   }
 
   const pendingCount = pending ? pending.result.steps.length - pending.index : 0;
@@ -270,6 +296,27 @@ export function SimulatorPanel({
         </label>
         <small>{t.simulator.adminHint}</small>
       </div>
+
+      {hasMiniApp ? (
+        <div className="simulator-miniapp">
+          <div className="field">
+            <label htmlFor="simulator-miniapp-score">{t.simulator.miniAppScoreLabel}</label>
+            <input
+              id="simulator-miniapp-score"
+              type="number"
+              min={0}
+              max={100000}
+              step={1}
+              value={miniAppScore}
+              onChange={(event) => setMiniAppScore(event.target.value)}
+            />
+          </div>
+          <button type="button" className="secondary-button" onClick={submitMiniAppScore}>
+            {t.simulator.miniAppSend}
+          </button>
+          <p className="simulator-miniapp-hint">{t.simulator.miniAppHint}</p>
+        </div>
+      ) : null}
 
       <div className="chat-log" role="log" aria-live="polite" aria-label={t.simulator.title}>
         {chat.length === 0 ? <p className="side-empty">{t.simulator.emptyChat}</p> : null}

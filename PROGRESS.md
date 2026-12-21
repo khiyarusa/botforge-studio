@@ -724,3 +724,28 @@
 
 ### عمداً به مرحله بعد ماند
 - اجرای زنده AI آنلاین با کلید واقعی در CI (تست‌ها با fetch ساختگی/آفلاین‌اند و هیچ سکرتی در CI نیست)، ذخیره کلید در گاوصندوق روی لینوکس و همکاری هم‌زمان چندکاربره/سرور → مراحل بعد؛ در این مرحله برنامه‌ریز آفلاین، گاوصندوق ویندوز/مک، تاریخچه/تفاوت/نظر و تأیید اجباری Apply تحویل شد.
+
+## مرحله ۱۷ — مینی‌اپ و ویجت
+
+### کارهای انجام‌شده
+- **مدل مینی‌اپ و بلوک‌ها:** `ProjectMiniApp` اختیاری در `crates/ir/src/model.rs` و `apps/studio/src/ir/types.ts` با اعتبارسنجی هم‌ارز TS/Rust (رنگ hex، زمان دور ۵–۱۲۰، امتیاز هر لمس ۱–۱۰۰، ظرفیت جدول ۱–۲۰، طول متن‌ها) و نرمال‌سازی امن `miniapp/model.ts`؛ سه بلوک جدید `send_mini_app`, `event_mini_app`, `mini_app_score` در Rust IR/کاتالوگ TS/localeها/فهرست ۱۰۴ بلوکی و fixture `block-types.json`.
+- **طراح بصری:** `apps/studio/src/components/MiniAppDialog.tsx` در هدر ویرایشگر با فیلدهای کامل، خطاهای دوزبانه، Reset/Escape و پیش‌نمایش زنده `renderMiniAppPreviewHtml` در `iframe sandbox="allow-scripts"` با CSP سخت‌گیرانه، escape کامل و بدون شبکه/اسکریپت خارجی/توکن؛ ذخیره در `IR.miniApp`، `.botforge` و تاریخچه نسخه‌ها (`createProjectFile`/`EditorView`/`templates.ts`/`App.tsx`).
+- **بازی HTML5:** تولید مشترک `crates/export-common/src/miniapp.rs` (`render_miniapp_html`, `has_mini_app_blocks`) و درج `miniapp/index.html` در هر سه تولیدکننده وقتی `miniApp.enabled` باشد؛ بازی self-contained با بوم سکه، امتیاز، زمان، دکمه‌ها، جدول امتیاز محلی و `Telegram.WebApp.sendData` فقط داخل تلگرام؛ CSP، escape، رنگ معتبر و محدودسازی امتیاز؛ بدون هیچ توکن/سکرت.
+- **اتصال امن سه زبان:** آداپتورهای Python/TypeScript/Rust فقط `message.web_app_data` را می‌پذیرند و متن چت/دکمه/callback نمی‌تواند `event_mini_app` را جعل کند؛ ترابری `sendMiniApp`/`send_mini_app` فقط آدرس `https://` عمومی تا ۲۰۴۸ کاراکتر بدون فاصله را می‌فرستد (WebAppInfo/webApp)؛ اعتبارسنجی JSON/اندازه/محدوده امتیاز و زمان در `validateMiniAppData`/`validate_mini_app_data`/`validate_mini_app_data` و شبیه‌ساز یکسان است؛ `mini_app_score` نامعتبر را ۰ می‌دهد.
+- **قالب/نمونه/شبیه‌ساز:** قالب `fixtures/templates/mini-app-game.json` و ثبت در TemplatesView/locales؛ نمونه‌های طلایی جدید `examples/{python,typescript,rust}/mini-app-game` با `miniapp/index.html` و تست‌های رفتاری؛ شبیه‌ساز با `miniAppData`، دکمه web_app و کنترل «ارسال امتیاز مینی‌اپ» با اعتبارسنجی و رد جعل `[mini_app]` و آدرس ناامن؛ ورودی‌های CI برای تست/کامپایل نمونه‌ها اضافه شد.
+- **تست‌ها و مستندات:** تست‌های `miniapp/model.test.ts` (۳)، `components/MiniAppDesigner.test.tsx` (۲)، تست جدید شبیه‌ساز (۱) و تست‌های تولیدکننده‌ها/`export-common` (۵ Rust)؛ مستند `docs/29-mini-apps-widgets.md`، به‌روزرسانی `docs/03-block-catalog.md` (۱۰۴ بلوک)، `docs/11-advanced-telegram.md`, `README.md`, `README.fa.md`, `CHANGELOG.md`, `DECISIONS.md`, `.prettierignore` (معاف‌کردن نمونه‌های طلایی Python/Rust از فرمت‌دهی HTML).
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۶۵ تست TS پاس (۱۵۵ `apps/studio` شامل ۶ تست جدید مینی‌اپ/شبیه‌ساز؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۵۱ تست Rust پاس.
+- نمونه `mini-app-game`: تست‌های Python (۴)، TypeScript (typecheck + ۴ تست) و Rust (clippy `-D warnings` + ۴ تست) محلی ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

@@ -21,9 +21,10 @@ export class Logic {
     text: string,
     user: User,
     transport: Transport,
-    options: { isButton?: boolean } = {},
+    options: { isButton?: boolean; miniAppData?: string } = {},
   ): Promise<void> {
     const isButton = options.isButton === true;
+    const isMiniApp = typeof options.miniAppData === "string";
     this.messageCounter += 1;
     this.currentUser = user;
     this.incoming = {
@@ -33,31 +34,31 @@ export class Logic {
     };
     const stripped = text.trim();
     const command = stripped.length > 0 ? (stripped.split(/\s+/)[0] ?? "") : "";
-    if (!isButton && command === "/start") {
+    if (!isButton && !isMiniApp && command === "/start") {
       await this.run_b_send_question(transport);
     }
-    if (!isButton && command === "/quiz") {
+    if (!isButton && !isMiniApp && command === "/quiz") {
       await this.run_b_send_question2(transport);
     }
-    if (isButton && text.trim().toLowerCase() === "4") {
+    if (!isMiniApp && isButton && text.trim().toLowerCase() === "4") {
       await this.run_b_reward_once(transport);
     }
-    if (isButton && text.trim().toLowerCase() === "5") {
+    if (!isMiniApp && isButton && text.trim().toLowerCase() === "5") {
       await this.run_b_send_wrong(transport);
     }
-    if (!isButton && command === "/daily") {
+    if (!isButton && !isMiniApp && command === "/daily") {
       await this.run_b_daily_reward(transport);
     }
-    if (!isButton && command === "/hit") {
+    if (!isButton && !isMiniApp && command === "/hit") {
       await this.run_b_lose_life(transport);
     }
-    if (!isButton && command === "/restore") {
+    if (!isButton && !isMiniApp && command === "/restore") {
       await this.run_b_restore_lives(transport);
     }
-    if (!isButton && command === "/status") {
+    if (!isButton && !isMiniApp && command === "/status") {
       await this.run_b_send_status(transport);
     }
-    if (!isButton && command === "/rank") {
+    if (!isButton && !isMiniApp && command === "/rank") {
       await this.run_b_save_score(transport);
     }
   }

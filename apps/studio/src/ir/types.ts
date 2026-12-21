@@ -69,11 +69,25 @@ export interface ProjectDatabase {
   sampleData: Record<string, Array<Record<string, string>>>;
 }
 
+export interface ProjectMiniApp {
+  id: string;
+  enabled: boolean;
+  title: string;
+  heading: string;
+  accentColor: string;
+  durationSeconds: number;
+  pointsPerTap: number;
+  openButton: string;
+  submitLabel: string;
+  leaderboardSize: number;
+}
+
 export interface ProjectIr {
   irVersion: number;
   projectId: string;
   name: string;
   database?: ProjectDatabase;
+  miniApp?: ProjectMiniApp;
   blocks: IrBlock[];
 }
 

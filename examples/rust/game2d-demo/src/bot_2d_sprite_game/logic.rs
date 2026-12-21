@@ -61,7 +61,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -71,7 +74,7 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/play" {
+        if !is_button && !is_mini_app && command == "/play" {
             self.run_b_scene_bg(transport).await?;
         }
         Ok(())

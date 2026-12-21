@@ -20,7 +20,9 @@ class Logic:
         transport: Transport,
         *,
         is_button: bool = False,
+        mini_app_data: str | None = None,
     ) -> None:
+        is_mini_app = mini_app_data is not None
         self._message_counter += 1
         self._current_user = user
         self._incoming = IncomingMessage(
@@ -30,25 +32,25 @@ class Logic:
         )
         stripped = text.strip()
         command = stripped.split()[0] if stripped else ""
-        if (not is_button) and command == "/daily":
+        if (not is_button) and (not is_mini_app) and command == "/daily":
             await self._run_b_daily_reward(transport)
-        if (not is_button) and command == "/mission":
+        if (not is_button) and (not is_mini_app) and command == "/mission":
             await self._run_b_mission_reward(transport)
-        if (not is_button) and command == "/shop":
+        if (not is_button) and (not is_mini_app) and command == "/shop":
             await self._run_b_send_shop(transport)
-        if is_button and text.strip().casefold() == "apple (10)".casefold():
+        if (not is_mini_app) and is_button and text.strip().casefold() == "apple (10)".casefold():
             await self._run_b_buy_apple(transport)
-        if is_button and text.strip().casefold() == "potion (25)".casefold():
+        if (not is_mini_app) and is_button and text.strip().casefold() == "potion (25)".casefold():
             await self._run_b_buy_potion(transport)
-        if (not is_button) and command == "/use":
+        if (not is_button) and (not is_mini_app) and command == "/use":
             await self._run_b_use_apple(transport)
-        if (not is_button) and command == "/bag":
+        if (not is_button) and (not is_mini_app) and command == "/bag":
             await self._run_b_send_bag(transport)
-        if (not is_button) and command == "/pay":
+        if (not is_button) and (not is_mini_app) and command == "/pay":
             await self._run_b_set_paid(transport)
-        if (not is_button) and command == "/status":
+        if (not is_button) and (not is_mini_app) and command == "/status":
             await self._run_b_send_status(transport)
-        if (not is_button) and command == "/sales":
+        if (not is_button) and (not is_mini_app) and command == "/sales":
             await self._run_b_send_sales(transport)
 
     async def _run_b_daily_reward(self, transport: Transport) -> None:

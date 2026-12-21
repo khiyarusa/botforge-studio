@@ -34,6 +34,14 @@ impl Transport for FakeTelegramTransport {
         });
         Ok(())
     }
+    async fn send_mini_app(&self, text: &str, _url: &str, button: &str) -> BotResult<()> {
+        self.messages.lock().expect("transport lock").push(SentMessage {
+            text: text.to_string(),
+            buttons: vec![button.to_string()],
+            reply_to: None,
+        });
+        Ok(())
+    }
 }
 
 #[tokio::test]
@@ -81,7 +89,7 @@ async fn event_1_evt_play() {
         is_admin: false,
     };
     logic
-        .handle_message("/play", user, &transport, false)
+        .handle_message("/play", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -99,7 +107,7 @@ async fn event_2_evt_add() {
         is_admin: false,
     };
     logic
-        .handle_message("Add 5", user, &transport, true)
+        .handle_message("Add 5", user, &transport, true, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -117,7 +125,7 @@ async fn event_3_evt_rank() {
         is_admin: false,
     };
     logic
-        .handle_message("Show rank", user, &transport, true)
+        .handle_message("Show rank", user, &transport, true, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -134,7 +142,7 @@ async fn event_4_evt_status() {
         is_admin: false,
     };
     logic
-        .handle_message("/status", user, &transport, false)
+        .handle_message("/status", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -151,7 +159,7 @@ async fn event_5_evt_sort() {
         is_admin: false,
     };
     logic
-        .handle_message("/leaders", user, &transport, false)
+        .handle_message("/leaders", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -168,7 +176,7 @@ async fn event_6_evt_remove() {
         is_admin: false,
     };
     logic
-        .handle_message("/remove", user, &transport, false)
+        .handle_message("/remove", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();

@@ -400,6 +400,67 @@ pub fn validate_project(ir: &ProjectIr) -> ValidationReport {
         );
     }
 
+    if let Some(mini_app) = &ir.mini_app {
+        let text_fields = [
+            ("title", &mini_app.title, 120),
+            ("heading", &mini_app.heading, 200),
+            ("openButton", &mini_app.open_button, 40),
+            ("submitLabel", &mini_app.submit_label, 40),
+        ];
+        for (field, value, max_len) in text_fields {
+            if value.trim().is_empty() {
+                diagnostics.push(
+                    Diagnostic::error("ir.field_empty")
+                        .field(field)
+                        .expected("text"),
+                );
+            } else if value.chars().count() > max_len {
+                diagnostics.push(
+                    Diagnostic::error("ir.field_too_long")
+                        .field(field)
+                        .expected(max_len.to_string())
+                        .found(value.chars().count().to_string()),
+                );
+            }
+        }
+        let color = mini_app.accent_color.trim();
+        let valid_color = (color.len() == 4 || color.len() == 7)
+            && color.starts_with('#')
+            && color[1..].chars().all(|c| c.is_ascii_hexdigit());
+        if !valid_color {
+            diagnostics.push(
+                Diagnostic::error("ir.field_invalid_option")
+                    .field("accentColor")
+                    .expected("#RRGGBB")
+                    .found(color.to_string()),
+            );
+        }
+        if !(5..=120).contains(&mini_app.duration_seconds) {
+            diagnostics.push(
+                Diagnostic::error("ir.field_out_of_range")
+                    .field("durationSeconds")
+                    .expected("5..120")
+                    .found(mini_app.duration_seconds.to_string()),
+            );
+        }
+        if !(1..=100).contains(&mini_app.points_per_tap) {
+            diagnostics.push(
+                Diagnostic::error("ir.field_out_of_range")
+                    .field("pointsPerTap")
+                    .expected("1..100")
+                    .found(mini_app.points_per_tap.to_string()),
+            );
+        }
+        if !(1..=20).contains(&mini_app.leaderboard_size) {
+            diagnostics.push(
+                Diagnostic::error("ir.field_out_of_range")
+                    .field("leaderboardSize")
+                    .expected("1..20")
+                    .found(mini_app.leaderboard_size.to_string()),
+            );
+        }
+    }
+
     let mut seen_ids: HashSet<&str> = HashSet::new();
     let mut unique_blocks: Vec<&IrBlock> = Vec::new();
     let mut by_id: HashMap<&str, &IrBlock> = HashMap::new();

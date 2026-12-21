@@ -488,6 +488,64 @@ export function validateIr(ir: ProjectIr): ValidationReport {
     );
   }
 
+  if (ir.miniApp) {
+    const mini = ir.miniApp;
+    for (const [field, value, maxLen] of [
+      ["title", mini.title, 120],
+      ["heading", mini.heading, 200],
+      ["openButton", mini.openButton, 40],
+      ["submitLabel", mini.submitLabel, 40],
+    ] as const) {
+      if (value.trim().length === 0) {
+        diagnostics.push(makeDiagnostic("ir.field_empty", "error", { field, expected: "text" }));
+      } else if (Array.from(value).length > maxLen) {
+        diagnostics.push(
+          makeDiagnostic("ir.field_too_long", "error", {
+            field,
+            expected: String(maxLen),
+            found: String(Array.from(value).length),
+          }),
+        );
+      }
+    }
+    if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(mini.accentColor.trim())) {
+      diagnostics.push(
+        makeDiagnostic("ir.field_invalid_option", "error", {
+          field: "accentColor",
+          expected: "#RRGGBB",
+          found: mini.accentColor,
+        }),
+      );
+    }
+    if (mini.durationSeconds < 5 || mini.durationSeconds > 120) {
+      diagnostics.push(
+        makeDiagnostic("ir.field_out_of_range", "error", {
+          field: "durationSeconds",
+          expected: "5..120",
+          found: String(mini.durationSeconds),
+        }),
+      );
+    }
+    if (mini.pointsPerTap < 1 || mini.pointsPerTap > 100) {
+      diagnostics.push(
+        makeDiagnostic("ir.field_out_of_range", "error", {
+          field: "pointsPerTap",
+          expected: "1..100",
+          found: String(mini.pointsPerTap),
+        }),
+      );
+    }
+    if (mini.leaderboardSize < 1 || mini.leaderboardSize > 20) {
+      diagnostics.push(
+        makeDiagnostic("ir.field_out_of_range", "error", {
+          field: "leaderboardSize",
+          expected: "1..20",
+          found: String(mini.leaderboardSize),
+        }),
+      );
+    }
+  }
+
   const seenIds = new Set<string>();
   const uniqueBlocks: IrBlock[] = [];
   const byId = new Map<string, IrBlock>();

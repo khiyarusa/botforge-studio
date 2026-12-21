@@ -12,7 +12,7 @@ import type * as BlocklyTypes from "blockly/core";
 
 import { interpolate, useI18n, type Messages } from "../i18n";
 import { blocklyStateToIr } from "../ir/from-blockly";
-import type { ProjectIr, ProjectDatabase, ValidationReport } from "../ir/types";
+import type { ProjectIr, ProjectDatabase, ProjectMiniApp, ValidationReport } from "../ir/types";
 import { DatabaseDesigner } from "../database/DatabaseDesigner";
 import { validateIr, validateIrWithCore } from "../ir/validate";
 import {
@@ -34,6 +34,7 @@ import { ExportDialog } from "../export/ExportDialog";
 import { CopilotDialog } from "../components/CopilotDialog";
 import { ExplainDialog } from "../components/ExplainDialog";
 import { HistoryDialog } from "../components/HistoryDialog";
+import { MiniAppDialog } from "../components/MiniAppDialog";
 import { LessonCoach } from "../components/LessonCoach";
 import { addSnapshot } from "../collab/history";
 import { irToWorkspaceState } from "../templates";
@@ -163,6 +164,8 @@ export function EditorView({
   const [explainedBlock, setExplainedBlock] = useState<string | null>(null);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [miniAppOpen, setMiniAppOpen] = useState(false);
+  const [miniApp, setMiniApp] = useState<ProjectMiniApp | undefined>(undefined);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -187,6 +190,7 @@ export function EditorView({
   const schedulePersistRef = useRef<() => void>(() => undefined);
   const allowedBlockIdsRef = useRef<Set<string>>(new Set());
   const databaseRef = useRef<ProjectDatabase | undefined>(undefined);
+  const miniAppRef = useRef<ProjectMiniApp | undefined>(undefined);
   const pluginsRef = useRef<readonly PluginManifest[]>(plugins);
   const pluginDefsRef = useRef(pluginDefs);
   const blockMessagesRef = useRef<Messages>(localizedMessages);
@@ -199,6 +203,7 @@ export function EditorView({
   scenariosRef.current = scenarios;
   irRef.current = ir;
   databaseRef.current = database;
+  miniAppRef.current = miniApp;
   pluginsRef.current = plugins;
   pluginDefsRef.current = pluginDefs;
   blockMessagesRef.current = localizedMessages;
@@ -226,6 +231,7 @@ export function EditorView({
       now,
       databaseRef.current,
       pluginsRef.current,
+      miniAppRef.current,
     );
     const saved = saveProjectDocument(file);
     if (saved) {
@@ -263,7 +269,15 @@ export function EditorView({
       }
     }
     const expandedIr = expandPluginMacros(nextIr, pluginsRef.current);
-    return databaseRef.current ? { ...expandedIr, database: databaseRef.current } : expandedIr;
+    const withDatabase = databaseRef.current
+      ? { ...expandedIr, database: databaseRef.current }
+      : expandedIr;
+    return miniAppRef.current
+      ? {
+          ...withDatabase,
+          miniApp: JSON.parse(JSON.stringify(miniAppRef.current)) as ProjectMiniApp,
+        }
+      : withDatabase;
   }
 
   refreshAnalysisRef.current = () => {
@@ -320,6 +334,9 @@ export function EditorView({
       const loadedDatabase = loadResult.file.ir.database;
       setDatabase(loadedDatabase);
       databaseRef.current = loadedDatabase;
+      const loadedMiniApp = loadResult.file.ir.miniApp;
+      setMiniApp(loadedMiniApp);
+      miniAppRef.current = loadedMiniApp;
       const loadedScenarios = loadResult.file.tests.scenarios;
       setScenarios(loadedScenarios);
       scenariosRef.current = loadedScenarios;
@@ -332,6 +349,8 @@ export function EditorView({
     } else if (loadResult.status === "invalid") {
       setDatabase(undefined);
       databaseRef.current = undefined;
+      setMiniApp(undefined);
+      miniAppRef.current = undefined;
       setScenarios([]);
       scenariosRef.current = [];
       setMigrationNotice(null);
@@ -340,6 +359,8 @@ export function EditorView({
     } else {
       setDatabase(undefined);
       databaseRef.current = undefined;
+      setMiniApp(undefined);
+      miniAppRef.current = undefined;
       setScenarios([]);
       scenariosRef.current = [];
       setMigrationNotice(null);
@@ -658,6 +679,7 @@ export function EditorView({
       now,
       databaseRef.current,
       pluginsRef.current,
+      miniAppRef.current,
     );
     saveProjectDocument(file);
     projectRef.current = updatedProject;
@@ -709,9 +731,15 @@ export function EditorView({
       name: projectRef.current.name,
     });
     const expanded = expandPluginMacros(raw, pluginsRef.current);
-    const snapshotIr = databaseRef.current
+    const withDatabase = databaseRef.current
       ? { ...expanded, database: databaseRef.current }
       : expanded;
+    const snapshotIr = miniAppRef.current
+      ? {
+          ...withDatabase,
+          miniApp: JSON.parse(JSON.stringify(miniAppRef.current)) as ProjectMiniApp,
+        }
+      : withDatabase;
     return { ir: snapshotIr, workspace: safeState };
   }
 
@@ -772,6 +800,14 @@ export function EditorView({
     schedulePersistRef.current();
   }
 
+  function handleMiniAppChange(nextMiniApp: ProjectMiniApp) {
+    setMiniApp(nextMiniApp);
+    miniAppRef.current = nextMiniApp;
+    setIr((current) => ({ ...current, miniApp: nextMiniApp }));
+    schedulePersistRef.current();
+    showToast(t.miniapp.saved);
+  }
+
   function handleFocusBlock(blockId: string) {
     const workspace = workspaceRef.current;
     if (!workspace) {
@@ -807,6 +843,7 @@ export function EditorView({
             now,
             databaseRef.current,
             pluginsRef.current,
+            miniAppRef.current,
           ),
         );
         projectRef.current = updatedProject;
@@ -922,6 +959,10 @@ export function EditorView({
           <button type="button" className="secondary-button" onClick={handleSaveFile}>
             <Icon name="save" size={19} />
             <span>{t.editor.saveFile}</span>
+          </button>
+          <button type="button" className="secondary-button" onClick={() => setMiniAppOpen(true)}>
+            <Icon name="mascot" size={19} />
+            <span>{t.miniapp.button}</span>
           </button>
           <button type="button" className="secondary-button" onClick={() => setDatabaseOpen(true)}>
             <Icon name="template" size={19} />
@@ -1267,6 +1308,9 @@ export function EditorView({
             getIr={resolveCurrentIr}
             activeBlockName={activeBlockName}
             onActiveBlockChange={setActiveBlockId}
+            hasMiniApp={Boolean(
+              miniApp?.enabled || ir.blocks.some((block) => block.type === "event_mini_app"),
+            )}
           />
           <ScenarioPanel
             getIr={resolveCurrentIr}
@@ -1343,6 +1387,14 @@ export function EditorView({
 
       {copilotOpen ? (
         <CopilotDialog onApply={handleCopilotApply} onClose={() => setCopilotOpen(false)} />
+      ) : null}
+
+      {miniAppOpen ? (
+        <MiniAppDialog
+          miniApp={miniApp}
+          onSave={handleMiniAppChange}
+          onClose={() => setMiniAppOpen(false)}
+        />
       ) : null}
 
       {historyOpen ? (

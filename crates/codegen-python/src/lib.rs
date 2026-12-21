@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
+use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
     has_scene_blocks, is_external_block,
@@ -29,6 +30,7 @@ pub fn supports_block(block_type: &str) -> bool {
         "event_file",
         "event_join",
         "event_message",
+        "event_mini_app",
         "event_photo",
         "event_poll",
         "event_reaction",
@@ -40,6 +42,7 @@ pub fn supports_block(block_type: &str) -> bool {
         "logic_not",
         "math_add",
         "message_text",
+        "mini_app_score",
         "mute_user",
         "number_get",
         "number_literal",
@@ -51,6 +54,7 @@ pub fn supports_block(block_type: &str) -> bool {
         "schedule_post",
         "send_buttons",
         "send_channel_post",
+        "send_mini_app",
         "send_media",
         "send_message",
         "send_reply_keyboard",
@@ -144,6 +148,28 @@ fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -
         format!("'{}'", column.name.replace('\'', "''"))
     }
 }
+
+const MINI_APP_VALIDATOR_PY: &str = r#"    @staticmethod
+    def validate_mini_app_data(raw: str | None) -> int | float:
+        if not isinstance(raw, str) or len(raw) == 0 or len(raw) > 2048:
+            return 0
+        try:
+            parsed = json.loads(raw)
+        except (ValueError, TypeError):
+            return 0
+        if not isinstance(parsed, dict):
+            return 0
+        if parsed.get("v") != 1 or parsed.get("game") != "tap":
+            return 0
+        score = parsed.get("score")
+        duration = parsed.get("duration")
+        if isinstance(score, bool) or not isinstance(score, int) or score < 0 or score > 100000:
+            return 0
+        if isinstance(duration, bool) or not isinstance(duration, int) or duration < 5 or duration > 120:
+            return 0
+        return score
+
+"#;
 
 const PYTHON_EXTERNAL_HELPERS: &str = r##"    def _set_external_result(self, ok: bool, status: int, response: str, error: str) -> None:
         self._api_ok = ok
@@ -920,6 +946,9 @@ impl<'a> Generator<'a> {
             "class Transport(Protocol):\n    async def send_message(\n        self,\n        text: str,\n        buttons: Sequence[Button] | None = None,\n        reply_to: str | None = None,\n    ) -> None: ...\n",
         );
         out.push_str(
+            "    async def send_mini_app(self, text: str, url: str, button: str) -> None: ...\n",
+        );
+        out.push_str(
             "    async def send_media(self, kind: str, url: str, caption: str) -> None: ...\n",
         );
         out.push_str(
@@ -942,15 +971,16 @@ impl<'a> Generator<'a> {
         let mut out = String::new();
         let db_enabled = database_enabled(self.ir);
         let external = has_external_blocks(self.ir);
+        let mini_app = has_mini_app_blocks(self.ir);
         if let Some(import) = runtime_import {
             let _ = writeln!(out, "{import}");
             if external {
                 out.push_str("import asyncio\nimport json\nimport os\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n");
-            } else if db_enabled || has_json_blocks(self.ir) {
+            } else if db_enabled || has_json_blocks(self.ir) || mini_app {
                 if db_enabled {
                     out.push_str("import os\n");
                 }
-                if has_json_blocks(self.ir) {
+                if has_json_blocks(self.ir) || mini_app {
                     out.push_str("import json\n");
                 }
             }
@@ -988,6 +1018,9 @@ impl<'a> Generator<'a> {
         out.push_str("        self._current_user = User(id=0, name=\"\")\n");
         out.push_str("        self._incoming = IncomingMessage(id=\"\", text=\"\", sender=self._current_user)\n");
         out.push_str("        self._message_counter = 0\n");
+        if mini_app {
+            out.push_str("        self._mini_app_score = 0\n");
+        }
         if external {
             out.push_str("        self._api_ok = False\n");
             out.push_str("        self._api_status = 0\n");
@@ -1005,7 +1038,14 @@ impl<'a> Generator<'a> {
         if external {
             out.push_str(PYTHON_EXTERNAL_HELPERS);
         }
-        out.push_str("    async def handle_message(\n        self,\n        text: str,\n        user: User,\n        transport: Transport,\n        *,\n        is_button: bool = False,\n    ) -> None:\n");
+        if mini_app {
+            out.push_str(MINI_APP_VALIDATOR_PY);
+        }
+        out.push_str("    async def handle_message(\n        self,\n        text: str,\n        user: User,\n        transport: Transport,\n        *,\n        is_button: bool = False,\n        mini_app_data: str | None = None,\n    ) -> None:\n");
+        out.push_str("        is_mini_app = mini_app_data is not None\n");
+        if mini_app {
+            out.push_str("        self._mini_app_score = self.validate_mini_app_data(mini_app_data) if is_mini_app else 0.0\n");
+        }
         out.push_str("        self._message_counter += 1\n");
         out.push_str("        self._current_user = user\n");
         out.push_str("        self._incoming = IncomingMessage(\n            id=f\"msg-{self._message_counter}\",\n            text=text,\n            sender=user,\n        )\n");
@@ -1037,46 +1077,49 @@ impl<'a> Generator<'a> {
                     let command = field_str(event, "command");
                     let _ = writeln!(
                         out,
-                        "        if (not is_button) and command == {}:",
+                        "        if (not is_button) and (not is_mini_app) and command == {}:",
                         py_string(command)
                     );
                 }
                 "event_message" => {
-                    out.push_str("        if not is_button:\n");
+                    out.push_str("        if (not is_button) and (not is_mini_app):\n");
+                }
+                "event_mini_app" => {
+                    out.push_str("        if (not is_button) and is_mini_app:\n");
                 }
                 "event_button" => {
                     let payload = field_str(event, "payload").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "        if is_button and text.strip().casefold() == {}.casefold():",
+                        "        if (not is_mini_app) and is_button and text.strip().casefold() == {}.casefold():",
                         py_string(&payload)
                     );
                 }
                 "event_photo" => {
-                    out.push_str("        if (not is_button) and stripped == \"[photo]\":\n");
+                    out.push_str("        if (not is_button) and (not is_mini_app) and stripped == \"[photo]\":\n");
                 }
                 "event_file" => {
-                    out.push_str("        if (not is_button) and stripped == \"[file]\":\n");
+                    out.push_str("        if (not is_button) and (not is_mini_app) and stripped == \"[file]\":\n");
                 }
                 "event_join" => {
-                    out.push_str("        if (not is_button) and stripped == \"[join]\":\n");
+                    out.push_str("        if (not is_button) and (not is_mini_app) and stripped == \"[join]\":\n");
                 }
                 "event_reaction" => {
                     let emoji = field_str(event, "emoji").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "        if (not is_button) and stripped.casefold() == {}.casefold():",
+                        "        if (not is_button) and (not is_mini_app) and stripped.casefold() == {}.casefold():",
                         py_string(&format!("[reaction] {emoji}"))
                     );
                 }
                 "event_poll" => {
-                    out.push_str("        if (not is_button) and stripped == \"[poll]\":\n");
+                    out.push_str("        if (not is_button) and (not is_mini_app) and stripped == \"[poll]\":\n");
                 }
                 "event_schedule" => {
                     let every = field_str(event, "every").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "        if (not is_button) and stripped.casefold() == {}.casefold():",
+                        "        if (not is_button) and (not is_mini_app) and stripped.casefold() == {}.casefold():",
                         py_string(&format!("[schedule:{every}]"))
                     );
                 }
@@ -1367,6 +1410,9 @@ impl<'a> Generator<'a> {
             "scene_score" => {
                 out.push_str("        return self._scene_score\n\n");
             }
+            "mini_app_score" => {
+                out.push_str("        return self._mini_app_score\n\n");
+            }
             _ => {
                 out.push_str("        raise NotImplementedError\n\n");
             }
@@ -1383,6 +1429,26 @@ impl<'a> Generator<'a> {
             "send_message" => {
                 let text = self.value_call_or(block, "text", SocketType::Text);
                 let _ = writeln!(out, "        await transport.send_message({text})");
+                self.tail(block, out, "        ");
+            }
+            "send_mini_app" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let button = field_str(block, "button").trim();
+                let button = if button.is_empty() {
+                    "Open mini app"
+                } else {
+                    button
+                };
+                let _ = writeln!(out, "        mini_app_text = {text}");
+                let _ = writeln!(out, "        mini_app_url = str({url})");
+                out.push_str("        if (\n            mini_app_url.startswith(\"https://\")\n            and len(\"https://\") < len(mini_app_url) <= 2048\n            and not any(ch.isspace() for ch in mini_app_url)\n        ):\n");
+                let _ = writeln!(
+                    out,
+                    "            await transport.send_mini_app(mini_app_text, mini_app_url, {})",
+                    py_string(button)
+                );
+                out.push_str("        # Unsafe or non-HTTPS URLs are skipped; Telegram requires public HTTPS for mini apps.\n");
                 self.tail(block, out, "        ");
             }
             "send_buttons" => {
@@ -1898,6 +1964,7 @@ def build_aiogram_app(token: str):
         KeyboardButton,
         Message as TelegramMessage,
         ReplyKeyboardMarkup,
+        WebAppInfo,
     )
 
     bot = Bot(token=token)
@@ -1952,6 +2019,15 @@ def build_aiogram_app(token: str):
                 markup = InlineKeyboardMarkup(
                     inline_keyboard=[[InlineKeyboardButton(text=button.text, callback_data=button.payload) for button in buttons]]
                 )
+            await self._call(lambda: bot.send_message(self.chat_id, text, reply_markup=markup))
+
+        async def send_mini_app(self, text, url, button):
+            if not (isinstance(url, str) and url.startswith("https://") and len("https://") < len(url) <= 2048 and not any(ch.isspace() for ch in url)):
+                logging.error("Mini app URL must be a public HTTPS address; message skipped.")
+                return
+            markup = InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text=button or "Open mini app", web_app=WebAppInfo(url=url))]]
+            )
             await self._call(lambda: bot.send_message(self.chat_id, text, reply_markup=markup))
 
         async def send_media(self, kind, url, caption):
@@ -2013,8 +2089,13 @@ def build_aiogram_app(token: str):
         if message.from_user is None:
             return
         trigger = None
+        mini_app_data = None
         source = message.from_user
-        if message.photo:
+        web_app_data = getattr(message, "web_app_data", None)
+        if web_app_data is not None:
+            trigger = "[mini_app]"
+            mini_app_data = str(getattr(web_app_data, "data", ""))
+        elif message.photo:
             trigger = "[photo]"
         elif message.document:
             trigger = "[file]"
@@ -2026,7 +2107,7 @@ def build_aiogram_app(token: str):
         if trigger is None:
             return
         try:
-            await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id))
+            await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id), mini_app_data=mini_app_data)
         except Exception:
             logging.exception("The bot handler failed.")
 
@@ -2182,6 +2263,8 @@ def build_aiogram_app(token: str):
             out.push_str(
                 "import json\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n",
             );
+        } else if has_mini_app_blocks(self.ir) {
+            out.push_str("import json\n");
         }
         out.push_str(
             "from dataclasses import dataclass\nfrom typing import Protocol, Sequence\n\n\n",
@@ -2271,6 +2354,9 @@ def build_aiogram_app(token: str):
             }
         )
 
+    async def send_mini_app(self, text, url, button) -> None:
+        self.messages.append({"text": text, "buttons": [button], "reply_to": None})
+
     async def send_media(self, kind, url, caption) -> None:
         self.messages.append({"text": caption or f"[{kind}] {url}", "buttons": [], "reply_to": None})
 
@@ -2317,6 +2403,58 @@ def build_aiogram_app(token: str):
         out.push_str("    def test_project_logic_starts(self) -> None:\n");
         let _ = writeln!(out, "        logic = {logic_expr}");
         out.push_str("        self.assertIsNotNone(logic)\n");
+        if has_mini_app_blocks(self.ir) {
+            let logic_cls = match import_mode {
+                TestImport::SingleFile => "app.Logic",
+                TestImport::Package | TestImport::Flat => "Logic",
+            };
+            let _ = writeln!(
+                out,
+                "\n    def test_mini_app_data_is_validated(self) -> None:"
+            );
+            for (payload, expected) in [
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":42,\"duration\":15}",
+                    "42",
+                ),
+                ("{\"v\":1,\"game\":\"tap\",\"score\":0,\"duration\":5}", "0"),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":-1,\"duration\":15}",
+                    "0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":100001,\"duration\":15}",
+                    "0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":1.5,\"duration\":15}",
+                    "0",
+                ),
+                (
+                    "{\"v\":2,\"game\":\"tap\",\"score\":5,\"duration\":15}",
+                    "0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"other\",\"score\":5,\"duration\":15}",
+                    "0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":5,\"duration\":121}",
+                    "0",
+                ),
+                ("not-json", "0"),
+            ] {
+                let _ = writeln!(
+                    out,
+                    "        self.assertEqual({logic_cls}.validate_mini_app_data({}), {expected})",
+                    py_string(payload)
+                );
+            }
+            let _ = writeln!(
+                out,
+                "        self.assertEqual({logic_cls}.validate_mini_app_data(\"x\" * 3000), 0)"
+            );
+        }
         if db_enabled {
             let db_expr = match import_mode {
                 TestImport::SingleFile => "app.Database",
@@ -2490,20 +2628,33 @@ def build_aiogram_app(token: str):
         }
 
         for (index, event) in self.events.iter().enumerate() {
-            let (input_text, is_button) = match event.block_type.as_str() {
+            let (input_text, is_button, mini_app_data) = match event.block_type.as_str() {
                 "event_command" => {
                     let command = field_str(event, "command");
-                    (command.to_string(), false)
+                    (command.to_string(), false, None)
                 }
-                "event_message" => ("hello".to_string(), false),
-                "event_button" => (field_str(event, "payload").to_string(), true),
-                "event_photo" => ("[photo]".to_string(), false),
-                "event_file" => ("[file]".to_string(), false),
-                "event_join" => ("[join]".to_string(), false),
-                "event_reaction" => (format!("[reaction] {}", field_str(event, "emoji")), false),
-                "event_poll" => ("[poll]".to_string(), false),
-                "event_schedule" => (format!("[schedule:{}]", field_str(event, "every")), false),
-                _ => ("hello".to_string(), false),
+                "event_message" => ("hello".to_string(), false, None),
+                "event_button" => (field_str(event, "payload").to_string(), true, None),
+                "event_photo" => ("[photo]".to_string(), false, None),
+                "event_file" => ("[file]".to_string(), false, None),
+                "event_join" => ("[join]".to_string(), false, None),
+                "event_mini_app" => (
+                    "[mini_app]".to_string(),
+                    false,
+                    Some("{\"v\":1,\"game\":\"tap\",\"score\":7,\"duration\":15}".to_string()),
+                ),
+                "event_reaction" => (
+                    format!("[reaction] {}", field_str(event, "emoji")),
+                    false,
+                    None,
+                ),
+                "event_poll" => ("[poll]".to_string(), false, None),
+                "event_schedule" => (
+                    format!("[schedule:{}]", field_str(event, "every")),
+                    false,
+                    None,
+                ),
+                _ => ("hello".to_string(), false, None),
             };
             let (expected_literals, has_dynamic) = self.expected_messages(event);
             let _ = writeln!(
@@ -2514,14 +2665,20 @@ def build_aiogram_app(token: str):
             );
             let _ = writeln!(out, "        logic = {logic_expr}");
             out.push_str("        transport = FakeTelegramTransport()\n");
-            let call = if is_button {
+            let args = match (is_button, &mini_app_data) {
+                (true, Some(data)) => format!("is_button=True, mini_app_data={}", py_string(data)),
+                (true, None) => "is_button=True".to_string(),
+                (false, Some(data)) => format!("mini_app_data={}", py_string(data)),
+                (false, None) => String::new(),
+            };
+            let call = if args.is_empty() {
                 format!(
-                    "await logic.handle_message({}, {user_expr}, transport, is_button=True)",
+                    "await logic.handle_message({}, {user_expr}, transport)",
                     py_string(&input_text)
                 )
             } else {
                 format!(
-                    "await logic.handle_message({}, {user_expr}, transport)",
+                    "await logic.handle_message({}, {user_expr}, transport, {args})",
                     py_string(&input_text)
                 )
             };
@@ -2590,7 +2747,7 @@ def build_aiogram_app(token: str):
                         has_dynamic = true;
                     }
                 }
-                "send_buttons" => {
+                "send_buttons" | "send_mini_app" => {
                     if let Some(text) = self.literal_text(block, "text") {
                         messages.push(text);
                     } else {
@@ -2842,10 +2999,18 @@ impl Generator<'_> {
                 }
                 out.push_str("```\n\n");
             }
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("## مینی‌اپ بازی\n");
+                out.push_str("- پوشه `miniapp/index.html` یک بازی HTML5 خودبسنده با جدول امتیاز محلی است. آن را روی یک آدرس HTTPS عمومی میزبانی کن و همان آدرس را در بلوک «بازکردن مینی‌اپ» بگذار.\n");
+                out.push_str("- بازی فقط داخل تلگرام با `Telegram.WebApp.sendData` امتیاز می‌فرستد؛ ربات فقط پیام سرویس `web_app_data` تلگرام را می‌پذیرد و JSON/محدوده امتیاز را اعتبارسنجی می‌کند. توکن ربات را هرگز داخل پوشه مینی‌اپ نگذار.\n\n");
+            }
             out.push_str("## فایل‌های پروژه\n");
             out.push_str("- `tests/` تست‌های رفتاری با تلگرام فرضی\n");
             out.push_str("- `.env.example` نمونه تنظیمات بدون سکرت\n");
             out.push_str("- `run.sh` و `run.bat` اسکریپت اجرا\n");
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("- `miniapp/index.html` بازی HTML5 و جدول امتیاز\n");
+            }
             if self.options.docker {
                 out.push_str("- `Dockerfile` و `.dockerignore`\n");
             }
@@ -2906,10 +3071,18 @@ impl Generator<'_> {
                 }
                 out.push_str("```\n\n");
             }
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("## Mini app game\n");
+                out.push_str("- `miniapp/index.html` is a self-contained HTML5 game with a local leaderboard. Host this folder on a public HTTPS address and put that URL in the **Open mini app** block.\n");
+                out.push_str("- The game only sends scores inside Telegram via `Telegram.WebApp.sendData`; the bot accepts only Telegram `web_app_data` service messages and validates the JSON payload and score range. Never put your bot token in the mini app folder.\n\n");
+            }
             out.push_str("## Project files\n");
             out.push_str("- `tests/` behavior tests with a fake Telegram transport\n");
             out.push_str("- `.env.example` placeholder settings with no secrets\n");
             out.push_str("- `run.sh` and `run.bat` run scripts\n");
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("- `miniapp/index.html` HTML5 game and leaderboard\n");
+            }
             if self.options.docker {
                 out.push_str("- `Dockerfile` and `.dockerignore`\n");
             }
@@ -3024,6 +3197,12 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 migration.sql.clone(),
             );
         }
+    }
+    if let Some(mini_app) = ir.mini_app.as_ref().filter(|mini_app| mini_app.enabled) {
+        files.insert(
+            "miniapp/index.html".to_string(),
+            render_miniapp_html(mini_app),
+        );
     }
     generator.main_files(&mut files);
 

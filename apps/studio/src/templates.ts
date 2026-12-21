@@ -1,4 +1,5 @@
 import game2dDemoTemplate from "../../../fixtures/templates/game2d-demo.json";
+import miniAppGameTemplate from "../../../fixtures/templates/mini-app-game.json";
 import automationDemoTemplate from "../../../fixtures/templates/automation-demo.json";
 import discordAlertsTemplate from "../../../fixtures/templates/discord-alerts.json";
 import appointmentTemplate from "../../../fixtures/templates/appointment.json";
@@ -38,6 +39,7 @@ export const TEMPLATE_IDS = [
   "discord-alerts",
   "automation-demo",
   "game2d-demo",
+  "mini-app-game",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -61,6 +63,7 @@ const TEMPLATE_IR: Record<TemplateId, ProjectIr> = {
   "discord-alerts": discordAlertsTemplate as unknown as ProjectIr,
   "automation-demo": automationDemoTemplate as unknown as ProjectIr,
   "game2d-demo": game2dDemoTemplate as unknown as ProjectIr,
+  "mini-app-game": miniAppGameTemplate as unknown as ProjectIr,
 };
 
 export function isTemplateId(value: string): value is TemplateId {
@@ -70,6 +73,11 @@ export function isTemplateId(value: string): value is TemplateId {
 export function templateDatabase(templateId: string): ProjectIr["database"] {
   const ir = templateIr(templateId);
   return ir?.database;
+}
+
+export function templateMiniApp(templateId: string): ProjectIr["miniApp"] {
+  const ir = templateIr(templateId);
+  return ir?.miniApp;
 }
 
 export function templateIr(templateId: string): ProjectIr | null {

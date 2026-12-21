@@ -56,7 +56,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -66,22 +69,22 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/play" {
+        if !is_button && !is_mini_app && command == "/play" {
             self.run_b_db_set(transport).await?;
         }
-        if is_button && text.trim().to_lowercase() == "add 5" {
+        if !is_mini_app && is_button && text.trim().to_lowercase() == "add 5" {
             self.run_b_db_update(transport).await?;
         }
-        if is_button && text.trim().to_lowercase() == "show rank" {
+        if !is_mini_app && is_button && text.trim().to_lowercase() == "show rank" {
             self.run_b_rank_if(transport).await?;
         }
-        if !is_button && command == "/status" {
+        if !is_button && !is_mini_app && command == "/status" {
             self.run_b_status_if(transport).await?;
         }
-        if !is_button && command == "/leaders" {
+        if !is_button && !is_mini_app && command == "/leaders" {
             self.run_b_sort_if(transport).await?;
         }
-        if !is_button && command == "/remove" {
+        if !is_button && !is_mini_app && command == "/remove" {
             self.run_b_db_delete(transport).await?;
         }
         Ok(())

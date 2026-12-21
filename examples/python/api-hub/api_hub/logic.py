@@ -220,7 +220,9 @@ class Logic:
         transport: Transport,
         *,
         is_button: bool = False,
+        mini_app_data: str | None = None,
     ) -> None:
+        is_mini_app = mini_app_data is not None
         self._message_counter += 1
         self._current_user = user
         self._incoming = IncomingMessage(
@@ -230,15 +232,15 @@ class Logic:
         )
         stripped = text.strip()
         command = stripped.split()[0] if stripped else ""
-        if (not is_button) and command == "/start":
+        if (not is_button) and (not is_mini_app) and command == "/start":
             await self._run_b_start_send(transport)
-        if (not is_button) and command == "/weather":
+        if (not is_button) and (not is_mini_app) and command == "/weather":
             await self._run_b_weather_get(transport)
-        if (not is_button) and command == "/notify":
+        if (not is_button) and (not is_mini_app) and command == "/notify":
             await self._run_b_notify_advanced(transport)
-        if (not is_button) and command == "/news":
+        if (not is_button) and (not is_mini_app) and command == "/news":
             await self._run_b_news_fetch(transport)
-        if (not is_button) and command == "/subscribe":
+        if (not is_button) and (not is_mini_app) and command == "/subscribe":
             await self._run_b_subscribe_email(transport)
 
     async def _run_b_start_send(self, transport: Transport) -> None:

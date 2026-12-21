@@ -1,0 +1,90 @@
+{
+  "irVersion": 1,
+  "projectId": "template-mini-app-game",
+  "name": "Coin dash mini app",
+  "miniApp": {
+    "id": "coin-dash",
+    "enabled": true,
+    "title": "Coin dash",
+    "heading": "Tap the coins before time runs out!",
+    "accentColor": "#ff7a59",
+    "durationSeconds": 15,
+    "pointsPerTap": 1,
+    "openButton": "Play Coin dash",
+    "submitLabel": "Send my score",
+    "leaderboardSize": 5
+  },
+  "blocks": [
+    {
+      "id": "evt-play",
+      "type": "event_command",
+      "fields": {
+        "command": "/play"
+      },
+      "next": "send-mini-app"
+    },
+    {
+      "id": "send-mini-app",
+      "type": "send_mini_app",
+      "fields": {
+        "button": "Play Coin dash"
+      },
+      "inputs": {
+        "text": "play-intro",
+        "url": "play-url"
+      }
+    },
+    {
+      "id": "play-intro",
+      "type": "text_literal",
+      "fields": {
+        "value": "Tap the coin inside Telegram and send your score!"
+      }
+    },
+    {
+      "id": "play-url",
+      "type": "text_literal",
+      "fields": {
+        "value": "https://example.com/botforge-miniapp/index.html"
+      }
+    },
+    {
+      "id": "evt-mini-app",
+      "type": "event_mini_app",
+      "next": "send-score"
+    },
+    {
+      "id": "send-score",
+      "type": "send_message",
+      "inputs": {
+        "text": "score-text"
+      }
+    },
+    {
+      "id": "score-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "score-prefix",
+        "b": "score-value"
+      }
+    },
+    {
+      "id": "score-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Score received: "
+      }
+    },
+    {
+      "id": "score-value",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "score-number"
+      }
+    },
+    {
+      "id": "score-number",
+      "type": "mini_app_score"
+    }
+  ]
+}

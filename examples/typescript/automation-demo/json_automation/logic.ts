@@ -12,9 +12,10 @@ export class Logic {
     text: string,
     user: User,
     transport: Transport,
-    options: { isButton?: boolean } = {},
+    options: { isButton?: boolean; miniAppData?: string } = {},
   ): Promise<void> {
     const isButton = options.isButton === true;
+    const isMiniApp = typeof options.miniAppData === "string";
     this.messageCounter += 1;
     this.currentUser = user;
     this.incoming = {
@@ -24,10 +25,10 @@ export class Logic {
     };
     const stripped = text.trim();
     const command = stripped.length > 0 ? (stripped.split(/\s+/)[0] ?? "") : "";
-    if (!isButton && command === "/read") {
+    if (!isButton && !isMiniApp && command === "/read") {
       await this.run_b_read_send(transport);
     }
-    if (!isButton && command === "/make") {
+    if (!isButton && !isMiniApp && command === "/make") {
       await this.run_b_make_send(transport);
     }
   }

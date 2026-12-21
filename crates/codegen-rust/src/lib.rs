@@ -12,6 +12,7 @@ use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::generate_response;
+use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
     has_scene_blocks, is_external_block,
@@ -36,6 +37,9 @@ pub fn supports_block(block_type: &str) -> bool {
             | "event_button"
             | "send_message"
             | "send_buttons"
+            | "event_mini_app"
+            | "send_mini_app"
+            | "mini_app_score"
             | "reply_to_message"
             | "received_message"
             | "message_text"
@@ -152,6 +156,35 @@ fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -
         format!("'{}'", column.name.replace('\'', "''"))
     }
 }
+
+const MINI_APP_VALIDATOR_RS: &str = r#"    pub fn validate_mini_app_data(raw: &str) -> f64 {
+        if raw.is_empty() || raw.len() > 2048 {
+            return 0.0;
+        }
+        let Ok(parsed) = serde_json::from_str::<serde_json::Value>(raw) else {
+            return 0.0;
+        };
+        let Some(object) = parsed.as_object() else {
+            return 0.0;
+        };
+        if object.get("v").and_then(|value| value.as_i64()) != Some(1)
+            || object.get("game").and_then(|value| value.as_str()) != Some("tap")
+        {
+            return 0.0;
+        }
+        let Some(score) = object.get("score").and_then(|value| value.as_i64()) else {
+            return 0.0;
+        };
+        let Some(duration) = object.get("duration").and_then(|value| value.as_i64()) else {
+            return 0.0;
+        };
+        if !(0..=100000).contains(&score) || !(5..=120).contains(&duration) {
+            return 0.0;
+        }
+        score as f64
+    }
+
+"#;
 
 const RUST_EXTERNAL_HELPERS: &str = r##"    #[allow(dead_code)]
     fn set_external_result(&mut self, ok: bool, status: f64, response: String, error: String) {
@@ -866,6 +899,9 @@ impl<'a> Generator<'a> {
             r#"#[async_trait]
 pub trait Transport: Send + Sync {
     async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()>;
+    async fn send_mini_app(&self, _text: &str, _url: &str, _button: &str) -> BotResult<()> {
+        Ok(())
+    }
     async fn send_media(&self, _kind: &str, _url: &str, _caption: &str) -> BotResult<()> {
         Ok(())
     }
@@ -925,6 +961,7 @@ pub trait Transport: Send + Sync {
         }
         if self.reachable_has("send_message")
             || self.reachable_has("send_buttons")
+            || self.reachable_has("send_mini_app")
             || self.reachable_has("reply_to_message")
         {
             names.push("SendOptions");
@@ -1441,6 +1478,7 @@ impl Database {
         let db_enabled = database_enabled(self.ir);
         let external = has_external_blocks(self.ir);
         let has_scene = has_scene_blocks(self.ir);
+        let mini_app = has_mini_app_blocks(self.ir);
         out.push_str("use std::collections::BTreeMap;\n");
         if external {
             out.push_str("use std::time::{Duration, Instant};\n");
@@ -1482,6 +1520,9 @@ impl Database {
             out.push_str("    #[allow(dead_code)]\n    scene_background: String,\n");
             out.push_str("    #[allow(dead_code)]\n    sprites: BTreeMap<String, Sprite>,\n");
             out.push_str("    #[allow(dead_code)]\n    scene_score: f64,\n");
+        }
+        if mini_app {
+            out.push_str("    #[allow(dead_code)]\n    mini_app_score: f64,\n");
         }
         out.push_str("    pub variables: BTreeMap<String, f64>,\n");
         out.push_str("    pub tables: BTreeMap<String, String>,\n");
@@ -1532,6 +1573,9 @@ impl Database {
             out.push_str("            sprites: BTreeMap::new(),\n");
             out.push_str("            scene_score: 0.0,\n");
         }
+        if mini_app {
+            out.push_str("            mini_app_score: 0.0,\n");
+        }
         out.push_str("            variables: BTreeMap::new(),\n");
         out.push_str("            tables: BTreeMap::new(),\n");
         out.push_str("            current_user,\n");
@@ -1542,13 +1586,22 @@ impl Database {
         if external {
             out.push_str(RUST_EXTERNAL_HELPERS);
         }
+        if mini_app {
+            out.push_str(MINI_APP_VALIDATOR_RS);
+        }
         out.push_str("    pub async fn handle_message(\n");
         out.push_str("        &mut self,\n");
         out.push_str("        text: &str,\n");
         out.push_str("        user: User,\n");
         out.push_str("        transport: &dyn Transport,\n");
         out.push_str("        is_button: bool,\n");
+        out.push_str("        mini_app_data: Option<&str>,\n");
         out.push_str("    ) -> BotResult<()> {\n");
+        out.push_str("        let is_mini_app = mini_app_data.is_some();\n");
+        out.push_str("        let _ = is_mini_app;\n");
+        if mini_app {
+            out.push_str("        self.mini_app_score = mini_app_data\n            .map(Self::validate_mini_app_data)\n            .unwrap_or(0.0);\n");
+        }
         out.push_str("        self.message_counter += 1;\n");
         out.push_str("        self.current_user = user.clone();\n");
         out.push_str("        self.incoming = IncomingMessage {\n");
@@ -1578,46 +1631,57 @@ impl Database {
                 "event_command" => {
                     let _ = writeln!(
                         out,
-                        "        if !is_button && command == {} {{",
+                        "        if !is_button && !is_mini_app && command == {} {{",
                         rust_string(field_str(event, "command"))
                     );
                 }
                 "event_message" => {
-                    out.push_str("        if !is_button {\n");
+                    out.push_str("        if !is_button && !is_mini_app {\n");
+                }
+                "event_mini_app" => {
+                    out.push_str("        if !is_button && is_mini_app {\n");
                 }
                 "event_button" => {
                     let payload = field_str(event, "payload").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "        if is_button && text.trim().to_lowercase() == {} {{",
+                        "        if !is_mini_app && is_button && text.trim().to_lowercase() == {} {{",
                         rust_string(&payload)
                     );
                 }
                 "event_photo" => {
-                    out.push_str("        if !is_button && text.trim() == \"[photo]\" {\n");
+                    out.push_str(
+                        "        if !is_button && !is_mini_app && text.trim() == \"[photo]\" {\n",
+                    );
                 }
                 "event_file" => {
-                    out.push_str("        if !is_button && text.trim() == \"[file]\" {\n");
+                    out.push_str(
+                        "        if !is_button && !is_mini_app && text.trim() == \"[file]\" {\n",
+                    );
                 }
                 "event_join" => {
-                    out.push_str("        if !is_button && text.trim() == \"[join]\" {\n");
+                    out.push_str(
+                        "        if !is_button && !is_mini_app && text.trim() == \"[join]\" {\n",
+                    );
                 }
                 "event_reaction" => {
                     let emoji = field_str(event, "emoji").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "        if !is_button && text.trim().to_lowercase() == {} {{",
+                        "        if !is_button && !is_mini_app && text.trim().to_lowercase() == {} {{",
                         rust_string(&format!("[reaction] {emoji}"))
                     );
                 }
                 "event_poll" => {
-                    out.push_str("        if !is_button && text.trim() == \"[poll]\" {\n");
+                    out.push_str(
+                        "        if !is_button && !is_mini_app && text.trim() == \"[poll]\" {\n",
+                    );
                 }
                 "event_schedule" => {
                     let every = field_str(event, "every").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "        if !is_button && text.trim().to_lowercase() == {} {{",
+                        "        if !is_button && !is_mini_app && text.trim().to_lowercase() == {} {{",
                         rust_string(&format!("[schedule:{every}]"))
                     );
                 }
@@ -1876,6 +1940,9 @@ impl Database {
             "scene_score" => {
                 out.push_str("        self.scene_score\n");
             }
+            "mini_app_score" => {
+                out.push_str("        self.mini_app_score\n");
+            }
             _ => {
                 out.push_str("        unreachable!(\"Unsupported block\")\n");
             }
@@ -1897,6 +1964,26 @@ impl Database {
                 out.push_str(
                     "        transport.send_message(&text, &SendOptions::default()).await?;\n",
                 );
+                self.tail(block, out, "        ");
+            }
+            "send_mini_app" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let button = field_str(block, "button").trim();
+                let button = if button.is_empty() {
+                    "Open mini app"
+                } else {
+                    button
+                };
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(out, "        let url = {url};");
+                out.push_str("        if url.starts_with(\"https://\") && url.len() > 8 && url.len() <= 2048 && !url.chars().any(char::is_whitespace) {\n");
+                let _ = writeln!(
+                    out,
+                    "            transport.send_mini_app(&text, &url, {}).await?;",
+                    rust_string(button)
+                );
+                out.push_str("        }\n");
                 self.tail(block, out, "        ");
             }
             "send_buttons" => {
@@ -2455,7 +2542,7 @@ use teloxide::prelude::*;
 use teloxide::types::{
     CallbackQuery, ChatId, ChatPermissions, InlineKeyboardButton, InlineKeyboardMarkup,
     InputFile, KeyboardButton, KeyboardMarkup, MessageId, MessageReactionUpdated, PollAnswer,
-    ReactionType, Recipient, UserId,
+    ReactionType, Recipient, UserId, WebAppInfo,
 };
 "##,
         );
@@ -2566,6 +2653,31 @@ impl Transport for TelegramTransport {
                 request = request.reply_markup(markup.clone());
             }
             request
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn send_mini_app(&self, text: &str, url: &str, button: &str) -> BotResult<()> {
+        let valid_shape = url.starts_with("https://")
+            && url.len() > 8
+            && url.len() <= 2048
+            && !url.chars().any(char::is_whitespace);
+        let parsed = match url::Url::parse(url) {
+            Ok(parsed) if valid_shape && parsed.scheme() == "https" => parsed,
+            _ => {
+                log::warn!("Mini app URL must be a public HTTPS address; message skipped.");
+                return Ok(());
+            }
+        };
+        let markup = InlineKeyboardMarkup::new(vec![vec![InlineKeyboardButton::web_app(
+            button.to_string(),
+            WebAppInfo { url: parsed },
+        )]]);
+        self.execute_request(|| {
+            self.bot
+                .send_message(self.chat_id, text)
+                .reply_markup(markup.clone())
         })
         .await
         .map(|_| ())
@@ -2744,7 +2856,11 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
     };
     let mut trigger: Option<String> = None;
     let mut sender = from;
-    if message.photo().is_some_and(|photos| !photos.is_empty()) {
+    let mut mini_app_data: Option<String> = None;
+    if let Some(web_app) = message.web_app_data() {
+        trigger = Some("[mini_app]".to_string());
+        mini_app_data = Some(web_app.data.clone());
+    } else if message.photo().is_some_and(|photos| !photos.is_empty()) {
         trigger = Some("[photo]".to_string());
     } else if message.document().is_some() {
         trigger = Some("[file]".to_string());
@@ -2769,7 +2885,7 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
     );
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message(&trigger, user, &transport, false)
+        .handle_message(&trigger, user, &transport, false, mini_app_data.as_deref())
         .await
 }
 
@@ -2787,7 +2903,7 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message(&data, user, &transport, true)
+        .handle_message(&data, user, &transport, true, None)
         .await
 }
 
@@ -2811,7 +2927,7 @@ async fn handle_reaction(
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false)
+        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false, None)
         .await
 }
 
@@ -2828,7 +2944,7 @@ async fn handle_poll_answer(
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message("[poll]", user, &transport, false)
+        .handle_message("[poll]", user, &transport, false, None)
         .await
 }
 
@@ -2909,7 +3025,7 @@ async fn run() -> BotResult<()> {
             let trigger = format!("[schedule:{}]", every);
             let _ = writeln!(
                 out,
-                "                    if let Err(error) = logic\n                        .handle_message({}, scheduler.clone(), &transport, false)\n                        .await\n                    {{\n                        log::error!(\"The scheduled handler failed: {{error}}\");\n                    }}",
+                "                    if let Err(error) = logic\n                        .handle_message({}, scheduler.clone(), &transport, false, None)\n                        .await\n                    {{\n                        log::error!(\"The scheduled handler failed: {{error}}\");\n                    }}",
                 rust_string(&trigger)
             );
             out.push_str("                }\n");
@@ -3058,6 +3174,16 @@ async fn run() -> BotResult<()> {
         out.push_str("        });\n");
         out.push_str("        Ok(())\n");
         out.push_str("    }\n");
+        out.push_str("    async fn send_mini_app(&self, text: &str, _url: &str, button: &str) -> BotResult<()> {\n");
+        out.push_str(
+            "        self.messages.lock().expect(\"transport lock\").push(SentMessage {\n",
+        );
+        out.push_str("            text: text.to_string(),\n");
+        out.push_str("            buttons: vec![button.to_string()],\n");
+        out.push_str("            reply_to: None,\n");
+        out.push_str("        });\n");
+        out.push_str("        Ok(())\n");
+        out.push_str("    }\n");
         out.push_str("}\n\n");
         let logic_expr = if db_enabled {
             "Logic::with_database(\":memory:\")"
@@ -3069,6 +3195,54 @@ async fn run() -> BotResult<()> {
         let _ = writeln!(out, "    let logic = {logic_expr};");
         out.push_str("    assert_eq!(logic.variables.len(), 0);\n");
         out.push_str("}\n");
+        if has_mini_app_blocks(self.ir) {
+            out.push_str("\n#[test]\nfn mini_app_data_is_validated() {\n");
+            for (payload, expected) in [
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":42,\"duration\":15}",
+                    "42.0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":0,\"duration\":5}",
+                    "0.0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":-1,\"duration\":15}",
+                    "0.0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":100001,\"duration\":15}",
+                    "0.0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":1.5,\"duration\":15}",
+                    "0.0",
+                ),
+                (
+                    "{\"v\":2,\"game\":\"tap\",\"score\":5,\"duration\":15}",
+                    "0.0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"other\",\"score\":5,\"duration\":15}",
+                    "0.0",
+                ),
+                (
+                    "{\"v\":1,\"game\":\"tap\",\"score\":5,\"duration\":121}",
+                    "0.0",
+                ),
+                ("not-json", "0.0"),
+            ] {
+                let _ = writeln!(
+                    out,
+                    "    assert_eq!(Logic::validate_mini_app_data({}), {expected});",
+                    rust_string(payload)
+                );
+            }
+            out.push_str(
+                "    assert_eq!(Logic::validate_mini_app_data(&\"x\".repeat(3000)), 0.0);\n",
+            );
+            out.push_str("}\n");
+        }
         if db_enabled {
             out.push_str(
                 r#"
@@ -3212,7 +3386,7 @@ fn economy_is_atomic_and_replay_safe() {
             out.push_str("    let user = User {\n        id: 1,\n        name: \"Mina\".to_string(),\n        username: \"mina_test\".to_string(),\n        is_admin: false,\n    };\n");
             let _ = writeln!(
                 out,
-                "    logic\n        .handle_message({}, user, &transport, {})\n        .await\n        .expect(\"handler\");",
+                "    logic\n        .handle_message({}, user, &transport, {}, None)\n        .await\n        .expect(\"handler\");",
                 rust_string(&input_text),
                 is_button
             );
@@ -3220,17 +3394,30 @@ fn economy_is_atomic_and_replay_safe() {
         }
 
         for (index, event) in self.events.iter().enumerate() {
-            let (input_text, is_button) = match event.block_type.as_str() {
-                "event_command" => (field_str(event, "command").to_string(), false),
-                "event_message" => ("hello".to_string(), false),
-                "event_button" => (field_str(event, "payload").to_string(), true),
-                "event_photo" => ("[photo]".to_string(), false),
-                "event_file" => ("[file]".to_string(), false),
-                "event_join" => ("[join]".to_string(), false),
-                "event_reaction" => (format!("[reaction] {}", field_str(event, "emoji")), false),
-                "event_poll" => ("[poll]".to_string(), false),
-                "event_schedule" => (format!("[schedule:{}]", field_str(event, "every")), false),
-                _ => ("hello".to_string(), false),
+            let (input_text, is_button, mini_app_data) = match event.block_type.as_str() {
+                "event_command" => (field_str(event, "command").to_string(), false, None),
+                "event_message" => ("hello".to_string(), false, None),
+                "event_button" => (field_str(event, "payload").to_string(), true, None),
+                "event_photo" => ("[photo]".to_string(), false, None),
+                "event_file" => ("[file]".to_string(), false, None),
+                "event_join" => ("[join]".to_string(), false, None),
+                "event_mini_app" => (
+                    "[mini_app]".to_string(),
+                    false,
+                    Some("{\"v\":1,\"game\":\"tap\",\"score\":7,\"duration\":15}".to_string()),
+                ),
+                "event_reaction" => (
+                    format!("[reaction] {}", field_str(event, "emoji")),
+                    false,
+                    None,
+                ),
+                "event_poll" => ("[poll]".to_string(), false, None),
+                "event_schedule" => (
+                    format!("[schedule:{}]", field_str(event, "every")),
+                    false,
+                    None,
+                ),
+                _ => ("hello".to_string(), false, None),
             };
             let (expected_literals, has_dynamic) = self.expected_messages(event);
             let _ = writeln!(
@@ -3250,11 +3437,16 @@ fn economy_is_atomic_and_replay_safe() {
             out.push_str("        username: \"mina_test\".to_string(),\n");
             out.push_str("        is_admin: false,\n");
             out.push_str("    };\n");
+            let data_arg = match &mini_app_data {
+                Some(data) => format!("Some({})", rust_string(data)),
+                None => "None".to_string(),
+            };
             let _ = writeln!(
                 out,
-                "    logic\n        .handle_message({}, user, &transport, {})\n        .await\n        .expect(\"handler\");",
+                "    logic\n        .handle_message({}, user, &transport, {}, {})\n        .await\n        .expect(\"handler\");",
                 rust_string(&input_text),
-                is_button
+                is_button,
+                data_arg
             );
             if !has_dynamic {
                 out.push_str("    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();\n");
@@ -3316,7 +3508,7 @@ fn economy_is_atomic_and_replay_safe() {
                 break;
             };
             match block.block_type.as_str() {
-                "send_message" | "send_buttons" => {
+                "send_message" | "send_buttons" | "send_mini_app" => {
                     if let Some(text) = self.literal_text(block, "text") {
                         messages.push(text);
                     } else {
@@ -3416,7 +3608,8 @@ fn economy_is_atomic_and_replay_safe() {
         if has_external_blocks(self.ir) {
             out.push_str("reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] }\n");
         }
-        if has_external_blocks(self.ir) || has_json_blocks(self.ir) {
+        if has_external_blocks(self.ir) || has_json_blocks(self.ir) || has_mini_app_blocks(self.ir)
+        {
             out.push_str("serde_json = \"1\"\n");
         }
         out
@@ -3567,8 +3760,16 @@ fn economy_is_atomic_and_replay_safe() {
                 }
                 out.push_str("```\n\n");
             }
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("## مینی‌اپ بازی\n");
+                out.push_str("- پوشه `miniapp/index.html` یک بازی HTML5 خودبسنده با جدول امتیاز محلی است. آن را روی یک آدرس HTTPS عمومی میزبانی کن و همان آدرس را در بلوک «بازکردن مینی‌اپ» بگذار.\n");
+                out.push_str("- بازی فقط داخل تلگرام با `Telegram.WebApp.sendData` امتیاز می‌فرستد؛ ربات فقط پیام سرویس `web_app_data` تلگرام را می‌پذیرد و JSON/محدوده امتیاز را اعتبارسنجی می‌کند. توکن ربات را هرگز داخل پوشه مینی‌اپ نگذار.\n\n");
+            }
             out.push_str("## فایل‌های پروژه\n");
             let _ = writeln!(out, "- `{entry}` منطق ربات به‌صورت خوانا و بدون ماکرو");
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("- `miniapp/index.html` بازی HTML5 و جدول امتیاز\n");
+            }
             out.push_str("- `src/main.rs` آداپتور teloxide، بارگذاری `.env` و لاگ\n");
             out.push_str("- `tests/bot.rs` تست‌های رفتاری با تلگرام فرضی\n");
             out.push_str("- `.env.example` نمونه بدون سکرت\n");
@@ -3618,8 +3819,16 @@ fn economy_is_atomic_and_replay_safe() {
                 }
                 out.push_str("```\n\n");
             }
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("## Mini app game\n");
+                out.push_str("- `miniapp/index.html` is a self-contained HTML5 game with a local leaderboard. Host this folder on a public HTTPS address and put that URL in the **Open mini app** block.\n");
+                out.push_str("- The game only sends scores inside Telegram via `Telegram.WebApp.sendData`; the bot accepts only Telegram `web_app_data` service messages and validates the JSON payload and score range. Never put your bot token in the mini app folder.\n\n");
+            }
             out.push_str("## Project files\n");
             let _ = writeln!(out, "- `{entry}` readable bot logic without macro soup");
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("- `miniapp/index.html` HTML5 game and leaderboard\n");
+            }
             out.push_str("- `src/main.rs` teloxide adapter, `.env` loader and logging\n");
             out.push_str("- `tests/bot.rs` behavior tests with a fake Telegram transport\n");
             out.push_str("- `.env.example` placeholder settings with no secrets\n");
@@ -3757,6 +3966,12 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 migration.sql.clone(),
             );
         }
+    }
+    if let Some(mini_app) = ir.mini_app.as_ref().filter(|mini_app| mini_app.enabled) {
+        files.insert(
+            "miniapp/index.html".to_string(),
+            render_miniapp_html(mini_app),
+        );
     }
     files.insert("src/main.rs".to_string(), generator.main_code());
     files.insert("tests/bot.rs".to_string(), generator.test_code());

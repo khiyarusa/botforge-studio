@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://telegram.org; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>Coin dash</title>
+    <style>
+      :root { color-scheme: light dark; --accent: #ff7a59; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif; background: #fff8f2; color: #2b2140; padding: 1rem; }
+      main { width: min(28rem, 100%); display: grid; gap: 0.75rem; padding: 1.25rem; border-radius: 1.25rem; background: #fff; border: 2px solid var(--accent); box-shadow: 0 12px 30px rgba(43,33,64,.14); }
+      h1 { margin: 0; font-size: 1.45rem; }
+      h2 { margin: 0.5rem 0 0; font-size: 1rem; }
+      p { margin: 0; color: #5e5275; }
+      .status { min-height: 1.4rem; font-weight: 650; color: #5e5275; }
+      canvas { width: 100%; height: auto; border-radius: 0.9rem; background: color-mix(in srgb, var(--accent) 12%, #fff); touch-action: manipulation; }
+      .hud { display: flex; justify-content: space-between; font-weight: 700; }
+      .hud strong { color: var(--accent); }
+      .actions { display: flex; gap: 0.5rem; }
+      button { flex: 1; min-height: 2.75rem; border-radius: 999px; border: 1px solid #eadfd7; background: #fff; color: #2b2140; font: inherit; font-weight: 750; cursor: pointer; }
+      button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      ol { margin: 0; padding-inline-start: 1.3rem; }
+      small { color: #5e5275; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Coin dash</h1>
+      <p id="heading">Tap the coins before time runs out!</p>
+      <p id="status" class="status" role="status"></p>
+      <canvas id="game" width="320" height="220" aria-label="Play Coin dash"></canvas>
+      <div class="hud"><span>Score <strong id="score">0</strong></span><span>Time <strong id="time">15</strong></span></div>
+      <div class="actions">
+        <button id="start" class="primary" type="button">Play Coin dash</button>
+        <button id="submit" type="button" disabled>Send my score</button>
+      </div>
+      <h2>Leaderboard</h2>
+      <ol id="leaderboard"></ol>
+      <small>Opened securely inside Telegram. Scores are validated by the bot before saving.</small>
+    </main>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+      (() => {
+        const CONFIG = { durationSeconds: 15, pointsPerTap: 1, leaderboardSize: 5, storageKey: "botforge.miniapp.leaderboard" };
+        const tg = window.Telegram && window.Telegram.WebApp;
+        const inTelegram = Boolean(tg && typeof tg.initData === "string" && tg.initData.length > 0 && typeof tg.sendData === "function");
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+        const status = document.getElementById("status");
+        const scoreEl = document.getElementById("score");
+        const timeEl = document.getElementById("time");
+        const startBtn = document.getElementById("start");
+        const submitBtn = document.getElementById("submit");
+        const leaderboardEl = document.getElementById("leaderboard");
+        let score = 0;
+        let timeLeft = CONFIG.durationSeconds;
+        let running = false;
+        let timer = null;
+        let coin = { x: 160, y: 110 };
+        if (tg) { tg.ready(); tg.expand(); }
+        if (!inTelegram) {
+          status.textContent = "Open this mini app from inside Telegram to play and send a score.";
+          startBtn.disabled = true;
+        } else {
+          status.textContent = "Tap the coin to score points!";
+        }
+        function readBoard() {
+          try {
+            const raw = JSON.parse(window.localStorage.getItem(CONFIG.storageKey) || "[]");
+            return Array.isArray(raw) ? raw.filter((item) => item && Number.isFinite(item.score)).slice(0, CONFIG.leaderboardSize) : [];
+          } catch { return []; }
+        }
+        function drawBoard() {
+          leaderboardEl.textContent = "";
+          const entries = readBoard();
+          if (entries.length === 0) {
+            const empty = document.createElement("li");
+            empty.textContent = "No scores yet — be the first!";
+            leaderboardEl.appendChild(empty);
+            return;
+          }
+          for (const entry of entries) {
+            const item = document.createElement("li");
+            item.textContent = `${Number(entry.score)} points`;
+            leaderboardEl.appendChild(item);
+          }
+        }
+        function saveScore() {
+          const entries = readBoard();
+          entries.push({ score, at: Date.now() });
+          entries.sort((a, b) => b.score - a.score);
+          try { window.localStorage.setItem(CONFIG.storageKey, JSON.stringify(entries.slice(0, CONFIG.leaderboardSize))); } catch {}
+          drawBoard();
+        }
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#ff7a59";
+          ctx.beginPath();
+          ctx.arc(coin.x, coin.y, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 20px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("+", coin.x, coin.y + 1);
+        }
+        function moveCoin() {
+          coin.x = 30 + Math.random() * (canvas.width - 60);
+          coin.y = 30 + Math.random() * (canvas.height - 60);
+          draw();
+        }
+        function updateHud() {
+          scoreEl.textContent = String(score);
+          timeEl.textContent = String(timeLeft);
+        }
+        function finish() {
+          running = false;
+          if (timer) { window.clearInterval(timer); timer = null; }
+          submitBtn.disabled = !inTelegram;
+          status.textContent = `Time is up! Score: ${score}`;
+          saveScore();
+        }
+        function start() {
+          if (!inTelegram || running) return;
+          score = 0;
+          timeLeft = CONFIG.durationSeconds;
+          running = true;
+          submitBtn.disabled = true;
+          updateHud();
+          moveCoin();
+          status.textContent = "Go! Tap the coin.";
+          timer = window.setInterval(() => {
+            timeLeft -= 1;
+            updateHud();
+            if (timeLeft <= 0) finish();
+          }, 1000);
+        }
+        function hitCoin(event) {
+          if (!running) return;
+          const rect = canvas.getBoundingClientRect();
+          const point = event.touches && event.touches[0] ? event.touches[0] : event;
+          const x = ((point.clientX - rect.left) / rect.width) * canvas.width;
+          const y = ((point.clientY - rect.top) / rect.height) * canvas.height;
+          if (Math.hypot(x - coin.x, y - coin.y) <= 28) {
+            score += CONFIG.pointsPerTap;
+            updateHud();
+            moveCoin();
+          }
+        }
+        function submitScore() {
+          if (!inTelegram || !tg || typeof tg.sendData !== "function") {
+            status.textContent = "Open this mini app from inside Telegram to send a score.";
+            return;
+          }
+          const safeScore = Math.max(0, Math.min(100000, Math.round(Number(score) || 0)));
+          tg.sendData(JSON.stringify({ v: 1, game: "tap", score: safeScore, duration: CONFIG.durationSeconds }));
+          status.textContent = "Score sent to the bot!";
+          try { tg.close(); } catch {}
+        }
+        canvas.addEventListener("click", hitCoin);
+        canvas.addEventListener("touchstart", hitCoin, { passive: true });
+        startBtn.addEventListener("click", start);
+        submitBtn.addEventListener("click", submitScore);
+        drawBoard();
+        draw();
+        updateHud();
+      })();
+    </script>
+  </body>
+</html>

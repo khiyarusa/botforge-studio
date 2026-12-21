@@ -143,6 +143,12 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   sprite_position: { name: "Sprite position", description: "Reads sprite position" },
   scene_add_score: { name: "Add scene score", description: "Adds 2D game points" },
   scene_score: { name: "Scene score", description: "Reads 2D game score" },
+  event_mini_app: {
+    name: "When mini app sends data",
+    description: "Runs for validated mini app data",
+  },
+  send_mini_app: { name: "Open mini app", description: "Sends a mini app button" },
+  mini_app_score: { name: "Mini app score", description: "Validated mini app score" },
 };
 
 describe("@botforge/blocks catalog", () => {
@@ -157,6 +163,7 @@ describe("@botforge/blocks catalog", () => {
     expect(getBlocksByCategory("events").map((block) => block.type)).toEqual([
       "event_command",
       "event_message",
+      "event_mini_app",
       "event_button",
       "event_photo",
       "event_file",

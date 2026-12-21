@@ -34,6 +34,14 @@ impl Transport for FakeTelegramTransport {
         });
         Ok(())
     }
+    async fn send_mini_app(&self, text: &str, _url: &str, button: &str) -> BotResult<()> {
+        self.messages.lock().expect("transport lock").push(SentMessage {
+            text: text.to_string(),
+            buttons: vec![button.to_string()],
+            reply_to: None,
+        });
+        Ok(())
+    }
 }
 
 #[tokio::test]
@@ -54,7 +62,7 @@ async fn external_services_fail_safely() {
         is_admin: false,
     };
     logic
-        .handle_message("/notify", user, &transport, false)
+        .handle_message("/notify", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -72,7 +80,7 @@ async fn event_1_evt_start() {
         is_admin: false,
     };
     logic
-        .handle_message("/start", user, &transport, false)
+        .handle_message("/start", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -91,7 +99,7 @@ async fn event_2_evt_notify() {
         is_admin: false,
     };
     logic
-        .handle_message("/notify", user, &transport, false)
+        .handle_message("/notify", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -109,7 +117,7 @@ async fn event_3_evt_embed() {
         is_admin: false,
     };
     logic
-        .handle_message("/embed", user, &transport, false)
+        .handle_message("/embed", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();

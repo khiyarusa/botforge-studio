@@ -21,9 +21,10 @@ export class Logic {
     text: string,
     user: User,
     transport: Transport,
-    options: { isButton?: boolean } = {},
+    options: { isButton?: boolean; miniAppData?: string } = {},
   ): Promise<void> {
     const isButton = options.isButton === true;
+    const isMiniApp = typeof options.miniAppData === "string";
     this.messageCounter += 1;
     this.currentUser = user;
     this.incoming = {
@@ -33,22 +34,22 @@ export class Logic {
     };
     const stripped = text.trim();
     const command = stripped.length > 0 ? (stripped.split(/\s+/)[0] ?? "") : "";
-    if (!isButton && command === "/play") {
+    if (!isButton && !isMiniApp && command === "/play") {
       await this.run_b_db_set(transport);
     }
-    if (isButton && text.trim().toLowerCase() === "add 5") {
+    if (!isMiniApp && isButton && text.trim().toLowerCase() === "add 5") {
       await this.run_b_db_update(transport);
     }
-    if (isButton && text.trim().toLowerCase() === "show rank") {
+    if (!isMiniApp && isButton && text.trim().toLowerCase() === "show rank") {
       await this.run_b_rank_if(transport);
     }
-    if (!isButton && command === "/status") {
+    if (!isButton && !isMiniApp && command === "/status") {
       await this.run_b_status_if(transport);
     }
-    if (!isButton && command === "/leaders") {
+    if (!isButton && !isMiniApp && command === "/leaders") {
       await this.run_b_sort_if(transport);
     }
-    if (!isButton && command === "/remove") {
+    if (!isButton && !isMiniApp && command === "/remove") {
       await this.run_b_db_delete(transport);
     }
   }

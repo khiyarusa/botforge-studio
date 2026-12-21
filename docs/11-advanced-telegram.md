@@ -7,7 +7,7 @@ Goal: the most complex real Telegram bots must be buildable without dropping to 
 - Groups & channels: admin rights, moderation, anti-spam/anti-link/anti-flood, captcha, welcome, slow mode, permissions, channel posting queues, approval flows, statistics.
 - Business & automation: business accounts, guest mode, bot-to-bot communication, managed bots, ephemeral messages, rich messages and streamed drafts, HTML widgets, bot settings automation (`setMySettings`) — track the official Bot API changelog every release and add blocks behind capability flags so old projects never break.
 - Payments: Telegram Stars, invoices, subscriptions, refunds, promo codes, referral systems, order management.
-- Mini Apps & games: visual Mini App builder, HTML5 games, leaderboards, init-data validation, origin protection.
+- Mini Apps & games: visual Mini App builder, HTML5 games, leaderboards, origin protection — delivered in stage 17 (see `docs/29-mini-apps-widgets.md`); multiplayer/server-backed mini apps remain future work.
 - Multi-bot: one project, many bots; shared blocks, per-bot settings, bot factory (create and manage child bots), multi-tenant SaaS mode with tenant isolation.
 
 ## Runtime engineering in generated bots

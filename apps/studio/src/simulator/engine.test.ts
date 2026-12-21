@@ -794,4 +794,54 @@ describe("scenario runner", () => {
     expect(played.finalState.scene.sprites.coin).toEqual({ x: 8, y: 0, width: 10, height: 10 });
     expect(played.newMessages.map((message) => message.text)).toEqual(["Score: 1", "Hero x: 10"]);
   });
+
+  it("runs the mini app template, validates web_app_data and blocks spoofed text or unsafe URLs", () => {
+    const miniApp = templateIr("mini-app-game");
+    expect(miniApp).not.toBeNull();
+
+    const opened = runSimulation(miniApp!, { text: "/play" });
+    expect(opened.matchedEvent).toBe(true);
+    expect(opened.newMessages[0]?.text).toBe("Tap the coin inside Telegram and send your score!");
+    expect(opened.newMessages[0]?.buttons?.[0]).toMatchObject({
+      text: "Play Coin dash",
+      webApp: true,
+      webAppUrl: "https://example.com/botforge-miniapp/index.html",
+      payload: "https://example.com/botforge-miniapp/index.html",
+    });
+
+    const spoofed = runSimulation(miniApp!, { text: "[mini_app]" });
+    expect(spoofed.matchedEvent).toBe(false);
+    expect(spoofed.newMessages).toEqual([]);
+
+    const valid = runSimulation(miniApp!, {
+      text: "[mini_app]",
+      miniAppData: JSON.stringify({ v: 1, game: "tap", score: 42, duration: 15 }),
+    });
+    expect(valid.matchedEvent).toBe(true);
+    expect(valid.newMessages.map((message) => message.text)).toEqual(["Score received: 42"]);
+
+    const outOfRange = runSimulation(miniApp!, {
+      text: "[mini_app]",
+      miniAppData: JSON.stringify({ v: 1, game: "tap", score: 100001, duration: 15 }),
+    });
+    expect(outOfRange.newMessages.map((message) => message.text)).toEqual(["Score received: 0"]);
+
+    const oversized = runSimulation(miniApp!, {
+      text: "[mini_app]",
+      miniAppData: "x".repeat(3000),
+    });
+    expect(oversized.newMessages.map((message) => message.text)).toEqual(["Score received: 0"]);
+
+    const unsafe = JSON.parse(JSON.stringify(miniApp)) as ProjectIr;
+    const urlBlock = unsafe.blocks.find(
+      (block) =>
+        block.type === "text_literal" &&
+        block.fields?.value === "https://example.com/botforge-miniapp/index.html",
+    );
+    expect(urlBlock).toBeDefined();
+    urlBlock!.fields = { value: "javascript:alert(1)" };
+    const blocked = runSimulation(unsafe, { text: "/play" });
+    expect(blocked.matchedEvent).toBe(true);
+    expect(blocked.newMessages).toEqual([]);
+  });
 });

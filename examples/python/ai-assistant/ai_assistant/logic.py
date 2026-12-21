@@ -220,7 +220,9 @@ class Logic:
         transport: Transport,
         *,
         is_button: bool = False,
+        mini_app_data: str | None = None,
     ) -> None:
+        is_mini_app = mini_app_data is not None
         self._message_counter += 1
         self._current_user = user
         self._incoming = IncomingMessage(
@@ -230,15 +232,15 @@ class Logic:
         )
         stripped = text.strip()
         command = stripped.split()[0] if stripped else ""
-        if (not is_button) and command == "/start":
+        if (not is_button) and (not is_mini_app) and command == "/start":
             await self._run_b_start_send(transport)
-        if (not is_button) and command == "/ask":
+        if (not is_button) and (not is_mini_app) and command == "/ask":
             await self._run_b_ask_ai(transport)
-        if (not is_button) and command == "/summary":
+        if (not is_button) and (not is_mini_app) and command == "/summary":
             await self._run_b_summary_ai(transport)
-        if (not is_button) and command == "/translate":
+        if (not is_button) and (not is_mini_app) and command == "/translate":
             await self._run_b_translate_ai(transport)
-        if (not is_button) and command == "/classify":
+        if (not is_button) and (not is_mini_app) and command == "/classify":
             await self._run_b_classify_ai(transport)
 
     async def _run_b_start_send(self, transport: Transport) -> None:

@@ -29,6 +29,7 @@ export interface SendOptions {
 
 export interface Transport {
   sendMessage(text: string, options?: SendOptions): Promise<void>;
+  sendMiniApp(text: string, url: string, button: string): Promise<void>;
   sendMedia(kind: string, url: string, caption: string): Promise<void>;
   sendKeyboard(text: string, buttons: string[]): Promise<void>;
   editMessage(messageId: string, text: string): Promise<void>;

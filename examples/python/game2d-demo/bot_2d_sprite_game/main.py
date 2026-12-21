@@ -32,6 +32,7 @@ def build_aiogram_app(token: str):
         KeyboardButton,
         Message as TelegramMessage,
         ReplyKeyboardMarkup,
+        WebAppInfo,
     )
 
     bot = Bot(token=token)
@@ -86,6 +87,15 @@ def build_aiogram_app(token: str):
                 markup = InlineKeyboardMarkup(
                     inline_keyboard=[[InlineKeyboardButton(text=button.text, callback_data=button.payload) for button in buttons]]
                 )
+            await self._call(lambda: bot.send_message(self.chat_id, text, reply_markup=markup))
+
+        async def send_mini_app(self, text, url, button):
+            if not (isinstance(url, str) and url.startswith("https://") and len("https://") < len(url) <= 2048 and not any(ch.isspace() for ch in url)):
+                logging.error("Mini app URL must be a public HTTPS address; message skipped.")
+                return
+            markup = InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text=button or "Open mini app", web_app=WebAppInfo(url=url))]]
+            )
             await self._call(lambda: bot.send_message(self.chat_id, text, reply_markup=markup))
 
         async def send_media(self, kind, url, caption):
@@ -147,8 +157,13 @@ def build_aiogram_app(token: str):
         if message.from_user is None:
             return
         trigger = None
+        mini_app_data = None
         source = message.from_user
-        if message.photo:
+        web_app_data = getattr(message, "web_app_data", None)
+        if web_app_data is not None:
+            trigger = "[mini_app]"
+            mini_app_data = str(getattr(web_app_data, "data", ""))
+        elif message.photo:
             trigger = "[photo]"
         elif message.document:
             trigger = "[file]"
@@ -160,7 +175,7 @@ def build_aiogram_app(token: str):
         if trigger is None:
             return
         try:
-            await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id))
+            await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id), mini_app_data=mini_app_data)
         except Exception:
             logging.exception("The bot handler failed.")
 

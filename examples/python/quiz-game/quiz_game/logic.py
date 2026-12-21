@@ -20,7 +20,9 @@ class Logic:
         transport: Transport,
         *,
         is_button: bool = False,
+        mini_app_data: str | None = None,
     ) -> None:
+        is_mini_app = mini_app_data is not None
         self._message_counter += 1
         self._current_user = user
         self._incoming = IncomingMessage(
@@ -30,23 +32,23 @@ class Logic:
         )
         stripped = text.strip()
         command = stripped.split()[0] if stripped else ""
-        if (not is_button) and command == "/start":
+        if (not is_button) and (not is_mini_app) and command == "/start":
             await self._run_b_send_question(transport)
-        if (not is_button) and command == "/quiz":
+        if (not is_button) and (not is_mini_app) and command == "/quiz":
             await self._run_b_send_question2(transport)
-        if is_button and text.strip().casefold() == "4".casefold():
+        if (not is_mini_app) and is_button and text.strip().casefold() == "4".casefold():
             await self._run_b_reward_once(transport)
-        if is_button and text.strip().casefold() == "5".casefold():
+        if (not is_mini_app) and is_button and text.strip().casefold() == "5".casefold():
             await self._run_b_send_wrong(transport)
-        if (not is_button) and command == "/daily":
+        if (not is_button) and (not is_mini_app) and command == "/daily":
             await self._run_b_daily_reward(transport)
-        if (not is_button) and command == "/hit":
+        if (not is_button) and (not is_mini_app) and command == "/hit":
             await self._run_b_lose_life(transport)
-        if (not is_button) and command == "/restore":
+        if (not is_button) and (not is_mini_app) and command == "/restore":
             await self._run_b_restore_lives(transport)
-        if (not is_button) and command == "/status":
+        if (not is_button) and (not is_mini_app) and command == "/status":
             await self._run_b_send_status(transport)
-        if (not is_button) and command == "/rank":
+        if (not is_button) and (not is_mini_app) and command == "/rank":
             await self._run_b_save_score(transport)
 
     async def _run_b_send_question(self, transport: Transport) -> None:

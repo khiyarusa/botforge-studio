@@ -34,6 +34,14 @@ impl Transport for FakeTelegramTransport {
         });
         Ok(())
     }
+    async fn send_mini_app(&self, text: &str, _url: &str, button: &str) -> BotResult<()> {
+        self.messages.lock().expect("transport lock").push(SentMessage {
+            text: text.to_string(),
+            buttons: vec![button.to_string()],
+            reply_to: None,
+        });
+        Ok(())
+    }
 }
 
 #[tokio::test]
@@ -53,7 +61,7 @@ async fn event_1_evt_play() {
         is_admin: false,
     };
     logic
-        .handle_message("/play", user, &transport, false)
+        .handle_message("/play", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();

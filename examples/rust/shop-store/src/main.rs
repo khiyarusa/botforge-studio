@@ -9,7 +9,7 @@ use teloxide::prelude::*;
 use teloxide::types::{
     CallbackQuery, ChatId, ChatPermissions, InlineKeyboardButton, InlineKeyboardMarkup,
     InputFile, KeyboardButton, KeyboardMarkup, MessageId, MessageReactionUpdated, PollAnswer,
-    ReactionType, Recipient, UserId,
+    ReactionType, Recipient, UserId, WebAppInfo,
 };
 use teloxide::update_listeners;
 use tokio::sync::Mutex;
@@ -110,6 +110,31 @@ impl Transport for TelegramTransport {
                 request = request.reply_markup(markup.clone());
             }
             request
+        })
+        .await
+        .map(|_| ())
+    }
+
+    async fn send_mini_app(&self, text: &str, url: &str, button: &str) -> BotResult<()> {
+        let valid_shape = url.starts_with("https://")
+            && url.len() > 8
+            && url.len() <= 2048
+            && !url.chars().any(char::is_whitespace);
+        let parsed = match url::Url::parse(url) {
+            Ok(parsed) if valid_shape && parsed.scheme() == "https" => parsed,
+            _ => {
+                log::warn!("Mini app URL must be a public HTTPS address; message skipped.");
+                return Ok(());
+            }
+        };
+        let markup = InlineKeyboardMarkup::new(vec![vec![InlineKeyboardButton::web_app(
+            button.to_string(),
+            WebAppInfo { url: parsed },
+        )]]);
+        self.execute_request(|| {
+            self.bot
+                .send_message(self.chat_id, text)
+                .reply_markup(markup.clone())
         })
         .await
         .map(|_| ())
@@ -288,7 +313,11 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
     };
     let mut trigger: Option<String> = None;
     let mut sender = from;
-    if message.photo().is_some_and(|photos| !photos.is_empty()) {
+    let mut mini_app_data: Option<String> = None;
+    if let Some(web_app) = message.web_app_data() {
+        trigger = Some("[mini_app]".to_string());
+        mini_app_data = Some(web_app.data.clone());
+    } else if message.photo().is_some_and(|photos| !photos.is_empty()) {
         trigger = Some("[photo]".to_string());
     } else if message.document().is_some() {
         trigger = Some("[file]".to_string());
@@ -313,7 +342,7 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
     );
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message(&trigger, user, &transport, false)
+        .handle_message(&trigger, user, &transport, false, mini_app_data.as_deref())
         .await
 }
 
@@ -331,7 +360,7 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message(&data, user, &transport, true)
+        .handle_message(&data, user, &transport, true, None)
         .await
 }
 
@@ -355,7 +384,7 @@ async fn handle_reaction(
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false)
+        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false, None)
         .await
 }
 
@@ -372,7 +401,7 @@ async fn handle_poll_answer(
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
     let mut logic = state.logic.lock().await;
     logic
-        .handle_message("[poll]", user, &transport, false)
+        .handle_message("[poll]", user, &transport, false, None)
         .await
 }
 

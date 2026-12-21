@@ -40,6 +40,9 @@ pub struct SendOptions {
 #[async_trait]
 pub trait Transport: Send + Sync {
     async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()>;
+    async fn send_mini_app(&self, _text: &str, _url: &str, _button: &str) -> BotResult<()> {
+        Ok(())
+    }
     async fn send_media(&self, _kind: &str, _url: &str, _caption: &str) -> BotResult<()> {
         Ok(())
     }
@@ -131,7 +134,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -141,7 +147,7 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/start" {
+        if !is_button && !is_mini_app && command == "/start" {
             self.run_b_send_1(transport).await?;
         }
         Ok(())

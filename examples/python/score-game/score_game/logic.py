@@ -20,7 +20,9 @@ class Logic:
         transport: Transport,
         *,
         is_button: bool = False,
+        mini_app_data: str | None = None,
     ) -> None:
+        is_mini_app = mini_app_data is not None
         self._message_counter += 1
         self._current_user = user
         self._incoming = IncomingMessage(
@@ -30,17 +32,17 @@ class Logic:
         )
         stripped = text.strip()
         command = stripped.split()[0] if stripped else ""
-        if (not is_button) and command == "/play":
+        if (not is_button) and (not is_mini_app) and command == "/play":
             await self._run_b_db_set(transport)
-        if is_button and text.strip().casefold() == "add 5".casefold():
+        if (not is_mini_app) and is_button and text.strip().casefold() == "add 5".casefold():
             await self._run_b_db_update(transport)
-        if is_button and text.strip().casefold() == "show rank".casefold():
+        if (not is_mini_app) and is_button and text.strip().casefold() == "show rank".casefold():
             await self._run_b_rank_if(transport)
-        if (not is_button) and command == "/status":
+        if (not is_button) and (not is_mini_app) and command == "/status":
             await self._run_b_status_if(transport)
-        if (not is_button) and command == "/leaders":
+        if (not is_button) and (not is_mini_app) and command == "/leaders":
             await self._run_b_sort_if(transport)
-        if (not is_button) and command == "/remove":
+        if (not is_button) and (not is_mini_app) and command == "/remove":
             await self._run_b_db_delete(transport)
 
     async def _run_b_db_set(self, transport: Transport) -> None:

@@ -38,6 +38,9 @@ pub struct SendOptions {
 #[async_trait]
 pub trait Transport: Send + Sync {
     async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()>;
+    async fn send_mini_app(&self, _text: &str, _url: &str, _button: &str) -> BotResult<()> {
+        Ok(())
+    }
     async fn send_media(&self, _kind: &str, _url: &str, _caption: &str) -> BotResult<()> {
         Ok(())
     }

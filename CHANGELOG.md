@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **مرحله ۱۷ — مینی‌اپ و ویجت:**
+  - مدل اختیاری `miniApp` در IR/`.botforge` با اعتبارسنجی هم‌ارز TS/Rust (رنگ hex، زمان دور ۵–۱۲۰، امتیاز هر لمس ۱–۱۰۰، ظرفیت جدول ۱–۲۰، طول متن‌ها) و مهاجرت خودکار پروژه‌های قدیمی.
+  - طراح بصری `MiniAppDialog` در هدر ویرایشگر با رنگ‌انتخاب‌کن، پیش‌نمایش زنده آفلاین `renderMiniAppPreviewHtml` (`iframe sandbox="allow-scripts"`، CSP سخت‌گیرانه، escape کامل، بدون شبکه/توکن) و ذخیره/بازگشت در پروژه.
+  - سه بلوک جدید (مجموع ۱۰۴): `send_mini_app` (دکمه `web_app`، فقط HTTPS)، `event_mini_app` (فقط `web_app_data` تلگرام، ضد جعل متن چت) و `mini_app_score` (اعتبارسنجی JSON با سقف ۲۰۴۸ بایت، `v:1`، `game:"tap"`، امتیاز ۰–۱۰۰۰۰۰ و زمان ۵–۱۲۰؛ نامعتبر = ۰) در IR، کاتالوگ، localeها، شبیه‌ساز و هر سه خروجی Python/TypeScript/Rust.
+  - خروجی `miniapp/index.html` در هر سه زبان: بازی HTML5 خودبسنده با بوم سکه، زمان دور، امتیاز هر لمس، دکمه‌ها، جدول امتیاز محلی و ارسال فقط داخل تلگرام با `Telegram.WebApp.sendData`؛ CSP سخت‌گیرانه، اسکریپت فقط از `telegram.org` و بدون هیچ توکن/سکرت.
+  - آداپتورهای Python/TypeScript/Rust: `message.web_app_data` تنها مبدأ رویداد، ارسال دکمه `web_app` با `WebAppInfo`/`webApp`، بررسی دوباره HTTPS و تست‌های تولیدی اعتبارسنجی داده؛ تست‌های شبیه‌ساز برای `/play`، امتیاز معتبر، امتیاز خارج از محدوده، داده بزرگ، جعل متن `[mini_app]` و آدرس `javascript:`.
+  - قالب `mini-app-game` فقط با بلوک و نمونه‌های طلایی `examples/{python,typescript,rust}/mini-app-game` در CI؛ تست‌های جدید `miniapp/model.test.ts` و `MiniAppDesigner.test.tsx` و تست‌های تولیدکننده‌ها؛ مستندات `docs/29-mini-apps-widgets.md`، کاتالوگ ۱۰۴ بلوکی و به‌روزرسانی README/fa/DECISIONS/PROGRESS.
 - **مرحله ۱۶ — هم‌خلبان هوش مصنوعی و همکاری:**
   - برنامه‌ریز آفلاین دوزبانه `copilot/planner.ts` برای ساخت بلوک از دستور ساده (دستور/پیام/عضویت با دکمه‌های اختیاری) با اعتبارسنجی IR و خطاهای ساده؛ دیالوگ `CopilotDialog` با پیش‌نمایش و دکمه اجباری «اعمال بلوک‌ها»؛ هیچ تغییری بدون تأیید کاربر اعمال نمی‌شود و قبل از اعمال نسخه پشتیبان «Before copilot apply» ذخیره می‌شود.
   - حالت آنلاین اختیاری `copilot/provider.ts` (OpenAI-compatible) با اعتبارسنجی JSON/IR و خطاهای شبکه/HTTP؛ کلید فقط در گاوصندوق سیستم‌عامل با فرمان‌های Tauri `copilot_keychain_available/save_key/load_key/has_key/delete_key` و crate `keyring` روی ویندوز/مک نگه داشته می‌شود؛ هیچ کلیدی در پروژه یا `localStorage` ذخیره نمی‌شود و حالت آفلاین بدون اینترنت/کلید کامل کار می‌کند.

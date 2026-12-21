@@ -110,6 +110,71 @@ pub enum MigrationOp {
     },
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_miniapp_id() -> String {
+    "mini-game".to_string()
+}
+
+fn default_miniapp_title() -> String {
+    "Coin dash".to_string()
+}
+
+fn default_miniapp_heading() -> String {
+    "Tap the coins before time runs out!".to_string()
+}
+
+fn default_miniapp_accent() -> String {
+    "#5b3fd6".to_string()
+}
+
+fn default_miniapp_duration() -> u32 {
+    15
+}
+
+fn default_miniapp_points() -> u32 {
+    1
+}
+
+fn default_miniapp_open_button() -> String {
+    "Open mini app".to_string()
+}
+
+fn default_miniapp_submit_label() -> String {
+    "Send my score".to_string()
+}
+
+fn default_miniapp_leaderboard() -> u32 {
+    5
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectMiniApp {
+    #[serde(default = "default_miniapp_id")]
+    pub id: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default = "default_miniapp_title")]
+    pub title: String,
+    #[serde(default = "default_miniapp_heading")]
+    pub heading: String,
+    #[serde(default = "default_miniapp_accent")]
+    pub accent_color: String,
+    #[serde(default = "default_miniapp_duration")]
+    pub duration_seconds: u32,
+    #[serde(default = "default_miniapp_points")]
+    pub points_per_tap: u32,
+    #[serde(default = "default_miniapp_open_button")]
+    pub open_button: String,
+    #[serde(default = "default_miniapp_submit_label")]
+    pub submit_label: String,
+    #[serde(default = "default_miniapp_leaderboard")]
+    pub leaderboard_size: u32,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectIr {
@@ -118,6 +183,8 @@ pub struct ProjectIr {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub database: Option<ProjectDatabase>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mini_app: Option<ProjectMiniApp>,
     pub blocks: Vec<IrBlock>,
 }
 
@@ -304,6 +371,7 @@ pub const ALL_BLOCK_TYPES: &[&str] = &[
     "event_file",
     "event_join",
     "event_message",
+    "event_mini_app",
     "event_photo",
     "event_poll",
     "event_reaction",
@@ -328,6 +396,7 @@ pub const ALL_BLOCK_TYPES: &[&str] = &[
     "logic_not",
     "math_add",
     "message_text",
+    "mini_app_score",
     "mute_user",
     "number_get",
     "number_literal",
@@ -343,6 +412,7 @@ pub const ALL_BLOCK_TYPES: &[&str] = &[
     "scene_score",
     "scene_set_background",
     "schedule_post",
+    "send_mini_app",
     "send_buttons",
     "send_channel_post",
     "send_email",
@@ -1577,6 +1647,39 @@ pub fn block_spec(block_type: &str) -> Option<BlockSpec> {
         },
         "scene_score" => BlockSpec {
             type_name: "scene_score",
+            output: Some(SocketType::Number),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: false,
+        },
+        "send_mini_app" => BlockSpec {
+            type_name: "send_mini_app",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("text", SocketType::Text), ("url", SocketType::Text)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "button",
+                kind: FieldKind::Text { max_len: 40 },
+            }],
+            is_event: false,
+        },
+        "event_mini_app" => BlockSpec {
+            type_name: "event_mini_app",
+            output: None,
+            previous_statement: false,
+            next_statement: true,
+            inputs: &[],
+            statements: &[],
+            fields: &[],
+            is_event: true,
+        },
+        "mini_app_score" => BlockSpec {
+            type_name: "mini_app_score",
             output: Some(SocketType::Number),
             previous_statement: false,
             next_statement: false,

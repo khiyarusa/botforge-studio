@@ -21,9 +21,10 @@ export class Logic {
     text: string,
     user: User,
     transport: Transport,
-    options: { isButton?: boolean } = {},
+    options: { isButton?: boolean; miniAppData?: string } = {},
   ): Promise<void> {
     const isButton = options.isButton === true;
+    const isMiniApp = typeof options.miniAppData === "string";
     this.messageCounter += 1;
     this.currentUser = user;
     this.incoming = {
@@ -33,34 +34,34 @@ export class Logic {
     };
     const stripped = text.trim();
     const command = stripped.length > 0 ? (stripped.split(/\s+/)[0] ?? "") : "";
-    if (!isButton && command === "/daily") {
+    if (!isButton && !isMiniApp && command === "/daily") {
       await this.run_b_daily_reward(transport);
     }
-    if (!isButton && command === "/mission") {
+    if (!isButton && !isMiniApp && command === "/mission") {
       await this.run_b_mission_reward(transport);
     }
-    if (!isButton && command === "/shop") {
+    if (!isButton && !isMiniApp && command === "/shop") {
       await this.run_b_send_shop(transport);
     }
-    if (isButton && text.trim().toLowerCase() === "apple (10)") {
+    if (!isMiniApp && isButton && text.trim().toLowerCase() === "apple (10)") {
       await this.run_b_buy_apple(transport);
     }
-    if (isButton && text.trim().toLowerCase() === "potion (25)") {
+    if (!isMiniApp && isButton && text.trim().toLowerCase() === "potion (25)") {
       await this.run_b_buy_potion(transport);
     }
-    if (!isButton && command === "/use") {
+    if (!isButton && !isMiniApp && command === "/use") {
       await this.run_b_use_apple(transport);
     }
-    if (!isButton && command === "/bag") {
+    if (!isButton && !isMiniApp && command === "/bag") {
       await this.run_b_send_bag(transport);
     }
-    if (!isButton && command === "/pay") {
+    if (!isButton && !isMiniApp && command === "/pay") {
       await this.run_b_set_paid(transport);
     }
-    if (!isButton && command === "/status") {
+    if (!isButton && !isMiniApp && command === "/status") {
       await this.run_b_send_status(transport);
     }
-    if (!isButton && command === "/sales") {
+    if (!isButton && !isMiniApp && command === "/sales") {
       await this.run_b_send_sales(transport);
     }
   }

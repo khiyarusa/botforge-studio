@@ -55,9 +55,12 @@ describe("extension packs and community plugins (stage 14)", () => {
         "json_get",
         "sprite_create",
         "scene_score",
+        "send_mini_app",
+        "event_mini_app",
+        "mini_app_score",
       ]),
     );
-    expect(CORE_BLOCKS).toHaveLength(101);
+    expect(CORE_BLOCKS).toHaveLength(104);
   });
 
   it("validates the complete example plugin with localized block text", () => {

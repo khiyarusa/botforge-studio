@@ -181,6 +181,50 @@ fn blocks_invalid_ir_and_reports_diagnostics() {
 }
 
 #[test]
+fn generates_mini_app_game_and_validated_handlers() {
+    let raw = include_str!("../../../fixtures/templates/mini-app-game.json");
+    let ir = migrate_json(raw).unwrap();
+    let options = ExportOptions {
+        readme_language: ReadmeLanguage::Both,
+        ..ExportOptions::default()
+    };
+    let files = file_map(&generate(&ir, &options).unwrap());
+    let html = file(&files, "miniapp/index.html");
+    assert!(html.contains("Content-Security-Policy"));
+    assert!(html.contains("https://telegram.org/js/telegram-web-app.js"));
+    assert!(html.contains("tg.sendData"));
+    assert!(html.contains("durationSeconds: 15"));
+    assert!(html.contains("botforge.miniapp.leaderboard"));
+    assert!(!html.contains("TELEGRAM_BOT_TOKEN"));
+    let logic = file(&files, "src/lib.rs");
+    assert!(logic.contains("validate_mini_app_data"));
+    assert!(logic.contains("is_mini_app"));
+    assert!(logic.contains("send_mini_app"));
+    let adapter = file(&files, "src/main.rs");
+    assert!(adapter.contains("web_app_data"));
+    assert!(adapter.contains("WebAppInfo"));
+    assert!(adapter.contains("send_mini_app"));
+    assert!(file(&files, "Cargo.toml").contains("serde_json = \"1\""));
+    assert!(file(&files, "README.md").contains("Mini app game"));
+    assert!(file(&files, "README.fa.md").contains("مینی‌اپ بازی"));
+    let tests = file(&files, "tests/bot.rs");
+    assert!(tests.contains("fn mini_app_data_is_validated"));
+    assert!(tests.contains("Some("));
+
+    let disabled = raw.replace("\"enabled\": true", "\"enabled\": false");
+    let disabled_ir = migrate_json(&disabled).unwrap();
+    let disabled_files = file_map(&generate(&disabled_ir, &ExportOptions::default()).unwrap());
+    assert!(!disabled_files.contains_key("miniapp/index.html"));
+
+    let broken = raw.replace("\"#ff7a59\"", "\"red\"");
+    let broken_ir = migrate_json(&broken).unwrap();
+    assert!(matches!(
+        generate(&broken_ir, &ExportOptions::default()).unwrap_err(),
+        ExportError::InvalidIr(_)
+    ));
+}
+
+#[test]
 fn committed_examples_match_generator() {
     let ir = sample_ir();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/rust");
@@ -247,6 +291,10 @@ fn committed_examples_match_generator() {
         (
             "game2d-demo",
             include_str!("../../../fixtures/templates/game2d-demo.json"),
+        ),
+        (
+            "mini-app-game",
+            include_str!("../../../fixtures/templates/mini-app-game.json"),
         ),
     ] {
         let template_ir = migrate_json(template).unwrap();

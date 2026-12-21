@@ -1,4 +1,5 @@
 import { normalizeProjectDatabase } from "../database/model";
+import { normalizeMiniApp } from "../miniapp/model";
 import { IR_VERSION, type IrBlock, type IrFieldValue, type ProjectIr } from "./types";
 
 export class IrError extends Error {
@@ -179,6 +180,13 @@ export function migrateIrObject(value: unknown): ProjectIr {
         message: error instanceof Error ? error.message : "Invalid database",
       });
     }
+  }
+  if (record.miniApp !== undefined && record.miniApp !== null) {
+    const miniApp = normalizeMiniApp(record.miniApp);
+    if (!miniApp) {
+      throw new IrError("ir.invalid_format", { message: "miniApp must be an object" });
+    }
+    project.miniApp = miniApp;
   }
   return project;
 }

@@ -74,7 +74,9 @@
     "automationDemoDescription": "Read fields from JSON and build JSON objects for APIs without code.",
     "game2dDemoName": "2D sprite game",
     "game2dDemoDescription": "Move a hero sprite, touch a coin, add score and show its position.",
-    "communityButton": "Open community gallery"
+    "communityButton": "Open community gallery",
+    "miniAppDemoName": "Mini app game",
+    "miniAppDemoDescription": "Open a safe HTML5 coin game with a leaderboard, validate the score and reply with it."
   },
   "examples": {
     "eyebrow": "Play and learn",
@@ -829,6 +831,24 @@
       "name": "Scene score",
       "description": "Current score of the 2D game scene.",
       "sentence": "scene score"
+    },
+    "event_mini_app": {
+      "name": "When mini app sends data",
+      "description": "Runs only when data arrives from a Telegram Mini App opened by this bot. Typed chat messages can never trigger it.",
+      "sentence": "when mini app sends data"
+    },
+    "send_mini_app": {
+      "name": "Open mini app",
+      "description": "Sends a message with a Telegram Web App button. The URL must be a public HTTPS address hosting the generated miniapp folder.",
+      "sentence": "send %1 opening mini app %2 with button %3",
+      "defaults": {
+        "button": "Open mini app"
+      }
+    },
+    "mini_app_score": {
+      "name": "Mini app score",
+      "description": "Validated score sent by the current Mini App session (0 when the data is invalid or out of range).",
+      "sentence": "mini app score"
     }
   },
   "editor": {
@@ -1106,7 +1126,11 @@
     "scene": "2D scene",
     "sceneBackground": "Background",
     "sceneScoreLabel": "Score",
-    "sceneEmpty": "No sprites yet."
+    "sceneEmpty": "No sprites yet.",
+    "miniAppScoreLabel": "Mini app score",
+    "miniAppSend": "Send mini app score",
+    "miniAppHint": "Simulates Telegram web_app_data with strict validation.",
+    "miniAppOpened": "Mini app opens inside Telegram; send a score below to test web_app_data."
   },
   "scenarios": {
     "title": "Scenario tests",
@@ -1720,5 +1744,40 @@
       "statements": "inside blocks",
       "next": "next block"
     }
+  },
+  "miniapp": {
+    "button": "Mini app",
+    "title": "Mini app designer",
+    "subtitle": "Design the HTML5 mini game that opens from your bot. Telegram validates every score before it reaches your blocks.",
+    "close": "Close mini app designer",
+    "reset": "Reset defaults",
+    "save": "Save mini app",
+    "saved": "Mini app design saved.",
+    "previewTitle": "Live preview",
+    "previewNote": "Exported as miniapp/index.html for every build. Host it on HTTPS and use the Open mini app block. No bot token ever enters the mini app.",
+    "enabledLabel": "Include mini app in exports",
+    "enabledHint": "Turn off to keep the design but skip the miniapp folder and Mini app buttons when exporting.",
+    "fields": {
+      "title": "Game title",
+      "heading": "Short heading",
+      "accentColor": "Accent color",
+      "accentColorHex": "Accent color hex",
+      "durationSeconds": "Round seconds",
+      "pointsPerTap": "Points per tap",
+      "openButton": "Open button text",
+      "submitLabel": "Send score button text",
+      "leaderboardSize": "Leaderboard spots"
+    },
+    "issues": {
+      "title": "Game title needs 1 to 120 characters.",
+      "heading": "Heading needs 1 to 200 characters.",
+      "accentColor": "Accent color must look like #5b3fd6.",
+      "durationSeconds": "Round seconds must be a whole number from 5 to 120.",
+      "pointsPerTap": "Points per tap must be a whole number from 1 to 100.",
+      "openButton": "Open button needs 1 to 40 characters.",
+      "submitLabel": "Send button needs 1 to 40 characters.",
+      "leaderboardSize": "Leaderboard spots must be a whole number from 1 to 20."
+    },
+    "done": "Done"
   }
 }

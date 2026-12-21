@@ -45,7 +45,12 @@ import {
 import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
 import type { StarterSource } from "./starters";
 import type { TemplatePackage } from "./community/model";
-import { irToWorkspaceState, templateDatabase, templateWorkspaceState } from "./templates";
+import {
+  irToWorkspaceState,
+  templateDatabase,
+  templateMiniApp,
+  templateWorkspaceState,
+} from "./templates";
 
 type View =
   | { name: "home" }
@@ -334,7 +339,8 @@ export function App() {
     const fromLibrary = source?.kind === "template" || source?.kind === "example";
     const workspace = fromLibrary ? templateWorkspaceState(source.id) : emptyWorkspaceState();
     const database = fromLibrary ? templateDatabase(source.id) : undefined;
-    saveProjectDocument(createProjectFile(project, workspace, [], now, database));
+    const miniApp = fromLibrary ? templateMiniApp(source.id) : undefined;
+    saveProjectDocument(createProjectFile(project, workspace, [], now, database, [], miniApp));
     commitProjects((current) => upsertProject(current, project));
     return project;
   }
@@ -364,7 +370,9 @@ export function App() {
       updatedAt: now,
     };
     const workspace = irToWorkspaceState(pkg.ir);
-    saveProjectDocument(createProjectFile(project, workspace, [], now, pkg.ir.database));
+    saveProjectDocument(
+      createProjectFile(project, workspace, [], now, pkg.ir.database, [], pkg.ir.miniApp),
+    );
     commitProjects((current) => upsertProject(current, project));
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }

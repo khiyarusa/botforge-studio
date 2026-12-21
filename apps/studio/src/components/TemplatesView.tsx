@@ -119,6 +119,13 @@ export function TemplatesView({ onBack, onUse, onCommunity }: TemplatesViewProps
       icon: "mascot",
       tone: "game2d",
     },
+    {
+      id: "mini-app-game",
+      name: t.templates.miniAppDemoName,
+      description: t.templates.miniAppDemoDescription,
+      icon: "sparkles",
+      tone: "games-economy",
+    },
   ];
 
   return (

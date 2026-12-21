@@ -5,6 +5,7 @@ use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::generate_response;
+use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
 use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_scene_blocks,
     is_external_block,
@@ -31,6 +32,9 @@ pub fn supports_block(block_type: &str) -> bool {
             | "event_button"
             | "send_message"
             | "send_buttons"
+            | "send_mini_app"
+            | "event_mini_app"
+            | "mini_app_score"
             | "reply_to_message"
             | "received_message"
             | "message_text"
@@ -147,6 +151,45 @@ fn sql_literal_for(column: &DatabaseColumn, key_column: &str, key_value: &str) -
         format!("'{}'", column.name.replace('\'', "''"))
     }
 }
+
+const MINI_APP_VALIDATOR_TS: &str = r#"  static validateMiniAppData(raw: string): number {
+    if (typeof raw !== "string" || raw.length === 0 || raw.length > 2048) {
+      return 0;
+    }
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return 0;
+      }
+      const record = parsed as Record<string, unknown>;
+      if (record["v"] !== 1 || record["game"] !== "tap") {
+        return 0;
+      }
+      const score = record["score"];
+      const duration = record["duration"];
+      if (
+        typeof score !== "number" ||
+        !Number.isInteger(score) ||
+        score < 0 ||
+        score > 100000
+      ) {
+        return 0;
+      }
+      if (
+        typeof duration !== "number" ||
+        !Number.isInteger(duration) ||
+        duration < 5 ||
+        duration > 120
+      ) {
+        return 0;
+      }
+      return score;
+    } catch {
+      return 0;
+    }
+  }
+
+"#;
 
 const TS_EXTERNAL_HELPERS: &str = r##"  private setExternalResult(ok: boolean, status: number, response: string, error: string): void {
     this.apiOk = ok;
@@ -988,6 +1031,7 @@ impl<'a> Generator<'a> {
         );
         out.push_str("export interface Transport {\n");
         out.push_str("  sendMessage(text: string, options?: SendOptions): Promise<void>;\n");
+        out.push_str("  sendMiniApp(text: string, url: string, button: string): Promise<void>;\n");
         out.push_str("  sendMedia(kind: string, url: string, caption: string): Promise<void>;\n");
         out.push_str("  sendKeyboard(text: string, buttons: string[]): Promise<void>;\n");
         out.push_str("  editMessage(messageId: string, text: string): Promise<void>;\n");
@@ -1048,6 +1092,10 @@ impl<'a> Generator<'a> {
             out.push_str("  private database: Database;\n");
             out.push_str("  private lastPurchaseOk = false;\n");
         }
+        let mini_app = has_mini_app_blocks(self.ir);
+        if mini_app {
+            out.push_str("  private miniAppScore = 0;\n");
+        }
         if has_scene_blocks(self.ir) {
             out.push_str("  private sceneBackground = \"#fff8f2\";\n");
             out.push_str("  private sprites: Record<string, { x: number; y: number; width: number; height: number }> = {};\n");
@@ -1078,9 +1126,16 @@ impl<'a> Generator<'a> {
         if external {
             out.push_str(TS_EXTERNAL_HELPERS);
         }
+        if mini_app {
+            out.push_str(MINI_APP_VALIDATOR_TS);
+        }
         out.push('\n');
-        out.push_str("  async handleMessage(\n    text: string,\n    user: User,\n    transport: Transport,\n    options: { isButton?: boolean } = {},\n  ): Promise<void> {\n");
+        out.push_str("  async handleMessage(\n    text: string,\n    user: User,\n    transport: Transport,\n    options: { isButton?: boolean; miniAppData?: string } = {},\n  ): Promise<void> {\n");
         out.push_str("    const isButton = options.isButton === true;\n");
+        out.push_str("    const isMiniApp = typeof options.miniAppData === \"string\";\n");
+        if mini_app {
+            out.push_str("    this.miniAppScore = isMiniApp ? Logic.validateMiniAppData(options.miniAppData ?? \"\") : 0;\n");
+        }
         out.push_str("    this.messageCounter += 1;\n");
         out.push_str("    this.currentUser = user;\n");
         out.push_str("    this.incoming = {\n      id: `msg-${this.messageCounter}`,\n      text,\n      sender: user,\n    };\n");
@@ -1104,46 +1159,57 @@ impl<'a> Generator<'a> {
                 "event_command" => {
                     let _ = writeln!(
                         out,
-                        "    if (!isButton && command === {}) {{",
+                        "    if (!isButton && !isMiniApp && command === {}) {{",
                         js_string(field_str(event, "command"))
                     );
                 }
                 "event_message" => {
-                    out.push_str("    if (!isButton) {\n");
+                    out.push_str("    if (!isButton && !isMiniApp) {\n");
+                }
+                "event_mini_app" => {
+                    out.push_str("    if (!isButton && isMiniApp) {\n");
                 }
                 "event_button" => {
                     let payload = field_str(event, "payload").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "    if (isButton && text.trim().toLowerCase() === {}) {{",
+                        "    if (!isMiniApp && isButton && text.trim().toLowerCase() === {}) {{",
                         js_string(&payload)
                     );
                 }
                 "event_photo" => {
-                    out.push_str("    if (!isButton && text.trim() === \"[photo]\") {\n");
+                    out.push_str(
+                        "    if (!isButton && !isMiniApp && text.trim() === \"[photo]\") {\n",
+                    );
                 }
                 "event_file" => {
-                    out.push_str("    if (!isButton && text.trim() === \"[file]\") {\n");
+                    out.push_str(
+                        "    if (!isButton && !isMiniApp && text.trim() === \"[file]\") {\n",
+                    );
                 }
                 "event_join" => {
-                    out.push_str("    if (!isButton && text.trim() === \"[join]\") {\n");
+                    out.push_str(
+                        "    if (!isButton && !isMiniApp && text.trim() === \"[join]\") {\n",
+                    );
                 }
                 "event_reaction" => {
                     let emoji = field_str(event, "emoji").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "    if (!isButton && text.trim().toLowerCase() === {}) {{",
+                        "    if (!isButton && !isMiniApp && text.trim().toLowerCase() === {}) {{",
                         js_string(&format!("[reaction] {emoji}"))
                     );
                 }
                 "event_poll" => {
-                    out.push_str("    if (!isButton && text.trim() === \"[poll]\") {\n");
+                    out.push_str(
+                        "    if (!isButton && !isMiniApp && text.trim() === \"[poll]\") {\n",
+                    );
                 }
                 "event_schedule" => {
                     let every = field_str(event, "every").trim().to_lowercase();
                     let _ = writeln!(
                         out,
-                        "    if (!isButton && text.trim().toLowerCase() === {}) {{",
+                        "    if (!isButton && !isMiniApp && text.trim().toLowerCase() === {}) {{",
                         js_string(&format!("[schedule:{every}]"))
                     );
                 }
@@ -1410,6 +1476,9 @@ impl<'a> Generator<'a> {
             "scene_score" => {
                 out.push_str("    return this.sceneScore;\n");
             }
+            "mini_app_score" => {
+                out.push_str("    return this.miniAppScore;\n");
+            }
             _ => {
                 out.push_str("    throw new Error(\"Unsupported block\");\n");
             }
@@ -1428,6 +1497,31 @@ impl<'a> Generator<'a> {
             "send_message" => {
                 let text = self.value_call_or(block, "text", SocketType::Text);
                 let _ = writeln!(out, "    await transport.sendMessage({text});");
+                self.tail(block, out, "    ");
+            }
+            "send_mini_app" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let url = self.value_call_or(block, "url", SocketType::Text);
+                let button = field_str(block, "button").trim();
+                let button = if button.is_empty() {
+                    "Open mini app"
+                } else {
+                    button
+                };
+                let _ = writeln!(out, "    const miniAppText = {text};");
+                let _ = writeln!(out, "    const miniAppUrl = String({url});");
+                out.push_str(
+                    r#"    if (!/^https:\/\/[^\s]{1,2040}$/i.test(miniAppUrl)) {
+"#,
+                );
+                out.push_str("      console.error(\"Mini app URL must be a public HTTPS address; message skipped.\");\n");
+                out.push_str("    } else {\n");
+                let _ = writeln!(
+                    out,
+                    "      await transport.sendMiniApp(miniAppText, miniAppUrl, {});",
+                    js_string(button)
+                );
+                out.push_str("    }\n");
                 self.tail(block, out, "    ");
             }
             "send_buttons" => {
@@ -1995,6 +2089,16 @@ export function buildBot(token: string): Bot {
           bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {}),
         );
       },
+      async sendMiniApp(text: string, url: string, button: string): Promise<void> {
+        if (!/^https:\/\/[^\s]{1,2040}$/i.test(url)) {
+          console.error("Mini app URL must be a public HTTPS address; message skipped.");
+          return;
+        }
+        const keyboard = new InlineKeyboard().webApp(button || "Open mini app", url);
+        await runWithRetry(() =>
+          bot.api.sendMessage(chatId, text, { reply_markup: keyboard }),
+        );
+      },
       async sendMedia(kind: string, url: string, caption: string): Promise<void> {
         if (kind === "video") {
           await runWithRetry(() => bot.api.sendVideo(chatId, url, { caption }));
@@ -2056,7 +2160,11 @@ export function buildBot(token: string): Bot {
     if (!message) return;
     let trigger: string | undefined;
     let sender = ctx.from;
-    if (message.photo && message.photo.length > 0) {
+    let miniAppData: string | undefined;
+    if (message.web_app_data) {
+      trigger = "[mini_app]";
+      miniAppData = message.web_app_data.data;
+    } else if (message.photo && message.photo.length > 0) {
       trigger = "[photo]";
     } else if (message.document) {
       trigger = "[file]";
@@ -2075,6 +2183,7 @@ export function buildBot(token: string): Bot {
         trigger,
         buildUser(sender),
         createTransport(message.chat.id, message.message_id),
+        miniAppData !== undefined ? { miniAppData } : {},
       );
     } catch (error) {
       console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
@@ -2362,6 +2471,14 @@ export function buildBot(token: string): Bot {
     });
   }
 
+  async sendMiniApp(text: string, _url: string, button: string): Promise<void> {
+    this.messages.push({
+      text,
+      buttons: [button],
+      replyTo: undefined,
+    });
+  }
+
   async sendMedia(kind: string, url: string, caption: string): Promise<void> {
     this.messages.push({
       text: caption || `[${kind}] ${url}`,
@@ -2410,6 +2527,23 @@ export function buildBot(token: string): Bot {
 "#,
         );
         out.push_str("test(\"project logic starts\", () => {\n  const logic = new Logic();\n  assert.ok(logic);\n});\n");
+        if has_mini_app_blocks(self.ir) {
+            out.push_str(
+                r#"test("mini app data is validated strictly", () => {
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":42,"duration":15}'), 42);
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":0,"duration":5}'), 0);
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":-1,"duration":15}'), 0);
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":100001,"duration":15}'), 0);
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":1.5,"duration":15}'), 0);
+  assert.equal(Logic.validateMiniAppData('{"v":2,"game":"tap","score":5,"duration":15}'), 0);
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"other","score":5,"duration":15}'), 0);
+  assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":5,"duration":121}'), 0);
+  assert.equal(Logic.validateMiniAppData("not-json"), 0);
+  assert.equal(Logic.validateMiniAppData("x".repeat(3000)), 0);
+});
+"#,
+            );
+        }
         if db_enabled {
             out.push_str("\ntest(\"database data store\", () => {\n  const db = new Database(\":memory:\");\n");
             out.push_str("  db.set(\"p1\", \"Mina\", 12);\n  db.set(\"p2\", \"Ali\", 20);\n");
@@ -2548,17 +2682,30 @@ export function buildBot(token: string): Bot {
         }
 
         for (index, event) in self.events.iter().enumerate() {
-            let (input_text, is_button) = match event.block_type.as_str() {
-                "event_command" => (field_str(event, "command").to_string(), false),
-                "event_message" => ("hello".to_string(), false),
-                "event_button" => (field_str(event, "payload").to_string(), true),
-                "event_photo" => ("[photo]".to_string(), false),
-                "event_file" => ("[file]".to_string(), false),
-                "event_join" => ("[join]".to_string(), false),
-                "event_reaction" => (format!("[reaction] {}", field_str(event, "emoji")), false),
-                "event_poll" => ("[poll]".to_string(), false),
-                "event_schedule" => (format!("[schedule:{}]", field_str(event, "every")), false),
-                _ => ("hello".to_string(), false),
+            let (input_text, is_button, mini_app_data) = match event.block_type.as_str() {
+                "event_command" => (field_str(event, "command").to_string(), false, None),
+                "event_message" => ("hello".to_string(), false, None),
+                "event_button" => (field_str(event, "payload").to_string(), true, None),
+                "event_photo" => ("[photo]".to_string(), false, None),
+                "event_file" => ("[file]".to_string(), false, None),
+                "event_join" => ("[join]".to_string(), false, None),
+                "event_mini_app" => (
+                    "[mini_app]".to_string(),
+                    false,
+                    Some("{\"v\":1,\"game\":\"tap\",\"score\":7,\"duration\":15}".to_string()),
+                ),
+                "event_reaction" => (
+                    format!("[reaction] {}", field_str(event, "emoji")),
+                    false,
+                    None,
+                ),
+                "event_poll" => ("[poll]".to_string(), false, None),
+                "event_schedule" => (
+                    format!("[schedule:{}]", field_str(event, "every")),
+                    false,
+                    None,
+                ),
+                _ => ("hello".to_string(), false, None),
             };
             let (expected_literals, has_dynamic) = self.expected_messages(event);
             let _ = writeln!(
@@ -2570,14 +2717,22 @@ export function buildBot(token: string): Bot {
             out.push_str("  const logic = new Logic();\n");
             out.push_str("  const transport = new FakeTelegramTransport();\n");
             out.push_str("  const user: User = { id: 1, name: \"Mina\", username: \"mina_test\", isAdmin: false };\n");
-            let call = if is_button {
+            let options = match (is_button, &mini_app_data) {
+                (true, Some(data)) => {
+                    format!("{{ isButton: true, miniAppData: {} }}", js_string(data))
+                }
+                (true, None) => "{ isButton: true }".to_string(),
+                (false, Some(data)) => format!("{{ miniAppData: {} }}", js_string(data)),
+                (false, None) => String::new(),
+            };
+            let call = if options.is_empty() {
                 format!(
-                    "await logic.handleMessage({}, user, transport, {{ isButton: true }});",
+                    "await logic.handleMessage({}, user, transport);",
                     js_string(&input_text)
                 )
             } else {
                 format!(
-                    "await logic.handleMessage({}, user, transport);",
+                    "await logic.handleMessage({}, user, transport, {options});",
                     js_string(&input_text)
                 )
             };
@@ -2640,7 +2795,7 @@ export function buildBot(token: string): Bot {
                 break;
             };
             match block.block_type.as_str() {
-                "send_message" | "send_buttons" => {
+                "send_message" | "send_buttons" | "send_mini_app" => {
                     if let Some(text) = self.literal_text(block, "text") {
                         messages.push(text);
                     } else {
@@ -2905,7 +3060,15 @@ export function buildBot(token: string): Bot {
                 }
                 out.push_str("```\n\n");
             }
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("## مینی‌اپ بازی\n");
+                out.push_str("- پوشه `miniapp/index.html` یک بازی HTML5 خودبسنده با جدول امتیاز محلی است. آن را روی یک آدرس HTTPS عمومی میزبانی کن و همان آدرس را در بلوک «بازکردن مینی‌اپ» بگذار.\n");
+                out.push_str("- بازی فقط داخل تلگرام با `Telegram.WebApp.sendData` امتیاز می‌فرستد؛ ربات فقط پیام سرویس `web_app_data` تلگرام را می‌پذیرد و JSON/محدوده امتیاز را اعتبارسنجی می‌کند. توکن ربات را هرگز داخل پوشه مینی‌اپ نگذار.\n\n");
+            }
             out.push_str("## فایل‌های پروژه\n- `tests/` تست‌های رفتاری با تلگرام فرضی\n- `.env.example` نمونه بدون سکرت\n- `run.sh` و `run.bat`\n- `tsconfig.json` با حالت strict\n");
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("- `miniapp/index.html` بازی HTML5 و جدول امتیاز\n");
+            }
             if self.options.docker {
                 out.push_str("- `Dockerfile` و `.dockerignore`\n");
             }
@@ -2950,7 +3113,15 @@ export function buildBot(token: string): Bot {
                 }
                 out.push_str("```\n\n");
             }
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("## Mini app game\n");
+                out.push_str("- `miniapp/index.html` is a self-contained HTML5 game with a local leaderboard. Host this folder on a public HTTPS address and put that URL in the **Open mini app** block.\n");
+                out.push_str("- The game only sends scores inside Telegram via `Telegram.WebApp.sendData`; the bot accepts only Telegram `web_app_data` service messages and validates the JSON payload and score range. Never put your bot token in the mini app folder.\n\n");
+            }
             out.push_str("## Project files\n- `tests/` behavior tests with a fake Telegram transport\n- `.env.example` placeholder settings with no secrets\n- `run.sh` and `run.bat` run scripts\n- `tsconfig.json` with strict mode\n");
+            if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
+                out.push_str("- `miniapp/index.html` HTML5 game and leaderboard\n");
+            }
             if self.options.docker {
                 out.push_str("- `Dockerfile` and `.dockerignore`\n");
             }
@@ -3073,6 +3244,12 @@ fn export_project(ir: &ProjectIr, options: &ExportOptions) -> Result<Vec<ExportF
                 migration.sql.clone(),
             );
         }
+    }
+    if let Some(mini_app) = ir.mini_app.as_ref().filter(|mini_app| mini_app.enabled) {
+        files.insert(
+            "miniapp/index.html".to_string(),
+            render_miniapp_html(mini_app),
+        );
     }
     files.insert(
         "tests/bot.test.ts".to_string(),

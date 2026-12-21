@@ -448,7 +448,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -458,19 +461,19 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/start" {
+        if !is_button && !is_mini_app && command == "/start" {
             self.run_b_start_send(transport).await?;
         }
-        if !is_button && command == "/weather" {
+        if !is_button && !is_mini_app && command == "/weather" {
             self.run_b_weather_get(transport).await?;
         }
-        if !is_button && command == "/notify" {
+        if !is_button && !is_mini_app && command == "/notify" {
             self.run_b_notify_advanced(transport).await?;
         }
-        if !is_button && command == "/news" {
+        if !is_button && !is_mini_app && command == "/news" {
             self.run_b_news_fetch(transport).await?;
         }
-        if !is_button && command == "/subscribe" {
+        if !is_button && !is_mini_app && command == "/subscribe" {
             self.run_b_subscribe_email(transport).await?;
         }
         Ok(())

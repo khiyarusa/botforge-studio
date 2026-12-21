@@ -56,7 +56,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -66,34 +69,34 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/daily" {
+        if !is_button && !is_mini_app && command == "/daily" {
             self.run_b_daily_reward(transport).await?;
         }
-        if !is_button && command == "/mission" {
+        if !is_button && !is_mini_app && command == "/mission" {
             self.run_b_mission_reward(transport).await?;
         }
-        if !is_button && command == "/shop" {
+        if !is_button && !is_mini_app && command == "/shop" {
             self.run_b_send_shop(transport).await?;
         }
-        if is_button && text.trim().to_lowercase() == "apple (10)" {
+        if !is_mini_app && is_button && text.trim().to_lowercase() == "apple (10)" {
             self.run_b_buy_apple(transport).await?;
         }
-        if is_button && text.trim().to_lowercase() == "potion (25)" {
+        if !is_mini_app && is_button && text.trim().to_lowercase() == "potion (25)" {
             self.run_b_buy_potion(transport).await?;
         }
-        if !is_button && command == "/use" {
+        if !is_button && !is_mini_app && command == "/use" {
             self.run_b_use_apple(transport).await?;
         }
-        if !is_button && command == "/bag" {
+        if !is_button && !is_mini_app && command == "/bag" {
             self.run_b_send_bag(transport).await?;
         }
-        if !is_button && command == "/pay" {
+        if !is_button && !is_mini_app && command == "/pay" {
             self.run_b_set_paid(transport).await?;
         }
-        if !is_button && command == "/status" {
+        if !is_button && !is_mini_app && command == "/status" {
             self.run_b_send_status(transport).await?;
         }
-        if !is_button && command == "/sales" {
+        if !is_button && !is_mini_app && command == "/sales" {
             self.run_b_send_sales(transport).await?;
         }
         Ok(())

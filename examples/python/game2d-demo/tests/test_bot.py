@@ -24,6 +24,9 @@ class FakeTelegramTransport:
             }
         )
 
+    async def send_mini_app(self, text, url, button) -> None:
+        self.messages.append({"text": text, "buttons": [button], "reply_to": None})
+
     async def send_media(self, kind, url, caption) -> None:
         self.messages.append({"text": caption or f"[{kind}] {url}", "buttons": [], "reply_to": None})
 

@@ -7,3 +7,5 @@ docs
 *.md
 apps/studio/src-tauri/gen
 examples/typescript
+examples/python
+examples/rust

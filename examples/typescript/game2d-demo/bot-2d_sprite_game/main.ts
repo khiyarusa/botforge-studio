@@ -99,6 +99,16 @@ export function buildBot(token: string): Bot {
           bot.api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup } : {}),
         );
       },
+      async sendMiniApp(text: string, url: string, button: string): Promise<void> {
+        if (!/^https:\/\/[^\s]{1,2040}$/i.test(url)) {
+          console.error("Mini app URL must be a public HTTPS address; message skipped.");
+          return;
+        }
+        const keyboard = new InlineKeyboard().webApp(button || "Open mini app", url);
+        await runWithRetry(() =>
+          bot.api.sendMessage(chatId, text, { reply_markup: keyboard }),
+        );
+      },
       async sendMedia(kind: string, url: string, caption: string): Promise<void> {
         if (kind === "video") {
           await runWithRetry(() => bot.api.sendVideo(chatId, url, { caption }));
@@ -160,7 +170,11 @@ export function buildBot(token: string): Bot {
     if (!message) return;
     let trigger: string | undefined;
     let sender = ctx.from;
-    if (message.photo && message.photo.length > 0) {
+    let miniAppData: string | undefined;
+    if (message.web_app_data) {
+      trigger = "[mini_app]";
+      miniAppData = message.web_app_data.data;
+    } else if (message.photo && message.photo.length > 0) {
       trigger = "[photo]";
     } else if (message.document) {
       trigger = "[file]";
@@ -179,6 +193,7 @@ export function buildBot(token: string): Bot {
         trigger,
         buildUser(sender),
         createTransport(message.chat.id, message.message_id),
+        miniAppData !== undefined ? { miniAppData } : {},
       );
     } catch (error) {
       console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");

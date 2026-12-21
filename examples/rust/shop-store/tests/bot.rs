@@ -34,6 +34,14 @@ impl Transport for FakeTelegramTransport {
         });
         Ok(())
     }
+    async fn send_mini_app(&self, text: &str, _url: &str, button: &str) -> BotResult<()> {
+        self.messages.lock().expect("transport lock").push(SentMessage {
+            text: text.to_string(),
+            buttons: vec![button.to_string()],
+            reply_to: None,
+        });
+        Ok(())
+    }
 }
 
 #[tokio::test]
@@ -97,7 +105,7 @@ async fn event_1_evt_daily() {
         is_admin: false,
     };
     logic
-        .handle_message("/daily", user, &transport, false)
+        .handle_message("/daily", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -115,7 +123,7 @@ async fn event_2_evt_mission() {
         is_admin: false,
     };
     logic
-        .handle_message("/mission", user, &transport, false)
+        .handle_message("/mission", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -133,7 +141,7 @@ async fn event_3_evt_shop() {
         is_admin: false,
     };
     logic
-        .handle_message("/shop", user, &transport, false)
+        .handle_message("/shop", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -151,7 +159,7 @@ async fn event_4_evt_apple() {
         is_admin: false,
     };
     logic
-        .handle_message("Apple (10)", user, &transport, true)
+        .handle_message("Apple (10)", user, &transport, true, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -168,7 +176,7 @@ async fn event_5_evt_potion() {
         is_admin: false,
     };
     logic
-        .handle_message("Potion (25)", user, &transport, true)
+        .handle_message("Potion (25)", user, &transport, true, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -185,7 +193,7 @@ async fn event_6_evt_use() {
         is_admin: false,
     };
     logic
-        .handle_message("/use", user, &transport, false)
+        .handle_message("/use", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -203,7 +211,7 @@ async fn event_7_evt_bag() {
         is_admin: false,
     };
     logic
-        .handle_message("/bag", user, &transport, false)
+        .handle_message("/bag", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -220,7 +228,7 @@ async fn event_8_evt_pay() {
         is_admin: false,
     };
     logic
-        .handle_message("/pay", user, &transport, false)
+        .handle_message("/pay", user, &transport, false, None)
         .await
         .expect("handler");
     let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
@@ -238,7 +246,7 @@ async fn event_9_evt_status() {
         is_admin: false,
     };
     logic
-        .handle_message("/status", user, &transport, false)
+        .handle_message("/status", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();
@@ -255,7 +263,7 @@ async fn event_10_evt_sales() {
         is_admin: false,
     };
     logic
-        .handle_message("/sales", user, &transport, false)
+        .handle_message("/sales", user, &transport, false, None)
         .await
         .expect("handler");
     let _messages = transport.messages();

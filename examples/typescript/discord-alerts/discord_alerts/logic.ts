@@ -260,9 +260,10 @@ export class Logic {
     text: string,
     user: User,
     transport: Transport,
-    options: { isButton?: boolean } = {},
+    options: { isButton?: boolean; miniAppData?: string } = {},
   ): Promise<void> {
     const isButton = options.isButton === true;
+    const isMiniApp = typeof options.miniAppData === "string";
     this.messageCounter += 1;
     this.currentUser = user;
     this.incoming = {
@@ -272,13 +273,13 @@ export class Logic {
     };
     const stripped = text.trim();
     const command = stripped.length > 0 ? (stripped.split(/\s+/)[0] ?? "") : "";
-    if (!isButton && command === "/start") {
+    if (!isButton && !isMiniApp && command === "/start") {
       await this.run_b_start_send(transport);
     }
-    if (!isButton && command === "/notify") {
+    if (!isButton && !isMiniApp && command === "/notify") {
       await this.run_b_notify_send(transport);
     }
-    if (!isButton && command === "/embed") {
+    if (!isButton && !isMiniApp && command === "/embed") {
       await this.run_b_embed_send(transport);
     }
   }

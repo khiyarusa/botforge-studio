@@ -220,7 +220,9 @@ class Logic:
         transport: Transport,
         *,
         is_button: bool = False,
+        mini_app_data: str | None = None,
     ) -> None:
+        is_mini_app = mini_app_data is not None
         self._message_counter += 1
         self._current_user = user
         self._incoming = IncomingMessage(
@@ -230,11 +232,11 @@ class Logic:
         )
         stripped = text.strip()
         command = stripped.split()[0] if stripped else ""
-        if (not is_button) and command == "/start":
+        if (not is_button) and (not is_mini_app) and command == "/start":
             await self._run_b_start_send(transport)
-        if (not is_button) and command == "/notify":
+        if (not is_button) and (not is_mini_app) and command == "/notify":
             await self._run_b_notify_send(transport)
-        if (not is_button) and command == "/embed":
+        if (not is_button) and (not is_mini_app) and command == "/embed":
             await self._run_b_embed_send(transport)
 
     async def _run_b_start_send(self, transport: Transport) -> None:

@@ -448,7 +448,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -458,19 +461,19 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/start" {
+        if !is_button && !is_mini_app && command == "/start" {
             self.run_b_start_send(transport).await?;
         }
-        if !is_button && command == "/ask" {
+        if !is_button && !is_mini_app && command == "/ask" {
             self.run_b_ask_ai(transport).await?;
         }
-        if !is_button && command == "/summary" {
+        if !is_button && !is_mini_app && command == "/summary" {
             self.run_b_summary_ai(transport).await?;
         }
-        if !is_button && command == "/translate" {
+        if !is_button && !is_mini_app && command == "/translate" {
             self.run_b_translate_ai(transport).await?;
         }
-        if !is_button && command == "/classify" {
+        if !is_button && !is_mini_app && command == "/classify" {
             self.run_b_classify_ai(transport).await?;
         }
         Ok(())

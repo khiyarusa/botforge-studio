@@ -38,6 +38,12 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     parts: [],
   },
   {
+    type: "event_mini_app",
+    category: "events",
+    nextStatement: true,
+    parts: [],
+  },
+  {
     type: "event_button",
     category: "events",
     nextStatement: true,
@@ -60,6 +66,17 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     previousStatement: true,
     nextStatement: true,
     parts: [{ kind: "input-value", name: "text", socket: "text" }],
+  },
+  {
+    type: "send_mini_app",
+    category: "messages",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      { kind: "input-value", name: "url", socket: "text" },
+      { kind: "field-text", name: "button", maxLength: 40 },
+    ],
   },
   {
     type: "reply_to_message",
@@ -902,6 +919,12 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
   {
     type: "scene_score",
     category: "game2d",
+    output: "number",
+    parts: [],
+  },
+  {
+    type: "mini_app_score",
+    category: "games-economy",
     output: "number",
     parts: [],
   },

@@ -56,7 +56,10 @@ impl Logic {
         user: User,
         transport: &dyn Transport,
         is_button: bool,
+        mini_app_data: Option<&str>,
     ) -> BotResult<()> {
+        let is_mini_app = mini_app_data.is_some();
+        let _ = is_mini_app;
         self.message_counter += 1;
         self.current_user = user.clone();
         self.incoming = IncomingMessage {
@@ -66,31 +69,31 @@ impl Logic {
         };
         let stripped = text.trim();
         let command = stripped.split_whitespace().next().unwrap_or("");
-        if !is_button && command == "/start" {
+        if !is_button && !is_mini_app && command == "/start" {
             self.run_b_send_question(transport).await?;
         }
-        if !is_button && command == "/quiz" {
+        if !is_button && !is_mini_app && command == "/quiz" {
             self.run_b_send_question2(transport).await?;
         }
-        if is_button && text.trim().to_lowercase() == "4" {
+        if !is_mini_app && is_button && text.trim().to_lowercase() == "4" {
             self.run_b_reward_once(transport).await?;
         }
-        if is_button && text.trim().to_lowercase() == "5" {
+        if !is_mini_app && is_button && text.trim().to_lowercase() == "5" {
             self.run_b_send_wrong(transport).await?;
         }
-        if !is_button && command == "/daily" {
+        if !is_button && !is_mini_app && command == "/daily" {
             self.run_b_daily_reward(transport).await?;
         }
-        if !is_button && command == "/hit" {
+        if !is_button && !is_mini_app && command == "/hit" {
             self.run_b_lose_life(transport).await?;
         }
-        if !is_button && command == "/restore" {
+        if !is_button && !is_mini_app && command == "/restore" {
             self.run_b_restore_lives(transport).await?;
         }
-        if !is_button && command == "/status" {
+        if !is_button && !is_mini_app && command == "/status" {
             self.run_b_send_status(transport).await?;
         }
-        if !is_button && command == "/rank" {
+        if !is_button && !is_mini_app && command == "/rank" {
             self.run_b_save_score(transport).await?;
         }
         Ok(())

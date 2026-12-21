@@ -27,6 +27,14 @@ class FakeTelegramTransport implements Transport {
     });
   }
 
+  async sendMiniApp(text: string, _url: string, button: string): Promise<void> {
+    this.messages.push({
+      text,
+      buttons: [button],
+      replyTo: undefined,
+    });
+  }
+
   async sendMedia(kind: string, url: string, caption: string): Promise<void> {
     this.messages.push({
       text: caption || `[${kind}] ${url}`,

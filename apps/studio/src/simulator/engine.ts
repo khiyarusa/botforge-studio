@@ -1,6 +1,7 @@
 import { getBlockDefinition } from "@botforge/blocks";
 
 import type { IrBlock, IrFieldValue, ProjectIr } from "../ir/types";
+import { isValidMiniAppUrl, parseMiniAppScore } from "../miniapp/model";
 
 export interface FakeUser {
   id: number;
@@ -12,6 +13,8 @@ export interface FakeUser {
 export interface ChatButton {
   text: string;
   payload: string;
+  webApp?: boolean;
+  webAppUrl?: string;
 }
 
 export interface ChatMessage {
@@ -123,6 +126,7 @@ export interface SimulationOptions {
 export interface SimulatorInput {
   text: string;
   button?: ChatButton;
+  miniAppData?: string;
 }
 
 export interface SimulationStep {
@@ -185,6 +189,7 @@ interface EvalContext {
   steps: SimulationStep[];
   user: FakeUser;
   incomingMessage: ChatMessage;
+  miniAppScore: number;
   guard: number;
 }
 
@@ -682,6 +687,10 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
       recordStep();
       return { kind: "number", value: context.state.scene.score };
     }
+    case "mini_app_score": {
+      recordStep();
+      return { kind: "number", value: context.miniAppScore };
+    }
     default:
       return undefined;
   }
@@ -706,6 +715,20 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
     case "send_message": {
       const text = asText(evaluateInput(block, "text", context));
       pushBotMessage(context, block, { text });
+      break;
+    }
+    case "send_mini_app": {
+      const text = asText(evaluateInput(block, "text", context));
+      const url = asText(evaluateInput(block, "url", context)).trim();
+      const label = fieldText(block, "button").trim() || "Open mini app";
+      if (isValidMiniAppUrl(url)) {
+        pushBotMessage(context, block, {
+          text,
+          buttons: [{ text: label, payload: url, webApp: true, webAppUrl: url }],
+        });
+      } else {
+        context.steps.push({ blockId: block.id });
+      }
       break;
     }
     case "send_buttons": {
@@ -1271,8 +1294,15 @@ export function findMatchingEvents(ir: ProjectIr, input: SimulatorInput): IrBloc
     (block) => getBlockDefinition(block.type)?.category === "events",
   );
   const command = input.text.trim().split(/\s+/)[0] ?? "";
+  const isMiniApp = typeof input.miniAppData === "string";
 
   return roots.filter((block) => {
+    if (block.type === "event_mini_app") {
+      return !input.button && isMiniApp;
+    }
+    if (isMiniApp) {
+      return false;
+    }
     if (block.type === "event_command") {
       return !input.button && fieldText(block, "command").trim() === command;
     }
@@ -1349,6 +1379,8 @@ export function runSimulation(
     };
   }
 
+  const miniAppScore =
+    typeof input.miniAppData === "string" ? parseMiniAppScore(input.miniAppData) : 0;
   const context: EvalContext = {
     ir,
     byId,
@@ -1356,6 +1388,7 @@ export function runSimulation(
     steps,
     user,
     incomingMessage: userMessage,
+    miniAppScore,
     guard: 0,
   };
 
