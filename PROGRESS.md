@@ -713,5 +713,14 @@
 - `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `29eaa67`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50708571063](https://github.com/khiyarusa/botforge-studio/actions/runs/50708571063)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۵۹ تست TS
+  - Rust format, clippy and tests ✅ — ۴۶ تست Rust + کامپایل Tauri با مسیر جایگزین
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50708571128](https://github.com/khiyarusa/botforge-studio/actions/runs/50708571128)؛ نصب‌کننده NSIS، `keyring`/Windows Credential Manager و تست نصب تمیز سبز شد.
+- نکته: دو اجرای اول CI به‌خاطر فرمت و ثابت‌های بدون استفاده در مسیر لینوکس ارور دادند و با `02d6f0a`/`29eaa67` اصلاح شدند؛ تست‌ها تضعیف نشدند.
+
+### عمداً به مرحله بعد ماند
+- اجرای زنده AI آنلاین با کلید واقعی در CI (تست‌ها با fetch ساختگی/آفلاین‌اند و هیچ سکرتی در CI نیست)، ذخیره کلید در گاوصندوق روی لینوکس و همکاری هم‌زمان چندکاربره/سرور → مراحل بعد؛ در این مرحله برنامه‌ریز آفلاین، گاوصندوق ویندوز/مک، تاریخچه/تفاوت/نظر و تأیید اجباری Apply تحویل شد.
