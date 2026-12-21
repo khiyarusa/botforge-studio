@@ -74,7 +74,7 @@ async fn run(scenario_path: &str) -> Result<Value, String> {
             .ok_or_else(|| "scenario step is missing input".to_string())?;
         let transport = FakeTelegramTransport::new();
         logic
-            .handle_message(input, user.clone(), &transport, false)
+            .handle_message(input, user.clone(), &transport, false, None)
             .await
             .map_err(|error| format!("handler failed for {input}: {error}"))?;
         let messages = transport.take_messages();
