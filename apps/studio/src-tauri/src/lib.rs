@@ -23,7 +23,9 @@ fn write_export_files(destination: String, files_json: String) -> String {
     botforge_core::write_export_files(&destination, &files_json)
 }
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 const COPILOT_SERVICE: &str = "BotForge Studio Copilot";
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 const COPILOT_USER: &str = "openai-compatible-api-key";
 
 #[tauri::command]
