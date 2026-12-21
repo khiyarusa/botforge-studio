@@ -747,5 +747,14 @@
 - نمونه `mini-app-game`: تست‌های Python (۴)، TypeScript (typecheck + ۴ تست) و Rust (clippy `-D warnings` + ۴ تست) محلی ✅.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `cac8536`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50720968558](https://github.com/khiyarusa/botforge-studio/actions/runs/50720968558)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۶۵ تست TS
+  - Rust format, clippy and tests ✅ — ۵۱ تست Rust
+  - Generated Python/TypeScript/Rust export checks ✅ — شامل `mini-app-game` با `miniapp/index.html` و تست‌های اعتبارسنجی مینی‌اپ در هر سه زبان
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50720968595](https://github.com/khiyarusa/botforge-studio/actions/runs/50720968595)؛ نصب‌کننده NSIS و تست نصب تمیز سبز شد.
+- نکته: اجرای اول CI به‌خاطر امضای قدیمی ۴آرگومانی `handle_message` در `scripts/behavior/rust_runner` شکست و با `cac8536` به امضای جدید ۵آرگومانی (با `None`) به‌روز شد؛ هیچ تستی تضعیف نشد.
+
+### عمداً به مرحله بعد ماند
+- مینی‌اپ‌های چندنفره/سرورمحور، inline web app، پرداخت داخل مینی‌اپ و میزبانی خودکار پوشه `miniapp` → مراحل بعد؛ در این مرحله طراح بصری، بازی HTML5 با جدول امتیاز محلی، اتصال امن `web_app_data` با اعتبارسنجی و محافظت مبدأ، قالب/نمونه سه‌زبانه و شبیه‌ساز تحویل شد.
