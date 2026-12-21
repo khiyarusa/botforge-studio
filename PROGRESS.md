@@ -780,5 +780,13 @@
 - بررسی عملی/آفلاین: سرور ops خروجی TypeScript (۶ مسیر، ۴۰۳ بدون توکن) ✅؛ تست‌های Python (از جمله shop-store با ۱۴ تست) و Rust (mini-app-game) ✅؛ اسکن سکرت محلی ✅.
 - اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example`/`deploy/env.production.example` با جای‌نگهدار.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `92a21b9`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50731398577](https://github.com/khiyarusa/botforge-studio/actions/runs/50731398577)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۷۲ تست TS
+  - Rust format, clippy and tests ✅ — ۵۸ تست Rust
+  - Generated Python/TypeScript/Rust export checks ✅ — همه نمونه‌ها شامل تست رفتاری جدید ادمین/آمار/بکاپ، سرور ops و کامپایل clippy با axum در Rust
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50731398694](https://github.com/khiyarusa/botforge-studio/actions/runs/50731398694)؛ نصب‌کننده NSIS و تست نصب تمیز سبز شد.
+
+### عمداً به مرحله بعد ماند
+- استقرار واقعی روی VPS/PaaS با SSH/API حساب کاربری و تست تلگرام زنده (نیاز به سکرت/حساب واقعی؛ در این مرحله بسته کامل، بررسی‌های زنده اختیاری، پنل ادمین/آمار/پیام همگانی/بکاپ و لاگ/متریک/گزارش خطا تحویل شد)، ارسال گزارش خطا به سرویس بیرونی (Sentry و مانند آن) و بهینه‌سازی افراطی/مقیاس → مرحله ۱۹ و بعد؛ در این مرحله همه‌چیز با fetch ساختگی/آفلاین تست شد.
