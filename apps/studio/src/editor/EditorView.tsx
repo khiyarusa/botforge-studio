@@ -31,8 +31,12 @@ import {
 } from "../project-file";
 import type { ProjectScenario } from "../simulator/scenario";
 import { ExportDialog } from "../export/ExportDialog";
+import { CopilotDialog } from "../components/CopilotDialog";
 import { ExplainDialog } from "../components/ExplainDialog";
+import { HistoryDialog } from "../components/HistoryDialog";
 import { LessonCoach } from "../components/LessonCoach";
+import { addSnapshot } from "../collab/history";
+import { irToWorkspaceState } from "../templates";
 import { getLesson } from "../learning/lessons";
 import { expandPluginMacros } from "../packs/macro";
 import { pluginDefinitions, pluginSignature, withPluginMessages } from "../packs/registry";
@@ -157,6 +161,8 @@ export function EditorView({
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [selectedBlocklyType, setSelectedBlocklyType] = useState<string | null>(null);
   const [explainedBlock, setExplainedBlock] = useState<string | null>(null);
+  const [copilotOpen, setCopilotOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -222,6 +228,13 @@ export function EditorView({
       pluginsRef.current,
     );
     const saved = saveProjectDocument(file);
+    if (saved) {
+      addSnapshot(projectRef.current.id, {
+        label: messagesRef.current.collab.autoLabel,
+        ir: file.ir,
+        workspace: state,
+      });
+    }
 
     if (!saved) {
       if (notify) {
@@ -687,6 +700,65 @@ export function EditorView({
     }
   }
 
+  function currentSnapshot() {
+    const workspace = workspaceRef.current;
+    const state = workspace ? persistableState(workspace) : null;
+    const safeState = state ?? emptyWorkspaceState();
+    const raw = blocklyStateToIr(safeState, {
+      id: projectRef.current.id,
+      name: projectRef.current.name,
+    });
+    const expanded = expandPluginMacros(raw, pluginsRef.current);
+    const snapshotIr = databaseRef.current
+      ? { ...expanded, database: databaseRef.current }
+      : expanded;
+    return { ir: snapshotIr, workspace: safeState };
+  }
+
+  function handleCopilotApply(candidate: ProjectIr) {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const current = currentSnapshot();
+    addSnapshot(projectRef.current.id, {
+      label: t.collab.copilotBackupLabel,
+      ir: current.ir,
+      workspace: current.workspace,
+    });
+    try {
+      Blockly.serialization.workspaces.load(irToWorkspaceState(candidate), workspace);
+      workspace.clearUndo();
+      setBlockCount(workspace.getAllBlocks(false).length);
+      setSelectedBlockId(null);
+      setSelectedBlocklyType(null);
+      refreshAnalysisRef.current();
+      schedulePersistRef.current();
+      showToast(t.copilot.applied);
+    } catch {
+      showToast(t.copilot.errors.invalidIr);
+    }
+  }
+
+  function handleRestoreSnapshot(snapshotWorkspace: Record<string, unknown>) {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    try {
+      Blockly.serialization.workspaces.load(snapshotWorkspace, workspace);
+      workspace.clearUndo();
+      setBlockCount(workspace.getAllBlocks(false).length);
+      setSelectedBlockId(null);
+      setSelectedBlocklyType(null);
+      refreshAnalysisRef.current();
+      schedulePersistRef.current();
+      showToast(t.collab.restored);
+    } catch {
+      showToast(t.copilot.errors.invalidIr);
+    }
+  }
+
   function handleScenariosChange(nextScenarios: ProjectScenario[]) {
     setScenarios(nextScenarios);
     scenariosRef.current = nextScenarios;
@@ -979,6 +1051,24 @@ export function EditorView({
         >
           <Icon name="learn" size={21} />
         </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setCopilotOpen(true)}
+          aria-label={t.copilot.button}
+          title={t.copilot.button}
+        >
+          <Icon name="sparkles" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setHistoryOpen(true)}
+          aria-label={t.collab.historyButton}
+          title={t.collab.historyButton}
+        >
+          <Icon name="continue" size={21} />
+        </button>
 
         {settings.showEditorTools ? (
           <>
@@ -1248,6 +1338,20 @@ export function EditorView({
           blockType={explainedBlock}
           onSelectBlock={setExplainedBlock}
           onClose={() => setExplainedBlock(null)}
+        />
+      ) : null}
+
+      {copilotOpen ? (
+        <CopilotDialog onApply={handleCopilotApply} onClose={() => setCopilotOpen(false)} />
+      ) : null}
+
+      {historyOpen ? (
+        <HistoryDialog
+          projectId={project.id}
+          ir={ir}
+          getCurrentSnapshot={currentSnapshot}
+          onRestore={handleRestoreSnapshot}
+          onClose={() => setHistoryOpen(false)}
         />
       ) : null}
     </div>

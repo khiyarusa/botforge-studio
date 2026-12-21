@@ -691,3 +691,27 @@
 ### عمداً به مرحله بعد ماند
 - بازارچه آنلاین چندکاربره با سرور/حساب کاربری و دانلود مستقیم بسته‌ها، امضای افزونه‌ها و ویرایش جمعی ترجمه‌ها → بعد از فراهم‌شدن زیرساخت/حساب؛ در این مرحله گالری/اشتراک/اسکن امنیتی/امتیاز/حاکمیت کاملاً محلی و آفلاین تحویل شد.
 - هم‌خلبان هوش مصنوعی و همکاری، مینی‌اپ/ویجت، استقرار و بهینه‌سازی شدید → مراحل ۱۶ تا ۱۹.
+
+## مرحله ۱۶ — هم‌خلبان هوش مصنوعی و همکاری
+
+### کارهای انجام‌شده
+- **هم‌خلبان آفلاین:** `apps/studio/src/copilot/planner.ts` برای دستورهای ساده انگلیسی/فارسی (دستور `/x`، پیام، عضویت) با دکمه‌های اختیاری، خروجی IR و اعتبارسنجی `validateIr`؛ `CopilotDialog` با مثال‌ها، پیش‌نمایش بلوک‌ها، دکمه Apply/Discard و پیام آفلاین؛ هیچ تغییری قبل از Apply اعمال نمی‌شود.
+- **AI آنلاین اختیاری و گاوصندوق:** `copilot/provider.ts` برای endpoint سازگار با OpenAI با اعتبارسنجی JSON/IR؛ `copilot/keychain.ts` و فرمان‌های Tauri `copilot_keychain_available`, `copilot_save_key`, `copilot_load_key`, `copilot_has_key`, `copilot_delete_key` با crate `keyring` روی ویندوز/مک و مسیر جایگزین پیام ساده روی سایر پلتفرم‌ها؛ کلید هرگز در پروژه/`localStorage` ذخیره نمی‌شود.
+- **تاریخچه و تفاوت:** `collab/history.ts` با ذخیره حداکثر ۲۰ نسخه، dedupe بر اساس امضا+برچسب، ثبت خودکار در autosave و تفاوت Added/Removed/Changed؛ `HistoryDialog` با لیست نسخه‌ها، تاریخ، تعداد بلوک، نمایش diff، بازگرداندن دو مرحله‌ای و پشتیبان قبل از بازگرداندن؛ `EditorView` هنگام Apply هم‌خلبان و بازگرداندن پشتیبان می‌گیرد و workspace را با `irToWorkspaceState` بارگذاری می‌کند.
+- **نظر روی بلوک:** `collab/comments.ts` و تب Comments در `HistoryDialog` با انتخاب بلوک، نویسنده، متن، حل/باز و حذف؛ ذخیره امن در `localStorage`.
+- **Tauri/کامپایل:** `apps/studio/src-tauri/Cargo.toml` وابستگی‌های هدف‌مند `keyring 3.6.3` را گرفت و `Cargo.lock` به‌روز شد؛ فرمان‌ها در `invoke_handler` ثبت شدند.
+- **تست‌ها و مستندات:** ۱۱ تست جدید (`planner`, `keychain`, `history`, `CopilotHistory`)؛ به‌روزرسانی `docs/13-ai-copilot.md`, `README.md`, `README.fa.md`, `CHANGELOG.md`, `DECISIONS.md`.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۵۹ تست TS پاس (۱۴۹ `apps/studio` شامل ۱۱ تست هم‌خلبان/تاریخچه/نظر؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

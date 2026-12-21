@@ -23,6 +23,84 @@ fn write_export_files(destination: String, files_json: String) -> String {
     botforge_core::write_export_files(&destination, &files_json)
 }
 
+
+const COPILOT_SERVICE: &str = "BotForge Studio Copilot";
+const COPILOT_USER: &str = "openai-compatible-api-key";
+
+#[tauri::command]
+fn copilot_keychain_available() -> bool {
+    cfg!(any(target_os = "windows", target_os = "macos"))
+}
+
+#[tauri::command]
+fn copilot_save_key(secret: String) -> Result<(), String> {
+    let trimmed = secret.trim();
+    if trimmed.is_empty() {
+        return Err("empty-key".to_string());
+    }
+    if trimmed.len() > 512 {
+        return Err("key-too-long".to_string());
+    }
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    {
+        let entry = keyring::Entry::new(COPILOT_SERVICE, COPILOT_USER)
+            .map_err(|_| "keychain-unavailable".to_string())?;
+        entry
+            .set_password(trimmed)
+            .map_err(|_| "keychain-failed".to_string())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let _ = trimmed;
+        Err("keychain-unavailable".to_string())
+    }
+}
+
+#[tauri::command]
+fn copilot_load_key() -> Result<String, String> {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    {
+        let entry = keyring::Entry::new(COPILOT_SERVICE, COPILOT_USER)
+            .map_err(|_| "keychain-unavailable".to_string())?;
+        entry
+            .get_password()
+            .map_err(|_| "keychain-missing".to_string())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Err("keychain-unavailable".to_string())
+    }
+}
+
+#[tauri::command]
+fn copilot_has_key() -> bool {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    {
+        copilot_load_key()
+            .map(|key| !key.trim().is_empty())
+            .unwrap_or(false)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        false
+    }
+}
+
+#[tauri::command]
+fn copilot_delete_key() -> Result<(), String> {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    {
+        let entry = keyring::Entry::new(COPILOT_SERVICE, COPILOT_USER)
+            .map_err(|_| "keychain-unavailable".to_string())?;
+        let _ = entry.delete_credential();
+        Ok(())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Err("keychain-unavailable".to_string())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -31,7 +109,12 @@ pub fn run() {
             generate_python_export,
             generate_typescript_export,
             generate_rust_export,
-            write_export_files
+            write_export_files,
+            copilot_keychain_available,
+            copilot_save_key,
+            copilot_load_key,
+            copilot_has_key,
+            copilot_delete_key
         ])
         .run(tauri::generate_context!())
         .expect("error while running BotForge Studio");

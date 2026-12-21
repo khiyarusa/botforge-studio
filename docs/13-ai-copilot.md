@@ -1,8 +1,39 @@
-# AI copilot inside the studio
+# هم‌خلبان هوش مصنوعی و همکاری
 
-- Natural-language building in English and Persian: "when a user joins, send a welcome with two buttons" becomes blocks the user can inspect and edit. The AI proposes; blocks remain the truth.
-- Explain any block, error or generated file in plain language; suggest fixes with one-click apply and undo.
-- Generate templates, quiz questions, shop catalogs and tutorial paths; translate bot texts with glossary control.
-- Refactor suggestions: extract repeated blocks into a custom function, warn about missing back buttons, dead ends and unhandled errors (bot-UX lint).
-- Provider-agnostic: OpenAI-compatible endpoints and local models; keys stay in the OS keychain; the studio works fully offline without AI.
-- Safety: AI output is validated against the IR schema before it touches the canvas; nothing runs unreviewed.
+مرحله ۱۶ ساخت بلوک با زبان ساده، پیشنهاد امن هوش مصنوعی، تاریخچه نسخه بصری، تفاوت نسخه‌ها و نظر روی بلوک را اضافه کرد. اصل ثابت است: **هوش مصنوعی پیشنهاد می‌دهد؛ بلوک‌ها حقیقت می‌مانند؛ هیچ چیزی بدون تأیید کاربر اجرا نمی‌شود.**
+
+## ساخت بلوک با زبان ساده (آفلاین)
+
+- `apps/studio/src/copilot/planner.ts` یک برنامه‌ریز قطعی و کاملاً آفلاین است که دستورهای ساده انگلیسی و فارسی را به IR معتبر تبدیل می‌کند:
+  - «When /start send "Welcome!" with buttons "About" and "Help"» → `event_command` + `send_buttons` + `text_literal`.
+  - «When a user joins send "Welcome to the group!"» → `event_join` + `send_message` + `text_literal`.
+  - «وقتی دستور /quiz آمد بگو «وقت مسابقه!» با دکمه‌های «شروع» و «کمک»» → همان بلوک‌ها با متن و دکمه‌های فارسی.
+- پیشنهاد قبل از نمایش با `validateIr` بررسی می‌شود؛ خطاهای ورودی خالی/نامفهوم/IR نامعتبر با پیام ساده دوزبانه نمایش داده می‌شوند. هیچ فراخوانی شبکه‌ای برای حالت آفلاین انجام نمی‌شود؛ پروژه بدون اینترنت کامل کار می‌کند.
+
+## تأیید کاربر و امکان برگشت
+
+- دیالوگ **AI copilot** (دکمه sparkles در نوار ابزار ویرایشگر) پیشنهاد را فقط در بخش «Suggestion preview» نشان می‌دهد: خلاصه دوزبانه، فهرست بلوک‌ها و یادآوری «Apply تنها دکمه‌ای است که پروژه را تغییر می‌دهد».
+- تا وقتی کاربر روی **Apply blocks** نزند، بوم، پروژه و ذخیره‌سازی تغییر نمی‌کنند (تست UI این را با `Blocks: 0` قبل از Apply بررسی می‌کند).
+- هنگام Apply، ابتدا یک نسخه پشتیبان با برچسب «Before copilot apply» در تاریخچه ذخیره می‌شود، سپس بلوک‌های پیشنهادی بارگذاری و undo پاک می‌شود. کاربر می‌تواند از **History & comments** همان نسخه قبل از اعمال را بازگرداند.
+
+## هوش مصنوعی آنلاین اختیاری و گاوصندوق سیستم‌عامل
+
+- `apps/studio/src/copilot/provider.ts` در صورت انتخاب کاربر، درخواست OpenAI-compatible می‌فرستد و پاسخ را از نظر ساختار JSON، IR و `validateIr` اعتبارسنجی می‌کند؛ پاسخ خراب/شبکه/HTTP با پیام ساده رد می‌شود و حالت آفلاین همیشه در دسترس است.
+- کلید فقط با فرمان‌های Tauri `copilot_save_key`/`copilot_load_key`/`copilot_has_key`/`copilot_delete_key` در گاوصندوق سیستم‌عامل (Windows Credential Manager / macOS Keychain با crate `keyring`) ذخیره می‌شود. در لینوکس/مرورگر گاوصندوق در دسترس نیست و پیام ساده نمایش داده می‌شود؛ کلید هرگز در پروژه، `.botforge`، `localStorage`، لاگ یا تست نوشته نمی‌شود (تست `keychain.test.ts` این را بررسی می‌کند).
+- فیلد کلید از نوع password است و بعد از ذخیره پاک می‌شود؛ کلید فقط در لحظه درخواست آنلاین در حافظه استفاده می‌شود. ذخیره‌سازی محلی فقط برای تاریخچه/نظرها/گالری است.
+
+## تاریخچه نسخه بصری، تفاوت و نظر روی بلوک
+
+- `apps/studio/src/collab/history.ts` نسخه‌ها را با `botforge.project-history.v1.<projectId>` در `localStorage` نگه می‌دارد (حداکثر ۲۰ نسخه، حذف نسخه‌های قدیمی‌تر، جلوگیری از تکرار فقط وقتی هم برچسب و هم محتوا یکی باشد). ذخیره خودکار هنگام autosave با برچسب «Auto save» ثبت می‌شود و دکمه «Save current version» نسخه دستی می‌سازد. ورودی خراب `localStorage` نادیده گرفته می‌شود.
+- دیالوگ **History & comments** (دکمه تاریخچه در نوار ابزار) تاریخچه را با تاریخ جلالی/فارسی و تعداد بلوک نشان می‌دهد؛ انتخاب هر نسخه، تفاوت بصری با وضعیت فعلی را در سه گروه **Added / Removed / Changed** (نوع، فیلدها، اتصال‌ها، بلوک‌های داخل، بلوک بعدی) نمایش می‌دهد.
+- بازگرداندن نسخه دو مرحله دارد: نمایش هشدار «بلوک‌های فعلی جایگزین می‌شوند و اول پشتیبان ذخیره می‌شود» و سپس دکمه تأیید. قبل از بازگرداندن، نسخه فعلی با برچسب «Before restore» ذخیره می‌شود.
+- `apps/studio/src/collab/comments.ts` نظرهای بلوک را با `botforge.block-comments.v1.<projectId>` ذخیره می‌کند: انتخاب بلوک از فهرست (نام بلوک + شناسه)، نویسنده، متن (حداکثر ۵۰۰ کاراکتر)، وضعیت حل‌شده/باز و حذف. ورودی خراب بی‌صدا امن می‌شود.
+- هیچ‌کدام از این قابلیت‌ها به شبکه نیاز ندارند و رابط ساده شلوغ نشده؛ دکمه‌های sparkles و history در نوار ابزار ویرایشگر قرار دارند و دیالوگ‌ها با Escape بسته می‌شوند.
+
+## تست‌ها
+
+- `copilot/planner.test.ts`: برنامه‌ریز انگلیسی/فارسی، خطاهای ورودی، اعتبار IR و اعتبارسنجی خروجی AI آنلاین (موفق/نامعتبر/خراب/شبکه).
+- `copilot/keychain.test.ts`: پل گاوصندوق سیستم‌عامل، رد کلید خالی/بلند، نگاشت خطاها و نبود کلید در `localStorage`.
+- `collab/history.test.ts`: ذخیره/حذف قدیمی‌ها/تکرار، تفاوت افزوده/حذف‌شده/تغییرکرده، نظرها و مقاومت در برابر `localStorage` خراب.
+- `copilot/CopilotHistory.test.tsx`: پیشنهاد آفلاین بدون network، عدم تغییر بوم قبل از Apply، پشتیبان‌گیری و بازگرداندن از تاریخچه، پیام گاوصندوق در مرورگر و چرخه افزودن/حل/حذف نظر.
+- تست‌های Rust/ویندوز کامپایل فرمان‌های Tauri و crate `keyring` را در CI ویندوز پوشش می‌دهند؛ در CI لینوکس مسیر جایگزین بدون keyring کامپایل می‌شود.
