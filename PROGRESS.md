@@ -942,8 +942,13 @@
 - `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری (fflate 0.8.2 MIT).
 - اسکن سکرت محلی ✅ — صفر مورد.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI لینوکس و Windows build (شامل CLI smoke ویندوز).
+### شاهد CI (commit `32e3d6b` شامل رفع CLI smoke ویندوز)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50812643909](https://github.com/khiyarusa/botforge-studio/actions/runs/50812643909)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۲۴۲ تست TS + بودجه فرانت‌اند + CLI smoke (validate/simulate/test) + ۲۴ اسکرین‌شات EN/FA RTL
+  - Rust format, clippy and tests ✅ — ۶۶ تست Rust شامل `cli_conformance` (خروجی بایت‌به‌بایت CLI/GUI)، `migrations` golden و خروجی نمونه SDK v2؛ Export budgets ✅
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50812643908](https://github.com/khiyarusa/botforge-studio/actions/runs/50812643908)؛ CLI smoke ویندوز (با `MSYS_NO_PATHCONV=1` تا Git Bash مسیر `/start` را عوض نکند)، نصب‌کننده NSIS و تست نصب تمیز، benchmark/walkthroughهای ویندوز و artifactها سبز شدند. (اجرای قبلی ۵۰۸۱۰۵۲۳۹۲۵ فقط در CLI smoke ویندوز به‌خاطر تبدیل مسیر Git Bash شکست خورد و با همین اصلاح سبز شد.)
 
 ### عمداً به مرحله بعد ماند
 - CLI فعلی برای export به باینری Rust نیاز دارد (در صورت نبود با Cargo ساخته می‌شود)؛ بسته‌بندی باینری CLI کنار نصب‌کننده در مرحله ۲۹ (انتشار ۲٫۰) برنامه‌ریزی شد.
