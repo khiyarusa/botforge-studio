@@ -1048,8 +1048,10 @@
 - اسکرین‌شات‌ها ✅ — **۳۸ تصویر EN/FA** (روشن/تیره) شامل ۸ تصویر جدید: migration-designer، bot-profiles، analytics-dashboard، backup-center در EN/FA با بررسی RTL و متن فارسی.
 - supply-chain/OSV ✅ — ۳۶ مثال، ۲۹۲ مؤلفه، ۰ آسیب‌پذیری actionable، ۲ هشدار اطلاعاتی unmaintained (chrono/proc-macro-error2)؛ `repo_audit` ✅.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار commit و اجرای CI لینوکس + Windows build.
+### شاهد CI (commit `7a7cc02`)
+- CI لینوکس ✅ — run `50888680271` (Docs، Frontend با ۲۸۲ تست TS + build + budgets + ۳۸ اسکرین‌شات + walkthrough + drag/quest، Rust fmt/clippy/tests، Python/TypeScript/Rust exportها همه سبز).
+- Windows build ✅ — run `50888680343` (build/install نصب‌کننده ویندوز سبز).
+- رفع دو خطای اولین اجرا در commitهای `6080d72` و `7a7cc02`: علامت `#[allow(dead_code)]` روی helperهای تحلیلی Rust برای پروژه‌های بدون بلوک تحلیلی تا clippy تمیز بماند؛ انتقال `mod tests` تائوری پیش از `run` (قانون clippy)؛ برگرداندن newline تولیدشده `Cargo.lock` مثال welcome-single که ابزار cargo محلی حذف کرده بود تا `committed_examples_match_generator` دقیق بماند.
 
 ### عمداً به مرحله بعد ماند
 - اجرای واقعی MySQL/PostgreSQL در CI (نیاز سرویس/کانتینر) انجام نشد؛ round-trip روی تولید SQL/مدل و تست‌های Rust/TS پوشش داده شد.
