@@ -27,6 +27,10 @@ The tests use a fake Telegram transport and never contact Telegram.
 - For email set `BOTFORGE_EMAIL_API_KEY`, `BOTFORGE_EMAIL_FROM` and optionally `BOTFORGE_EMAIL_API_URL`.
 - If an external service is down the bot never crashes: it returns a fallback or a plain-language error. Requests are paced by `BOTFORGE_EXTERNAL_MIN_INTERVAL`, retried once, and time out after 10 seconds. Set `BOTFORGE_OFFLINE=1` for offline tests.
 
+## Observability & admin panel
+- Structured JSON logs, `/health`, Prometheus `/metrics` and a built-in `/admin` web panel with token-protected stats, segmented broadcast and JSON backup APIs are included.
+- Set `BOTFORGE_ADMIN_TOKEN` in `.env` to enable metrics/admin; polling serves them on `BOTFORGE_ADMIN_PORT` (or `PORT`) and webhook mode serves them on the same webhook port. Secrets never enter the project or exports. Use the Studio **Deploy** wizard for ready Docker/VPS/PaaS bundles.
+
 ## Project files
 - `src/discord_alerts/logic.rs` readable bot logic without macro soup
 - `src/main.rs` teloxide adapter, `.env` loader and logging

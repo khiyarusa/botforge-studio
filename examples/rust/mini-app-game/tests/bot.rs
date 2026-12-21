@@ -50,6 +50,25 @@ async fn project_logic_starts() {
     assert_eq!(logic.variables.len(), 0);
 }
 
+#[tokio::test]
+async fn admin_stats_backup_and_segments_work_locally() {
+    let mut logic = Logic::new();
+    let transport = FakeTelegramTransport::new();
+    let user = User { id: 42, name: "Mina".to_string(), username: "mina_test".to_string(), is_admin: true };
+    logic.handle_message("hello", user, &transport, false, None).await.expect("handler");
+    logic.record_error("bad token 123456789:ABCDEFGHIJKLMNOPQRSTUV");
+    let stats: serde_json::Value = serde_json::from_str(&logic.admin_stats_json()).unwrap();
+    assert_eq!(stats["updates"], 1);
+    assert_eq!(stats["users"], 1);
+    assert_eq!(stats["errors"], 1);
+    assert_eq!(logic.admin_recipient_total("users"), 1);
+    assert_eq!(logic.admin_recipient_total("admins"), 1);
+    assert_eq!(logic.admin_recipients("all", 0, 25), vec!["42".to_string()]);
+    let backup = logic.admin_backup_json();
+    assert!(backup.contains("\"project\""));
+    assert!(!backup.contains("ABCDEFGHIJKLMNOPQRSTUV"));
+}
+
 #[test]
 fn mini_app_data_is_validated() {
     assert_eq!(Logic::validate_mini_app_data("{\"v\":1,\"game\":\"tap\",\"score\":42,\"duration\":15}"), 42.0);

@@ -5,6 +5,7 @@ use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
+use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
     has_scene_blocks, is_external_block,
@@ -897,6 +898,33 @@ impl<'a> Generator<'a> {
             return "orders=0, revenue=0, paid=0"
         return f"orders={int(row['orders'])}, revenue={self._format_number(float(row['revenue']))}, paid={int(row['paid'])}"
 
+    def admin_summary(self) -> dict:
+        try:
+            row = self._connection.execute(
+                "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, "
+                "COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders"
+            ).fetchone()
+            if row is None:
+                return {"orders": 0, "revenue": 0.0, "paid": 0}
+            return {"orders": int(row["orders"]), "revenue": float(row["revenue"]), "paid": int(row["paid"])}
+        except Exception:
+            return {"orders": 0, "revenue": 0.0, "paid": 0}
+
+    def backup_snapshot(self) -> dict:
+        snapshot: dict = {}
+        try:
+            tables = self._connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+            for table in tables:
+                name = str(table["name"])
+                quoted = name.replace('"', '""')
+                rows = self._connection.execute(f'SELECT * FROM "{quoted}"').fetchall()
+                snapshot[name] = [dict(row) for row in rows]
+        except Exception:
+            return {}
+        return snapshot
+
     def last_receipt(self, user_id: str) -> str:
         row = self._connection.execute(
             "SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1",
@@ -974,6 +1002,7 @@ impl<'a> Generator<'a> {
         let mini_app = has_mini_app_blocks(self.ir);
         if let Some(import) = runtime_import {
             let _ = writeln!(out, "{import}");
+            out.push_str("import json\nimport re\n");
             if external {
                 out.push_str("import asyncio\nimport json\nimport os\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n");
             } else if db_enabled || has_json_blocks(self.ir) || mini_app {
@@ -1015,6 +1044,10 @@ impl<'a> Generator<'a> {
         }
         out.push_str("        self.variables: dict[str, int | float] = {}\n");
         out.push_str("        self.tables: dict[str, str] = {}\n");
+        out.push_str("        self._updates_count = 0\n");
+        out.push_str("        self._errors_count = 0\n");
+        out.push_str("        self._recent_errors: list[str] = []\n");
+        out.push_str("        self._known_users: dict[int, User] = {}\n");
         out.push_str("        self._current_user = User(id=0, name=\"\")\n");
         out.push_str("        self._incoming = IncomingMessage(id=\"\", text=\"\", sender=self._current_user)\n");
         out.push_str("        self._message_counter = 0\n");
@@ -1047,6 +1080,8 @@ impl<'a> Generator<'a> {
             out.push_str("        self._mini_app_score = self.validate_mini_app_data(mini_app_data) if is_mini_app else 0.0\n");
         }
         out.push_str("        self._message_counter += 1\n");
+        out.push_str("        self._updates_count += 1\n");
+        out.push_str("        if user.id != 0:\n            self._known_users[user.id] = user\n            while len(self._known_users) > 5000:\n                self._known_users.pop(next(iter(self._known_users)))\n");
         out.push_str("        self._current_user = user\n");
         out.push_str("        self._incoming = IncomingMessage(\n            id=f\"msg-{self._message_counter}\",\n            text=text,\n            sender=user,\n        )\n");
         out.push_str("        stripped = text.strip()\n");
@@ -1134,6 +1169,67 @@ impl<'a> Generator<'a> {
             }
         }
         out.push('\n');
+        out.push_str(
+            r##"    def record_error(self, message: str) -> None:
+        self._errors_count += 1
+        clean = re.sub(r"\d{5,}:[A-Za-z0-9_-]{10,}", "[redacted]", str(message or ""))[:240]
+        if clean:
+            self._recent_errors.append(clean)
+            if len(self._recent_errors) > 10:
+                self._recent_errors = self._recent_errors[-10:]
+
+    def _admin_recipient_list(self, segment: str) -> list[str]:
+        ids: set[str] = set()
+        normalized = str(segment or "").strip().casefold()
+        def add_known(admins_only: bool) -> None:
+            for user in self._known_users.values():
+                if (not admins_only) or user.is_admin:
+                    ids.add(str(user.id))
+        def add_subscribers(prefix: str) -> None:
+            for key in self.tables:
+                if key.startswith(prefix):
+                    ids.add(key[len(prefix):])
+        if normalized in ("", "all"):
+            add_known(False)
+            add_subscribers("subscriber:")
+        elif normalized == "users":
+            add_known(False)
+        elif normalized == "admins":
+            add_known(True)
+        elif normalized == "subscribers":
+            add_subscribers("subscriber:")
+        elif normalized.startswith("tag:"):
+            add_subscribers(f"segment:{normalized[4:]}:")
+        return sorted(ids)
+
+    def admin_recipient_total(self, segment: str) -> int:
+        return len(self._admin_recipient_list(segment))
+
+    def admin_recipients(self, segment: str, offset: int = 0, limit: int = 25) -> list[str]:
+        safe_offset = max(0, int(offset or 0))
+        safe_limit = min(100, max(1, int(limit or 25)))
+        return self._admin_recipient_list(segment)[safe_offset : safe_offset + safe_limit]
+
+"##,
+        );
+        if db_enabled {
+            out.push_str("    def _admin_stats(self) -> dict:\n        summary = self._database.admin_summary()\n");
+        } else {
+            out.push_str("    def _admin_stats(self) -> dict:\n        summary = {\"orders\": 0, \"revenue\": 0.0, \"paid\": 0}\n");
+        }
+        out.push_str("        return {\"updates\": self._updates_count, \"errors\": self._errors_count, \"users\": len(self._known_users), \"subscribers\": sum(1 for key in self.tables if key.startswith(\"subscriber:\")), \"orders\": int(summary[\"orders\"]), \"revenue\": float(summary[\"revenue\"]), \"paid\": int(summary[\"paid\"]), \"lastErrors\": self._recent_errors[-5:]}\n\n");
+        out.push_str("    def admin_stats_json(self) -> str:\n        return json.dumps(self._admin_stats(), ensure_ascii=False)\n\n");
+        let db_backup = if db_enabled {
+            "self._database.backup_snapshot()"
+        } else {
+            "None"
+        };
+        let _ = writeln!(
+            out,
+            "    def admin_backup_json(self) -> str:\n        users = [{{\"id\": user.id, \"name\": user.name, \"username\": user.username, \"isAdmin\": user.is_admin}} for user in self._known_users.values()]\n        return json.dumps({{\"project\": {}, \"variables\": self.variables, \"tables\": self.tables, \"users\": users, \"recentErrors\": self._recent_errors, \"database\": {}}}, ensure_ascii=False)\n\n",
+            py_string(&self.ir.name),
+            db_backup
+        );
 
         for block in &self.ir.blocks {
             if !self.reachable.contains(block.id.as_str()) {
@@ -1930,8 +2026,10 @@ impl<'a> Generator<'a> {
         out.push('\n');
     }
 
+    #[allow(clippy::redundant_locals)]
     fn adapter_code(&self) -> String {
         let mut out = String::new();
+        out.push_str("import json\nimport re\nimport time\n\n");
         let _ = writeln!(
             out,
             "{}",
@@ -1950,6 +2048,143 @@ impl<'a> Generator<'a> {
                 continue
             key, value = line.split("=", 1)
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_OPS_STATE: dict = {}
+_ADMIN_PANEL_HTML = __ADMIN_PANEL_HTML__
+
+
+def _log_structured(level: str, event: str, **fields) -> None:
+    record = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "level": level, "event": event}
+    record.update(fields)
+    print(json.dumps(record, ensure_ascii=False), flush=True)
+
+
+def _ops_authorized(request) -> bool:
+    token = os.environ.get("BOTFORGE_ADMIN_TOKEN", "").strip()
+    if not token or token == "replace-me-with-a-long-random-token":
+        return False
+    return request.headers.get("Authorization", "") == f"Bearer {token}"
+
+
+def _ops_uptime() -> int:
+    started = float(_OPS_STATE.get("started", time.monotonic()))
+    return max(0, int(round(time.monotonic() - started)))
+
+
+async def _ops_health(request):
+    from aiohttp import web
+    return web.json_response({"ok": True, "service": "botforge-bot", "uptimeSeconds": _ops_uptime()})
+
+
+async def _ops_admin_page(request):
+    from aiohttp import web
+    return web.Response(text=_ADMIN_PANEL_HTML, content_type="text/html")
+
+
+async def _ops_metrics(request):
+    from aiohttp import web
+    if not _ops_authorized(request):
+        return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+    logic = _OPS_STATE.get("logic")
+    if logic is None:
+        return web.json_response({"ok": False, "error": "not-ready"}, status=503)
+    stats = json.loads(logic.admin_stats_json())
+    lines = [
+        "# HELP botforge_updates_total Handled updates",
+        "# TYPE botforge_updates_total counter",
+        f"botforge_updates_total {stats.get('updates', 0)}",
+        f"botforge_errors_total {stats.get('errors', 0)}",
+        f"botforge_known_users {stats.get('users', 0)}",
+        f"botforge_subscribers {stats.get('subscribers', 0)}",
+        f"botforge_orders_total {stats.get('orders', 0)}",
+        f"botforge_uptime_seconds {_ops_uptime()}",
+        "",
+    ]
+    return web.Response(text="\n".join(lines), content_type="text/plain")
+
+
+async def _ops_stats(request):
+    from aiohttp import web
+    if not _ops_authorized(request):
+        return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+    logic = _OPS_STATE.get("logic")
+    if logic is None:
+        return web.json_response({"ok": False, "error": "not-ready"}, status=503)
+    stats = json.loads(logic.admin_stats_json())
+    payload = {"ok": True, "uptimeSeconds": _ops_uptime()}
+    payload.update(stats)
+    return web.json_response(payload)
+
+
+async def _ops_backup(request):
+    from aiohttp import web
+    if not _ops_authorized(request):
+        return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+    logic = _OPS_STATE.get("logic")
+    if logic is None:
+        return web.json_response({"ok": False, "error": "not-ready"}, status=503)
+    return web.Response(text=logic.admin_backup_json(), content_type="application/json")
+
+
+async def _ops_broadcast(request):
+    from aiohttp import web
+    if not _ops_authorized(request):
+        return web.json_response({"ok": False, "error": "forbidden"}, status=403)
+    logic = _OPS_STATE.get("logic")
+    transport = _OPS_STATE.get("transport")
+    if logic is None or transport is None:
+        return web.json_response({"ok": False, "error": "not-ready"}, status=503)
+    try:
+        payload = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "invalid-json"}, status=400)
+    if not isinstance(payload, dict):
+        return web.json_response({"ok": False, "error": "invalid-json"}, status=400)
+    text = str(payload.get("text") or "").strip()
+    if not text or len(text) > 4096:
+        return web.json_response({"ok": False, "error": "invalid-text"}, status=400)
+    segment = str(payload.get("segment") or "all").strip().casefold() or "all"
+    try:
+        offset = max(0, int(payload.get("offset") or 0))
+        limit = min(100, max(1, int(payload.get("limit") or 25)))
+    except (TypeError, ValueError):
+        offset, limit = 0, 25
+    total = logic.admin_recipient_total(segment)
+    recipients = logic.admin_recipients(segment, offset, limit)
+    sent = 0
+    failed = 0
+    for chat_id in recipients:
+        try:
+            await transport.send_to_channel(str(chat_id), text)
+            sent += 1
+        except Exception:
+            failed += 1
+    _log_structured("info", "admin.broadcast", segment=segment, total=total, sent=sent, failed=failed)
+    next_offset = offset + len(recipients) if offset + len(recipients) < total else None
+    return web.json_response({"ok": True, "segment": segment, "total": total, "sent": sent, "failed": failed, "nextOffset": next_offset})
+
+
+def _register_ops_routes(app) -> None:
+    app.router.add_get("/health", _ops_health)
+    app.router.add_get("/admin", _ops_admin_page)
+    app.router.add_get("/metrics", _ops_metrics)
+    app.router.add_get("/admin/api/stats", _ops_stats)
+    app.router.add_get("/admin/api/backup", _ops_backup)
+    app.router.add_post("/admin/api/backup", _ops_backup)
+    app.router.add_post("/admin/api/broadcast", _ops_broadcast)
+
+
+async def _run_admin_server(host: str, port: int) -> None:
+    from aiohttp import web
+    app = web.Application()
+    _register_ops_routes(app)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, host, port)
+    await site.start()
+    _log_structured("info", "admin.listening", host=host, port=port)
+    await asyncio.Event().wait()
 
 
 def build_aiogram_app(token: str):
@@ -2108,7 +2343,9 @@ def build_aiogram_app(token: str):
             return
         try:
             await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id), mini_app_data=mini_app_data)
-        except Exception:
+        except Exception as error:
+            logic.record_error(str(error))
+            _log_structured("error", "handler.failed")
             logging.exception("The bot handler failed.")
 
     @dispatcher.callback_query()
@@ -2118,7 +2355,9 @@ def build_aiogram_app(token: str):
         await callback.answer()
         try:
             await logic.handle_message(callback.data, build_user(callback.from_user), AiogramTransport(callback.message.chat.id, callback.message.message_id), is_button=True)
-        except Exception:
+        except Exception as error:
+            logic.record_error(str(error))
+            _log_structured("error", "handler.failed")
             logging.exception("The bot handler failed.")
 
     @dispatcher.message_reaction()
@@ -2130,7 +2369,9 @@ def build_aiogram_app(token: str):
             return
         try:
             await logic.handle_message(f"[reaction] {emoji}", build_user(reaction.user), AiogramTransport(reaction.chat.id))
-        except Exception:
+        except Exception as error:
+            logic.record_error(str(error))
+            _log_structured("error", "handler.failed")
             logging.exception("The bot handler failed.")
 
     @dispatcher.poll_answer()
@@ -2140,7 +2381,9 @@ def build_aiogram_app(token: str):
         user = build_user(answer.user)
         try:
             await logic.handle_message("[poll]", user, AiogramTransport(user.id))
-        except Exception:
+        except Exception as error:
+            logic.record_error(str(error))
+            _log_structured("error", "handler.failed")
             logging.exception("The bot handler failed.")
 
 "##);
@@ -2176,6 +2419,8 @@ def build_aiogram_app(token: str):
             }
             out.push('\n');
         }
+        out.push_str("    _OPS_STATE.update(logic=logic, transport=AiogramTransport(0), started=time.monotonic())\n");
+        out.push_str("__START_POLLING_OPS__\n");
         out.push_str("    return bot, dispatcher\n\n\n");
         out.push_str("async def run_bot() -> None:\n");
         out.push_str("    _load_env_file()\n");
@@ -2194,6 +2439,9 @@ def build_aiogram_app(token: str):
         out.push_str("    bot, dispatcher = build_aiogram_app(token)\n");
         match self.options.transport {
             TransportMode::Polling => {
+                out.push_str(
+                    "    _log_structured(\"info\", \"bot.starting\", transport=\"polling\")\n",
+                );
                 out.push_str("    await dispatcher.start_polling(bot)\n\n\n");
             }
             TransportMode::Webhook => {
@@ -2213,6 +2461,7 @@ def build_aiogram_app(token: str):
                 out.push_str("    path = os.environ.get(\"WEBHOOK_PATH\", \"/telegram\").strip() or \"/telegram\"\n");
                 out.push_str("    secret = os.environ.get(\"WEBHOOK_SECRET\", \"\").strip()\n");
                 out.push_str("    app = web.Application()\n");
+                out.push_str("    _register_ops_routes(app)\n");
                 out.push_str("    handler = SimpleRequestHandler(dispatcher=dispatcher, bot=bot, secret_token=secret or None)\n");
                 out.push_str("    handler.register(app, path=path)\n");
                 out.push_str("    setup_application(app, dispatcher, bot=bot)\n");
@@ -2221,9 +2470,24 @@ def build_aiogram_app(token: str):
                 out.push_str("    await runner.setup()\n");
                 out.push_str("    site = web.TCPSite(runner, \"0.0.0.0\", int(os.environ.get(\"PORT\", \"8080\")))\n");
                 out.push_str("    await site.start()\n");
+                out.push_str("    _log_structured(\"info\", \"webhook.listening\", port=int(os.environ.get(\"PORT\", \"8080\")))\n");
                 out.push_str("    await asyncio.Event().wait()\n\n\n");
             }
         }
+        let mut out = out;
+        out = out.replace("__ADMIN_PANEL_HTML__", &py_string(admin_panel_html()));
+        let polling_ops = if self.options.transport == TransportMode::Polling {
+            r#"    _ops_port = os.environ.get("BOTFORGE_ADMIN_PORT", "").strip() or os.environ.get("PORT", "").strip()
+    if _ops_port.isdigit():
+        try:
+            _ops_host = os.environ.get("BOTFORGE_ADMIN_HOST", "127.0.0.1").strip() or "127.0.0.1"
+            asyncio.get_running_loop().create_task(_run_admin_server(_ops_host, int(_ops_port)))
+        except RuntimeError:
+            pass"#
+        } else {
+            ""
+        };
+        out = out.replace("__START_POLLING_OPS__\n", &format!("{polling_ops}\n"));
         out
     }
 
@@ -2255,7 +2519,7 @@ def build_aiogram_app(token: str):
             )
         );
         out.push_str("from __future__ import annotations\n\n");
-        out.push_str("import asyncio\nimport logging\nimport os\n");
+        out.push_str("import asyncio\nimport json\nimport logging\nimport os\nimport re\n");
         if database_enabled(self.ir) {
             out.push_str("import sqlite3\n");
         }
@@ -2308,7 +2572,7 @@ def build_aiogram_app(token: str):
         );
         let db_enabled = database_enabled(self.ir);
         let external = has_external_blocks(self.ir);
-        out.push_str("import sys\nimport unittest\nfrom pathlib import Path\n");
+        out.push_str("import json\nimport sys\nimport unittest\nfrom pathlib import Path\n");
         if db_enabled || external {
             out.push_str("import os\n");
         }
@@ -2403,6 +2667,39 @@ def build_aiogram_app(token: str):
         out.push_str("    def test_project_logic_starts(self) -> None:\n");
         let _ = writeln!(out, "        logic = {logic_expr}");
         out.push_str("        self.assertIsNotNone(logic)\n");
+        let _ = writeln!(
+            out,
+            "\n    async def test_admin_stats_backup_and_segments(self) -> None:"
+        );
+        let _ = writeln!(out, "        logic = {logic_expr}");
+        out.push_str("        transport = FakeTelegramTransport()\n");
+        let admin_user_expr = match import_mode {
+            TestImport::SingleFile => {
+                "app.User(id=42, name=\"Mina\", username=\"mina_test\", is_admin=True)"
+            }
+            TestImport::Package | TestImport::Flat => {
+                "User(id=42, name=\"Mina\", username=\"mina_test\", is_admin=True)"
+            }
+        };
+        let _ = writeln!(
+            out,
+            "        await logic.handle_message(\"hello\", {admin_user_expr}, transport)"
+        );
+        out.push_str(
+            "        logic.record_error(\"bad token 123456789:ABCDEFGHIJKLMNOPQRSTUV\")\n",
+        );
+        out.push_str("        stats = json.loads(logic.admin_stats_json())\n");
+        out.push_str("        self.assertEqual(stats[\"updates\"], 1)\n");
+        out.push_str("        self.assertEqual(stats[\"users\"], 1)\n");
+        out.push_str("        self.assertEqual(stats[\"errors\"], 1)\n");
+        out.push_str("        self.assertEqual(logic.admin_recipient_total(\"users\"), 1)\n");
+        out.push_str("        self.assertEqual(logic.admin_recipient_total(\"admins\"), 1)\n");
+        out.push_str(
+            "        self.assertEqual(logic.admin_recipients(\"all\", 0, 25), [\"42\"])\n",
+        );
+        out.push_str("        backup = logic.admin_backup_json()\n");
+        out.push_str("        self.assertIn(\"project\", backup)\n");
+        out.push_str("        self.assertNotIn(\"ABCDEFGHIJKLMNOPQRSTUV\", backup)\n");
         if has_mini_app_blocks(self.ir) {
             let logic_cls = match import_mode {
                 TestImport::SingleFile => "app.Logic",
@@ -2826,6 +3123,11 @@ def build_aiogram_app(token: str):
         out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
         out.push_str("LOG_LEVEL=INFO\n");
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        out.push_str("# Structured JSON logs and optional admin/metrics server.\n");
+        out.push_str("BOTFORGE_LOG_FORMAT=json\n");
+        out.push_str("BOTFORGE_ADMIN_PORT=\n");
+        out.push_str("BOTFORGE_ADMIN_HOST=127.0.0.1\n");
+        out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }
@@ -3004,6 +3306,9 @@ impl Generator<'_> {
                 out.push_str("- پوشه `miniapp/index.html` یک بازی HTML5 خودبسنده با جدول امتیاز محلی است. آن را روی یک آدرس HTTPS عمومی میزبانی کن و همان آدرس را در بلوک «بازکردن مینی‌اپ» بگذار.\n");
                 out.push_str("- بازی فقط داخل تلگرام با `Telegram.WebApp.sendData` امتیاز می‌فرستد؛ ربات فقط پیام سرویس `web_app_data` تلگرام را می‌پذیرد و JSON/محدوده امتیاز را اعتبارسنجی می‌کند. توکن ربات را هرگز داخل پوشه مینی‌اپ نگذار.\n\n");
             }
+            out.push_str("## مشاهده‌پذیری و پنل ادمین\n");
+            out.push_str("- لاگ ساخت‌یافته JSON، مسیر `/health`، متریک Prometheus در `/metrics` و پنل وب `/admin` همراه APIهای محافظت‌شده آمار، پیام همگانی بخش‌بندی‌شده و پشتیبان JSON در کد تعبیه شده‌اند.\n");
+            out.push_str("- برای فعال‌کردن متریک/ادمین، `BOTFORGE_ADMIN_TOKEN` را در `.env` بگذار؛ در پولینگ `BOTFORGE_ADMIN_PORT` (یا `PORT`) و در وب‌هوک همان پورت وب‌هوک سرو می‌شود. توکن هرگز داخل پروژه یا خروجی نوشته نمی‌شود.\n\n");
             out.push_str("## فایل‌های پروژه\n");
             out.push_str("- `tests/` تست‌های رفتاری با تلگرام فرضی\n");
             out.push_str("- `.env.example` نمونه تنظیمات بدون سکرت\n");
@@ -3076,6 +3381,9 @@ impl Generator<'_> {
                 out.push_str("- `miniapp/index.html` is a self-contained HTML5 game with a local leaderboard. Host this folder on a public HTTPS address and put that URL in the **Open mini app** block.\n");
                 out.push_str("- The game only sends scores inside Telegram via `Telegram.WebApp.sendData`; the bot accepts only Telegram `web_app_data` service messages and validates the JSON payload and score range. Never put your bot token in the mini app folder.\n\n");
             }
+            out.push_str("## Observability & admin panel\n");
+            out.push_str("- Structured JSON logs, `/health`, Prometheus `/metrics` and a built-in `/admin` web panel with token-protected stats, segmented broadcast and JSON backup APIs are included.\n");
+            out.push_str("- Set `BOTFORGE_ADMIN_TOKEN` in `.env` to enable metrics/admin; polling serves them on `BOTFORGE_ADMIN_PORT` (or `PORT`) and webhook mode serves them on the same webhook port. Secrets never enter the project or exports. Use the Studio **Deploy** wizard for ready Docker/VPS/PaaS bundles.\n\n");
             out.push_str("## Project files\n");
             out.push_str("- `tests/` behavior tests with a fake Telegram transport\n");
             out.push_str("- `.env.example` placeholder settings with no secrets\n");

@@ -19,6 +19,16 @@ fn generate_rust_export(ir_json: String, options_json: String) -> String {
 }
 
 #[tauri::command]
+fn generate_deploy_bundle(
+    ir_json: String,
+    language: String,
+    options_json: String,
+    deploy_json: String,
+) -> String {
+    botforge_core::generate_deploy_bundle(&ir_json, &language, &options_json, &deploy_json)
+}
+
+#[tauri::command]
 fn write_export_files(destination: String, files_json: String) -> String {
     botforge_core::write_export_files(&destination, &files_json)
 }
@@ -110,6 +120,7 @@ pub fn run() {
             generate_python_export,
             generate_typescript_export,
             generate_rust_export,
+            generate_deploy_bundle,
             write_export_files,
             copilot_keychain_available,
             copilot_save_key,

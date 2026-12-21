@@ -450,6 +450,82 @@ impl Database {
         )
     }
 
+    pub fn admin_summary(&self) -> (i64, f64, i64) {
+        self.connection
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(price), 0), COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) FROM orders",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap_or((0, 0.0, 0))
+    }
+
+    pub fn backup_snapshot(&self) -> serde_json::Value {
+        let mut snapshot = serde_json::Map::new();
+        let Ok(mut tables_stmt) = self.connection.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        ) else {
+            return serde_json::Value::Object(snapshot);
+        };
+        let names: Vec<String> = tables_stmt
+            .query_map([], |row| row.get(0))
+            .ok()
+            .map(|rows| rows.filter_map(Result::ok).collect())
+            .unwrap_or_default();
+        for name in names {
+            let quoted = name.replace('"', "\"\"");
+            let Ok(mut columns_stmt) = self
+                .connection
+                .prepare(&format!("PRAGMA table_info(\"{quoted}\")"))
+            else {
+                continue;
+            };
+            let columns: Vec<String> = columns_stmt
+                .query_map([], |row| row.get(1))
+                .ok()
+                .map(|rows| rows.filter_map(Result::ok).collect())
+                .unwrap_or_default();
+            if columns.is_empty() {
+                continue;
+            }
+            let select_cols = columns
+                .iter()
+                .map(|column| format!("\"{}\"", column.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let Ok(mut rows_stmt) = self
+                .connection
+                .prepare(&format!("SELECT {select_cols} FROM \"{quoted}\""))
+            else {
+                continue;
+            };
+            let mut rows_json = Vec::new();
+            if let Ok(mut rows) = rows_stmt.query([]) {
+                while let Ok(Some(row)) = rows.next() {
+                    let mut object = serde_json::Map::new();
+                    for (index, column) in columns.iter().enumerate() {
+                        let value = match row.get_ref(index) {
+                            Ok(rusqlite::types::ValueRef::Null) => serde_json::Value::Null,
+                            Ok(rusqlite::types::ValueRef::Integer(value)) => serde_json::json!(value),
+                            Ok(rusqlite::types::ValueRef::Real(value)) => serde_json::json!(value),
+                            Ok(rusqlite::types::ValueRef::Text(value)) => {
+                                serde_json::json!(String::from_utf8_lossy(value))
+                            }
+                            Ok(rusqlite::types::ValueRef::Blob(value)) => {
+                                serde_json::json!(format!("blob:{}", value.len()))
+                            }
+                            Err(_) => serde_json::Value::Null,
+                        };
+                        object.insert(column.clone(), value);
+                    }
+                    rows_json.push(serde_json::Value::Object(object));
+                }
+            }
+            snapshot.insert(name, serde_json::Value::Array(rows_json));
+        }
+        serde_json::Value::Object(snapshot)
+    }
+
     pub fn last_receipt(&self, user_id: &str) -> String {
         let row: Option<(i64, String, f64)> = self
             .connection

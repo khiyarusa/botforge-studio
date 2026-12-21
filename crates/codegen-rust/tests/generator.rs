@@ -225,6 +225,39 @@ fn generates_mini_app_game_and_validated_handlers() {
 }
 
 #[test]
+fn generates_observability_admin_panel_and_metrics() {
+    let files = file_map(&generate(&sample_ir(), &ExportOptions::default()).unwrap());
+    let logic = file(&files, "src/lib.rs");
+    for marker in [
+        "admin_stats_json",
+        "admin_backup_json",
+        "admin_recipient_total",
+        "admin_recipients",
+        "record_error",
+    ] {
+        assert!(logic.contains(marker), "missing {marker}");
+    }
+    let adapter = file(&files, "src/main.rs");
+    for marker in [
+        "ADMIN_PANEL_HTML",
+        "ops_router",
+        "/health",
+        "/metrics",
+        "/admin",
+        "/admin/api/stats",
+        "/admin/api/broadcast",
+        "/admin/api/backup",
+        "log_structured",
+    ] {
+        assert!(adapter.contains(marker), "missing {marker}");
+    }
+    assert!(file(&files, "Cargo.toml").contains("axum = \"0.8\""));
+    assert!(file(&files, "Cargo.toml").contains("serde_json = \"1\""));
+    assert!(file(&files, ".env.example").contains("BOTFORGE_ADMIN_TOKEN=replace-me"));
+    assert!(file(&files, "tests/bot.rs").contains("admin_stats_backup_and_segments_work_locally"));
+}
+
+#[test]
 fn committed_examples_match_generator() {
     let ir = sample_ir();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/rust");

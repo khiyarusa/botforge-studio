@@ -3,8 +3,12 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
+use std::collections::BTreeMap;
+
 use botforge_codegen_python::ExportFile;
-use botforge_ir::validate_json;
+use botforge_export_common::deploy::{append_deploy_files, DeployOptions};
+use botforge_export_common::{ExportOptions, ExportResponse};
+use botforge_ir::{migrate_json, validate_json, validate_project};
 use serde_json::json;
 
 /// Returns the crate contract version.
@@ -41,6 +45,108 @@ pub fn generate_typescript_export(ir_json: &str, options_json: &str) -> String {
 /// Generates a Rust/teloxide export from IR JSON and option JSON.
 pub fn generate_rust_export(ir_json: &str, options_json: &str) -> String {
     botforge_codegen_rust::generate_json(ir_json, options_json)
+}
+
+/// Generates a complete deployment bundle: the normal language export plus
+/// target-specific local/Docker/VPS/PaaS files and the observability guide.
+pub fn generate_deploy_bundle(
+    ir_json: &str,
+    language: &str,
+    options_json: &str,
+    deploy_json: &str,
+) -> String {
+    let response = (|| {
+        let ir = match migrate_json(ir_json) {
+            Ok(ir) => ir,
+            Err(error) => {
+                return ExportResponse {
+                    ok: false,
+                    files: None,
+                    error: Some(error.code().to_string()),
+                    diagnostics: None,
+                };
+            }
+        };
+        let options: ExportOptions = match serde_json::from_str(options_json) {
+            Ok(options) => options,
+            Err(_) => {
+                return ExportResponse {
+                    ok: false,
+                    files: None,
+                    error: Some("invalid-options".to_string()),
+                    diagnostics: None,
+                };
+            }
+        };
+        let deploy: DeployOptions = match serde_json::from_str(deploy_json) {
+            Ok(deploy) => deploy,
+            Err(_) => {
+                return ExportResponse {
+                    ok: false,
+                    files: None,
+                    error: Some("invalid-deploy-options".to_string()),
+                    diagnostics: None,
+                };
+            }
+        };
+        let report = validate_project(&ir);
+        if !report.valid {
+            return ExportResponse {
+                ok: false,
+                files: None,
+                error: Some("invalid-ir".to_string()),
+                diagnostics: Some(report.diagnostics),
+            };
+        }
+        let generated = match language {
+            "python" => botforge_codegen_python::generate(&ir, &options),
+            "typescript" => botforge_codegen_typescript::generate(&ir, &options),
+            "rust" => botforge_codegen_rust::generate(&ir, &options),
+            _ => {
+                return ExportResponse {
+                    ok: false,
+                    files: None,
+                    error: Some("unsupported-language".to_string()),
+                    diagnostics: None,
+                };
+            }
+        };
+        let mut files: BTreeMap<String, String> = match generated {
+            Ok(files) => files
+                .into_iter()
+                .map(|file| (file.path, file.content))
+                .collect(),
+            Err(botforge_export_common::ExportError::InvalidIr(report)) => {
+                return ExportResponse {
+                    ok: false,
+                    files: None,
+                    error: Some("invalid-ir".to_string()),
+                    diagnostics: Some(report.diagnostics),
+                };
+            }
+            Err(botforge_export_common::ExportError::InvalidOptions(message)) => {
+                return ExportResponse {
+                    ok: false,
+                    files: None,
+                    error: Some(message),
+                    diagnostics: None,
+                };
+            }
+        };
+        append_deploy_files(&mut files, &ir, language, &options, &deploy);
+        let files = files
+            .into_iter()
+            .map(|(path, content)| ExportFile { path, content })
+            .collect();
+        ExportResponse {
+            ok: true,
+            files: Some(files),
+            error: None,
+            diagnostics: None,
+        }
+    })();
+    serde_json::to_string(&response)
+        .unwrap_or_else(|_| r#"{"ok":false,"error":"invalid-ir"}"#.to_string())
 }
 
 /// Writes generated export files into an empty (or new) folder.
@@ -280,5 +386,58 @@ mod tests {
         assert!(!root.join("escape.py").exists());
 
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn deploy_bundle_includes_target_files_and_rejects_invalid_inputs() {
+        for (language, expected) in [
+            ("python", "bot.py"),
+            ("typescript", "main.ts"),
+            ("rust", "src/lib.rs"),
+        ] {
+            let response: Value = serde_json::from_str(&generate_deploy_bundle(
+                VALID_WELCOME,
+                language,
+                r#"{"outputMode":"multi_file","structure":"package","transport":"webhook","docker":false,"readmeLanguage":"both","commentsLanguage":"en"}"#,
+                r#"{"target":"paas","provider":"fly","domain":"https://bot.example.com","adminPort":8081,"port":8080}"#,
+            ))
+            .unwrap();
+            assert_eq!(response["ok"], Value::Bool(true), "{language}: {response}");
+            let files = response["files"].as_array().unwrap();
+            let paths: Vec<&str> = files
+                .iter()
+                .filter_map(|file| file["path"].as_str())
+                .collect();
+            assert!(
+                paths.iter().any(|path| path.contains(expected)),
+                "{language}"
+            );
+            for expected_path in [
+                "DEPLOY.md",
+                "Dockerfile",
+                "fly.toml",
+                "deploy/manifest.json",
+                "deploy/env.production.example",
+                "deploy/backup.sh",
+            ] {
+                assert!(
+                    paths.contains(&expected_path),
+                    "{language} missing {expected_path}"
+                );
+            }
+            let env_file = files
+                .iter()
+                .find(|file| file["path"] == "deploy/env.production.example")
+                .unwrap();
+            let content = env_file["content"].as_str().unwrap();
+            assert!(content.contains("TELEGRAM_BOT_TOKEN=replace-me"));
+            assert!(content.contains("BOTFORGE_ADMIN_TOKEN=replace-me"));
+            assert!(!content.contains("ghp_"));
+        }
+        let bad: Value =
+            serde_json::from_str(&generate_deploy_bundle(VALID_WELCOME, "cobol", "{}", "{}"))
+                .unwrap();
+        assert_eq!(bad["ok"], Value::Bool(false));
+        assert_eq!(bad["error"], "unsupported-language");
     }
 }

@@ -4,6 +4,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
+use axum::extract::State;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
 use log::info;
 use teloxide::prelude::*;
 use teloxide::types::{
@@ -29,6 +34,356 @@ fn recipient_from_text(chat_id: &str) -> Recipient {
         Err(_) => Recipient::ChannelUsername(trimmed.to_string()),
     }
 }
+
+#[derive(Clone)]
+struct OpsState {
+    state: Arc<AppState>,
+    bot: Bot,
+    started: Instant,
+}
+
+const ADMIN_PANEL_HTML: &str = r####"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+    <title>BotForge Admin</title>
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 1.25rem; font-family: "Segoe UI", system-ui, sans-serif; background: #faf5f0; color: #2b2140; }
+      main { max-width: 48rem; margin: 0 auto; display: grid; gap: 1rem; }
+      section { padding: 1rem; border: 1px solid #e6d9d0; border-radius: 1rem; background: #fff; display: grid; gap: 0.65rem; }
+      h1, h2 { margin: 0; }
+      label { display: grid; gap: 0.25rem; font-weight: 650; font-size: 0.9rem; }
+      input, select, textarea, button { font: inherit; border-radius: 0.65rem; border: 1px solid #d9cbc2; padding: 0.5rem 0.65rem; }
+      button { cursor: pointer; font-weight: 700; background: #5b3fd6; color: #fff; border-color: #5b3fd6; }
+      button.secondary { background: #fff; color: #2b2140; border-color: #d9cbc2; }
+      .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+      .row > label { flex: 1; min-width: 9rem; }
+      pre { margin: 0; padding: 0.75rem; overflow: auto; border-radius: 0.65rem; background: #f4eee8; font-size: 0.82rem; }
+      p { margin: 0; color: #5e5275; font-size: 0.88rem; }
+      .status { font-weight: 650; min-height: 1.3rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>BotForge Admin</h1>
+      <p>Read-only stats, segmented broadcasts and backups. The admin token from <code>BOTFORGE_ADMIN_TOKEN</code> stays only in this page's memory and is sent as a Bearer header.</p>
+      <section>
+        <label>Admin token <input id="token" type="password" autocomplete="off" placeholder="BOTFORGE_ADMIN_TOKEN" /></label>
+        <div class="row">
+          <button id="refresh" type="button">Refresh stats</button>
+          <button id="backup" type="button" class="secondary">Download backup JSON</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+        <pre id="stats">{}</pre>
+      </section>
+      <section>
+        <h2>Segmented broadcast</h2>
+        <p>Segment examples: <code>all</code>, <code>users</code>, <code>admins</code>, <code>subscribers</code>, <code>tag:vip</code>. Messages are paced by the bot transport and sent in resumable slices.</p>
+        <div class="row">
+          <label>Segment <input id="segment" value="all" /></label>
+          <label>Offset <input id="offset" type="number" min="0" value="0" /></label>
+          <label>Limit <input id="limit" type="number" min="1" max="100" value="25" /></label>
+        </div>
+        <label>Message <textarea id="message" rows="3" maxlength="4096" placeholder="Short announcement..."></textarea></label>
+        <div class="row">
+          <button id="broadcast" type="button">Send broadcast slice</button>
+        </div>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const tokenInput = document.getElementById("token");
+        const statusEl = document.getElementById("status");
+        const statsEl = document.getElementById("stats");
+        const messageEl = document.getElementById("message");
+        const segmentEl = document.getElementById("segment");
+        const offsetEl = document.getElementById("offset");
+        const limitEl = document.getElementById("limit");
+        const headers = (json) => {
+          const headers = { Authorization: "Bearer " + tokenInput.value.trim() };
+          if (json) headers["Content-Type"] = "application/json";
+          return headers;
+        };
+        const show = (text) => { statusEl.textContent = text; };
+        async function refresh() {
+          try {
+            const response = await fetch("/admin/api/stats", { headers: headers(false) });
+            const payload = await response.json();
+            if (!response.ok) { show("Request failed: " + (payload.error || response.status)); return; }
+            statsEl.textContent = JSON.stringify(payload, null, 2);
+            show("Stats updated.");
+          } catch (error) { show("Could not reach the bot admin API."); }
+        }
+        async function backup() {
+          try {
+            const response = await fetch("/admin/api/backup", { headers: headers(false) });
+            if (!response.ok) { show("Backup failed: " + response.status); return; }
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "botforge-backup.json";
+            link.click();
+            URL.revokeObjectURL(url);
+            show("Backup downloaded.");
+          } catch (error) { show("Could not download backup."); }
+        }
+        async function broadcast() {
+          const text = messageEl.value.trim();
+          if (!text) { show("Write a message first."); return; }
+          try {
+            const response = await fetch("/admin/api/broadcast", {
+              method: "POST",
+              headers: headers(true),
+              body: JSON.stringify({
+                text,
+                segment: segmentEl.value.trim() || "all",
+                offset: Math.max(0, Number(offsetEl.value) || 0),
+                limit: Math.max(1, Math.min(100, Number(limitEl.value) || 25)),
+              }),
+            });
+            const payload = await response.json();
+            if (!response.ok) { show("Broadcast failed: " + (payload.error || response.status)); return; }
+            show("Sent " + payload.sent + " of " + payload.total + " (failed: " + payload.failed + ").");
+            if (typeof payload.nextOffset === "number") offsetEl.value = String(payload.nextOffset);
+          } catch (error) { show("Could not send broadcast."); }
+        }
+        document.getElementById("refresh").addEventListener("click", refresh);
+        document.getElementById("backup").addEventListener("click", backup);
+        document.getElementById("broadcast").addEventListener("click", broadcast);
+      })();
+    </script>
+  </body>
+</html>
+"####;
+
+fn log_structured(level: &str, event: &str, fields: serde_json::Value) {
+    let payload = serde_json::json!({
+        "ts": chrono::Utc::now().to_rfc3339(),
+        "level": level,
+        "event": event,
+        "fields": fields
+    });
+    match level {
+        "error" => log::error!("{}", payload),
+        "warn" => log::warn!("{}", payload),
+        _ => log::info!("{}", payload),
+    }
+}
+
+fn ops_authorized(headers: &HeaderMap) -> bool {
+    let token = env::var("BOTFORGE_ADMIN_TOKEN").unwrap_or_default().trim().to_string();
+    if token.is_empty() || token == "replace-me-with-a-long-random-token" {
+        return false;
+    }
+    let expected = format!("Bearer {token}");
+    headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value == expected)
+}
+
+fn forbidden_response() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        Json(serde_json::json!({"ok": false, "error": "forbidden"})),
+    )
+        .into_response()
+}
+
+async fn ops_health(State(ops): State<OpsState>) -> Response {
+    Json(serde_json::json!({
+        "ok": true,
+        "service": "botforge-bot",
+        "uptimeSeconds": ops.started.elapsed().as_secs()
+    }))
+    .into_response()
+}
+
+async fn ops_admin_page() -> Response {
+    Html(ADMIN_PANEL_HTML).into_response()
+}
+
+async fn ops_metrics(State(ops): State<OpsState>, headers: HeaderMap) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let logic = ops.state.logic.lock().await;
+    let stats: serde_json::Value =
+        serde_json::from_str(&logic.admin_stats_json()).unwrap_or_else(|_| serde_json::json!({}));
+    drop(logic);
+    let number = |key: &str| stats.get(key).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
+    let body = format!(
+        "# HELP botforge_updates_total Handled updates\n# TYPE botforge_updates_total counter\nbotforge_updates_total {}\nbotforge_errors_total {}\nbotforge_known_users {}\nbotforge_subscribers {}\nbotforge_orders_total {}\nbotforge_uptime_seconds {}\n",
+        number("updates") as u64,
+        number("errors") as u64,
+        number("users") as u64,
+        number("subscribers") as u64,
+        number("orders") as u64,
+        ops.started.elapsed().as_secs()
+    );
+    (
+        [("content-type", "text/plain; version=0.0.4; charset=utf-8")],
+        body,
+    )
+        .into_response()
+}
+
+async fn ops_stats(State(ops): State<OpsState>, headers: HeaderMap) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let logic = ops.state.logic.lock().await;
+    let stats: serde_json::Value =
+        serde_json::from_str(&logic.admin_stats_json()).unwrap_or_else(|_| serde_json::json!({}));
+    drop(logic);
+    let mut object = serde_json::Map::new();
+    object.insert("ok".to_string(), serde_json::json!(true));
+    object.insert(
+        "uptimeSeconds".to_string(),
+        serde_json::json!(ops.started.elapsed().as_secs()),
+    );
+    if let serde_json::Value::Object(map) = stats {
+        for (key, value) in map {
+            object.insert(key, value);
+        }
+    }
+    Json(serde_json::Value::Object(object)).into_response()
+}
+
+async fn ops_backup(State(ops): State<OpsState>, headers: HeaderMap) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let logic = ops.state.logic.lock().await;
+    let body = logic.admin_backup_json();
+    drop(logic);
+    ([("content-type", "application/json; charset=utf-8")], body).into_response()
+}
+
+async fn ops_broadcast(
+    State(ops): State<OpsState>,
+    headers: HeaderMap,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let text = payload
+        .get("text")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if text.is_empty() || text.len() > 4096 {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"ok": false, "error": "invalid-text"})),
+        )
+            .into_response();
+    }
+    let segment = payload
+        .get("segment")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("all")
+        .trim()
+        .to_lowercase();
+    let segment = if segment.is_empty() { "all".to_string() } else { segment };
+    let offset = payload
+        .get("offset")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0) as usize;
+    let limit = payload
+        .get("limit")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(25)
+        .clamp(1, 100) as usize;
+    let (total, recipients) = {
+        let logic = ops.state.logic.lock().await;
+        (
+            logic.admin_recipient_total(&segment),
+            logic.admin_recipients(&segment, offset, limit),
+        )
+    };
+    let mut sent = 0usize;
+    let mut failed = 0usize;
+    for (index, chat_id) in recipients.iter().enumerate() {
+        match ops
+            .bot
+            .send_message(recipient_from_text(chat_id), text.clone())
+            .await
+        {
+            Ok(_) => sent += 1,
+            Err(_) => failed += 1,
+        }
+        if index + 1 < recipients.len() {
+            tokio::time::sleep(ops.state.min_interval).await;
+        }
+    }
+    log_structured(
+        "info",
+        "admin.broadcast",
+        serde_json::json!({"segment": segment, "total": total, "sent": sent, "failed": failed}),
+    );
+    let next_offset = if offset + recipients.len() < total {
+        serde_json::json!(offset + recipients.len())
+    } else {
+        serde_json::Value::Null
+    };
+    Json(serde_json::json!({
+        "ok": true,
+        "segment": segment,
+        "total": total,
+        "sent": sent,
+        "failed": failed,
+        "nextOffset": next_offset
+    }))
+    .into_response()
+}
+
+fn ops_router(ops: OpsState) -> Router {
+    Router::new()
+        .route("/health", get(ops_health))
+        .route("/admin", get(ops_admin_page))
+        .route("/metrics", get(ops_metrics))
+        .route("/admin/api/stats", get(ops_stats))
+        .route("/admin/api/backup", get(ops_backup).post(ops_backup))
+        .route("/admin/api/broadcast", post(ops_broadcast))
+        .with_state(ops)
+}
+
+#[allow(dead_code)]
+async fn serve_ops(ops: OpsState, host: &str, port: u16) {
+    let address = format!("{host}:{port}");
+    let listener = match tokio::net::TcpListener::bind(&address).await {
+        Ok(listener) => listener,
+        Err(error) => {
+            log_structured(
+                "error",
+                "admin.bind_failed",
+                serde_json::json!({"host": host, "port": port, "error": error.to_string()}),
+            );
+            return;
+        }
+    };
+    log_structured(
+        "info",
+        "admin.listening",
+        serde_json::json!({"host": host, "port": port}),
+    );
+    if let Err(error) = axum::serve(listener, ops_router(ops)).await {
+        log_structured(
+            "error",
+            "admin.server_failed",
+            serde_json::json!({"error": error.to_string()}),
+        );
+    }
+}
+
 
 struct TelegramTransport {
     bot: Bot,
@@ -341,9 +696,14 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
         Some(incoming_id),
     );
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message(&trigger, user, &transport, false, mini_app_data.as_deref())
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "message"}));
+    }
+    result
 }
 
 async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -> BotResult<()> {
@@ -359,9 +719,14 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     bot.answer_callback_query(query.id.clone()).await?;
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message(&data, user, &transport, true, None)
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "callback"}));
+    }
+    result
 }
 
 async fn handle_reaction(
@@ -383,9 +748,14 @@ async fn handle_reaction(
     let incoming_id = reaction.message_id.0;
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message(&format!("[reaction] {emoji}"), user, &transport, false, None)
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "reaction"}));
+    }
+    result
 }
 
 async fn handle_poll_answer(
@@ -400,9 +770,14 @@ async fn handle_poll_answer(
     let chat_id = ChatId(user.id);
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message("[poll]", user, &transport, false, None)
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "poll"}));
+    }
+    result
 }
 
 #[tokio::main]
@@ -439,6 +814,19 @@ async fn run() -> BotResult<()> {
         .branch(Update::filter_message_reaction_updated().endpoint(handle_reaction))
         .branch(Update::filter_poll_answer().endpoint(handle_poll_answer));
     info!("Starting bot: Coin dash mini app");
+    let ops_port_text = env::var("BOTFORGE_ADMIN_PORT")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .or_else(|| env::var("PORT").ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty()));
+    if let Some(ops_port_text) = ops_port_text {
+        if let Ok(ops_port_number) = ops_port_text.parse::<u16>() {
+            let ops_host = env::var("BOTFORGE_ADMIN_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+            let ops_state = OpsState { state: Arc::clone(&state), bot: bot.clone(), started: Instant::now() };
+            tokio::spawn(async move { serve_ops(ops_state, &ops_host, ops_port_number).await; });
+        }
+    }
+    log_structured("info", "bot.starting", serde_json::json!({"transport": "polling"}));
     let listener = update_listeners::polling_default(bot.clone()).await;
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])

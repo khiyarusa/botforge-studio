@@ -34,6 +34,7 @@ import { ExportDialog } from "../export/ExportDialog";
 import { CopilotDialog } from "../components/CopilotDialog";
 import { ExplainDialog } from "../components/ExplainDialog";
 import { HistoryDialog } from "../components/HistoryDialog";
+import { DeployDialog } from "../components/DeployDialog";
 import { MiniAppDialog } from "../components/MiniAppDialog";
 import { LessonCoach } from "../components/LessonCoach";
 import { addSnapshot } from "../collab/history";
@@ -165,6 +166,7 @@ export function EditorView({
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [miniAppOpen, setMiniAppOpen] = useState(false);
+  const [deployOpen, setDeployOpen] = useState(false);
   const [miniApp, setMiniApp] = useState<ProjectMiniApp | undefined>(undefined);
 
   const hostRef = useRef<HTMLDivElement>(null);
@@ -964,6 +966,10 @@ export function EditorView({
             <Icon name="mascot" size={19} />
             <span>{t.miniapp.button}</span>
           </button>
+          <button type="button" className="secondary-button" onClick={() => setDeployOpen(true)}>
+            <Icon name="globe" size={19} />
+            <span>{t.deploy.button}</span>
+          </button>
           <button type="button" className="secondary-button" onClick={() => setDatabaseOpen(true)}>
             <Icon name="template" size={19} />
             <span>{t.editor.databaseButton}</span>
@@ -1387,6 +1393,14 @@ export function EditorView({
 
       {copilotOpen ? (
         <CopilotDialog onApply={handleCopilotApply} onClose={() => setCopilotOpen(false)} />
+      ) : null}
+
+      {deployOpen ? (
+        <DeployDialog
+          projectName={project.name}
+          getIr={resolveCurrentIr}
+          onClose={() => setDeployOpen(false)}
+        />
       ) : null}
 
       {miniAppOpen ? (

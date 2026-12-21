@@ -211,6 +211,31 @@ fn generates_mini_app_game_and_validated_handlers() {
 }
 
 #[test]
+fn generates_observability_admin_panel_and_metrics() {
+    let files = file_map(&generate(&sample_ir(), &ExportOptions::default()).unwrap());
+    let code = file(&files, "bot.ts");
+    for marker in [
+        "ADMIN_PANEL_HTML",
+        "handleOpsRequest",
+        "/health",
+        "/metrics",
+        "/admin",
+        "/admin/api/stats",
+        "/admin/api/broadcast",
+        "/admin/api/backup",
+        "logStructured",
+        "adminStatsJson",
+        "adminBackupJson",
+        "adminRecipientTotal",
+        "recordError",
+    ] {
+        assert!(code.contains(marker), "missing {marker}");
+    }
+    assert!(file(&files, ".env.example").contains("BOTFORGE_ADMIN_TOKEN=replace-me"));
+    assert!(file(&files, "tests/bot.test.ts").contains("admin stats, backup and segments"));
+}
+
+#[test]
 fn committed_examples_match_generator() {
     let ir = sample_ir();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/typescript");

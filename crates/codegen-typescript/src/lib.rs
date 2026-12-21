@@ -6,6 +6,7 @@ use botforge_export_common::database::{
 };
 use botforge_export_common::generate_response;
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
+use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
     external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_scene_blocks,
     is_external_block,
@@ -984,6 +985,44 @@ impl<'a> Generator<'a> {
     return `orders=${orders}, revenue=${this.formatNumber(revenue)}, paid=${paid}`;
   }
 
+  adminSummary(): { orders: number; revenue: number; paid: number } {
+    try {
+      const row = this.connection
+        .prepare(
+          "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders",
+        )
+        .get() as { orders?: number; revenue?: number; paid?: number } | undefined;
+      return {
+        orders: Number(row?.orders ?? 0),
+        revenue: Number(row?.revenue ?? 0),
+        paid: Number(row?.paid ?? 0),
+      };
+    } catch {
+      return { orders: 0, revenue: 0, paid: 0 };
+    }
+  }
+
+  backupSnapshot(): Record<string, unknown> {
+    const snapshot: Record<string, unknown> = {};
+    try {
+      const tables = this.connection
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        )
+        .all() as Array<{ name?: string }>;
+      for (const table of tables) {
+        if (!table.name) continue;
+        const safeName = String(table.name).replaceAll('"', '""');
+        snapshot[String(table.name)] = this.connection
+          .prepare(`SELECT * FROM "${safeName}"`)
+          .all() as unknown[];
+      }
+    } catch {
+      return {};
+    }
+    return snapshot;
+  }
+
   lastReceipt(userId: string): string {
     const row = this.connection
       .prepare("SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1")
@@ -1111,6 +1150,10 @@ impl<'a> Generator<'a> {
         }
         out.push_str("  variables: Record<string, number> = {};\n");
         out.push_str("  tables: Record<string, string> = {};\n");
+        out.push_str("  private updatesCount = 0;\n");
+        out.push_str("  private errorsCount = 0;\n");
+        out.push_str("  private recentErrors: string[] = [];\n");
+        out.push_str("  private knownUsers = new Map<number, User>();\n");
         if db_enabled {
             out.push_str("\n  constructor(databasePath?: string) {\n");
             out.push_str("    this.database = new Database(\n");
@@ -1137,6 +1180,8 @@ impl<'a> Generator<'a> {
             out.push_str("    this.miniAppScore = isMiniApp ? Logic.validateMiniAppData(options.miniAppData ?? \"\") : 0;\n");
         }
         out.push_str("    this.messageCounter += 1;\n");
+        out.push_str("    this.updatesCount += 1;\n");
+        out.push_str("    if (user.id !== 0) {\n      this.knownUsers.set(user.id, { ...user });\n      if (this.knownUsers.size > 5000) {\n        const oldest = this.knownUsers.keys().next().value;\n        if (oldest !== undefined) this.knownUsers.delete(oldest);\n      }\n    }\n");
         out.push_str("    this.currentUser = user;\n");
         out.push_str("    this.incoming = {\n      id: `msg-${this.messageCounter}`,\n      text,\n      sender: user,\n    };\n");
         let uses_command = self
@@ -1225,6 +1270,41 @@ impl<'a> Generator<'a> {
             out.push_str("    }\n");
         }
         out.push_str("  }\n\n");
+        out.push_str("  recordError(message: string): void {\n");
+        out.push_str("    this.errorsCount += 1;\n");
+        out.push_str("    const clean = String(message ?? \"\").replace(/\\d{5,}:[A-Za-z0-9_-]{10,}/g, \"[redacted]\").slice(0, 240);\n");
+        out.push_str("    if (clean.length > 0) {\n      this.recentErrors.push(clean);\n      if (this.recentErrors.length > 10) this.recentErrors.splice(0, this.recentErrors.length - 10);\n    }\n  }\n\n");
+        out.push_str("  private adminRecipientList(segment: string): string[] {\n");
+        out.push_str("    const ids = new Set<string>();\n");
+        out.push_str("    const normalized = String(segment ?? \"\").trim().toLowerCase();\n");
+        out.push_str("    const addKnown = (adminsOnly: boolean) => {\n      for (const user of this.knownUsers.values()) {\n        if (!adminsOnly || user.isAdmin) ids.add(String(user.id));\n      }\n    };\n");
+        out.push_str("    const addSubscribers = (prefix: string) => {\n      for (const key of Object.keys(this.tables)) {\n        if (key.startsWith(prefix)) ids.add(key.slice(prefix.length));\n      }\n    };\n");
+        out.push_str("    if (normalized === \"\" || normalized === \"all\") { addKnown(false); addSubscribers(\"subscriber:\"); }\n");
+        out.push_str("    else if (normalized === \"users\") addKnown(false);\n");
+        out.push_str("    else if (normalized === \"admins\") addKnown(true);\n");
+        out.push_str(
+            "    else if (normalized === \"subscribers\") addSubscribers(\"subscriber:\");\n",
+        );
+        out.push_str("    else if (normalized.startsWith(\"tag:\")) addSubscribers(`segment:${normalized.slice(4)}:`);\n");
+        out.push_str("    return Array.from(ids).sort();\n  }\n\n");
+        out.push_str("  adminRecipientTotal(segment: string): number { return this.adminRecipientList(segment).length; }\n\n");
+        out.push_str("  adminRecipients(segment: string, offset = 0, limit = 25): string[] {\n");
+        out.push_str("    const safeOffset = Math.max(0, Math.trunc(Number(offset) || 0));\n");
+        out.push_str(
+            "    const safeLimit = Math.min(100, Math.max(1, Math.trunc(Number(limit) || 25)));\n",
+        );
+        out.push_str("    return this.adminRecipientList(segment).slice(safeOffset, safeOffset + safeLimit);\n  }\n\n");
+        out.push_str("  adminStatsJson(): string {\n");
+        if db_enabled {
+            out.push_str("    const summary = this.database.adminSummary();\n");
+        } else {
+            out.push_str("    const summary = { orders: 0, revenue: 0, paid: 0 };\n");
+        }
+        out.push_str("    return JSON.stringify({\n");
+        out.push_str("      updates: this.updatesCount,\n      errors: this.errorsCount,\n      users: this.knownUsers.size,\n      subscribers: Object.keys(this.tables).filter((key) => key.startsWith(\"subscriber:\")).length,\n");
+        out.push_str("      orders: summary.orders,\n      revenue: summary.revenue,\n      paid: summary.paid,\n      lastErrors: this.recentErrors.slice(-5),\n    });\n  }\n\n");
+        out.push_str("  adminBackupJson(): string {\n");
+        let _ = writeln!(out, "    return JSON.stringify({{\n      project: {},\n      variables: this.variables,\n      tables: this.tables,\n      users: Array.from(this.knownUsers.values()),\n      recentErrors: this.recentErrors,\n      database: {},\n    }});\n  }}\n\n", js_string(&self.ir.name), if db_enabled { "this.database.backupSnapshot()" } else { "null" });
 
         for block in &self.ir.blocks {
             if !self.reachable.contains(block.id.as_str()) {
@@ -1985,6 +2065,7 @@ impl<'a> Generator<'a> {
         out.push_str("  }\n\n");
     }
 
+    #[allow(clippy::redundant_locals)]
     fn adapter_code(&self) -> String {
         let mut out = String::new();
         let _ = writeln!(
@@ -2029,6 +2110,172 @@ function buildUser(from: { id: number; first_name: string; last_name?: string; u
     username: from.username ?? "",
     isAdmin: false,
   };
+}
+
+const ADMIN_PANEL_HTML = __ADMIN_PANEL_HTML__;
+let activeOpsHandler: ((request: HttpRequest, response: ServerResponse) => Promise<boolean>) | null = null;
+
+function logStructured(level: "info" | "warn" | "error", event: string, fields: Record<string, unknown> = {}): void {
+  const line = JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields });
+  if (level === "error") console.error(line);
+  else if (level === "warn") console.warn(line);
+  else console.log(line);
+}
+
+function sendJson(response: ServerResponse, status: number, payload: unknown): void {
+  const body = JSON.stringify(payload);
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "content-length": Buffer.byteLength(body),
+  });
+  response.end(body);
+}
+
+function adminTokenValid(): string {
+  const token = (process.env["BOTFORGE_ADMIN_TOKEN"] ?? "").trim();
+  if (token.length === 0 || token === "replace-me-with-a-long-random-token") return "";
+  return token;
+}
+
+function adminAuthorized(request: HttpRequest): boolean {
+  const expected = adminTokenValid();
+  return expected.length > 0 && request.headers.authorization === `Bearer ${expected}`;
+}
+
+async function readJsonBody(request: HttpRequest): Promise<Record<string, unknown> | null> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > 8192) {
+        resolve(null);
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      try {
+        const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+        resolve(parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null);
+      } catch {
+        resolve(null);
+      }
+    });
+    request.on("error", () => resolve(null));
+  });
+}
+
+async function handleOpsRequest(
+  request: HttpRequest,
+  response: ServerResponse,
+  logic: Logic,
+  transportFor: (chatId: string) => Transport,
+  startedAt: number,
+): Promise<boolean> {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const path = url.pathname;
+  const method = request.method ?? "GET";
+  if (method === "GET" && path === "/health") {
+    sendJson(response, 200, {
+      ok: true,
+      service: "botforge-bot",
+      uptimeSeconds: Math.max(0, Math.round((Date.now() - startedAt) / 1000)),
+    });
+    return true;
+  }
+  if (method === "GET" && path === "/admin") {
+    response.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+      "content-length": Buffer.byteLength(ADMIN_PANEL_HTML),
+    });
+    response.end(ADMIN_PANEL_HTML);
+    return true;
+  }
+  const opsPaths = new Set(["/metrics", "/admin/api/stats", "/admin/api/backup", "/admin/api/broadcast"]);
+  if (!opsPaths.has(path)) return false;
+  if (!adminAuthorized(request)) {
+    sendJson(response, 403, { ok: false, error: "forbidden" });
+    return true;
+  }
+  const uptimeSeconds = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+  if (method === "GET" && path === "/metrics") {
+    const stats = JSON.parse(logic.adminStatsJson()) as Record<string, number>;
+    const lines = [
+      "# HELP botforge_updates_total Handled updates",
+      "# TYPE botforge_updates_total counter",
+      `botforge_updates_total ${Number(stats["updates"] ?? 0)}`,
+      `botforge_errors_total ${Number(stats["errors"] ?? 0)}`,
+      `botforge_known_users ${Number(stats["users"] ?? 0)}`,
+      `botforge_subscribers ${Number(stats["subscribers"] ?? 0)}`,
+      `botforge_orders_total ${Number(stats["orders"] ?? 0)}`,
+      `botforge_uptime_seconds ${uptimeSeconds}`,
+      "",
+    ];
+    const body = lines.join("\n");
+    response.writeHead(200, {
+      "content-type": "text/plain; version=0.0.4; charset=utf-8",
+      "content-length": Buffer.byteLength(body),
+    });
+    response.end(body);
+    return true;
+  }
+  if (method === "GET" && path === "/admin/api/stats") {
+    const stats = JSON.parse(logic.adminStatsJson()) as Record<string, unknown>;
+    sendJson(response, 200, { ok: true, uptimeSeconds, ...stats });
+    return true;
+  }
+  if ((method === "GET" || method === "POST") && path === "/admin/api/backup") {
+    const body = logic.adminBackupJson();
+    response.writeHead(200, {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": Buffer.byteLength(body),
+    });
+    response.end(body);
+    return true;
+  }
+  if (method === "POST" && path === "/admin/api/broadcast") {
+    const payload = await readJsonBody(request);
+    if (!payload) {
+      sendJson(response, 400, { ok: false, error: "invalid-json" });
+      return true;
+    }
+    const text = typeof payload["text"] === "string" ? payload["text"].trim() : "";
+    if (text.length === 0 || text.length > 4096) {
+      sendJson(response, 400, { ok: false, error: "invalid-text" });
+      return true;
+    }
+    const segment =
+      typeof payload["segment"] === "string"
+        ? payload["segment"].trim().toLowerCase() || "all"
+        : "all";
+    const offset = Math.max(0, Math.trunc(Number(payload["offset"]) || 0));
+    const limit = Math.min(100, Math.max(1, Math.trunc(Number(payload["limit"]) || 25)));
+    const total = logic.adminRecipientTotal(segment);
+    const recipients = logic.adminRecipients(segment, offset, limit);
+    let sent = 0;
+    let failed = 0;
+    for (const chatId of recipients) {
+      try {
+        await transportFor(chatId).sendMessage(text);
+        sent += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    logStructured("info", "admin.broadcast", { segment, total, sent, failed });
+    sendJson(response, 200, {
+      ok: true,
+      segment,
+      total,
+      sent,
+      failed,
+      nextOffset: offset + recipients.length < total ? offset + recipients.length : null,
+    });
+    return true;
+  }
+  return true;
 }
 
 export function buildBot(token: string): Bot {
@@ -2155,6 +2402,12 @@ export function buildBot(token: string): Bot {
     };
   };
 
+  const opsStartedAt = Date.now();
+  activeOpsHandler = (request, response) =>
+    handleOpsRequest(request, response, logic, (chatId) => createTransport(chatId), opsStartedAt);
+  void activeOpsHandler;
+  __START_POLLING_OPS__
+
   bot.on("message", async (ctx): Promise<void> => {
     const message = ctx.message;
     if (!message) return;
@@ -2186,7 +2439,10 @@ export function buildBot(token: string): Bot {
         miniAppData !== undefined ? { miniAppData } : {},
       );
     } catch (error) {
-      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+      const message = error instanceof Error ? error.message : "unknown error";
+      logic.recordError(message);
+      logStructured("error", "handler.failed", { event: "message" });
+      console.error("Bot handler failed:", message);
     }
   });
 
@@ -2204,7 +2460,10 @@ export function buildBot(token: string): Bot {
         isButton: true,
       });
     } catch (error) {
-      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
+      const message = error instanceof Error ? error.message : "unknown error";
+      logic.recordError(message);
+      logStructured("error", "handler.failed", { event: "callback" });
+      console.error("Bot handler failed:", message);
     }
   });
 
@@ -2283,6 +2542,33 @@ export function buildBot(token: string): Bot {
         }
         out.push_str("  return bot;\n");
         out.push_str("}\n\n");
+        let mut out = out;
+        out = out.replace("__ADMIN_PANEL_HTML__", &js_string(admin_panel_html()));
+        let mut polling_ops = String::new();
+        if self.options.transport == TransportMode::Polling {
+            polling_ops.push_str(
+                r#"  {
+    const opsPort = Number((process.env["BOTFORGE_ADMIN_PORT"] ?? process.env["PORT"] ?? "").trim());
+    if (Number.isFinite(opsPort) && opsPort > 0) {
+      const opsHost = (process.env["BOTFORGE_ADMIN_HOST"] ?? "127.0.0.1").trim() || "127.0.0.1";
+      const opsServer = createServer((request, response) => {
+        void handleOpsRequest(request, response, logic, (chatId) => createTransport(chatId), opsStartedAt)
+          .then((handled) => {
+            if (!handled) sendJson(response, 404, { ok: false, error: "not-found" });
+          })
+          .catch((error: unknown) => {
+            logic.recordError(error instanceof Error ? error.message : "unknown");
+            logStructured("error", "admin.request_failed");
+            sendJson(response, 500, { ok: false, error: "internal" });
+          });
+      });
+      opsServer.listen(opsPort, opsHost, () => logStructured("info", "admin.listening", { host: opsHost, port: opsPort }));
+    }
+  }
+"#,
+            );
+        }
+        out = out.replace("__START_POLLING_OPS__", &polling_ops);
         out.push_str("export async function main(): Promise<void> {\n");
         out.push_str("  loadEnvFile();\n");
         out.push_str("  const token = requireEnv(\n");
@@ -2297,6 +2583,9 @@ export function buildBot(token: string): Bot {
         out.push_str("  const bot = buildBot(token);\n");
         match self.options.transport {
             TransportMode::Polling => {
+                out.push_str(
+                    "  logStructured(\"info\", \"bot.starting\", { transport: \"polling\" });\n",
+                );
                 out.push_str("  await bot.start();\n");
             }
             TransportMode::Webhook => {
@@ -2316,11 +2605,17 @@ export function buildBot(token: string): Bot {
                 out.push_str("  const port = Number(process.env[\"PORT\"] ?? \"8080\");\n");
                 out.push_str("  const callback = webhookCallback(bot, \"http\", secret ? { secretToken: secret } : undefined);\n");
                 out.push_str("  const server = createServer((request, response) => {\n");
-                out.push_str("    void callback(request, response);\n");
+                out.push_str("    void (async () => {\n");
+                out.push_str("      if (activeOpsHandler && (await activeOpsHandler(request, response))) return;\n");
+                out.push_str("      await callback(request, response);\n");
+                out.push_str("    })().catch((error: unknown) => {\n");
+                out.push_str("      logStructured(\"error\", \"webhook.request_failed\", { error: error instanceof Error ? error.message : \"unknown\" });\n");
+                out.push_str("      if (!response.headersSent) sendJson(response, 500, { ok: false, error: \"internal\" });\n");
+                out.push_str("    });\n");
                 out.push_str("  });\n");
                 out.push_str("  await new Promise<void>((resolve) => server.listen(port, \"0.0.0.0\", resolve));\n");
                 out.push_str("  await bot.api.setWebhook(`${baseUrl.replace(/\\/+$/, \"\")}${path}`, secret ? { secret_token: secret } : undefined);\n");
-                out.push_str("  console.log(`Webhook listening on port ${port}`);\n");
+                out.push_str("  logStructured(\"info\", \"webhook.listening\", { port });\n");
                 out.push_str("  await new Promise<void>(() => undefined);\n");
             }
         }
@@ -2329,6 +2624,7 @@ export function buildBot(token: string): Bot {
             "if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {\n",
         );
         out.push_str("  void main().catch((error: unknown) => {\n");
+        out.push_str("    logStructured(\"error\", \"bot.fatal\", { error: error instanceof Error ? error.message : \"unknown\" });\n");
         out.push_str("    console.error(error instanceof Error ? error.message : error);\n");
         out.push_str("    process.exitCode = 1;\n");
         out.push_str("  });\n");
@@ -2359,10 +2655,7 @@ export function buildBot(token: string): Bot {
     }
 
     fn http_import(&self) -> &'static str {
-        match self.options.transport {
-            TransportMode::Polling => "",
-            TransportMode::Webhook => "import { createServer } from \"node:http\";\n",
-        }
+        "import { createServer, type IncomingMessage as HttpRequest, type ServerResponse } from \"node:http\";\n"
     }
 
     fn single_bot_code(&self) -> String {
@@ -2527,6 +2820,25 @@ export function buildBot(token: string): Bot {
 "#,
         );
         out.push_str("test(\"project logic starts\", () => {\n  const logic = new Logic();\n  assert.ok(logic);\n});\n");
+        let admin_test = r#"test("admin stats, backup and segments work locally", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 42, name: "Mina", username: "mina_test", isAdmin: true };
+  await logic.handleMessage("hello", user, transport);
+  logic.recordError("bad token 123456789:ABCDEFGHIJKLMNOPQRSTUV");
+  const stats = JSON.parse(logic.adminStatsJson()) as Record<string, number>;
+  assert.equal(stats["updates"], 1);
+  assert.equal(stats["users"], 1);
+  assert.equal(stats["errors"], 1);
+  assert.equal(logic.adminRecipientTotal("users"), 1);
+  assert.equal(logic.adminRecipientTotal("admins"), 1);
+  assert.deepEqual(logic.adminRecipients("all", 0, 25), ["42"]);
+  const backup = logic.adminBackupJson();
+  assert.ok(backup.includes('"project"'));
+  assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
+});
+"#;
+        let _ = writeln!(out, "{admin_test}");
         if has_mini_app_blocks(self.ir) {
             out.push_str(
                 r#"test("mini app data is validated strictly", () => {
@@ -2931,6 +3243,11 @@ export function buildBot(token: string): Bot {
         out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
         out.push_str("LOG_LEVEL=INFO\n");
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        out.push_str("# Structured JSON logs and optional admin/metrics server.\n");
+        out.push_str("BOTFORGE_LOG_FORMAT=json\n");
+        out.push_str("BOTFORGE_ADMIN_PORT=\n");
+        out.push_str("BOTFORGE_ADMIN_HOST=127.0.0.1\n");
+        out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }
@@ -3065,6 +3382,9 @@ export function buildBot(token: string): Bot {
                 out.push_str("- پوشه `miniapp/index.html` یک بازی HTML5 خودبسنده با جدول امتیاز محلی است. آن را روی یک آدرس HTTPS عمومی میزبانی کن و همان آدرس را در بلوک «بازکردن مینی‌اپ» بگذار.\n");
                 out.push_str("- بازی فقط داخل تلگرام با `Telegram.WebApp.sendData` امتیاز می‌فرستد؛ ربات فقط پیام سرویس `web_app_data` تلگرام را می‌پذیرد و JSON/محدوده امتیاز را اعتبارسنجی می‌کند. توکن ربات را هرگز داخل پوشه مینی‌اپ نگذار.\n\n");
             }
+            out.push_str("## مشاهده‌پذیری و پنل ادمین\n");
+            out.push_str("- لاگ ساخت‌یافته JSON، مسیر `/health`، متریک Prometheus در `/metrics` و پنل وب `/admin` همراه APIهای محافظت‌شده آمار، پیام همگانی بخش‌بندی‌شده و پشتیبان JSON در کد تعبیه شده‌اند.\n");
+            out.push_str("- برای فعال‌کردن متریک/ادمین، `BOTFORGE_ADMIN_TOKEN` را در `.env` بگذار؛ در پولینگ `BOTFORGE_ADMIN_PORT` (یا `PORT`) و در وب‌هوک همان پورت وب‌هوک سرو می‌شود. توکن هرگز داخل پروژه یا خروجی نوشته نمی‌شود.\n\n");
             out.push_str("## فایل‌های پروژه\n- `tests/` تست‌های رفتاری با تلگرام فرضی\n- `.env.example` نمونه بدون سکرت\n- `run.sh` و `run.bat`\n- `tsconfig.json` با حالت strict\n");
             if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
                 out.push_str("- `miniapp/index.html` بازی HTML5 و جدول امتیاز\n");
@@ -3118,6 +3438,9 @@ export function buildBot(token: string): Bot {
                 out.push_str("- `miniapp/index.html` is a self-contained HTML5 game with a local leaderboard. Host this folder on a public HTTPS address and put that URL in the **Open mini app** block.\n");
                 out.push_str("- The game only sends scores inside Telegram via `Telegram.WebApp.sendData`; the bot accepts only Telegram `web_app_data` service messages and validates the JSON payload and score range. Never put your bot token in the mini app folder.\n\n");
             }
+            out.push_str("## Observability & admin panel\n");
+            out.push_str("- Structured JSON logs, `/health`, Prometheus `/metrics` and a built-in `/admin` web panel with token-protected stats, segmented broadcast and JSON backup APIs are included.\n");
+            out.push_str("- Set `BOTFORGE_ADMIN_TOKEN` in `.env` to enable metrics/admin; polling serves them on `BOTFORGE_ADMIN_PORT` (or `PORT`) and webhook mode serves them on the same webhook port. Secrets never enter the project or exports. Use the Studio **Deploy** wizard for ready Docker/VPS/PaaS bundles.\n\n");
             out.push_str("## Project files\n- `tests/` behavior tests with a fake Telegram transport\n- `.env.example` placeholder settings with no secrets\n- `run.sh` and `run.bat` run scripts\n- `tsconfig.json` with strict mode\n");
             if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
                 out.push_str("- `miniapp/index.html` HTML5 game and leaderboard\n");

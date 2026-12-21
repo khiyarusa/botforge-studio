@@ -243,6 +243,33 @@ class Database:
             return "orders=0, revenue=0, paid=0"
         return f"orders={int(row['orders'])}, revenue={self._format_number(float(row['revenue']))}, paid={int(row['paid'])}"
 
+    def admin_summary(self) -> dict:
+        try:
+            row = self._connection.execute(
+                "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, "
+                "COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders"
+            ).fetchone()
+            if row is None:
+                return {"orders": 0, "revenue": 0.0, "paid": 0}
+            return {"orders": int(row["orders"]), "revenue": float(row["revenue"]), "paid": int(row["paid"])}
+        except Exception:
+            return {"orders": 0, "revenue": 0.0, "paid": 0}
+
+    def backup_snapshot(self) -> dict:
+        snapshot: dict = {}
+        try:
+            tables = self._connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+            for table in tables:
+                name = str(table["name"])
+                quoted = name.replace('"', '""')
+                rows = self._connection.execute(f'SELECT * FROM "{quoted}"').fetchall()
+                snapshot[name] = [dict(row) for row in rows]
+        except Exception:
+            return {}
+        return snapshot
+
     def last_receipt(self, user_id: str) -> str:
         row = self._connection.execute(
             "SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1",

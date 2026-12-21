@@ -3487,3 +3487,120 @@ a.secondary-button {
     position: static;
   }
 }
+
+.deploy-dialog {
+  width: min(64rem, 100%);
+}
+
+.deploy-layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.deploy-section {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.deploy-section h3,
+.deploy-files h4 {
+  margin: 0;
+}
+
+.deploy-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.deploy-choice {
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.deploy-choice.selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+}
+
+.deploy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.deploy-notice {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.deploy-ok {
+  background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-success) 35%, var(--color-border));
+}
+
+.deploy-error {
+  background: color-mix(in srgb, #dc2626 10%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, #dc2626 35%, var(--color-border));
+}
+
+.deploy-files {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.deploy-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.deploy-file {
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.deploy-file.selected {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.deploy-preview {
+  margin: 0;
+  max-height: 15rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .deploy-grid {
+    grid-template-columns: 1fr;
+  }
+}

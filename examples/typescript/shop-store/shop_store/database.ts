@@ -262,6 +262,44 @@ export class Database {
     return `orders=${orders}, revenue=${this.formatNumber(revenue)}, paid=${paid}`;
   }
 
+  adminSummary(): { orders: number; revenue: number; paid: number } {
+    try {
+      const row = this.connection
+        .prepare(
+          "SELECT COUNT(*) AS orders, COALESCE(SUM(price), 0) AS revenue, COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS paid FROM orders",
+        )
+        .get() as { orders?: number; revenue?: number; paid?: number } | undefined;
+      return {
+        orders: Number(row?.orders ?? 0),
+        revenue: Number(row?.revenue ?? 0),
+        paid: Number(row?.paid ?? 0),
+      };
+    } catch {
+      return { orders: 0, revenue: 0, paid: 0 };
+    }
+  }
+
+  backupSnapshot(): Record<string, unknown> {
+    const snapshot: Record<string, unknown> = {};
+    try {
+      const tables = this.connection
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        )
+        .all() as Array<{ name?: string }>;
+      for (const table of tables) {
+        if (!table.name) continue;
+        const safeName = String(table.name).replaceAll('"', '""');
+        snapshot[String(table.name)] = this.connection
+          .prepare(`SELECT * FROM "${safeName}"`)
+          .all() as unknown[];
+      }
+    } catch {
+      return {};
+    }
+    return snapshot;
+  }
+
   lastReceipt(userId: string): string {
     const row = this.connection
       .prepare("SELECT id, item, price FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 1")

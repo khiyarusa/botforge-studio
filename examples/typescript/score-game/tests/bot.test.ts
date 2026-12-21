@@ -84,6 +84,24 @@ test("project logic starts", () => {
   const logic = new Logic();
   assert.ok(logic);
 });
+test("admin stats, backup and segments work locally", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 42, name: "Mina", username: "mina_test", isAdmin: true };
+  await logic.handleMessage("hello", user, transport);
+  logic.recordError("bad token 123456789:ABCDEFGHIJKLMNOPQRSTUV");
+  const stats = JSON.parse(logic.adminStatsJson()) as Record<string, number>;
+  assert.equal(stats["updates"], 1);
+  assert.equal(stats["users"], 1);
+  assert.equal(stats["errors"], 1);
+  assert.equal(logic.adminRecipientTotal("users"), 1);
+  assert.equal(logic.adminRecipientTotal("admins"), 1);
+  assert.deepEqual(logic.adminRecipients("all", 0, 25), ["42"]);
+  const backup = logic.adminBackupJson();
+  assert.ok(backup.includes('"project"'));
+  assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
+});
+
 
 test("database data store", () => {
   const db = new Database(":memory:");

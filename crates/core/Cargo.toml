@@ -10,5 +10,6 @@ description = "Shared contracts and services for BotForge Studio"
 botforge-codegen-python = { path = "../codegen-python" }
 botforge-codegen-rust = { path = "../codegen-rust" }
 botforge-codegen-typescript = { path = "../codegen-typescript" }
+botforge-export-common = { path = "../export-common" }
 botforge-ir = { path = "../ir" }
 serde_json = "1"

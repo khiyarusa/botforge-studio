@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۱۸ — استقرار و مشاهده‌پذیری:**
+  - جادوگر **Deploy** در هدر ویرایشگر (`DeployDialog`) برای هدف‌های محلی، Docker، VPS (systemd) و PaaS (Render/Railway/Fly) با انتخاب زبان و پولینگ/وب‌هوک؛ اعتبارسنجی پورت/دامنه و پیش‌نمایش فایل‌ها؛ فرمان Tauri و هسته `generate_deploy_bundle` با تولید `DEPLOY.md` دوزبانه، `deploy/env.production.example` فقط جای‌نگهدار، `deploy/manifest.json`، `deploy/backup.sh`، اسکریپت‌های محلی، `Dockerfile`/`docker-compose.yml`/`.dockerignore`، `botforge.service`/`install.sh`/`Caddyfile.example` و قالب‌های `render.yaml`/`railway.json`/`fly.toml`؛ پورت/healthcheck سلامت بر اساس پولینگ/وب‌هوک.
+  - جادوگر توکن/وب‌هوک با بررسی زنده `getMe`، `getWebhookInfo`، `setWebhook` اختیاری و بررسی `/health`؛ توکن و رمز فقط در حافظه می‌مانند و هرگز در پروژه، `localStorage`، خروجی، لاگ یا تست ذخیره نمی‌شوند (تست UI بررسی می‌کند).
+  - ربات‌های تولیدشده در هر سه زبان: لاگ ساخت‌یافته JSON (`logStructured`/`_log_structured`/`log_structured`)، شمارنده و گزارش خطای امن با حذف توکن (`recordError`/`record_error`)، متریک Prometheus در `/metrics`، سلامت `/health`، پنل وب خودبسنده امن `/admin` و APIهای محافظت‌شده با `BOTFORGE_ADMIN_TOKEN`: آمار کاربران/مشترکین/سفارش‌ها/درآمد/خطاها، پیام همگانی بخش‌بندی‌شده و قابل ادامه (`all/users/admins/subscribers/tag:<tag>` با offset/limit) و پشتیبان JSON شامل snapshot جدول‌های SQLite؛ مسیرهای ops در وب‌هوک روی همان پورت (Rust با merge در axum router) و در پولینگ روی `BOTFORGE_ADMIN_PORT` یا `PORT`.
+  - افزودن `axum`/`serde_json` به خروجی Rust و وابستگی `botforge-export-common` به هسته؛ متدهای `admin_summary`/`adminSummary` و `backup_snapshot`/`backupSnapshot` در لایه دیتابیس هر سه زبان؛ خطاهای هندلرهای پیام/دکمه/واکنش/نظرسنجی/زمان‌بندی در گزارش خطا ثبت می‌شوند.
+  - تست‌های جدید Rust (`deploy.rs`, `generate_deploy_bundle`، تست‌های تولیدکننده‌ها و تست رفتاری `admin_stats_backup_and_segments` در همه نمونه‌ها) و TS (`deploy/api.test.ts`, `deploy/telegram.test.ts`, `components/DeployDialog.test.tsx`)؛ مستند `docs/14-deployment-observability.md`، README/fa، DECISIONS و PROGRESS به‌روز شدند؛ مجموع ۱۷۲ تست TS و ۵۸ تست Rust پاس.
 - **مرحله ۱۷ — مینی‌اپ و ویجت:**
   - مدل اختیاری `miniApp` در IR/`.botforge` با اعتبارسنجی هم‌ارز TS/Rust (رنگ hex، زمان دور ۵–۱۲۰، امتیاز هر لمس ۱–۱۰۰، ظرفیت جدول ۱–۲۰، طول متن‌ها) و مهاجرت خودکار پروژه‌های قدیمی.
   - طراح بصری `MiniAppDialog` در هدر ویرایشگر با رنگ‌انتخاب‌کن، پیش‌نمایش زنده آفلاین `renderMiniAppPreviewHtml` (`iframe sandbox="allow-scripts"`، CSP سخت‌گیرانه، escape کامل، بدون شبکه/توکن) و ذخیره/بازگشت در پروژه.

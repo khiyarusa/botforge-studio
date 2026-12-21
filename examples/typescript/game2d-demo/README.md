@@ -22,6 +22,10 @@ npm test
 ```
 Tests run with a fake Telegram transport and never contact Telegram.
 
+## Observability & admin panel
+- Structured JSON logs, `/health`, Prometheus `/metrics` and a built-in `/admin` web panel with token-protected stats, segmented broadcast and JSON backup APIs are included.
+- Set `BOTFORGE_ADMIN_TOKEN` in `.env` to enable metrics/admin; polling serves them on `BOTFORGE_ADMIN_PORT` (or `PORT`) and webhook mode serves them on the same webhook port. Secrets never enter the project or exports. Use the Studio **Deploy** wizard for ready Docker/VPS/PaaS bundles.
+
 ## Project files
 - `tests/` behavior tests with a fake Telegram transport
 - `.env.example` placeholder settings with no secrets

@@ -13,9 +13,10 @@ use botforge_export_common::database::{
 };
 use botforge_export_common::generate_response;
 use botforge_export_common::miniapp::{has_mini_app_blocks, render_miniapp_html};
+use botforge_export_common::ops::admin_panel_html;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
-    has_scene_blocks, is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_scene_blocks,
+    is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -702,6 +703,243 @@ fn is_reserved(value: &str) -> bool {
             | "yield"
             | "try"
     )
+}
+
+fn rust_ops_code(admin_html: &str) -> String {
+    let html_literal = format!("r####\"{}\"####", admin_html);
+    let template = r##"#[derive(Clone)]
+struct OpsState {
+    state: Arc<AppState>,
+    bot: Bot,
+    started: Instant,
+}
+
+const ADMIN_PANEL_HTML: &str = __HTML__;
+
+fn log_structured(level: &str, event: &str, fields: serde_json::Value) {
+    let payload = serde_json::json!({
+        "ts": chrono::Utc::now().to_rfc3339(),
+        "level": level,
+        "event": event,
+        "fields": fields
+    });
+    match level {
+        "error" => log::error!("{}", payload),
+        "warn" => log::warn!("{}", payload),
+        _ => log::info!("{}", payload),
+    }
+}
+
+fn ops_authorized(headers: &HeaderMap) -> bool {
+    let token = env::var("BOTFORGE_ADMIN_TOKEN").unwrap_or_default().trim().to_string();
+    if token.is_empty() || token == "replace-me-with-a-long-random-token" {
+        return false;
+    }
+    let expected = format!("Bearer {token}");
+    headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value == expected)
+}
+
+fn forbidden_response() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        Json(serde_json::json!({"ok": false, "error": "forbidden"})),
+    )
+        .into_response()
+}
+
+async fn ops_health(State(ops): State<OpsState>) -> Response {
+    Json(serde_json::json!({
+        "ok": true,
+        "service": "botforge-bot",
+        "uptimeSeconds": ops.started.elapsed().as_secs()
+    }))
+    .into_response()
+}
+
+async fn ops_admin_page() -> Response {
+    Html(ADMIN_PANEL_HTML).into_response()
+}
+
+async fn ops_metrics(State(ops): State<OpsState>, headers: HeaderMap) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let logic = ops.state.logic.lock().await;
+    let stats: serde_json::Value =
+        serde_json::from_str(&logic.admin_stats_json()).unwrap_or_else(|_| serde_json::json!({}));
+    drop(logic);
+    let number = |key: &str| stats.get(key).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
+    let body = format!(
+        "# HELP botforge_updates_total Handled updates\n# TYPE botforge_updates_total counter\nbotforge_updates_total {}\nbotforge_errors_total {}\nbotforge_known_users {}\nbotforge_subscribers {}\nbotforge_orders_total {}\nbotforge_uptime_seconds {}\n",
+        number("updates") as u64,
+        number("errors") as u64,
+        number("users") as u64,
+        number("subscribers") as u64,
+        number("orders") as u64,
+        ops.started.elapsed().as_secs()
+    );
+    (
+        [("content-type", "text/plain; version=0.0.4; charset=utf-8")],
+        body,
+    )
+        .into_response()
+}
+
+async fn ops_stats(State(ops): State<OpsState>, headers: HeaderMap) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let logic = ops.state.logic.lock().await;
+    let stats: serde_json::Value =
+        serde_json::from_str(&logic.admin_stats_json()).unwrap_or_else(|_| serde_json::json!({}));
+    drop(logic);
+    let mut object = serde_json::Map::new();
+    object.insert("ok".to_string(), serde_json::json!(true));
+    object.insert(
+        "uptimeSeconds".to_string(),
+        serde_json::json!(ops.started.elapsed().as_secs()),
+    );
+    if let serde_json::Value::Object(map) = stats {
+        for (key, value) in map {
+            object.insert(key, value);
+        }
+    }
+    Json(serde_json::Value::Object(object)).into_response()
+}
+
+async fn ops_backup(State(ops): State<OpsState>, headers: HeaderMap) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let logic = ops.state.logic.lock().await;
+    let body = logic.admin_backup_json();
+    drop(logic);
+    ([("content-type", "application/json; charset=utf-8")], body).into_response()
+}
+
+async fn ops_broadcast(
+    State(ops): State<OpsState>,
+    headers: HeaderMap,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    if !ops_authorized(&headers) {
+        return forbidden_response();
+    }
+    let text = payload
+        .get("text")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if text.is_empty() || text.len() > 4096 {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"ok": false, "error": "invalid-text"})),
+        )
+            .into_response();
+    }
+    let segment = payload
+        .get("segment")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("all")
+        .trim()
+        .to_lowercase();
+    let segment = if segment.is_empty() { "all".to_string() } else { segment };
+    let offset = payload
+        .get("offset")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0) as usize;
+    let limit = payload
+        .get("limit")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(25)
+        .clamp(1, 100) as usize;
+    let (total, recipients) = {
+        let logic = ops.state.logic.lock().await;
+        (
+            logic.admin_recipient_total(&segment),
+            logic.admin_recipients(&segment, offset, limit),
+        )
+    };
+    let mut sent = 0usize;
+    let mut failed = 0usize;
+    for (index, chat_id) in recipients.iter().enumerate() {
+        match ops
+            .bot
+            .send_message(recipient_from_text(chat_id), text.clone())
+            .await
+        {
+            Ok(_) => sent += 1,
+            Err(_) => failed += 1,
+        }
+        if index + 1 < recipients.len() {
+            tokio::time::sleep(ops.state.min_interval).await;
+        }
+    }
+    log_structured(
+        "info",
+        "admin.broadcast",
+        serde_json::json!({"segment": segment, "total": total, "sent": sent, "failed": failed}),
+    );
+    let next_offset = if offset + recipients.len() < total {
+        serde_json::json!(offset + recipients.len())
+    } else {
+        serde_json::Value::Null
+    };
+    Json(serde_json::json!({
+        "ok": true,
+        "segment": segment,
+        "total": total,
+        "sent": sent,
+        "failed": failed,
+        "nextOffset": next_offset
+    }))
+    .into_response()
+}
+
+fn ops_router(ops: OpsState) -> Router {
+    Router::new()
+        .route("/health", get(ops_health))
+        .route("/admin", get(ops_admin_page))
+        .route("/metrics", get(ops_metrics))
+        .route("/admin/api/stats", get(ops_stats))
+        .route("/admin/api/backup", get(ops_backup).post(ops_backup))
+        .route("/admin/api/broadcast", post(ops_broadcast))
+        .with_state(ops)
+}
+
+#[allow(dead_code)]
+async fn serve_ops(ops: OpsState, host: &str, port: u16) {
+    let address = format!("{host}:{port}");
+    let listener = match tokio::net::TcpListener::bind(&address).await {
+        Ok(listener) => listener,
+        Err(error) => {
+            log_structured(
+                "error",
+                "admin.bind_failed",
+                serde_json::json!({"host": host, "port": port, "error": error.to_string()}),
+            );
+            return;
+        }
+    };
+    log_structured(
+        "info",
+        "admin.listening",
+        serde_json::json!({"host": host, "port": port}),
+    );
+    if let Err(error) = axum::serve(listener, ops_router(ops)).await {
+        log_structured(
+            "error",
+            "admin.server_failed",
+            serde_json::json!({"error": error.to_string()}),
+        );
+    }
+}
+"##;
+    template.replace("__HTML__", &html_literal)
 }
 
 fn package_name(name: &str) -> String {
@@ -1417,6 +1655,82 @@ impl Database {
         )
     }
 
+    pub fn admin_summary(&self) -> (i64, f64, i64) {
+        self.connection
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(price), 0), COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) FROM orders",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap_or((0, 0.0, 0))
+    }
+
+    pub fn backup_snapshot(&self) -> serde_json::Value {
+        let mut snapshot = serde_json::Map::new();
+        let Ok(mut tables_stmt) = self.connection.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+        ) else {
+            return serde_json::Value::Object(snapshot);
+        };
+        let names: Vec<String> = tables_stmt
+            .query_map([], |row| row.get(0))
+            .ok()
+            .map(|rows| rows.filter_map(Result::ok).collect())
+            .unwrap_or_default();
+        for name in names {
+            let quoted = name.replace('"', "\"\"");
+            let Ok(mut columns_stmt) = self
+                .connection
+                .prepare(&format!("PRAGMA table_info(\"{quoted}\")"))
+            else {
+                continue;
+            };
+            let columns: Vec<String> = columns_stmt
+                .query_map([], |row| row.get(1))
+                .ok()
+                .map(|rows| rows.filter_map(Result::ok).collect())
+                .unwrap_or_default();
+            if columns.is_empty() {
+                continue;
+            }
+            let select_cols = columns
+                .iter()
+                .map(|column| format!("\"{}\"", column.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let Ok(mut rows_stmt) = self
+                .connection
+                .prepare(&format!("SELECT {select_cols} FROM \"{quoted}\""))
+            else {
+                continue;
+            };
+            let mut rows_json = Vec::new();
+            if let Ok(mut rows) = rows_stmt.query([]) {
+                while let Ok(Some(row)) = rows.next() {
+                    let mut object = serde_json::Map::new();
+                    for (index, column) in columns.iter().enumerate() {
+                        let value = match row.get_ref(index) {
+                            Ok(rusqlite::types::ValueRef::Null) => serde_json::Value::Null,
+                            Ok(rusqlite::types::ValueRef::Integer(value)) => serde_json::json!(value),
+                            Ok(rusqlite::types::ValueRef::Real(value)) => serde_json::json!(value),
+                            Ok(rusqlite::types::ValueRef::Text(value)) => {
+                                serde_json::json!(String::from_utf8_lossy(value))
+                            }
+                            Ok(rusqlite::types::ValueRef::Blob(value)) => {
+                                serde_json::json!(format!("blob:{}", value.len()))
+                            }
+                            Err(_) => serde_json::Value::Null,
+                        };
+                        object.insert(column.clone(), value);
+                    }
+                    rows_json.push(serde_json::Value::Object(object));
+                }
+            }
+            snapshot.insert(name, serde_json::Value::Array(rows_json));
+        }
+        serde_json::Value::Object(snapshot)
+    }
+
     pub fn last_receipt(&self, user_id: &str) -> String {
         let row: Option<(i64, String, f64)> = self
             .connection
@@ -1529,6 +1843,10 @@ impl Database {
         out.push_str("    current_user: User,\n");
         out.push_str("    incoming: IncomingMessage,\n");
         out.push_str("    message_counter: u64,\n");
+        out.push_str("    updates_count: u64,\n");
+        out.push_str("    errors_count: u64,\n");
+        out.push_str("    recent_errors: Vec<String>,\n");
+        out.push_str("    known_users: BTreeMap<i64, User>,\n");
         out.push_str("}\n\n");
         out.push_str("impl Default for Logic {\n    fn default() -> Self {\n        Self::new()\n    }\n}\n\n");
         out.push_str("impl Logic {\n");
@@ -1581,6 +1899,10 @@ impl Database {
         out.push_str("            current_user,\n");
         out.push_str("            incoming,\n");
         out.push_str("            message_counter: 0,\n");
+        out.push_str("            updates_count: 0,\n");
+        out.push_str("            errors_count: 0,\n");
+        out.push_str("            recent_errors: Vec::new(),\n");
+        out.push_str("            known_users: BTreeMap::new(),\n");
         out.push_str("        }\n");
         out.push_str("    }\n\n");
         if external {
@@ -1603,6 +1925,8 @@ impl Database {
             out.push_str("        self.mini_app_score = mini_app_data\n            .map(Self::validate_mini_app_data)\n            .unwrap_or(0.0);\n");
         }
         out.push_str("        self.message_counter += 1;\n");
+        out.push_str("        self.updates_count += 1;\n");
+        out.push_str("        if user.id != 0 {\n            self.known_users.insert(user.id, user.clone());\n            if self.known_users.len() > 5000 {\n                if let Some(oldest) = self.known_users.keys().next().copied() {\n                    self.known_users.remove(&oldest);\n                }\n            }\n        }\n");
         out.push_str("        self.current_user = user.clone();\n");
         out.push_str("        self.incoming = IncomingMessage {\n");
         out.push_str("            id: format!(\"msg-{}\", self.message_counter),\n");
@@ -1698,6 +2022,52 @@ impl Database {
         }
         out.push_str("        Ok(())\n");
         out.push_str("    }\n\n");
+        let db_snapshot = if db_enabled {
+            "self.database.backup_snapshot()"
+        } else {
+            "serde_json::Value::Null"
+        };
+        let db_summary = if db_enabled {
+            "let (orders, revenue, paid) = self.database.admin_summary();"
+        } else {
+            "let (orders, revenue, paid) = (0_i64, 0.0_f64, 0_i64);"
+        };
+        out.push_str("    fn sanitize_error_message(message: &str) -> String {\n");
+        out.push_str("        let mut parts: Vec<String> = Vec::new();\n");
+        out.push_str("        for word in message.split_whitespace() {\n");
+        out.push_str("            let looks_like_token = word.len() > 20 && word.contains(':') && word.chars().any(|ch| ch.is_ascii_digit());\n");
+        out.push_str("            parts.push(if looks_like_token { \"[redacted]\".to_string() } else { word.to_string() });\n");
+        out.push_str("        }\n");
+        out.push_str("        parts.join(\" \").chars().take(240).collect()\n    }\n\n");
+        out.push_str("    pub fn record_error(&mut self, message: &str) {\n");
+        out.push_str("        self.errors_count += 1;\n");
+        out.push_str("        let clean = Self::sanitize_error_message(message);\n");
+        out.push_str("        if !clean.is_empty() {\n            self.recent_errors.push(clean);\n            if self.recent_errors.len() > 10 {\n                let drain = self.recent_errors.len() - 10;\n                self.recent_errors.drain(0..drain);\n            }\n        }\n    }\n\n");
+        out.push_str("    fn admin_recipient_list(&self, segment: &str) -> Vec<String> {\n");
+        out.push_str("        let mut ids: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();\n");
+        out.push_str("        let normalized = segment.trim().to_lowercase();\n");
+        out.push_str("        let add_known = |ids: &mut std::collections::BTreeSet<String>, admins_only: bool| {\n            for user in self.known_users.values() {\n                if !admins_only || user.is_admin { ids.insert(user.id.to_string()); }\n            }\n        };\n");
+        out.push_str("        let add_subscribers = |ids: &mut std::collections::BTreeSet<String>, prefix: &str| {\n            for key in self.tables.keys() {\n                if let Some(rest) = key.strip_prefix(prefix) { ids.insert(rest.to_string()); }\n            }\n        };\n");
+        out.push_str("        if normalized.is_empty() || normalized == \"all\" { add_known(&mut ids, false); add_subscribers(&mut ids, \"subscriber:\"); }\n");
+        out.push_str("        else if normalized == \"users\" { add_known(&mut ids, false); }\n");
+        out.push_str("        else if normalized == \"admins\" { add_known(&mut ids, true); }\n");
+        out.push_str("        else if normalized == \"subscribers\" { add_subscribers(&mut ids, \"subscriber:\"); }\n");
+        out.push_str("        else if let Some(tag) = normalized.strip_prefix(\"tag:\") { add_subscribers(&mut ids, &format!(\"segment:{tag}:\")); }\n");
+        out.push_str("        ids.into_iter().collect()\n    }\n\n");
+        out.push_str("    pub fn admin_recipient_total(&self, segment: &str) -> usize {\n        self.admin_recipient_list(segment).len()\n    }\n\n");
+        out.push_str("    pub fn admin_recipients(&self, segment: &str, offset: usize, limit: usize) -> Vec<String> {\n        let safe_limit = limit.clamp(1, 100);\n        self.admin_recipient_list(segment).into_iter().skip(offset).take(safe_limit).collect()\n    }\n\n");
+        out.push_str("    pub fn admin_stats_json(&self) -> String {\n");
+        let _ = writeln!(out, "        {db_summary}");
+        out.push_str("        serde_json::json!({\n");
+        out.push_str("            \"updates\": self.updates_count,\n            \"errors\": self.errors_count,\n            \"users\": self.known_users.len(),\n            \"subscribers\": self.tables.keys().filter(|key| key.starts_with(\"subscriber:\")).count(),\n            \"orders\": orders,\n            \"revenue\": revenue,\n            \"paid\": paid,\n            \"lastErrors\": self.recent_errors.iter().rev().take(5).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>(),\n");
+        out.push_str("        }).to_string()\n    }\n\n");
+        out.push_str("    pub fn admin_backup_json(&self) -> String {\n");
+        out.push_str("        let users: Vec<serde_json::Value> = self.known_users.values().map(|user| serde_json::json!({\n            \"id\": user.id, \"name\": user.name, \"username\": user.username, \"isAdmin\": user.is_admin\n        })).collect();\n");
+        let _ = writeln!(
+            out,
+            "        serde_json::json!({{\n            \"project\": {}, \"variables\": self.variables, \"tables\": self.tables, \"users\": users, \"recentErrors\": self.recent_errors, \"database\": {db_snapshot}\n        }}).to_string()\n    }}\n\n",
+            rust_string(&self.ir.name)
+        );
 
         for block in &self.ir.blocks {
             if !self.reachable.contains(block.id.as_str()) {
@@ -2514,6 +2884,7 @@ impl Database {
         out.push_str("    }\n\n");
     }
 
+    #[allow(clippy::redundant_locals)]
     fn main_code(&self) -> String {
         let crate_name = &self.package;
         let mut out = String::new();
@@ -2537,6 +2908,11 @@ impl Database {
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
+use axum::extract::State;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
 use log::info;
 use teloxide::prelude::*;
 use teloxide::types::{
@@ -2572,6 +2948,8 @@ fn recipient_from_text(chat_id: &str) -> Recipient {
         Err(_) => Recipient::ChannelUsername(trimmed.to_string()),
     }
 }
+
+__RUST_OPS_CODE__
 
 struct TelegramTransport {
     bot: Bot,
@@ -2884,9 +3262,14 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
         Some(incoming_id),
     );
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message(&trigger, user, &transport, false, mini_app_data.as_deref())
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "message"}));
+    }
+    result
 }
 
 async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -> BotResult<()> {
@@ -2902,9 +3285,14 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     bot.answer_callback_query(query.id.clone()).await?;
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message(&data, user, &transport, true, None)
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "callback"}));
+    }
+    result
 }
 
 async fn handle_reaction(
@@ -2926,9 +3314,14 @@ async fn handle_reaction(
     let incoming_id = reaction.message_id.0;
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message(&format!("[reaction] {emoji}"), user, &transport, false, None)
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "reaction"}));
+    }
+    result
 }
 
 async fn handle_poll_answer(
@@ -2943,9 +3336,14 @@ async fn handle_poll_answer(
     let chat_id = ChatId(user.id);
     let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
     let mut logic = state.logic.lock().await;
-    logic
+    let result = logic
         .handle_message("[poll]", user, &transport, false, None)
-        .await
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured("error", "handler.failed", serde_json::json!({"event": "poll"}));
+    }
+    result
 }
 
 #[tokio::main]
@@ -3025,7 +3423,7 @@ async fn run() -> BotResult<()> {
             let trigger = format!("[schedule:{}]", every);
             let _ = writeln!(
                 out,
-                "                    if let Err(error) = logic\n                        .handle_message({}, scheduler.clone(), &transport, false, None)\n                        .await\n                    {{\n                        log::error!(\"The scheduled handler failed: {{error}}\");\n                    }}",
+                "                    if let Err(error) = logic\n                        .handle_message({}, scheduler.clone(), &transport, false, None)\n                        .await\n                    {{\n                        logic.record_error(&error.to_string());\n                        log_structured(\"error\", \"handler.failed\", serde_json::json!({{\"event\": \"schedule\"}}));\n                        log::error!(\"The scheduled handler failed: {{error}}\");\n                    }}",
                 rust_string(&trigger)
             );
             out.push_str("                }\n");
@@ -3036,7 +3434,20 @@ async fn run() -> BotResult<()> {
         match self.options.transport {
             TransportMode::Polling => {
                 out.push_str(
-                    r##"    let listener = update_listeners::polling_default(bot.clone()).await;
+                    r##"    let ops_port_text = env::var("BOTFORGE_ADMIN_PORT")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .or_else(|| env::var("PORT").ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty()));
+    if let Some(ops_port_text) = ops_port_text {
+        if let Ok(ops_port_number) = ops_port_text.parse::<u16>() {
+            let ops_host = env::var("BOTFORGE_ADMIN_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+            let ops_state = OpsState { state: Arc::clone(&state), bot: bot.clone(), started: Instant::now() };
+            tokio::spawn(async move { serve_ops(ops_state, &ops_host, ops_port_number).await; });
+        }
+    }
+    log_structured("info", "bot.starting", serde_json::json!({"transport": "polling"}));
+    let listener = update_listeners::polling_default(bot.clone()).await;
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])
         .build();
@@ -3080,24 +3491,45 @@ async fn run() -> BotResult<()> {
             webhook_options = webhook_options.secret_token(secret.to_string());
         }
     }
-    let listener = webhooks::axum(bot.clone(), webhook_options)
+    let (listener, stop_future, app) = webhooks::axum_to_router(bot.clone(), webhook_options)
         .await
         .map_err(|error| BotError::Webhook(error.to_string()))?;
+    let ops_state = OpsState { state: Arc::clone(&state), bot: bot.clone(), started: Instant::now() };
+    let app = app.merge(ops_router(ops_state));
+    let server_task = tokio::spawn(async move {
+        match tokio::net::TcpListener::bind(address).await {
+            Ok(tcp_listener) => {
+                info!("{}", serde_json::json!({"event": "webhook.listening", "port": port}));
+                if let Err(error) = axum::serve(tcp_listener, app)
+                    .with_graceful_shutdown(stop_future)
+                    .await
+                {
+                    log::error!("{}", serde_json::json!({"event": "webhook.server_failed", "error": error.to_string()}));
+                }
+            }
+            Err(error) => {
+                log::error!("{}", serde_json::json!({"event": "webhook.bind_failed", "error": error.to_string()}));
+            }
+        }
+    });
     let mut dispatcher = Dispatcher::builder(bot, handler)
         .dependencies(dptree::deps![state])
         .build();
-    info!("Webhook listening on port {port}");
     dispatcher
         .try_dispatch_with_listener(
             listener,
             LoggingErrorHandler::with_custom_text("An error from the update listener"),
         )
         .await?;
+    let _ = server_task.await;
 "##,
                 );
             }
         }
         out.push_str("    Ok(())\n}\n");
+        let mut out = out;
+        let ops_code = rust_ops_code(admin_panel_html());
+        out = out.replace("__RUST_OPS_CODE__", &ops_code);
         out
     }
 
@@ -3194,6 +3626,27 @@ async fn run() -> BotResult<()> {
         out.push_str("async fn project_logic_starts() {\n");
         let _ = writeln!(out, "    let logic = {logic_expr};");
         out.push_str("    assert_eq!(logic.variables.len(), 0);\n");
+        out.push_str("}\n");
+        out.push_str(
+            "\n#[tokio::test]\nasync fn admin_stats_backup_and_segments_work_locally() {\n",
+        );
+        let _ = writeln!(out, "    let mut logic = {logic_expr};");
+        out.push_str("    let transport = FakeTelegramTransport::new();\n");
+        out.push_str("    let user = User { id: 42, name: \"Mina\".to_string(), username: \"mina_test\".to_string(), is_admin: true };\n");
+        out.push_str("    logic.handle_message(\"hello\", user, &transport, false, None).await.expect(\"handler\");\n");
+        out.push_str("    logic.record_error(\"bad token 123456789:ABCDEFGHIJKLMNOPQRSTUV\");\n");
+        out.push_str("    let stats: serde_json::Value = serde_json::from_str(&logic.admin_stats_json()).unwrap();\n");
+        out.push_str("    assert_eq!(stats[\"updates\"], 1);\n");
+        out.push_str("    assert_eq!(stats[\"users\"], 1);\n");
+        out.push_str("    assert_eq!(stats[\"errors\"], 1);\n");
+        out.push_str("    assert_eq!(logic.admin_recipient_total(\"users\"), 1);\n");
+        out.push_str("    assert_eq!(logic.admin_recipient_total(\"admins\"), 1);\n");
+        out.push_str(
+            "    assert_eq!(logic.admin_recipients(\"all\", 0, 25), vec![\"42\".to_string()]);\n",
+        );
+        out.push_str("    let backup = logic.admin_backup_json();\n");
+        out.push_str("    assert!(backup.contains(\"\\\"project\\\"\"));\n");
+        out.push_str("    assert!(!backup.contains(\"ABCDEFGHIJKLMNOPQRSTUV\"));\n");
         out.push_str("}\n");
         if has_mini_app_blocks(self.ir) {
             out.push_str("\n#[test]\nfn mini_app_data_is_validated() {\n");
@@ -3596,7 +4049,8 @@ fn economy_is_atomic_and_replay_safe() {
         out.push_str("log = \"0.4\"\n");
         out.push_str("chrono = \"0.4\"\n");
         out.push_str("thiserror = \"2\"\n");
-        out.push_str("tokio = { version = \"1\", features = [\"macros\", \"rt-multi-thread\", \"sync\", \"time\"] }\n");
+        out.push_str("tokio = { version = \"1\", features = [\"macros\", \"rt-multi-thread\", \"sync\", \"time\", \"net\"] }\n");
+        out.push_str("axum = \"0.8\"\n");
         let _ = writeln!(
             out,
             "teloxide = {{ version = \"{TELOXIDE_VERSION}\", default-features = false, features = [{features}] }}"
@@ -3608,10 +4062,7 @@ fn economy_is_atomic_and_replay_safe() {
         if has_external_blocks(self.ir) {
             out.push_str("reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] }\n");
         }
-        if has_external_blocks(self.ir) || has_json_blocks(self.ir) || has_mini_app_blocks(self.ir)
-        {
-            out.push_str("serde_json = \"1\"\n");
-        }
+        out.push_str("serde_json = \"1\"\n");
         out
     }
 
@@ -3622,6 +4073,11 @@ fn economy_is_atomic_and_replay_safe() {
         out.push_str("TELEGRAM_BOT_TOKEN=replace-me-with-your-bot-token\n");
         out.push_str("LOG_LEVEL=INFO\n");
         out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
+        out.push_str("# Structured JSON logs and optional admin/metrics server.\n");
+        out.push_str("BOTFORGE_LOG_FORMAT=json\n");
+        out.push_str("BOTFORGE_ADMIN_PORT=\n");
+        out.push_str("BOTFORGE_ADMIN_HOST=127.0.0.1\n");
+        out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }
@@ -3765,6 +4221,9 @@ fn economy_is_atomic_and_replay_safe() {
                 out.push_str("- پوشه `miniapp/index.html` یک بازی HTML5 خودبسنده با جدول امتیاز محلی است. آن را روی یک آدرس HTTPS عمومی میزبانی کن و همان آدرس را در بلوک «بازکردن مینی‌اپ» بگذار.\n");
                 out.push_str("- بازی فقط داخل تلگرام با `Telegram.WebApp.sendData` امتیاز می‌فرستد؛ ربات فقط پیام سرویس `web_app_data` تلگرام را می‌پذیرد و JSON/محدوده امتیاز را اعتبارسنجی می‌کند. توکن ربات را هرگز داخل پوشه مینی‌اپ نگذار.\n\n");
             }
+            out.push_str("## مشاهده‌پذیری و پنل ادمین\n");
+            out.push_str("- لاگ ساخت‌یافته JSON، مسیر `/health`، متریک Prometheus در `/metrics` و پنل وب `/admin` همراه APIهای محافظت‌شده آمار، پیام همگانی بخش‌بندی‌شده و پشتیبان JSON در کد تعبیه شده‌اند.\n");
+            out.push_str("- برای فعال‌کردن متریک/ادمین، `BOTFORGE_ADMIN_TOKEN` را در `.env` بگذار؛ در پولینگ `BOTFORGE_ADMIN_PORT` (یا `PORT`) و در وب‌هوک همان پورت وب‌هوک سرو می‌شود. توکن هرگز داخل پروژه یا خروجی نوشته نمی‌شود.\n\n");
             out.push_str("## فایل‌های پروژه\n");
             let _ = writeln!(out, "- `{entry}` منطق ربات به‌صورت خوانا و بدون ماکرو");
             if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {
@@ -3824,6 +4283,9 @@ fn economy_is_atomic_and_replay_safe() {
                 out.push_str("- `miniapp/index.html` is a self-contained HTML5 game with a local leaderboard. Host this folder on a public HTTPS address and put that URL in the **Open mini app** block.\n");
                 out.push_str("- The game only sends scores inside Telegram via `Telegram.WebApp.sendData`; the bot accepts only Telegram `web_app_data` service messages and validates the JSON payload and score range. Never put your bot token in the mini app folder.\n\n");
             }
+            out.push_str("## Observability & admin panel\n");
+            out.push_str("- Structured JSON logs, `/health`, Prometheus `/metrics` and a built-in `/admin` web panel with token-protected stats, segmented broadcast and JSON backup APIs are included.\n");
+            out.push_str("- Set `BOTFORGE_ADMIN_TOKEN` in `.env` to enable metrics/admin; polling serves them on `BOTFORGE_ADMIN_PORT` (or `PORT`) and webhook mode serves them on the same webhook port. Secrets never enter the project or exports. Use the Studio **Deploy** wizard for ready Docker/VPS/PaaS bundles.\n\n");
             out.push_str("## Project files\n");
             let _ = writeln!(out, "- `{entry}` readable bot logic without macro soup");
             if self.ir.mini_app.as_ref().is_some_and(|mini| mini.enabled) {

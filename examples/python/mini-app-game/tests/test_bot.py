@@ -1,4 +1,5 @@
 # Behavior tests generated from the project IR. They use a fake Telegram transport.
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -62,6 +63,22 @@ class BotLogicTests(unittest.IsolatedAsyncioTestCase):
     def test_project_logic_starts(self) -> None:
         logic = Logic()
         self.assertIsNotNone(logic)
+
+    async def test_admin_stats_backup_and_segments(self) -> None:
+        logic = Logic()
+        transport = FakeTelegramTransport()
+        await logic.handle_message("hello", User(id=42, name="Mina", username="mina_test", is_admin=True), transport)
+        logic.record_error("bad token 123456789:ABCDEFGHIJKLMNOPQRSTUV")
+        stats = json.loads(logic.admin_stats_json())
+        self.assertEqual(stats["updates"], 1)
+        self.assertEqual(stats["users"], 1)
+        self.assertEqual(stats["errors"], 1)
+        self.assertEqual(logic.admin_recipient_total("users"), 1)
+        self.assertEqual(logic.admin_recipient_total("admins"), 1)
+        self.assertEqual(logic.admin_recipients("all", 0, 25), ["42"])
+        backup = logic.admin_backup_json()
+        self.assertIn("project", backup)
+        self.assertNotIn("ABCDEFGHIJKLMNOPQRSTUV", backup)
 
     def test_mini_app_data_is_validated(self) -> None:
         self.assertEqual(Logic.validate_mini_app_data("{\"v\":1,\"game\":\"tap\",\"score\":42,\"duration\":15}"), 42)

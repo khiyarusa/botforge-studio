@@ -758,3 +758,27 @@
 
 ### عمداً به مرحله بعد ماند
 - مینی‌اپ‌های چندنفره/سرورمحور، inline web app، پرداخت داخل مینی‌اپ و میزبانی خودکار پوشه `miniapp` → مراحل بعد؛ در این مرحله طراح بصری، بازی HTML5 با جدول امتیاز محلی، اتصال امن `web_app_data` با اعتبارسنجی و محافظت مبدأ، قالب/نمونه سه‌زبانه و شبیه‌ساز تحویل شد.
+
+## مرحله ۱۸ — استقرار و مشاهده‌پذیری
+
+### کارهای انجام‌شده
+- **بسته استقرار:** `crates/export-common/src/deploy.rs` با `DeployTarget/PaasProvider/DeployOptions` و تولید `DEPLOY.md` دوزبانه، `deploy/env.production.example` فقط جای‌نگهدار، `deploy/manifest.json`، `deploy/backup.sh`، اسکریپت‌های local، `Dockerfile`/`docker-compose.yml`/`.dockerignore`، `botforge.service`/`install.sh`/`Caddyfile.example` و `render.yaml`/`railway.json`/`fly.toml`؛ اتصال به `generate_deploy_bundle` در هسته و فرمان Tauri جدید.
+- **جعبه‌ابزار ops مشترک:** `crates/export-common/src/ops.rs` با صفحه وب `/admin` خودبسنده، CSP سخت‌گیرانه و بدون توکن تعبیه‌شده؛ اتصال در هر سه تولیدکننده.
+- **جادوگر Deploy در استودیو:** `DeployDialog` با انتخاب هدف/زبان/پولینگ‌وب‌هوک/Paas/دامنه/پورت، پیش‌نمایش فایل‌ها، انتشار با `write_export_files` و بررسی زنده `getMe/getWebhookInfo/setWebhook/health`؛ `deploy/api.ts` و `deploy/telegram.ts` با اعتبارسنجی و خطاهای ساده؛ دکمه Deploy در هدر ویرایشگر؛ localeهای کامل انگلیسی/فارسی و استایل‌ها.
+- **مشاهده‌پذیری و ادمین در ربات‌های تولیدشده:** در Python/TypeScript/Rust متدهای `admin_stats_json`/`adminStatsJson`, `admin_backup_json`/`adminBackupJson`, `admin_recipient_total`/`adminRecipientTotal`, `admin_recipients`/`adminRecipients`, `recordError`/`record_error` و شمارنده‌ها/کاربران شناخته‌شده در `Logic`؛ لاگ JSON ساخت‌یافته در آداپتورها؛ خطاهای هندلرها ثبت می‌شوند؛ `/health`, `/metrics`, `/admin`, `/admin/api/stats`, `/admin/api/broadcast` (بخش‌بندی‌شده با offset/limit و nextOffset), `/admin/api/backup` با احراز هویت `BOTFORGE_ADMIN_TOKEN`؛ وب‌هوک روی همان پورت و پولینگ روی `BOTFORGE_ADMIN_PORT`/`PORT`؛ افزودن `axum` به Rust و `admin_summary`/`backup_snapshot` به دیتابیس هر سه زبان.
+- **تست‌ها و مستندات:** تست‌های Rust بسته استقرار/هسته/تولیدکننده‌ها و تست رفتاری جدید ادمین در همه نمونه‌ها؛ تست‌های TS `deploy/api.test.ts`, `deploy/telegram.test.ts`, `components/DeployDialog.test.tsx`؛ آزمایش عملی سرور ops خروجی TS (سلامت/آمار/متریک/بکاپ/پیام همگانی/۴۰۳ بدون توکن)؛ مستند کامل `docs/14-deployment-observability.md`, README/fa, CHANGELOG, DECISIONS؛ به‌روزرسانی نمونه‌های طلایی و `.env.example` تولیدشده.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۷۲ تست TS پاس (۱۶۲ `apps/studio` شامل ۷ تست جدید استقرار/جادوگر؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۵۸ تست Rust پاس.
+- بررسی عملی/آفلاین: سرور ops خروجی TypeScript (۶ مسیر، ۴۰۳ بدون توکن) ✅؛ تست‌های Python (از جمله shop-store با ۱۴ تست) و Rust (mini-app-game) ✅؛ اسکن سکرت محلی ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example`/`deploy/env.production.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.
