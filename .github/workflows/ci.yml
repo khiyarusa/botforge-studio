@@ -56,6 +56,8 @@ jobs:
         run: pnpm test
       - name: Build frontend
         run: pnpm build
+      - name: Frontend performance budgets
+        run: node scripts/bench/check_frontend_budgets.mjs
 
   rust:
     name: Rust format, clippy and tests
@@ -85,6 +87,15 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --workspace
+      - name: Export performance budgets (large project and incremental cache)
+        run: |
+          cargo build -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --bins
+          python3 scripts/bench/export_bench.py --runs 5 --large --assert-budget | tee benchmark-export.json
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmark-export.json
 
   python-export:
     name: Generated Python export checks

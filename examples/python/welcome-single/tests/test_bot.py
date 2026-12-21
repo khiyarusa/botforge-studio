@@ -63,6 +63,11 @@ class BotLogicTests(unittest.IsolatedAsyncioTestCase):
         logic = app.Logic()
         self.assertIsNotNone(logic)
 
+    def test_redis_queue_resp_helpers(self) -> None:
+        self.assertTrue(app._resp_encode(["SET", "key", "1"]).startswith(b"*3\r\n"))
+        self.assertEqual(app._resp_parse(b"+OK\r\n")[0], "OK")
+        self.assertEqual(app._resp_parse(b"$5\r\nhello\r\n")[0], "hello")
+
     async def test_admin_stats_backup_and_segments(self) -> None:
         logic = app.Logic()
         transport = FakeTelegramTransport()

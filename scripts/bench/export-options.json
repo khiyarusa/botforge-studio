@@ -1,0 +1,8 @@
+{
+  "outputMode": "multi_file",
+  "structure": "package",
+  "transport": "polling",
+  "docker": true,
+  "readmeLanguage": "both",
+  "commentsLanguage": "en"
+}

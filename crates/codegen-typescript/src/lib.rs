@@ -2278,6 +2278,157 @@ async function handleOpsRequest(
   return true;
 }
 
+interface QueuedEvent {
+  key: string;
+  text: string;
+  userId: number;
+  userName: string;
+  username: string;
+  isAdmin: boolean;
+  isButton: boolean;
+  miniAppData?: string;
+  chatId: number | string;
+  messageId?: number;
+}
+
+interface RedisTarget {
+  host: string;
+  port: number;
+  password: string;
+  db: number;
+}
+
+type RedisReply = string | number | null | RedisReply[];
+
+const UPDATE_QUEUE = __QUEUE_NAME__;
+
+function redisTarget(): RedisTarget | null {
+  const raw = (process.env["BOTFORGE_REDIS_URL"] ?? "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "redis:") return null;
+    return {
+      host: parsed.hostname || "127.0.0.1",
+      port: Number(parsed.port || "6379") || 6379,
+      password: decodeURIComponent(parsed.password || ""),
+      db: Number((parsed.pathname || "/0").replace(/^\/+/, "")) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function respEncode(parts: string[]): Buffer {
+  let out = `*${parts.length}\r\n`;
+  for (const part of parts) {
+    const data = Buffer.from(part, "utf8");
+    out += `$${data.length}\r\n`;
+    out += `${part}\r\n`;
+  }
+  return Buffer.from(out, "utf8");
+}
+
+function readRespLine(buffer: Buffer, offset: number): { line: string; next: number } | null {
+  const end = buffer.indexOf("\r\n", offset);
+  if (end < 0) return null;
+  return { line: buffer.toString("utf8", offset, end), next: end + 2 };
+}
+
+export function parseResp(buffer: Buffer, offset = 0): { value: RedisReply; next: number } | null {
+  if (offset >= buffer.length) return null;
+  const kind = String.fromCharCode(buffer[offset]!);
+  const lineInfo = readRespLine(buffer, offset + 1);
+  if (!lineInfo) return null;
+  const { line, next } = lineInfo;
+  if (kind === "+") return { value: line, next };
+  if (kind === ":") return { value: Number(line), next };
+  if (kind === "-") throw new Error("redis-error");
+  if (kind === "$") {
+    const length = Number(line);
+    if (length < 0) return { value: null, next };
+    if (next + length + 2 > buffer.length) return null;
+    return { value: buffer.toString("utf8", next, next + length), next: next + length + 2 };
+  }
+  if (kind === "*") {
+    const count = Number(line);
+    if (count < 0) return { value: null, next };
+    let cursor = next;
+    const items: RedisReply[] = [];
+    for (let index = 0; index < count; index += 1) {
+      const item = parseResp(buffer, cursor);
+      if (!item) return null;
+      items.push(item.value);
+      cursor = item.next;
+    }
+    return { value: items, next: cursor };
+  }
+  throw new Error("redis-protocol");
+}
+
+type RedisResult = { ok: true; reply: RedisReply } | { ok: false; disabled: boolean; error?: string };
+
+async function redisCommand(parts: string[]): Promise<RedisResult> {
+  const target = redisTarget();
+  if (!target) return { ok: false, disabled: true };
+  const commands: string[][] = [];
+  if (target.password) commands.push(["AUTH", target.password]);
+  if (target.db > 0) commands.push(["SELECT", String(target.db)]);
+  commands.push(parts);
+  const payload = Buffer.from(commands.map((command) => respEncode(command).toString("utf8")).join(""), "utf8");
+  return await new Promise<RedisResult>((resolve) => {
+    const socket = createConnection({ host: target.host, port: target.port });
+    let buffer = Buffer.alloc(0);
+    let done = false;
+    const finish = (result: RedisResult) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish({ ok: false, disabled: false, error: "timeout" }), 2000);
+    socket.on("connect", () => socket.write(payload));
+    socket.on("data", (chunk: Buffer) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      try {
+        let offset = 0;
+        let last: RedisReply = null;
+        for (let index = 0; index < commands.length; index += 1) {
+          const parsed = parseResp(buffer, offset);
+          if (!parsed) return;
+          last = parsed.value;
+          offset = parsed.next;
+        }
+        finish({ ok: true, reply: last });
+      } catch {
+        finish({ ok: false, disabled: false, error: "protocol" });
+      }
+    });
+    socket.on("error", () => finish({ ok: false, disabled: false, error: "network" }));
+  });
+}
+
+async function queueEnqueue(event: QueuedEvent): Promise<boolean> {
+  const seenKey = `${UPDATE_QUEUE}:seen:${event.key}`;
+  const claim = await redisCommand(["SET", seenKey, "1", "NX", "EX", "86400"]);
+  if (!claim.ok) return false;
+  const isNew = typeof claim.reply === "string" && claim.reply.toUpperCase() === "OK";
+  if (!isNew) return true;
+  const push = await redisCommand(["RPUSH", UPDATE_QUEUE, JSON.stringify(event)]);
+  if (!push.ok) {
+    await redisCommand(["DEL", seenKey]);
+    return false;
+  }
+  return true;
+}
+
+async function queuePop(): Promise<string | null> {
+  const result = await redisCommand(["LPOP", UPDATE_QUEUE]);
+  if (!result.ok) return null;
+  return typeof result.reply === "string" ? result.reply : null;
+}
+
 export function buildBot(token: string): Bot {
   const bot = new Bot(token);
   const logic = new Logic();
@@ -2408,6 +2559,66 @@ export function buildBot(token: string): Bot {
   void activeOpsHandler;
   __START_POLLING_OPS__
 
+  const processQueuedEvent = async (event: QueuedEvent): Promise<void> => {
+    const user: User = {
+      id: event.userId,
+      name: event.userName,
+      username: event.username,
+      isAdmin: event.isAdmin,
+    };
+    try {
+      await logic.handleMessage(
+        event.text,
+        user,
+        createTransport(event.chatId, event.messageId),
+        {
+          isButton: event.isButton,
+          ...(event.miniAppData !== undefined ? { miniAppData: event.miniAppData } : {}),
+        },
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "unknown error";
+      logic.recordError(message);
+      logStructured("error", "handler.failed", { event: event.isButton ? "callback" : "message" });
+    }
+  };
+
+  const dispatchQueuedEvent = async (event: QueuedEvent): Promise<void> => {
+    if (redisTarget()) {
+      try {
+        if (await queueEnqueue(event)) return;
+      } catch {
+        logStructured("warn", "queue.enqueue_failed");
+      }
+    }
+    await processQueuedEvent(event);
+  };
+
+  if (redisTarget()) {
+    const workers = Math.min(32, Math.max(1, Math.trunc(Number(process.env["BOTFORGE_WORKERS"]) || 1)));
+    for (let index = 0; index < workers; index += 1) {
+      void (async () => {
+        while (true) {
+          try {
+            const raw = await queuePop();
+            if (!raw) {
+              await sleep(150);
+              continue;
+            }
+            const event = JSON.parse(raw) as QueuedEvent;
+            await processQueuedEvent(event);
+          } catch (error) {
+            logStructured("warn", "queue.worker_failed", {
+              error: error instanceof Error ? error.message : "unknown",
+            });
+            await sleep(500);
+          }
+        }
+      })();
+    }
+    logStructured("info", "queue.worker_started", { backend: "redis", workers });
+  }
+
   bot.on("message", async (ctx): Promise<void> => {
     const message = ctx.message;
     if (!message) return;
@@ -2431,19 +2642,19 @@ export function buildBot(token: string): Bot {
       trigger = message.text;
     }
     if (!trigger || !sender) return;
-    try {
-      await logic.handleMessage(
-        trigger,
-        buildUser(sender),
-        createTransport(message.chat.id, message.message_id),
-        miniAppData !== undefined ? { miniAppData } : {},
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "unknown error";
-      logic.recordError(message);
-      logStructured("error", "handler.failed", { event: "message" });
-      console.error("Bot handler failed:", message);
-    }
+    const user = buildUser(sender);
+    await dispatchQueuedEvent({
+      key: `message:${message.chat.id}:${message.message_id}`,
+      text: trigger,
+      userId: user.id,
+      userName: user.name,
+      username: user.username,
+      isAdmin: user.isAdmin,
+      isButton: false,
+      ...(miniAppData !== undefined ? { miniAppData } : {}),
+      chatId: message.chat.id,
+      messageId: message.message_id,
+    });
   });
 
   bot.on("callback_query:data", async (ctx): Promise<void> => {
@@ -2455,16 +2666,18 @@ export function buildBot(token: string): Bot {
     const data = query?.data;
     if (!query || !from || !data || chatId === undefined) return;
     await ctx.answerCallbackQuery();
-    try {
-      await logic.handleMessage(data, buildUser(from), createTransport(chatId, messageId), {
-        isButton: true,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "unknown error";
-      logic.recordError(message);
-      logStructured("error", "handler.failed", { event: "callback" });
-      console.error("Bot handler failed:", message);
-    }
+    const user = buildUser(from);
+    await dispatchQueuedEvent({
+      key: `callback:${query.id}`,
+      text: data,
+      userId: user.id,
+      userName: user.name,
+      username: user.username,
+      isAdmin: user.isAdmin,
+      isButton: true,
+      chatId,
+      ...(messageId !== undefined ? { messageId } : {}),
+    });
   });
 
   bot.on("message_reaction", async (ctx): Promise<void> => {
@@ -2474,15 +2687,18 @@ export function buildBot(token: string): Bot {
       .map((item) => ("emoji" in item ? item.emoji : undefined))
       .find((value) => value !== undefined);
     if (!from || !emoji) return;
-    try {
-      await logic.handleMessage(
-        `[reaction] ${emoji}`,
-        buildUser(from),
-        createTransport(reaction.chat.id, reaction.message_id),
-      );
-    } catch (error) {
-      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
-    }
+    const user = buildUser(from);
+    await dispatchQueuedEvent({
+      key: `reaction:${reaction.chat.id}:${reaction.message_id}:${emoji}`,
+      text: `[reaction] ${emoji}`,
+      userId: user.id,
+      userName: user.name,
+      username: user.username,
+      isAdmin: user.isAdmin,
+      isButton: false,
+      chatId: reaction.chat.id,
+      messageId: reaction.message_id,
+    });
   });
 
   bot.on("poll_answer", async (ctx): Promise<void> => {
@@ -2490,11 +2706,16 @@ export function buildBot(token: string): Bot {
     const from = answer.user;
     if (!from) return;
     const user = buildUser(from);
-    try {
-      await logic.handleMessage("[poll]", user, createTransport(user.id));
-    } catch (error) {
-      console.error("Bot handler failed:", error instanceof Error ? error.message : "unknown error");
-    }
+    await dispatchQueuedEvent({
+      key: `poll:${answer.poll_id}:${user.id}`,
+      text: "[poll]",
+      userId: user.id,
+      userName: user.name,
+      username: user.username,
+      isAdmin: user.isAdmin,
+      isButton: false,
+      chatId: user.id,
+    });
   });
 
 "##);
@@ -2530,8 +2751,16 @@ export function buildBot(token: string): Bot {
             out.push_str("        while (true) {\n");
             out.push_str("          await sleep(seconds * 1000);\n");
             out.push_str("          try {\n");
-            out.push_str("            const transport = createTransport(scheduleTarget);\n");
-            out.push_str("            await logic.handleMessage(`[schedule:${item.every}]`, schedulerUser, transport);\n");
+            out.push_str("            await dispatchQueuedEvent({\n");
+            out.push_str("              key: `schedule:${item.every}:${Math.floor(Date.now() / (item.seconds * 1000))}`,\n");
+            out.push_str("              text: `[schedule:${item.every}]`,\n");
+            out.push_str("              userId: schedulerUser.id,\n");
+            out.push_str("              userName: schedulerUser.name,\n");
+            out.push_str("              username: schedulerUser.username,\n");
+            out.push_str("              isAdmin: false,\n");
+            out.push_str("              isButton: false,\n");
+            out.push_str("              chatId: scheduleTarget,\n");
+            out.push_str("            });\n");
             out.push_str("          } catch (error) {\n");
             out.push_str("            console.error(\"The scheduled handler failed:\", error instanceof Error ? error.message : \"unknown error\");\n");
             out.push_str("          }\n");
@@ -2544,6 +2773,10 @@ export function buildBot(token: string): Bot {
         out.push_str("}\n\n");
         let mut out = out;
         out = out.replace("__ADMIN_PANEL_HTML__", &js_string(admin_panel_html()));
+        out = out.replace(
+            "__QUEUE_NAME__",
+            &js_string(&format!("botforge:{}:updates", self.package)),
+        );
         let mut polling_ops = String::new();
         if self.options.transport == TransportMode::Polling {
             polling_ops.push_str(
@@ -2655,7 +2888,7 @@ export function buildBot(token: string): Bot {
     }
 
     fn http_import(&self) -> &'static str {
-        "import { createServer, type IncomingMessage as HttpRequest, type ServerResponse } from \"node:http\";\n"
+        "import { createServer, type IncomingMessage as HttpRequest, type ServerResponse } from \"node:http\";\nimport { createConnection } from \"node:net\";\n"
     }
 
     fn single_bot_code(&self) -> String {
@@ -2743,6 +2976,21 @@ export function buildBot(token: string): Bot {
                 out.push_str(
                     "import type { SendOptions, Transport, User } from \"../runtime.js\";\n",
                 );
+            }
+        }
+        match import_mode {
+            TestImport::SingleFile => {
+                out.push_str("import { parseResp, respEncode } from \"../bot.js\";\n");
+            }
+            TestImport::Package => {
+                let _ = writeln!(
+                    out,
+                    "import {{ parseResp, respEncode }} from \"../{}/main.js\";",
+                    self.package
+                );
+            }
+            TestImport::Flat => {
+                out.push_str("import { parseResp, respEncode } from \"../main.js\";\n");
             }
         }
         let external = has_external_blocks(self.ir);
@@ -2839,6 +3087,15 @@ export function buildBot(token: string): Bot {
 });
 "#;
         let _ = writeln!(out, "{admin_test}");
+        let _ = writeln!(
+            out,
+            r#"test("redis queue RESP helpers round-trip", () => {{
+  assert.ok(respEncode(["SET", "key", "1"]).toString("utf8").startsWith("*3\r\n"));
+  assert.equal(parseResp(Buffer.from("+OK\r\n"))?.value, "OK");
+  assert.equal(parseResp(Buffer.from("$5\r\nhello\r\n"))?.value, "hello");
+  assert.equal(parseResp(Buffer.from("$3\r\nab")), null);
+}});"#
+        );
         if has_mini_app_blocks(self.ir) {
             out.push_str(
                 r#"test("mini app data is validated strictly", () => {
@@ -3248,6 +3505,9 @@ export function buildBot(token: string): Bot {
         out.push_str("BOTFORGE_ADMIN_PORT=\n");
         out.push_str("BOTFORGE_ADMIN_HOST=127.0.0.1\n");
         out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
+        out.push_str("# Optional Redis update queue for horizontal scaling (redis://[:password@]host:6379/0).\n");
+        out.push_str("BOTFORGE_REDIS_URL=\n");
+        out.push_str("BOTFORGE_WORKERS=1\n");
         if database_enabled(self.ir) {
             out.push_str("BOTFORGE_DB_PATH=botforge.db\n");
         }

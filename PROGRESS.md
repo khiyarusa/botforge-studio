@@ -790,3 +790,28 @@
 
 ### عمداً به مرحله بعد ماند
 - استقرار واقعی روی VPS/PaaS با SSH/API حساب کاربری و تست تلگرام زنده (نیاز به سکرت/حساب واقعی؛ در این مرحله بسته کامل، بررسی‌های زنده اختیاری، پنل ادمین/آمار/پیام همگانی/بکاپ و لاگ/متریک/گزارش خطا تحویل شد)، ارسال گزارش خطا به سرویس بیرونی (Sentry و مانند آن) و بهینه‌سازی افراطی/مقیاس → مرحله ۱۹ و بعد؛ در این مرحله همه‌چیز با fetch ساختگی/آفلاین تست شد.
+
+## مرحله ۱۹ — کارایی افراطی و مقیاس
+
+### کارهای انجام‌شده
+- **بودجه‌های CI:** `vite.config.ts` با `manualChunks` (Blockly/React/locales) و اسکریپت `scripts/bench/check_frontend_budgets.mjs`؛ به‌روزرسانی `scripts/bench/export_bench.py` با گزینه‌های `--large` (پروژه ۱٬۲۰۱ بلوکی زنجیره‌ای) و `--assert-budget` و فایل `scripts/bench/export-options.json`؛ اجرای هر دو در CI و آپلود artifact `benchmark-results`.
+- **کش خروجی افزایشی:** `cached_generate`, `clear_export_cache`, `export_cache_counters` در `crates/core` با کلید زبان+گزینه‌ها+IR و حداکثر ۳۲ ورودی؛ تست invalidation و hit/miss.
+- **کارایی ویرایشگر:** تست ۱۰٬۰۰۰ بلوک در `performance.test.ts` و ثبت اعداد ۵٬۰۰۰/۱۰٬۰۰۰ بلوک، سوکت/فایل، CLI و باندل‌ها در `BENCHMARKS.md` و `docs/12-performance-and-ci.md`.
+- **Redis queue در هر سه خروجی:** کلاینت RESP خالص، `BOTFORGE_REDIS_URL`/`BOTFORGE_WORKERS`، dedup با `SET NX EX`, صف FIFO `RPUSH`/`LPOP`, dispatch رویدادهای پیام/دکمه/واکنش/نظرسنجی/زمان‌بندی با کلید زمان‌بندی ضد تکرار، worker loops، لاگ ساخت‌یافته و fallback مستقیم؛ سرویس `redis:7-alpine` + `BOTFORGE_WORKERS=2` در compose تولیدی؛ تست‌های RESP در تست‌های تولیدی TS/Python و تست واحد Rust؛ تست E2E Python با سرور RESP ساختگی؛ `.env.example` و `deploy/env.production.example` با متغیرهای Redis.
+- **مستندات:** `BENCHMARKS.md`, `docs/12-performance-and-ci.md`, `docs/17-data-and-scale.md`, README/fa, CHANGELOG, DECISIONS.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۷۳ تست TS پاس (۱۶۳ `apps/studio` شامل تست ۱۰٬۰۰۰ بلوک؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅ — باندل جدید: ۵ chunk؛ JS gzip ۳۸۹٬۴۳۴ بایت، ورودی ۷۹٬۹۰۸ بایت، CSS gzip ۱۸٬۰۲۹ بایت (زیر همه بودجه‌ها).
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۵۹ تست Rust پاس.
+- بنچمارک‌ها ✅ — `export_bench.py --runs 5 --large --assert-budget`: welcome Python ۱۰٫۶ms / TS ۲۰٫۵ms / Rust ۹٫۱ms؛ پروژه ۱٬۲۰۱ بلوکی Python ۲۷۱٫۳ms / TS ۹۵٫۴ms / Rust ۱۲۷٫۳ms؛ همه زیر بودجه.
+- نمونه‌ها ✅ — تست‌های Python (شامل Redis RESP)، TS (welcome-single و multi typecheck/test)، Rust (welcome-single clippy/test با تست RESP queue و صف/admin stats)؛ E2E صف Redis Python با سرور ساختگی (dedup+FIFO) ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

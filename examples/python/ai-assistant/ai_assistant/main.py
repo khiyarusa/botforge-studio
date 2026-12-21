@@ -9,7 +9,9 @@ from .runtime import Button, IncomingMessage, TableRow, Transport, User
 
 import json
 import re
+import socket
 import time
+from urllib.parse import unquote, urlparse
 
 # aiogram 3 adapter: polling or webhook, retries and rate guidance.
 def _load_env_file(path: str = ".env") -> None:
@@ -22,6 +24,147 @@ def _load_env_file(path: str = ".env") -> None:
                 continue
             key, value = line.split("=", 1)
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+UPDATE_QUEUE = "botforge:ai_assistant:updates"
+
+
+class _RespIncomplete(Exception):
+    pass
+
+
+def _redis_target():
+    raw = os.environ.get("BOTFORGE_REDIS_URL", "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = urlparse(raw)
+        if parsed.scheme != "redis":
+            return None
+        db_text = (parsed.path or "/0").strip("/") or "0"
+        return (
+            parsed.hostname or "127.0.0.1",
+            parsed.port or 6379,
+            unquote(parsed.password or ""),
+            int(db_text) if db_text.isdigit() else 0,
+        )
+    except ValueError:
+        return None
+
+
+def _resp_encode(parts) -> bytes:
+    chunks = [f"*{len(parts)}\r\n".encode("utf-8")]
+    for part in parts:
+        data = str(part).encode("utf-8")
+        chunks.append(f"${len(data)}\r\n".encode("utf-8"))
+        chunks.append(data)
+        chunks.append(b"\r\n")
+    return b"".join(chunks)
+
+
+def _resp_line(data: bytes, offset: int):
+    end = data.find(b"\r\n", offset)
+    if end < 0:
+        raise _RespIncomplete
+    return data[offset:end].decode("utf-8", "replace"), end + 2
+
+
+def _resp_parse(data: bytes, offset: int = 0):
+    if offset >= len(data):
+        raise _RespIncomplete
+    kind = chr(data[offset])
+    line, next_offset = _resp_line(data, offset + 1)
+    if kind == "+":
+        return line, next_offset
+    if kind == ":":
+        return int(line), next_offset
+    if kind == "-":
+        raise ValueError("redis-error")
+    if kind == "$":
+        length = int(line)
+        if length < 0:
+            return None, next_offset
+        end = next_offset + length
+        if end + 2 > len(data):
+            raise _RespIncomplete
+        return data[next_offset:end].decode("utf-8", "replace"), end + 2
+    if kind == "*":
+        count = int(line)
+        if count < 0:
+            return None, next_offset
+        items = []
+        cursor = next_offset
+        for _ in range(count):
+            item, cursor = _resp_parse(data, cursor)
+            items.append(item)
+        return items, cursor
+    raise ValueError("redis-protocol")
+
+
+async def _redis_command(parts):
+    target = _redis_target()
+    if target is None:
+        return (False, True, None)
+    host, port, password, db = target
+    commands = []
+    if password:
+        commands.append(["AUTH", password])
+    if db:
+        commands.append(["SELECT", str(db)])
+    commands.append(parts)
+    try:
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=2.0)
+    except Exception:
+        return (False, False, None)
+    try:
+        writer.write(b"".join(_resp_encode(command) for command in commands))
+        await writer.drain()
+        data = b""
+        last = None
+        for _attempt in range(20):
+            try:
+                cursor = 0
+                for _command in commands:
+                    value, cursor = _resp_parse(data, cursor)
+                    last = value
+                return (True, False, last)
+            except _RespIncomplete:
+                chunk = await asyncio.wait_for(reader.read(4096), timeout=2.0)
+                if not chunk:
+                    return (False, False, None)
+                data += chunk
+        return (False, False, None)
+    except Exception:
+        return (False, False, None)
+    finally:
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
+async def _queue_enqueue(event: dict) -> bool:
+    seen_key = f"{UPDATE_QUEUE}:seen:{event.get('key', '')}"
+    ok, disabled, reply = await _redis_command(["SET", seen_key, "1", "NX", "EX", "86400"])
+    if disabled or not ok:
+        return False
+    if not (isinstance(reply, str) and reply.upper() == "OK"):
+        return True
+    ok, _disabled, _reply = await _redis_command(
+        ["RPUSH", UPDATE_QUEUE, json.dumps(event, ensure_ascii=False)]
+    )
+    if not ok:
+        await _redis_command(["DEL", seen_key])
+        return False
+    return True
+
+
+async def _queue_pop():
+    ok, disabled, reply = await _redis_command(["LPOP", UPDATE_QUEUE])
+    if disabled or not ok:
+        return None
+    return reply if isinstance(reply, str) else None
 
 
 _OPS_STATE: dict = {}
@@ -293,6 +436,59 @@ def build_aiogram_app(token: str):
             else:
                 logging.info("Role for user %s set to %s", user.name, role)
 
+    async def process_event(event: dict) -> None:
+        user = User(
+            id=int(event.get("userId") or 0),
+            name=str(event.get("userName") or ""),
+            username=str(event.get("username") or ""),
+            is_admin=bool(event.get("isAdmin", False)),
+        )
+        try:
+            await logic.handle_message(
+                str(event.get("text") or ""),
+                user,
+                AiogramTransport(event.get("chatId", user.id), event.get("messageId")),
+                is_button=bool(event.get("isButton", False)),
+                mini_app_data=event.get("miniAppData"),
+            )
+        except Exception as error:
+            logic.record_error(str(error))
+            _log_structured("error", "handler.failed")
+
+    async def dispatch_event(event: dict) -> None:
+        if _redis_target() is not None:
+            try:
+                if await _queue_enqueue(event):
+                    return
+            except Exception:
+                _log_structured("warn", "queue.enqueue_failed")
+        await process_event(event)
+
+    if _redis_target() is not None:
+        try:
+            _worker_count = min(32, max(1, int(os.environ.get("BOTFORGE_WORKERS", "1") or "1")))
+
+            async def _worker_loop() -> None:
+                while True:
+                    try:
+                        raw = await _queue_pop()
+                        if not raw:
+                            await asyncio.sleep(0.15)
+                            continue
+                        event = json.loads(raw)
+                        if isinstance(event, dict):
+                            await process_event(event)
+                    except Exception as error:
+                        _log_structured("warn", "queue.worker_failed", error=str(error))
+                        await asyncio.sleep(0.5)
+
+            _queue_loop = asyncio.get_running_loop()
+            for _index in range(_worker_count):
+                _queue_loop.create_task(_worker_loop())
+            _log_structured("info", "queue.worker_started", backend="redis", workers=_worker_count)
+        except RuntimeError:
+            pass
+
     @dispatcher.message()
     async def handle_message(message: TelegramMessage) -> None:
         if message.from_user is None:
@@ -315,24 +511,41 @@ def build_aiogram_app(token: str):
             trigger = message.text
         if trigger is None:
             return
-        try:
-            await logic.handle_message(trigger, build_user(source), AiogramTransport(message.chat.id, message.message_id), mini_app_data=mini_app_data)
-        except Exception as error:
-            logic.record_error(str(error))
-            _log_structured("error", "handler.failed")
-            logging.exception("The bot handler failed.")
+        user = build_user(source)
+        await dispatch_event(
+            {
+                "key": f"message:{message.chat.id}:{message.message_id}",
+                "text": trigger,
+                "userId": user.id,
+                "userName": user.name,
+                "username": user.username,
+                "isAdmin": user.is_admin,
+                "isButton": False,
+                "miniAppData": mini_app_data,
+                "chatId": message.chat.id,
+                "messageId": message.message_id,
+            }
+        )
 
     @dispatcher.callback_query()
     async def handle_callback(callback: CallbackQuery) -> None:
         if callback.data is None or callback.from_user is None or callback.message is None:
             return
         await callback.answer()
-        try:
-            await logic.handle_message(callback.data, build_user(callback.from_user), AiogramTransport(callback.message.chat.id, callback.message.message_id), is_button=True)
-        except Exception as error:
-            logic.record_error(str(error))
-            _log_structured("error", "handler.failed")
-            logging.exception("The bot handler failed.")
+        user = build_user(callback.from_user)
+        await dispatch_event(
+            {
+                "key": f"callback:{callback.id}",
+                "text": callback.data,
+                "userId": user.id,
+                "userName": user.name,
+                "username": user.username,
+                "isAdmin": user.is_admin,
+                "isButton": True,
+                "chatId": callback.message.chat.id,
+                "messageId": callback.message.message_id,
+            }
+        )
 
     @dispatcher.message_reaction()
     async def handle_reaction(reaction) -> None:
@@ -341,24 +554,37 @@ def build_aiogram_app(token: str):
         emoji = next((getattr(item, "emoji", None) for item in reaction.new_reaction if getattr(item, "emoji", None)), None)
         if emoji is None:
             return
-        try:
-            await logic.handle_message(f"[reaction] {emoji}", build_user(reaction.user), AiogramTransport(reaction.chat.id))
-        except Exception as error:
-            logic.record_error(str(error))
-            _log_structured("error", "handler.failed")
-            logging.exception("The bot handler failed.")
+        user = build_user(reaction.user)
+        await dispatch_event(
+            {
+                "key": f"reaction:{reaction.chat.id}:{getattr(reaction, 'message_id', 0)}:{emoji}",
+                "text": f"[reaction] {emoji}",
+                "userId": user.id,
+                "userName": user.name,
+                "username": user.username,
+                "isAdmin": user.is_admin,
+                "isButton": False,
+                "chatId": reaction.chat.id,
+            }
+        )
 
     @dispatcher.poll_answer()
     async def handle_poll_answer(answer) -> None:
         if getattr(answer, "user", None) is None:
             return
         user = build_user(answer.user)
-        try:
-            await logic.handle_message("[poll]", user, AiogramTransport(user.id))
-        except Exception as error:
-            logic.record_error(str(error))
-            _log_structured("error", "handler.failed")
-            logging.exception("The bot handler failed.")
+        await dispatch_event(
+            {
+                "key": f"poll:{getattr(answer, 'poll_id', '')}:{user.id}",
+                "text": "[poll]",
+                "userId": user.id,
+                "userName": user.name,
+                "username": user.username,
+                "isAdmin": user.is_admin,
+                "isButton": False,
+                "chatId": user.id,
+            }
+        )
 
     _OPS_STATE.update(logic=logic, transport=AiogramTransport(0), started=time.monotonic())
     _ops_port = os.environ.get("BOTFORGE_ADMIN_PORT", "").strip() or os.environ.get("PORT", "").strip()

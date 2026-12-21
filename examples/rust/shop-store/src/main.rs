@@ -17,6 +17,7 @@ use teloxide::types::{
     ReactionType, Recipient, UserId, WebAppInfo,
 };
 use teloxide::update_listeners;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::Mutex;
 
 use shop_store::{BotError, BotResult, Logic, SendOptions, Transport, User};
@@ -385,6 +386,313 @@ async fn serve_ops(ops: OpsState, host: &str, port: u16) {
 }
 
 
+#[derive(Clone)]
+struct RedisTarget {
+    host: String,
+    port: u16,
+    password: String,
+    db: u32,
+}
+
+fn redis_target() -> Option<RedisTarget> {
+    let raw = env::var("BOTFORGE_REDIS_URL").unwrap_or_default();
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let parsed = url::Url::parse(raw).ok()?;
+    if parsed.scheme() != "redis" {
+        return None;
+    }
+    let host = parsed.host_str().unwrap_or("127.0.0.1").to_string();
+    let port = parsed.port().unwrap_or(6379);
+    let password = parsed.password().unwrap_or("").to_string();
+    let db = parsed.path().trim_matches('/').parse::<u32>().unwrap_or(0);
+    Some(RedisTarget { host, port, password, db })
+}
+
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
+enum Resp {
+    Simple(String),
+    Int(i64),
+    Bulk(Option<String>),
+    Array(Vec<Resp>),
+    Nil,
+}
+
+fn resp_encode(parts: &[&str]) -> Vec<u8> {
+    let mut out = format!("*{}\r\n", parts.len()).into_bytes();
+    for part in parts {
+        out.extend_from_slice(format!("${}\r\n", part.len()).as_bytes());
+        out.extend_from_slice(part.as_bytes());
+        out.extend_from_slice(b"\r\n");
+    }
+    out
+}
+
+fn resp_line(data: &[u8], offset: usize) -> Option<(String, usize)> {
+    if offset >= data.len() {
+        return None;
+    }
+    let position = data[offset..].windows(2).position(|window| window == b"\r\n")?;
+    let end = offset + position;
+    let line = String::from_utf8_lossy(&data[offset..end]).to_string();
+    Some((line, end + 2))
+}
+
+fn parse_resp(data: &[u8], offset: usize) -> Result<Option<(Resp, usize)>, String> {
+    if offset >= data.len() {
+        return Ok(None);
+    }
+    let kind = data[offset];
+    let Some((line, next)) = resp_line(data, offset + 1) else {
+        return Ok(None);
+    };
+    match kind {
+        b'+' => Ok(Some((Resp::Simple(line), next))),
+        b':' => Ok(Some((
+            Resp::Int(line.parse().map_err(|_| "resp-int".to_string())?),
+            next,
+        ))),
+        b'-' => Err("redis-error".to_string()),
+        b'$' => {
+            let length: i64 = line.parse().map_err(|_| "resp-length".to_string())?;
+            if length < 0 {
+                return Ok(Some((Resp::Bulk(None), next)));
+            }
+            let length = length as usize;
+            let end = next + length;
+            if end + 2 > data.len() {
+                return Ok(None);
+            }
+            Ok(Some((
+                Resp::Bulk(Some(String::from_utf8_lossy(&data[next..end]).to_string())),
+                end + 2,
+            )))
+        }
+        b'*' => {
+            let count: i64 = line.parse().map_err(|_| "resp-count".to_string())?;
+            if count < 0 {
+                return Ok(Some((Resp::Nil, next)));
+            }
+            let mut items = Vec::new();
+            let mut cursor = next;
+            for _ in 0..count {
+                match parse_resp(data, cursor)? {
+                    Some((item, next_cursor)) => {
+                        items.push(item);
+                        cursor = next_cursor;
+                    }
+                    None => return Ok(None),
+                }
+            }
+            Ok(Some((Resp::Array(items), cursor)))
+        }
+        _ => Err("resp-kind".to_string()),
+    }
+}
+
+async fn redis_command(parts: &[&str]) -> Result<Option<Resp>, String> {
+    let Some(target) = redis_target() else {
+        return Ok(None);
+    };
+    let mut command_strings: Vec<Vec<String>> = Vec::new();
+    if !target.password.is_empty() {
+        command_strings.push(vec!["AUTH".to_string(), target.password.clone()]);
+    }
+    if target.db > 0 {
+        command_strings.push(vec!["SELECT".to_string(), target.db.to_string()]);
+    }
+    command_strings.push(parts.iter().map(|part| part.to_string()).collect());
+    let payload: Vec<u8> = command_strings
+        .iter()
+        .flat_map(|command| {
+            let refs: Vec<&str> = command.iter().map(String::as_str).collect();
+            resp_encode(&refs)
+        })
+        .collect();
+    let operation = async move {
+        let mut stream = tokio::net::TcpStream::connect((target.host.as_str(), target.port))
+            .await
+            .map_err(|error| error.to_string())?;
+        stream
+            .write_all(&payload)
+            .await
+            .map_err(|error| error.to_string())?;
+        stream.flush().await.ok();
+        let mut data: Vec<u8> = Vec::new();
+        let mut chunk = [0_u8; 4096];
+        for _attempt in 0..20 {
+            let read = stream.read(&mut chunk).await.map_err(|error| error.to_string())?;
+            if read == 0 {
+                return Err("redis-closed".to_string());
+            }
+            data.extend_from_slice(&chunk[..read]);
+            let mut cursor = 0usize;
+            let mut completed = 0usize;
+            let mut last = Resp::Nil;
+            for _command in &command_strings {
+                match parse_resp(&data, cursor)? {
+                    Some((value, next_cursor)) => {
+                        last = value;
+                        cursor = next_cursor;
+                        completed += 1;
+                    }
+                    None => break,
+                }
+            }
+            if completed == command_strings.len() {
+                return Ok(Some(last));
+            }
+        }
+        Err("redis-incomplete".to_string())
+    };
+    tokio::time::timeout(Duration::from_secs(2), operation)
+        .await
+        .map_err(|_| "timeout".to_string())?
+}
+
+async fn queue_enqueue(queue: &str, event: &serde_json::Value) -> Result<bool, String> {
+    if redis_target().is_none() {
+        return Ok(false);
+    }
+    let event_key = event.get("key").and_then(serde_json::Value::as_str).unwrap_or("");
+    let seen_key = format!("{queue}:seen:{event_key}");
+    let claim = redis_command(&["SET", &seen_key, "1", "NX", "EX", "86400"]).await?;
+    let is_new = matches!(claim, Some(Resp::Simple(ref value)) if value.eq_ignore_ascii_case("OK"));
+    if !is_new {
+        return Ok(true);
+    }
+    let payload = serde_json::to_string(event).map_err(|error| error.to_string())?;
+    match redis_command(&["RPUSH", queue, &payload]).await {
+        Ok(Some(_)) => Ok(true),
+        Ok(None) => Ok(false),
+        Err(error) => {
+            let _ = redis_command(&["DEL", &seen_key]).await;
+            Err(error)
+        }
+    }
+}
+
+async fn queue_pop(queue: &str) -> Result<Option<String>, String> {
+    match redis_command(&["LPOP", queue]).await? {
+        Some(Resp::Bulk(Some(text))) => Ok(Some(text)),
+        _ => Ok(None),
+    }
+}
+
+async fn process_event(state: Arc<AppState>, bot: Bot, event: serde_json::Value) -> BotResult<()> {
+    let text = event.get("text").and_then(serde_json::Value::as_str).unwrap_or("");
+    let user = User {
+        id: event.get("userId").and_then(serde_json::Value::as_i64).unwrap_or(0),
+        name: event
+            .get("userName")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        username: event
+            .get("username")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        is_admin: event
+            .get("isAdmin")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+    };
+    let chat_id = match event.get("chatId") {
+        Some(serde_json::Value::Number(number)) => number.as_i64().unwrap_or(user.id),
+        Some(serde_json::Value::String(text)) => text.parse::<i64>().unwrap_or(user.id),
+        _ => user.id,
+    };
+    let message_id = event
+        .get("messageId")
+        .and_then(serde_json::Value::as_i64)
+        .map(|value| value as i32);
+    let is_button = event
+        .get("isButton")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    let mini_app_data = event
+        .get("miniAppData")
+        .and_then(serde_json::Value::as_str)
+        .map(|value| value.to_string());
+    let transport = TelegramTransport::new(bot, ChatId(chat_id), state.min_interval, message_id);
+    let mut logic = state.logic.lock().await;
+    let result = logic
+        .handle_message(text, user, &transport, is_button, mini_app_data.as_deref())
+        .await;
+    if let Err(error) = &result {
+        logic.record_error(&error.to_string());
+        log_structured(
+            "error",
+            "handler.failed",
+            serde_json::json!({"event": if is_button { "callback" } else { "message" }}),
+        );
+    }
+    result
+}
+
+async fn dispatch_event(state: Arc<AppState>, bot: Bot, event: serde_json::Value) -> BotResult<()> {
+    if redis_target().is_some() {
+        match queue_enqueue("botforge:shop_store:updates", &event).await {
+            Ok(true) => return Ok(()),
+            Ok(false) => {}
+            Err(error) => {
+                log_structured("warn", "queue.enqueue_failed", serde_json::json!({"error": error}));
+            }
+        }
+    }
+    process_event(state, bot, event).await
+}
+
+fn spawn_queue_workers(state: Arc<AppState>, bot: Bot) {
+    if redis_target().is_none() {
+        return;
+    }
+    let workers = env::var("BOTFORGE_WORKERS")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .unwrap_or(1)
+        .clamp(1, 32);
+    for _index in 0..workers {
+        let worker_state = Arc::clone(&state);
+        let worker_bot = bot.clone();
+        tokio::spawn(async move {
+            loop {
+                match queue_pop("botforge:shop_store:updates").await {
+                    Ok(Some(raw)) => match serde_json::from_str::<serde_json::Value>(&raw) {
+                        Ok(event) => {
+                            if let Err(error) = process_event(Arc::clone(&worker_state), worker_bot.clone(), event).await {
+                                log_structured(
+                                    "error",
+                                    "queue.process_failed",
+                                    serde_json::json!({"error": error.to_string()}),
+                                );
+                            }
+                        }
+                        Err(_) => {
+                            log_structured("warn", "queue.invalid_payload", serde_json::json!({}));
+                        }
+                    },
+                    Ok(None) => tokio::time::sleep(Duration::from_millis(150)).await,
+                    Err(error) => {
+                        log_structured("warn", "queue.pop_failed", serde_json::json!({"error": error}));
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                    }
+                }
+            }
+        });
+    }
+    log_structured(
+        "info",
+        "queue.worker_started",
+        serde_json::json!({"backend": "redis", "workers": workers}),
+    );
+}
+
+
 struct TelegramTransport {
     bot: Bot,
     chat_id: ChatId,
@@ -688,22 +996,19 @@ async fn handle_message(bot: Bot, message: Message, state: Arc<AppState>) -> Bot
         return Ok(());
     };
     let user = build_user(sender);
-    let incoming_id = message.id.0;
-    let transport = TelegramTransport::new(
-        bot,
-        message.chat.id,
-        state.min_interval,
-        Some(incoming_id),
-    );
-    let mut logic = state.logic.lock().await;
-    let result = logic
-        .handle_message(&trigger, user, &transport, false, mini_app_data.as_deref())
-        .await;
-    if let Err(error) = &result {
-        logic.record_error(&error.to_string());
-        log_structured("error", "handler.failed", serde_json::json!({"event": "message"}));
-    }
-    result
+    let event = serde_json::json!({
+        "key": format!("message:{}:{}", message.chat.id.0, message.id.0),
+        "text": trigger,
+        "userId": user.id,
+        "userName": user.name,
+        "username": user.username,
+        "isAdmin": user.is_admin,
+        "isButton": false,
+        "miniAppData": mini_app_data,
+        "chatId": message.chat.id.0,
+        "messageId": message.id.0,
+    });
+    dispatch_event(state, bot, event).await
 }
 
 async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -> BotResult<()> {
@@ -716,17 +1021,20 @@ async fn handle_callback(bot: Bot, query: CallbackQuery, state: Arc<AppState>) -
     let chat_id = message.chat().id;
     let incoming_id = message.id().0;
     let user = build_user(&query.from);
-    bot.answer_callback_query(query.id.clone()).await?;
-    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
-    let mut logic = state.logic.lock().await;
-    let result = logic
-        .handle_message(&data, user, &transport, true, None)
-        .await;
-    if let Err(error) = &result {
-        logic.record_error(&error.to_string());
-        log_structured("error", "handler.failed", serde_json::json!({"event": "callback"}));
-    }
-    result
+    let query_id = query.id.clone();
+    bot.answer_callback_query(query_id.clone()).await?;
+    let event = serde_json::json!({
+        "key": format!("callback:{}", query_id.0),
+        "text": data,
+        "userId": user.id,
+        "userName": user.name,
+        "username": user.username,
+        "isAdmin": user.is_admin,
+        "isButton": true,
+        "chatId": chat_id.0,
+        "messageId": incoming_id,
+    });
+    dispatch_event(state, bot, event).await
 }
 
 async fn handle_reaction(
@@ -746,16 +1054,18 @@ async fn handle_reaction(
     let user = build_user(from);
     let chat_id = reaction.chat.id;
     let incoming_id = reaction.message_id.0;
-    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, Some(incoming_id));
-    let mut logic = state.logic.lock().await;
-    let result = logic
-        .handle_message(&format!("[reaction] {emoji}"), user, &transport, false, None)
-        .await;
-    if let Err(error) = &result {
-        logic.record_error(&error.to_string());
-        log_structured("error", "handler.failed", serde_json::json!({"event": "reaction"}));
-    }
-    result
+    let event = serde_json::json!({
+        "key": format!("reaction:{}:{}:{}", chat_id.0, incoming_id, emoji),
+        "text": format!("[reaction] {emoji}"),
+        "userId": user.id,
+        "userName": user.name,
+        "username": user.username,
+        "isAdmin": user.is_admin,
+        "isButton": false,
+        "chatId": chat_id.0,
+        "messageId": incoming_id,
+    });
+    dispatch_event(state, bot, event).await
 }
 
 async fn handle_poll_answer(
@@ -767,17 +1077,17 @@ async fn handle_poll_answer(
         return Ok(());
     };
     let user = build_user(from);
-    let chat_id = ChatId(user.id);
-    let transport = TelegramTransport::new(bot, chat_id, state.min_interval, None);
-    let mut logic = state.logic.lock().await;
-    let result = logic
-        .handle_message("[poll]", user, &transport, false, None)
-        .await;
-    if let Err(error) = &result {
-        logic.record_error(&error.to_string());
-        log_structured("error", "handler.failed", serde_json::json!({"event": "poll"}));
-    }
-    result
+    let event = serde_json::json!({
+        "key": format!("poll:{}:{}", answer.poll_id.0, user.id),
+        "text": "[poll]",
+        "userId": user.id,
+        "userName": user.name,
+        "username": user.username,
+        "isAdmin": user.is_admin,
+        "isButton": false,
+        "chatId": user.id,
+    });
+    dispatch_event(state, bot, event).await
 }
 
 #[tokio::main]
@@ -808,6 +1118,7 @@ async fn run() -> BotResult<()> {
         min_interval: Duration::from_secs_f64(min_interval),
     });
     let bot = Bot::new(&token);
+    spawn_queue_workers(Arc::clone(&state), bot.clone());
     let handler = dptree::entry()
         .branch(Update::filter_message().endpoint(handle_message))
         .branch(Update::filter_callback_query().endpoint(handle_callback))
@@ -838,4 +1149,21 @@ async fn run() -> BotResult<()> {
         )
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+
+    #[test]
+    fn resp_roundtrip_and_parse() {
+        let encoded = resp_encode(&["SET", "key", "1"]);
+        assert!(encoded.starts_with(b"*3\r\n"));
+        let (value, used) = parse_resp(b"+OK\r\n", 0).unwrap().unwrap();
+        assert!(matches!(value, Resp::Simple(ref text) if text == "OK"));
+        assert_eq!(used, 5);
+        let (value, _) = parse_resp(b"$5\r\nhello\r\n", 0).unwrap().unwrap();
+        assert!(matches!(value, Resp::Bulk(Some(ref text)) if text == "hello"));
+        assert!(parse_resp(b"$3\r\nab", 0).unwrap().is_none());
+    }
 }

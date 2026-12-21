@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Logic } from "../coin_dash_mini_app/logic.js";
 import type { SendOptions, Transport, User } from "../coin_dash_mini_app/runtime.js";
+import { parseResp, respEncode } from "../coin_dash_mini_app/main.js";
 
 interface SentMessage {
   text: string;
@@ -96,6 +97,12 @@ test("admin stats, backup and segments work locally", async () => {
   assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
 });
 
+test("redis queue RESP helpers round-trip", () => {
+  assert.ok(respEncode(["SET", "key", "1"]).toString("utf8").startsWith("*3\r\n"));
+  assert.equal(parseResp(Buffer.from("+OK\r\n"))?.value, "OK");
+  assert.equal(parseResp(Buffer.from("$5\r\nhello\r\n"))?.value, "hello");
+  assert.equal(parseResp(Buffer.from("$3\r\nab")), null);
+});
 test("mini app data is validated strictly", () => {
   assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":42,"duration":15}'), 42);
   assert.equal(Logic.validateMiniAppData('{"v":1,"game":"tap","score":0,"duration":5}'), 0);

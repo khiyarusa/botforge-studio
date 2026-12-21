@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Logic } from "../bot-2d_sprite_game/logic.js";
 import type { SendOptions, Transport, User } from "../bot-2d_sprite_game/runtime.js";
+import { parseResp, respEncode } from "../bot-2d_sprite_game/main.js";
 
 interface SentMessage {
   text: string;
@@ -96,6 +97,12 @@ test("admin stats, backup and segments work locally", async () => {
   assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
 });
 
+test("redis queue RESP helpers round-trip", () => {
+  assert.ok(respEncode(["SET", "key", "1"]).toString("utf8").startsWith("*3\r\n"));
+  assert.equal(parseResp(Buffer.from("+OK\r\n"))?.value, "OK");
+  assert.equal(parseResp(Buffer.from("$5\r\nhello\r\n"))?.value, "hello");
+  assert.equal(parseResp(Buffer.from("$3\r\nab")), null);
+});
 
 test("event 1_evt_play", async () => {
   const logic = new Logic();

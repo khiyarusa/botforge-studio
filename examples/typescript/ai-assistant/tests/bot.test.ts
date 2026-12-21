@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Logic } from "../ai_assistant/logic.js";
 import type { SendOptions, Transport, User } from "../ai_assistant/runtime.js";
+import { parseResp, respEncode } from "../ai_assistant/main.js";
 process.env["BOTFORGE_OFFLINE"] = "1";
 
 interface SentMessage {
@@ -97,6 +98,12 @@ test("admin stats, backup and segments work locally", async () => {
   assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
 });
 
+test("redis queue RESP helpers round-trip", () => {
+  assert.ok(respEncode(["SET", "key", "1"]).toString("utf8").startsWith("*3\r\n"));
+  assert.equal(parseResp(Buffer.from("+OK\r\n"))?.value, "OK");
+  assert.equal(parseResp(Buffer.from("$5\r\nhello\r\n"))?.value, "hello");
+  assert.equal(parseResp(Buffer.from("$3\r\nab")), null);
+});
 
 test("external services fail safely offline", async () => {
   const logic = new Logic();

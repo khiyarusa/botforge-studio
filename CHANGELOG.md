@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **مرحله ۱۹ — کارایی افراطی و مقیاس:**
+  - تقسیم باندل فرانت‌اند با `manualChunks` (Blockly/React/locales) و کاهش ورودی اصلی از ~۳۹۲KB به ~۸۰KB gzip؛ اسکریپت `scripts/bench/check_frontend_budgets.mjs` با بودجه‌های JS/CSS و اجرای آن در CI بعد از build.
+  - کش خروجی افزایشی در `botforge-core` (`cached_generate` بر اساس زبان+گزینه‌ها+IR، حداکثر ۳۲ ورودی، شمارنده hit/miss، `clear_export_cache`) و تست invalidation؛ بنچمارک CLI برای welcome و پروژه ۱٬۲۰۱ بلوکی در هر سه زبان با `--large --assert-budget` در CI و آپلود artifact `benchmark-results`.
+  - تست کارایی ویرایشگر ۱۰٬۰۰۰ بلوکی + ثبت اعداد ۵٬۰۰۰/۱۰٬۰۰۰ بلوک، ۲۰٬۰۰۰ بررسی سوکت، سوکت/فایل، شروع و حافظه ربات‌های Python/TS/Rust و باندل‌ها در `BENCHMARKS.md` و `docs/12-performance-and-ci.md`.
+  - صف Redis اختیاری در ربات‌های تولیدشده هر سه زبان (`BOTFORGE_REDIS_URL`, `BOTFORGE_WORKERS` ۱ تا ۳۲): کلاینت خالص RESP بدون وابستگی جدید (پشتیبانی AUTH/SELECT/رمز)، حذف تکراری با `SET NX EX 86400`، صف FIFO با `RPUSH`/`LPOP`، worker برای رویدادهای پیام/دکمه/واکنش/نظرسنجی/زمان‌بندی، لاگ ساخت‌یافته و fallback مستقیم در نبود/قطعی Redis؛ تست RESP در تست‌های تولیدی TS/Python/Rust و تست E2E محلی با سرور RESP ساختگی؛ سرویس `redis:7-alpine` با healthcheck و `BOTFORGE_WORKERS=2` در `docker-compose.yml` تولیدشده.
+  - مستندات `docs/12-performance-and-ci.md`, `docs/17-data-and-scale.md`, `BENCHMARKS.md`, README/fa، DECISIONS و PROGRESS؛ تست‌های جدید ۱۰٬۰۰۰ بلوکی/کش/Redis؛ مجموع ۱۷۳ تست TS و ۵۹ تست Rust محلی (پس از افزودن تست‌ها).
 - **مرحله ۱۸ — استقرار و مشاهده‌پذیری:**
   - جادوگر **Deploy** در هدر ویرایشگر (`DeployDialog`) برای هدف‌های محلی، Docker، VPS (systemd) و PaaS (Render/Railway/Fly) با انتخاب زبان و پولینگ/وب‌هوک؛ اعتبارسنجی پورت/دامنه و پیش‌نمایش فایل‌ها؛ فرمان Tauri و هسته `generate_deploy_bundle` با تولید `DEPLOY.md` دوزبانه، `deploy/env.production.example` فقط جای‌نگهدار، `deploy/manifest.json`، `deploy/backup.sh`، اسکریپت‌های محلی، `Dockerfile`/`docker-compose.yml`/`.dockerignore`، `botforge.service`/`install.sh`/`Caddyfile.example` و قالب‌های `render.yaml`/`railway.json`/`fly.toml`؛ پورت/healthcheck سلامت بر اساس پولینگ/وب‌هوک.
   - جادوگر توکن/وب‌هوک با بررسی زنده `getMe`، `getWebhookInfo`، `setWebhook` اختیاری و بررسی `/health`؛ توکن و رمز فقط در حافظه می‌مانند و هرگز در پروژه، `localStorage`، خروجی، لاگ یا تست ذخیره نمی‌شوند (تست UI بررسی می‌کند).

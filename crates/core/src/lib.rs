@@ -3,7 +3,9 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 use botforge_codegen_python::ExportFile;
 use botforge_export_common::deploy::{append_deploy_files, DeployOptions};
@@ -34,17 +36,80 @@ pub fn validate_project_json(ir_json: &str) -> String {
 /// project never reaches export. The response is a JSON object with either
 /// files or structured validation diagnostics.
 pub fn generate_python_export(ir_json: &str, options_json: &str) -> String {
-    botforge_codegen_python::generate_json(ir_json, options_json)
+    cached_generate("python", ir_json, options_json, || {
+        botforge_codegen_python::generate_json(ir_json, options_json)
+    })
 }
 
 /// Generates a TypeScript/grammY export from IR JSON and option JSON.
 pub fn generate_typescript_export(ir_json: &str, options_json: &str) -> String {
-    botforge_codegen_typescript::generate_json(ir_json, options_json)
+    cached_generate("typescript", ir_json, options_json, || {
+        botforge_codegen_typescript::generate_json(ir_json, options_json)
+    })
 }
 
 /// Generates a Rust/teloxide export from IR JSON and option JSON.
 pub fn generate_rust_export(ir_json: &str, options_json: &str) -> String {
-    botforge_codegen_rust::generate_json(ir_json, options_json)
+    cached_generate("rust", ir_json, options_json, || {
+        botforge_codegen_rust::generate_json(ir_json, options_json)
+    })
+}
+
+struct ExportCache {
+    entries: Mutex<HashMap<String, String>>,
+    hits: AtomicU64,
+    misses: AtomicU64,
+}
+
+fn export_cache() -> &'static ExportCache {
+    static CACHE: OnceLock<ExportCache> = OnceLock::new();
+    CACHE.get_or_init(|| ExportCache {
+        entries: Mutex::new(HashMap::new()),
+        hits: AtomicU64::new(0),
+        misses: AtomicU64::new(0),
+    })
+}
+
+/// Clears the content-hash export cache (used by tests and benchmarks).
+pub fn clear_export_cache() {
+    let cache = export_cache();
+    if let Ok(mut entries) = cache.entries.lock() {
+        entries.clear();
+    }
+    cache.hits.store(0, Ordering::Relaxed);
+    cache.misses.store(0, Ordering::Relaxed);
+}
+
+/// Returns `(hits, misses)` for the in-process incremental export cache.
+pub fn export_cache_counters() -> (u64, u64) {
+    let cache = export_cache();
+    (
+        cache.hits.load(Ordering::Relaxed),
+        cache.misses.load(Ordering::Relaxed),
+    )
+}
+
+fn cached_generate<F>(language: &str, ir_json: &str, options_json: &str, generate: F) -> String
+where
+    F: FnOnce() -> String,
+{
+    let key = format!("{language}\0{options_json}\0{ir_json}");
+    let cache = export_cache();
+    if let Ok(entries) = cache.entries.lock() {
+        if let Some(cached) = entries.get(&key) {
+            cache.hits.fetch_add(1, Ordering::Relaxed);
+            return cached.clone();
+        }
+    }
+    cache.misses.fetch_add(1, Ordering::Relaxed);
+    let result = generate();
+    if let Ok(mut entries) = cache.entries.lock() {
+        if entries.len() >= 32 {
+            entries.clear();
+        }
+        entries.insert(key, result.clone());
+    }
+    result
 }
 
 /// Generates a complete deployment bundle: the normal language export plus
@@ -439,5 +504,38 @@ mod tests {
                 .unwrap();
         assert_eq!(bad["ok"], Value::Bool(false));
         assert_eq!(bad["error"], "unsupported-language");
+    }
+
+    #[test]
+    fn incremental_export_cache_hits_unchanged_projects_and_invalidates_on_change() {
+        use std::cell::Cell;
+        let calls = Cell::new(0);
+        let ir = "unique-cache-ir";
+        let first = cached_generate("cache-test-lang", ir, "options-a", || {
+            calls.set(calls.get() + 1);
+            "exported-a".to_string()
+        });
+        let second = cached_generate("cache-test-lang", ir, "options-a", || {
+            calls.set(calls.get() + 1);
+            "should-not-run".to_string()
+        });
+        assert_eq!(first, second);
+        assert_eq!(calls.get(), 1);
+        let changed = cached_generate("cache-test-lang", ir, "options-b", || {
+            calls.set(calls.get() + 1);
+            "exported-b".to_string()
+        });
+        assert_eq!(changed, "exported-b");
+        assert_eq!(calls.get(), 2);
+        clear_export_cache();
+        let after_clear = cached_generate("cache-test-lang", ir, "options-a", || {
+            calls.set(calls.get() + 1);
+            "exported-a-again".to_string()
+        });
+        assert_eq!(after_clear, "exported-a-again");
+        assert_eq!(calls.get(), 3);
+        let a = generate_python_export(VALID_WELCOME, "{}");
+        let b = generate_python_export(VALID_WELCOME, "{}");
+        assert_eq!(a, b);
     }
 }

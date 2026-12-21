@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Logic } from "../shop_store/logic.js";
 import { Database } from "../shop_store/database.js";
 import type { SendOptions, Transport, User } from "../shop_store/runtime.js";
+import { parseResp, respEncode } from "../shop_store/main.js";
 
 process.env["BOTFORGE_DB_PATH"] = ":memory:";
 
@@ -99,6 +100,12 @@ test("admin stats, backup and segments work locally", async () => {
   assert.ok(!backup.includes("ABCDEFGHIJKLMNOPQRSTUV"));
 });
 
+test("redis queue RESP helpers round-trip", () => {
+  assert.ok(respEncode(["SET", "key", "1"]).toString("utf8").startsWith("*3\r\n"));
+  assert.equal(parseResp(Buffer.from("+OK\r\n"))?.value, "OK");
+  assert.equal(parseResp(Buffer.from("$5\r\nhello\r\n"))?.value, "hello");
+  assert.equal(parseResp(Buffer.from("$3\r\nab")), null);
+});
 
 test("database data store", () => {
   const db = new Database(":memory:");

@@ -10,6 +10,7 @@ if str(ROOT) not in sys.path:
 
 from json_automation.logic import Logic
 from json_automation.runtime import User
+from json_automation.main import _resp_encode, _resp_parse
 
 
 class FakeTelegramTransport:
@@ -63,6 +64,11 @@ class BotLogicTests(unittest.IsolatedAsyncioTestCase):
     def test_project_logic_starts(self) -> None:
         logic = Logic()
         self.assertIsNotNone(logic)
+
+    def test_redis_queue_resp_helpers(self) -> None:
+        self.assertTrue(_resp_encode(["SET", "key", "1"]).startswith(b"*3\r\n"))
+        self.assertEqual(_resp_parse(b"+OK\r\n")[0], "OK")
+        self.assertEqual(_resp_parse(b"$5\r\nhello\r\n")[0], "hello")
 
     async def test_admin_stats_backup_and_segments(self) -> None:
         logic = Logic()

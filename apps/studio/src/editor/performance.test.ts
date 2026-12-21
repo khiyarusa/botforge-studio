@@ -137,4 +137,31 @@ describe("large workspace performance", () => {
       workspace.dispose();
     }
   });
+
+  it("loads and saves 10,000 blocks within the generous stage 19 budget", () => {
+    setBlocklyBlockMessages(en as Messages);
+    setBlocklyLocale("en");
+    registerBotForgeBlocks();
+    const workspace = new Blockly.Workspace();
+    const count = 10000;
+    try {
+      const loadStart = performance.now();
+      Blockly.serialization.workspaces.load(largeWorkspaceState(count), workspace);
+      const loadMs = performance.now() - loadStart;
+      expect(workspace.getAllBlocks(false)).toHaveLength(count);
+      const saveStart = performance.now();
+      const saved = Blockly.serialization.workspaces.save(workspace) as {
+        blocks: { blocks: unknown[] };
+      };
+      const saveMs = performance.now() - saveStart;
+      expect(saved.blocks.blocks).toHaveLength(count);
+      console.info(
+        `[benchmark] ${count} blocks: load ${loadMs.toFixed(1)} ms, save ${saveMs.toFixed(1)} ms`,
+      );
+      expect(loadMs).toBeLessThan(10000);
+      expect(saveMs).toBeLessThan(6000);
+    } finally {
+      workspace.dispose();
+    }
+  });
 });

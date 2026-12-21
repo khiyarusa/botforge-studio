@@ -305,6 +305,8 @@ fn compose_yaml(
     out.push_str("    env_file:\n      - .env\n");
     out.push_str("    environment:\n");
     out.push_str("      BOTFORGE_ADMIN_HOST: \"0.0.0.0\"\n");
+    out.push_str("      BOTFORGE_REDIS_URL: \"redis://redis:6379/0\"\n");
+    out.push_str("      BOTFORGE_WORKERS: \"2\"\n");
     if options.transport == TransportMode::Webhook {
         out.push_str(&format!("      PORT: \"{}\"\n", deploy.port));
     } else {
@@ -314,6 +316,10 @@ fn compose_yaml(
         ));
         out.push_str(&format!("      PORT: \"{}\"\n", deploy.admin_port));
     }
+    if crate::database::database_enabled(ir) {
+        out.push_str("      BOTFORGE_DB_PATH: \"/data/botforge.db\"\n");
+    }
+    out.push_str("    depends_on:\n      redis:\n        condition: service_healthy\n");
     out.push_str("    ports:\n");
     if options.transport == TransportMode::Webhook {
         out.push_str(&format!("      - \"{}:{}\"\n", deploy.port, deploy.port));
@@ -325,15 +331,15 @@ fn compose_yaml(
     }
     if crate::database::database_enabled(ir) {
         out.push_str("    volumes:\n      - botforge-data:/data\n");
-        out.push_str("    environment:\n");
-        out.push_str("      BOTFORGE_DB_PATH: \"/data/botforge.db\"\n");
     }
     out.push_str(&format!(
         "    healthcheck:\n      test: {}\n      interval: 30s\n      timeout: 5s\n      retries: 3\n",
         docker_health_command(language, health_port(deploy, options))
     ));
+    out.push_str("  redis:\n    image: redis:7-alpine\n    restart: unless-stopped\n    command: [\"redis-server\", \"--save\", \"60\", \"1\", \"--appendonly\", \"yes\"]\n    volumes:\n      - botforge-redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 15s\n      timeout: 3s\n      retries: 5\n");
+    out.push_str("volumes:\n  botforge-redis:\n");
     if crate::database::database_enabled(ir) {
-        out.push_str("volumes:\n  botforge-data:\n");
+        out.push_str("  botforge-data:\n");
     }
     out
 }
@@ -522,6 +528,11 @@ fn env_production_example(
     out.push_str("BOTFORGE_MIN_SEND_INTERVAL=0.05\n");
     out.push_str("# Set a long random token to enable /metrics, /admin and /admin/api/*.\n");
     out.push_str("BOTFORGE_ADMIN_TOKEN=replace-me-with-a-long-random-token\n");
+    out.push_str(
+        "# Optional Redis queue for horizontal workers (for example redis://redis:6379/0).\n",
+    );
+    out.push_str("BOTFORGE_REDIS_URL=\n");
+    out.push_str("BOTFORGE_WORKERS=1\n");
     out.push_str("BOTFORGE_ADMIN_HOST=0.0.0.0\n");
     out.push_str(&format!("PORT={}\n", deploy.port));
     if options.transport == TransportMode::Webhook {
@@ -740,6 +751,8 @@ mod tests {
         let compose = &files["docker-compose.yml"];
         assert!(compose.contains("env_file"));
         assert!(compose.contains("healthcheck"));
+        assert!(compose.contains("redis:7-alpine"));
+        assert!(compose.contains("BOTFORGE_REDIS_URL"));
         assert!(files["deploy/manifest.json"].contains("\"healthPath\":\"/health\""));
         assert!(files["DEPLOY.md"].contains("Safety first"));
         assert!(files["DEPLOY.md"].contains("راهنمای فارسی"));
