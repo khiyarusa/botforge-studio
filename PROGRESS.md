@@ -845,5 +845,14 @@
 - فاز محلی: ۵٬۰۰۰ ورودی deep fuzz ✅ (۳۰۰ پیش‌فرض در تست عادی؛ ۱۰۰٬۰۰۰ در nightly).
 - اسکن سکرت محلی ✅ — صفر مورد.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI.
+### شاهد CI (commit `d0ce306`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50751510276](https://github.com/khiyarusa/botforge-studio/actions/runs/50751510276)
+  - Docs and repository checks ✅ + `repo_audit.mjs --check` ✅ (TODO/لایسنس/سکرت)
+  - Format, lint, typecheck, test and build (Node) ✅ — ۱۸۴ تست TS (Vitest 5.1.2، صفر آسیب‌پذیری) + بودجه فرانت‌اند + اسکرین‌شات‌های EN/FA RTL با Chromium و آپلود artifact
+  - Rust format, clippy and tests ✅ — ۶۰ تست Rust + export budget/benchmark
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50751510224](https://github.com/khiyarusa/botforge-studio/actions/runs/50751510224)؛ نصب‌کننده NSIS و تست نصب تمیز سبز شد.
+- Nightly fuzz workflow (`.github/workflows/nightly-fuzz.yml`) اضافه شد (اجرای زمان‌بندی‌شده ۱۰۰٬۰۰۰ ورودی؛ در push اجرا نمی‌شود).
+
+### عمداً به مرحله بعد ماند
+- اجرای واقعی nightly fuzz روی ۱۰۰٬۰۰۰ ورودی در GitHub Actions فقط با زمان‌بندی/دستی اجرا می‌شود (به‌صورت محلی ۵٬۰۰۰ ورودی و تست‌های عادی ۳۰۰ ورودی سبز شدند)، تست‌های pixel-diff تصویری (به‌جای assert محتوا/RTL/حجم PNG) و بنچمارک شروع سرد GUI ویندوز → مراحل بعد/چرخه‌های بعدی.
