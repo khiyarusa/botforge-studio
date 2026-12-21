@@ -620,3 +620,28 @@
 ### عمداً به مرحله بعد ماند
 - امضای کد تجاری (نیازمند گواهی/سکرت واقعی خارج از مخزن)، نصب‌کننده perMachine/ARM64 و انتشار تگ `v1.0.0` واقعی در GitHub Releases (ورک‌فلوی `release.yml` آماده است و با تگ/دستی اجرا می‌شود) → بعد از دریافت گواهی/تأیید انتشار.
 - پک‌های توسعه، جامعه/بازارچه، هم‌خلبان AI، مینی‌اپ، استقرار و بهینه‌سازی باندل → مراحل ۱۴ تا ۱۹.
+
+## مرحله ۱۴ — پک‌های توسعه
+
+### کارهای انجام‌شده
+- **بلوک‌های بومی پک‌ها:** ۱۱ بلوک جدید (مجموع ۱۰۱) در دسته‌های جدید `discord`, `automation`, `game2d` در Rust IR، کاتالوگ TS، `fixtures/ir/block-types.json`، localeها، شبیه‌ساز و هر سه تولیدکننده. پک دیسکورد `discord_webhook`/`discord_embed` با وب‌هوک `.env` (`webhook_env` و اعتبارسنجی نام متغیر)؛ پک اتوماسیون `json_get`/`json_make`؛ پک دوبعدی `scene_set_background`, `sprite_create`, `sprite_move`, `sprite_touching`, `sprite_position`, `scene_add_score`, `scene_score`.
+- **شبیه‌ساز و UI:** `SceneState` (پس‌زمینه، شخصیت‌ها، برخورد AABB، امتیاز) در `SimulatorState`/`SimulationStep`، بخش صحنه دوبعدی در پنل شبیه‌ساز، شبیه‌سازی Discord/JSON/بازی و تست‌های سناریویی؛ رنگ‌های جدید خانواده بلوک در `@botforge/ui` و توکن‌های CSS (۱۷ خانواده، کنتراست AA در دو تم).
+- **قالب‌ها و نمونه‌ها:** `fixtures/templates/{discord-alerts,automation-demo,game2d-demo}.json`، ثبت در TemplatesView و localeها؛ نمونه‌های طلایی در `examples/{python,typescript,rust}/` و افزودن آن‌ها به CI و تست‌های هم‌گامی سه تولیدکننده.
+- **سیستم افزونه امن:** `packages/blocks/src/plugins.ts` با `BUILTIN_PACKS`, `validatePluginManifest`, `pluginBlockDefinitions`, `pluginLocaleEntries`؛ مانیفست `botforge.plugin.v1` فقط ماکرو statement اعلامی؛ بررسی کامل فرمت/ID/بلوک تکراری/سوکت/ارجاع/بلوک خطرناک/محدودیت اندازه در برابر null/عدد/آرایه/JSON خراب بدون پرتاب استثنا. ثبت/نصب در `apps/studio/src/packs/registry.ts` با `localStorage` و اعتبارسنجی مجدد؛ گسترش ماکرو و rewiring در `packs/macro.ts`؛ ادغام در `project-file.ts` و `EditorView.tsx` (Blockly/جعبه‌ابزار/جست‌وجو/IR گسترش‌یافته برای اعتبارسنجی/شبیه‌ساز/خروجی) و دیالوگ `PackManagerDialog` در پنل Advanced با نمایش پک‌های داخلی، نصب/حذف افزونه، بارگذاری مثال و خطاهای ساده.
+- **مستندات:** `docs/15-plugin-system.md` با راهنمای کامل ساخت افزونه و مثال JSON قابل نصب، `docs/26-extension-packs.md`، `docs/03-block-catalog.md` برای ۱۰۱ بلوک، `README.md`, `README.fa.md`, `examples/README.md`, `CHANGELOG.md` و `DECISIONS.md`.
+- **تست‌ها:** `packs.test.ts` (اعتبارسنجی/رد ۱۵ نوع افزونه خراب/ذخیره‌سازی/گسترش ماکرو/مانیفست خراب)، `packs-ui.test.tsx` (نصب مثال، جست‌وجوی بلوک سفارشی، ذخیره workspace، خطای JSON خراب)، تست شبیه‌ساز سه پک و به‌روزرسانی تست‌های قالب/Blockly/کاتالوگ/توکن.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۱۳۸ تست TS پاس (۱۲۸ `apps/studio` شامل ۶ تست افزونه، ۲ تست UI مدیر پک و ۱ تست شبیه‌ساز پک‌ها؛ ۶ `@botforge/ui`؛ ۴ `@botforge/blocks`).
+- `pnpm build` ✅
+- `cargo fmt --all -- --check` ✅
+- `cargo clippy -p botforge-core -p botforge-ir -p botforge-export-common -p botforge-codegen-python -p botforge-codegen-typescript -p botforge-codegen-rust --all-targets -- -D warnings` ✅
+- `cargo test` کریت‌های هسته ✅ — ۴۶ تست Rust پاس (شامل تولید/اعتبار همه قالب‌های جدید پک در سه زبان).
+- نمونه‌های طلایی جدید `discord-alerts`, `automation-demo`, `game2d-demo` در Python/TypeScript/Rust (تست‌های ۵+۳+۲ هر زبان) ✅.
+- اسکن سکرت محلی ✅ — چیزی یافت نشد؛ فقط `.env.example` با جای‌نگهدار.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI.

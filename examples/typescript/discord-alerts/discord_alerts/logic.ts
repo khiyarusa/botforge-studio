@@ -1,0 +1,438 @@
+import type { IncomingMessage, Transport, User } from "./runtime.js"
+
+// Bot logic generated from BotForge Studio IR. Edit it freely.
+export class Logic {
+  private apiOk = false;
+  private apiStatus = 0;
+  private apiResponse = "";
+  private apiError = "";
+  private rssLatest = "";
+  private lastExternalAt = 0;
+  variables: Record<string, number> = {};
+  tables: Record<string, string> = {};
+  private currentUser: User = { id: 0, name: "", username: "", isAdmin: false };
+  private incoming: IncomingMessage = { id: "", text: "", sender: this.currentUser };
+  private messageCounter = 0;
+  private setExternalResult(ok: boolean, status: number, response: string, error: string): void {
+    this.apiOk = ok;
+    this.apiStatus = status;
+    this.apiResponse = response;
+    this.apiError = error;
+  }
+
+  private async externalHttp(
+    method: string,
+    url: string,
+    body = "",
+    headersText = "",
+    bearerEnv = "none",
+  ): Promise<{ ok: boolean; status: number; response: string; error: string }> {
+    if ((process.env["BOTFORGE_OFFLINE"] ?? "").trim() === "1") {
+      return {
+        ok: false,
+        status: 0,
+        response: "",
+        error: "Offline mode is on. Turn off BOTFORGE_OFFLINE in .env to call external services.",
+      };
+    }
+    const minInterval = Number(process.env["BOTFORGE_EXTERNAL_MIN_INTERVAL"] ?? "0.25");
+    const interval = Number.isFinite(minInterval) ? Math.max(0, minInterval) : 0.25;
+    const now = Date.now();
+    if (this.lastExternalAt > 0 && now - this.lastExternalAt < interval * 1000) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, interval * 1000 - (now - this.lastExternalAt)),
+      );
+    }
+    this.lastExternalAt = Date.now();
+    const headers: Record<string, string> = {};
+    for (const rawLine of headersText.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.toLowerCase() === "none") continue;
+      const index = line.indexOf(":");
+      if (index <= 0) continue;
+      headers[line.slice(0, index).trim()] = line.slice(index + 1).trim();
+    }
+    const authEnv = bearerEnv.trim();
+    if (authEnv && authEnv.toLowerCase() !== "none") {
+      const token = (process.env[authEnv] ?? "").trim();
+      if (!token || token.startsWith("replace-me")) {
+        return { ok: false, status: 0, response: "", error: `Missing API key. Set ${authEnv} in .env.` };
+      }
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    const normalizedMethod = method.toUpperCase();
+    const hasBody = normalizedMethod !== "GET" && normalizedMethod !== "HEAD" && body.length > 0;
+    if (
+      hasBody &&
+      !Object.keys(headers).some((name) => name.toLowerCase() === "content-type")
+    ) {
+      headers["Content-Type"] = "application/json";
+    }
+    let lastStatus = 0;
+    const lastError = "Could not reach the service. Check your internet connection and the URL.";
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(url, {
+          method: normalizedMethod,
+          headers,
+          ...(hasBody ? { body } : {}),
+          signal: controller.signal,
+        });
+        lastStatus = response.status;
+        const text = (await response.text()).slice(0, 50000);
+        if (response.status >= 200 && response.status < 300) {
+          return { ok: true, status: response.status, response: text, error: "" };
+        }
+        if ((lastStatus === 429 || lastStatus >= 500) && attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          continue;
+        }
+        if (lastStatus === 401 || lastStatus === 403) {
+          const keyName = authEnv && authEnv.toLowerCase() !== "none" ? authEnv : "API_KEY";
+          return {
+            ok: false,
+            status: lastStatus,
+            response: "",
+            error: `The service rejected the key. Check ${keyName} in .env.`,
+          };
+        }
+        if (lastStatus === 404) {
+          return { ok: false, status: lastStatus, response: "", error: "The service address was not found. Check the URL." };
+        }
+        if (lastStatus === 429) {
+          return { ok: false, status: lastStatus, response: "", error: "The service is busy right now. Please try again shortly." };
+        }
+        if (lastStatus >= 500) {
+          return { ok: false, status: lastStatus, response: "", error: "The service is temporarily unavailable. Please try again shortly." };
+        }
+        return { ok: false, status: lastStatus, response: "", error: `The service returned status ${lastStatus}.` };
+      } catch {
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          continue;
+        }
+        return { ok: false, status: lastStatus, response: "", error: lastError };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return { ok: false, status: lastStatus, response: "", error: lastError };
+  }
+
+  private async apiCall(
+    method: string,
+    url: string,
+    body = "",
+    headers = "",
+    authEnv = "none",
+  ): Promise<void> {
+    const result = await this.externalHttp(method.toUpperCase(), url, body, headers, authEnv);
+    this.setExternalResult(result.ok, result.status, result.response, result.error);
+  }
+
+  private async aiCall(kind: string, text: string, model: string, option = ""): Promise<string> {
+    const firstLabel = option.split(",")[0]?.trim() ?? "";
+    let fallback = "";
+    let prompt = text;
+    if (kind === "chat") {
+      fallback = "";
+      prompt = text;
+    } else if (kind === "summarize") {
+      fallback = text;
+      prompt = `Summarize in at most ${option} words. Reply with only the summary:\n${text}`;
+    } else if (kind === "translate") {
+      fallback = text;
+      prompt = `Translate to ${option}. Reply with only the translation:\n${text}`;
+    } else {
+      fallback = firstLabel || "unknown";
+      prompt = `Classify into one of these labels: ${option}. Reply with only the label:\n${text}`;
+    }
+    const apiKey = (process.env["BOTFORGE_AI_API_KEY"] ?? "").trim();
+    if (!apiKey || apiKey.startsWith("replace-me")) {
+      this.setExternalResult(
+        false,
+        0,
+        fallback,
+        "AI is not configured. Add BOTFORGE_AI_API_KEY to .env.",
+      );
+      return fallback;
+    }
+    const baseUrl = (
+      (process.env["BOTFORGE_AI_BASE_URL"] ?? "").trim() || "https://api.openai.com/v1"
+    ).replace(/\/+$/, "");
+    const payload = JSON.stringify({
+      model: model || "gpt-4o-mini",
+      messages: [
+        { role: "system", content: "You are a helpful assistant for a Telegram bot." },
+        { role: "user", content: prompt },
+      ],
+      temperature: 0,
+    });
+    const result = await this.externalHttp(
+      "POST",
+      `${baseUrl}/chat/completions`,
+      payload,
+      "Accept: application/json",
+      "BOTFORGE_AI_API_KEY",
+    );
+    if (!result.ok) {
+      this.setExternalResult(false, result.status, fallback, result.error);
+      return fallback;
+    }
+    try {
+      const parsed = JSON.parse(result.response) as {
+        choices?: Array<{ message?: { content?: unknown } }>;
+      };
+      const content = parsed.choices?.[0]?.message?.content;
+      if (typeof content !== "string") {
+        throw new Error("Unexpected AI response");
+      }
+      const trimmed = content.trim();
+      this.setExternalResult(true, result.status, trimmed, "");
+      return trimmed;
+    } catch {
+      this.setExternalResult(
+        false,
+        result.status,
+        fallback,
+        "AI returned an unexpected answer. Try again.",
+      );
+      return fallback;
+    }
+  }
+
+  private async sendEmail(to: string, subject: string, bodyText: string): Promise<void> {
+    const apiKey = (process.env["BOTFORGE_EMAIL_API_KEY"] ?? "").trim();
+    if (!apiKey || apiKey.startsWith("replace-me")) {
+      this.setExternalResult(
+        false,
+        0,
+        "",
+        "Email is not configured. Add BOTFORGE_EMAIL_API_KEY to .env.",
+      );
+      return;
+    }
+    const sender = (process.env["BOTFORGE_EMAIL_FROM"] ?? "").trim() || "bot@example.com";
+    const apiUrl =
+      (process.env["BOTFORGE_EMAIL_API_URL"] ?? "").trim() || "https://api.resend.com/emails";
+    const payload = JSON.stringify({ from: sender, to, subject, text: bodyText });
+    const result = await this.externalHttp(
+      "POST",
+      apiUrl,
+      payload,
+      "Accept: application/json",
+      "BOTFORGE_EMAIL_API_KEY",
+    );
+    this.setExternalResult(result.ok, result.status, result.response, result.error);
+  }
+
+  private async rssFetch(url: string): Promise<void> {
+    const result = await this.externalHttp(
+      "GET",
+      url,
+      "",
+      "Accept: application/rss+xml, application/xml, text/xml",
+      "none",
+    );
+    this.setExternalResult(result.ok, result.status, result.response, result.error);
+    if (!result.ok) {
+      this.rssLatest = "";
+      return;
+    }
+    const match = result.response.match(
+      /<(?:item|entry)[^>]*>[\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/i,
+    );
+    if (!match?.[1]) {
+      this.rssLatest = "";
+      return;
+    }
+    this.rssLatest = match[1]
+      .trim()
+      .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+  }
+
+
+  async handleMessage(
+    text: string,
+    user: User,
+    transport: Transport,
+    options: { isButton?: boolean } = {},
+  ): Promise<void> {
+    const isButton = options.isButton === true;
+    this.messageCounter += 1;
+    this.currentUser = user;
+    this.incoming = {
+      id: `msg-${this.messageCounter}`,
+      text,
+      sender: user,
+    };
+    const stripped = text.trim();
+    const command = stripped.length > 0 ? (stripped.split(/\s+/)[0] ?? "") : "";
+    if (!isButton && command === "/start") {
+      await this.run_b_start_send(transport);
+    }
+    if (!isButton && command === "/notify") {
+      await this.run_b_notify_send(transport);
+    }
+    if (!isButton && command === "/embed") {
+      await this.run_b_embed_send(transport);
+    }
+  }
+
+  private async run_b_start_send(transport: Transport): Promise<void> {
+    void transport;
+    await transport.sendMessage(this.value_b_start_text());
+  }
+
+  private value_b_start_text(): string {
+    return "Discord pack ready. Use /notify to send a webhook message or /embed for a pretty embed.";
+  }
+
+  private async run_b_notify_send(transport: Transport): Promise<void> {
+    void transport;
+    const discordText = this.value_b_notify_text();
+    const discordUrl = (process.env["DISCORD_WEBHOOK_URL"] ?? "").trim();
+    if (!discordUrl || discordUrl.includes("replace-me")) {
+      this.setExternalResult(false, 0, "", "Discord webhook is not configured. Add DISCORD_WEBHOOK_URL to .env.");
+    } else {
+      await this.apiCall("POST", discordUrl, JSON.stringify({ content: String(discordText) }), "Accept: application/json", "none");
+    }
+    await this.run_b_notify_ok_if(transport);
+  }
+
+  private value_b_notify_text(): string {
+    return "Notification from BotForge blocks!";
+  }
+
+  private async run_b_notify_ok_if(transport: Transport): Promise<void> {
+    void transport;
+    if (this.value_b_notify_ok()) {
+      await this.run_b_notify_send_ok(transport);
+    }
+    await this.run_b_notify_fail_if(transport);
+  }
+
+  private value_b_notify_ok(): boolean {
+    return this.apiOk;
+  }
+
+  private async run_b_notify_send_ok(transport: Transport): Promise<void> {
+    void transport;
+    await transport.sendMessage(this.value_b_notify_reply());
+  }
+
+  private value_b_notify_reply(): string {
+    return this.apiResponse;
+  }
+
+  private async run_b_notify_fail_if(transport: Transport): Promise<void> {
+    void transport;
+    if (this.value_b_notify_fail_not()) {
+      await this.run_b_notify_send_fail(transport);
+    }
+  }
+
+  private value_b_notify_fail_not(): boolean {
+    return !(this.value_b_notify_ok_2());
+  }
+
+  private value_b_notify_ok_2(): boolean {
+    return this.apiOk;
+  }
+
+  private async run_b_notify_send_fail(transport: Transport): Promise<void> {
+    void transport;
+    await transport.sendMessage(this.value_b_notify_fail_text());
+  }
+
+  private value_b_notify_fail_text(): string {
+    return String(this.value_b_notify_fail_prefix()) + String(this.value_b_notify_error());
+  }
+
+  private value_b_notify_error(): string {
+    return this.apiError;
+  }
+
+  private async run_b_embed_send(transport: Transport): Promise<void> {
+    void transport;
+    const discordTitle = this.value_b_embed_title();
+    const discordDescription = this.value_b_embed_desc();
+    const discordUrl = (process.env["DISCORD_WEBHOOK_URL"] ?? "").trim();
+    if (!discordUrl || discordUrl.includes("replace-me")) {
+      this.setExternalResult(false, 0, "", "Discord webhook is not configured. Add DISCORD_WEBHOOK_URL to .env.");
+    } else {
+      await this.apiCall("POST", discordUrl, JSON.stringify({ embeds: [{ title: String(discordTitle), description: String(discordDescription) }] }), "Accept: application/json", "none");
+    }
+    await this.run_b_embed_ok_if(transport);
+  }
+
+  private value_b_embed_title(): string {
+    return "BotForge Studio";
+  }
+
+  private value_b_embed_desc(): string {
+    return "This embed was built only from blocks.";
+  }
+
+  private async run_b_embed_ok_if(transport: Transport): Promise<void> {
+    void transport;
+    if (this.value_b_embed_ok()) {
+      await this.run_b_embed_send_ok(transport);
+    }
+    await this.run_b_embed_fail_if(transport);
+  }
+
+  private value_b_embed_ok(): boolean {
+    return this.apiOk;
+  }
+
+  private async run_b_embed_send_ok(transport: Transport): Promise<void> {
+    void transport;
+    await transport.sendMessage(this.value_b_embed_reply());
+  }
+
+  private value_b_embed_reply(): string {
+    return this.apiResponse;
+  }
+
+  private async run_b_embed_fail_if(transport: Transport): Promise<void> {
+    void transport;
+    if (this.value_b_embed_fail_not()) {
+      await this.run_b_embed_send_fail(transport);
+    }
+  }
+
+  private value_b_embed_fail_not(): boolean {
+    return !(this.value_b_embed_ok_2());
+  }
+
+  private value_b_embed_ok_2(): boolean {
+    return this.apiOk;
+  }
+
+  private async run_b_embed_send_fail(transport: Transport): Promise<void> {
+    void transport;
+    await transport.sendMessage(this.value_b_embed_fail_text());
+  }
+
+  private value_b_embed_fail_text(): string {
+    return String(this.value_b_embed_fail_prefix()) + String(this.value_b_embed_error());
+  }
+
+  private value_b_embed_error(): string {
+    return this.apiError;
+  }
+
+  private value_b_notify_fail_prefix(): string {
+    return "Discord could not send. ";
+  }
+
+  private value_b_embed_fail_prefix(): string {
+    return "Discord could not send. ";
+  }
+
+}

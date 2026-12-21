@@ -34,6 +34,13 @@ import {
   type LearningProgress,
 } from "./learning/progress";
 import { getLesson } from "./learning/lessons";
+import type { PluginManifest } from "@botforge/blocks";
+import {
+  installPluginText,
+  loadInstalledPlugins,
+  removeInstalledPlugin,
+  saveInstalledPlugins,
+} from "./packs/registry";
 import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
 import type { StarterSource } from "./starters";
 import { templateDatabase, templateWorkspaceState } from "./templates";
@@ -54,6 +61,9 @@ interface StudioFrameProps {
   advancedOpen: boolean;
   advancedButtonRef: RefObject<HTMLButtonElement>;
   learningProgress: LearningProgress;
+  plugins: readonly PluginManifest[];
+  onInstallPlugin: (rawText: string) => { ok: boolean; errors: string[] };
+  onRemovePlugin: (pluginId: string) => void;
   onStartLesson: (lessonId: string, projectName: string) => void;
   onContinueLesson: () => void;
   onTutorialStep: (stepIndex: number) => void;
@@ -83,6 +93,9 @@ function StudioFrame({
   advancedOpen,
   advancedButtonRef,
   learningProgress,
+  plugins,
+  onInstallPlugin,
+  onRemovePlugin,
   onStartLesson,
   onContinueLesson,
   onTutorialStep,
@@ -193,6 +206,7 @@ function StudioFrame({
             key={`${activeProject.id}:${view.session}`}
             project={activeProject}
             settings={settings}
+            plugins={plugins}
             tutorial={activeTutorial}
             onBackHome={onHome}
             onProjectSaved={onProjectSaved}
@@ -206,6 +220,9 @@ function StudioFrame({
           settings={settings}
           projectCount={projects.length}
           projectOpen={view.name === "workspace"}
+          plugins={plugins}
+          onInstallPlugin={onInstallPlugin}
+          onRemovePlugin={onRemovePlugin}
           onChange={onUpdateSettings}
           onClose={onCloseAdvanced}
           onReset={onResetSettings}
@@ -223,6 +240,7 @@ export function App() {
   const [learningProgress, setLearningProgress] = useState<LearningProgress>(() =>
     loadLearningProgress(),
   );
+  const [plugins, setPlugins] = useState<PluginManifest[]>(() => loadInstalledPlugins().plugins);
   const advancedButtonRef = useRef<HTMLButtonElement>(null);
   const wasAdvancedOpen = useRef(false);
 
@@ -262,6 +280,21 @@ export function App() {
       saveProjects(next);
       return next;
     });
+  }
+
+  function handleInstallPlugin(rawText: string) {
+    const result = installPluginText(rawText, plugins);
+    if (result.ok) {
+      setPlugins(result.plugins);
+      saveInstalledPlugins(result.plugins);
+    }
+    return { ok: result.ok, errors: result.errors };
+  }
+
+  function handleRemovePlugin(pluginId: string) {
+    const next = removeInstalledPlugin(plugins, pluginId);
+    setPlugins(next);
+    saveInstalledPlugins(next);
   }
 
   function updateLearningProgress(next: LearningProgress) {
@@ -389,6 +422,9 @@ export function App() {
         advancedOpen={advancedOpen}
         advancedButtonRef={advancedButtonRef}
         learningProgress={learningProgress}
+        plugins={plugins}
+        onInstallPlugin={handleInstallPlugin}
+        onRemovePlugin={handleRemovePlugin}
         onStartLesson={handleStartLesson}
         onContinueLesson={handleContinueLesson}
         onTutorialStep={handleTutorialStep}

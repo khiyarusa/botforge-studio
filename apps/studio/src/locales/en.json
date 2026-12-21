@@ -67,7 +67,13 @@
     "aiAssistantName": "AI assistant",
     "aiAssistantDescription": "OpenAI-compatible chat, summary, translation and classification with safe fallbacks and .env keys.",
     "apiHubName": "API hub",
-    "apiHubDescription": "Weather API, outgoing webhook, RSS news and email with friendly errors and no leaked keys."
+    "apiHubDescription": "Weather API, outgoing webhook, RSS news and email with friendly errors and no leaked keys.",
+    "discordAlertsName": "Discord alerts",
+    "discordAlertsDescription": "Send safe Discord webhook messages and embeds with the URL kept only in .env.",
+    "automationDemoName": "JSON automation",
+    "automationDemoDescription": "Read fields from JSON and build JSON objects for APIs without code.",
+    "game2dDemoName": "2D sprite game",
+    "game2dDemoDescription": "Move a hero sprite, touch a coin, add score and show its position."
   },
   "examples": {
     "eyebrow": "Play and learn",
@@ -151,7 +157,10 @@
     "games-economy": "Games & economy",
     "shop-payments": "Shop & payments",
     "internet-api": "API & internet",
-    "ai": "AI"
+    "ai": "AI",
+    "discord": "Discord",
+    "automation": "Automation & API",
+    "game2d": "2D game"
   },
   "sockets": {
     "text": "text",
@@ -735,6 +744,90 @@
         "model": "gpt-4o-mini",
         "labels": "positive, negative, question"
       }
+    },
+    "discord_webhook": {
+      "name": "Send Discord message",
+      "description": "Sends a message to a Discord channel through the webhook URL named in .env. Keys never enter the project.",
+      "sentence": "send Discord message %1 using webhook %2",
+      "defaults": {
+        "webhook_env": "DISCORD_WEBHOOK_URL"
+      }
+    },
+    "discord_embed": {
+      "name": "Send Discord embed",
+      "description": "Sends a pretty Discord embed with a title and description through the webhook named in .env.",
+      "sentence": "send Discord embed title %1 description %2 using webhook %3",
+      "defaults": {
+        "webhook_env": "DISCORD_WEBHOOK_URL"
+      }
+    },
+    "json_get": {
+      "name": "Read JSON field",
+      "description": "Reads a value from JSON text using a dotted path like user.name or items.0.title. Returns empty text if missing.",
+      "sentence": "in JSON %1 read path %2"
+    },
+    "json_make": {
+      "name": "Make JSON object",
+      "description": "Builds a JSON object with one key and a text value for APIs and webhooks.",
+      "sentence": "make JSON key %1 value %2"
+    },
+    "scene_set_background": {
+      "name": "Set scene background",
+      "description": "Sets the background color of the 2D game scene.",
+      "sentence": "set scene background %1",
+      "defaults": {
+        "color": "#fff8f2"
+      }
+    },
+    "sprite_create": {
+      "name": "Create sprite",
+      "description": "Creates or resets a 2D character with size and starting position.",
+      "sentence": "create sprite %1 size %2 × %3 at x %4 y %5",
+      "defaults": {
+        "name": "hero",
+        "width": 16,
+        "height": 16
+      }
+    },
+    "sprite_move": {
+      "name": "Move sprite",
+      "description": "Moves a 2D character by dx and dy on the scene.",
+      "sentence": "move sprite %1 by x %2 y %3",
+      "defaults": {
+        "name": "hero"
+      }
+    },
+    "sprite_touching": {
+      "name": "Sprites touching",
+      "description": "True when two sprites overlap, for collisions and collecting coins.",
+      "sentence": "sprite %1 touches sprite %2",
+      "defaults": {
+        "first": "hero",
+        "second": "coin"
+      }
+    },
+    "sprite_position": {
+      "name": "Sprite position",
+      "description": "Reads the x or y position of a 2D sprite.",
+      "sentence": "position of sprite %1 on axis %2",
+      "defaults": {
+        "name": "hero",
+        "axis": "x"
+      },
+      "options": {
+        "axisX": "x",
+        "axisY": "y"
+      }
+    },
+    "scene_add_score": {
+      "name": "Add scene score",
+      "description": "Adds points to the 2D game score.",
+      "sentence": "add %1 scene score"
+    },
+    "scene_score": {
+      "name": "Scene score",
+      "description": "Current score of the 2D game scene.",
+      "sentence": "scene score"
     }
   },
   "editor": {
@@ -1008,7 +1101,11 @@
     "apiFailed": "Failed safely",
     "apiStatus": "HTTP status",
     "apiResponse": "Reply",
-    "apiError": "Message"
+    "apiError": "Message",
+    "scene": "2D scene",
+    "sceneBackground": "Background",
+    "sceneScoreLabel": "Score",
+    "sceneEmpty": "No sprites yet."
   },
   "scenarios": {
     "title": "Scenario tests",
@@ -1230,7 +1327,10 @@
       "games-economy": "Game blocks store coins, XP, levels and lives safely. One-time and daily rewards cannot be claimed twice.",
       "shop-payments": "Shop blocks handle atomic purchases, bags, receipts and payment status so coins never go negative.",
       "internet-api": "Internet blocks call web services, RSS feeds and email. Real keys stay in .env and failures never crash the bot.",
-      "ai": "AI blocks ask an OpenAI-compatible model to chat, summarize, translate or classify. Offline fallbacks keep the bot calm."
+      "ai": "AI blocks ask an OpenAI-compatible model to chat, summarize, translate or classify. Offline fallbacks keep the bot calm.",
+      "discord": "Discord pack sends safe webhook messages using a URL saved only in .env. Failed sends give a calm error instead of crashing.",
+      "automation": "Automation & API pack reads fields from JSON and builds JSON objects, pairing with the HTTP blocks to connect services without code.",
+      "game2d": "2D game pack moves sprites on a scene, checks collisions and keeps score with the same block language."
     },
     "lessons": {
       "first-bot": {
@@ -1410,5 +1510,34 @@
     "download": "Open download page",
     "error": "Could not check for updates right now. You can open the download page manually.",
     "safe": "Updating keeps your projects and migration backups safe."
+  },
+  "packs": {
+    "open": "Packs & plugins",
+    "title": "Packs & plugins",
+    "subtitle": "Packs add new worlds with the same core. Community plugins can only add safe declarative macro blocks — no custom code runs.",
+    "close": "Close packs and plugins",
+    "done": "Done",
+    "builtinTitle": "Built-in packs",
+    "pluginTitle": "Community plugins",
+    "pluginHint": "Install a botforge.plugin.v1 JSON manifest. Broken or unsafe plugins are rejected with a plain explanation and never crash the studio.",
+    "pluginEmpty": "No community plugins installed yet.",
+    "installLabel": "Plugin JSON",
+    "installPlaceholder": "Paste a botforge.plugin.v1 JSON manifest here…",
+    "loadExample": "Load example plugin",
+    "openFile": "Open plugin file",
+    "install": "Install plugin",
+    "remove": "Remove",
+    "removeLabel": "Remove {{name}}",
+    "blocksCount": "{{count}} blocks",
+    "permissions": "Permissions: {{list}}",
+    "noPermissions": "No extra permissions",
+    "builtIn": "Built in",
+    "installed": "Plugin installed. Its blocks are now in the toolbox and search.",
+    "removed": "Plugin removed from the toolbox.",
+    "exampleLoaded": "Example plugin loaded. Press Install plugin.",
+    "emptyJson": "Paste a plugin JSON manifest or load the example first.",
+    "installFailed": "Plugin could not be installed.",
+    "errorsTitle": "Plugin was not installed",
+    "fileReadFailed": "Could not read that plugin file."
   }
 }

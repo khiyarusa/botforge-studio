@@ -20,6 +20,9 @@ export const BLOCK_CATEGORY_IDS = [
   "database",
   "games-economy",
   "shop-payments",
+  "discord",
+  "automation",
+  "game2d",
   "internet-api",
   "ai",
 ] as const;

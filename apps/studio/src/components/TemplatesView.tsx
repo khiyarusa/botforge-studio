@@ -97,6 +97,27 @@ export function TemplatesView({ onBack, onUse }: TemplatesViewProps) {
       icon: "template",
       tone: "internet-api",
     },
+    {
+      id: "discord-alerts",
+      name: t.templates.discordAlertsName,
+      description: t.templates.discordAlertsDescription,
+      icon: "sparkles",
+      tone: "discord",
+    },
+    {
+      id: "automation-demo",
+      name: t.templates.automationDemoName,
+      description: t.templates.automationDemoDescription,
+      icon: "template",
+      tone: "automation",
+    },
+    {
+      id: "game2d-demo",
+      name: t.templates.game2dDemoName,
+      description: t.templates.game2dDemoDescription,
+      icon: "mascot",
+      tone: "game2d",
+    },
   ];
 
   return (

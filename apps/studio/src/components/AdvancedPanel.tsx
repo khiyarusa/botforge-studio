@@ -4,14 +4,20 @@ import { Icon } from "@botforge/ui";
 
 import { APP_VERSION } from "../app-info";
 import { interpolate, useI18n } from "../i18n";
+import type { PluginManifest } from "@botforge/blocks";
+
 import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
 import { BugReportDialog } from "./BugReportDialog";
+import { PackManagerDialog } from "./PackManagerDialog";
 
 interface AdvancedPanelProps {
   settings: AppSettings;
   projectCount?: number;
   projectOpen?: boolean;
+  plugins?: readonly PluginManifest[];
+  onInstallPlugin?: (rawText: string) => { ok: boolean; errors: string[] };
+  onRemovePlugin?: (pluginId: string) => void;
   onChange: (patch: Partial<AppSettings>) => void;
   onClose: () => void;
   onReset: () => void;
@@ -48,12 +54,16 @@ export function AdvancedPanel({
   settings,
   projectCount = 0,
   projectOpen = false,
+  plugins = [],
+  onInstallPlugin,
+  onRemovePlugin,
   onChange,
   onClose,
   onReset,
 }: AdvancedPanelProps) {
   const { t } = useI18n();
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  const [packsOpen, setPacksOpen] = useState(false);
   const [updateChecking, setUpdateChecking] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -73,7 +83,7 @@ export function AdvancedPanel({
   }
 
   useEffect(() => {
-    if (bugReportOpen) {
+    if (bugReportOpen || packsOpen) {
       return;
     }
     function handleKeyDown(event: KeyboardEvent) {
@@ -113,7 +123,7 @@ export function AdvancedPanel({
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, bugReportOpen]);
+  }, [onClose, bugReportOpen, packsOpen]);
 
   return (
     <div
@@ -328,6 +338,10 @@ export function AdvancedPanel({
         </div>
 
         <div className="advanced-panel-footer">
+          <button type="button" className="secondary-button" onClick={() => setPacksOpen(true)}>
+            <Icon name="template" size={18} />
+            <span>{t.packs.open}</span>
+          </button>
           <button type="button" className="secondary-button" onClick={() => setBugReportOpen(true)}>
             <Icon name="bug" size={18} />
             <span>{t.bugReport.open}</span>
@@ -346,6 +360,16 @@ export function AdvancedPanel({
           projectCount={projectCount}
           projectOpen={projectOpen}
           onClose={() => setBugReportOpen(false)}
+        />
+      ) : null}
+      {packsOpen ? (
+        <PackManagerDialog
+          plugins={plugins}
+          onInstallPlugin={(rawText) =>
+            onInstallPlugin?.(rawText) ?? { ok: false, errors: [t.packs.installFailed] }
+          }
+          onRemovePlugin={(pluginId) => onRemovePlugin?.(pluginId)}
+          onClose={() => setPacksOpen(false)}
         />
       ) : null}
     </div>

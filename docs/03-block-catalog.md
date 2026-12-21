@@ -1,8 +1,8 @@
 # کاتالوگ بلوک‌ها
 
-دسته‌ها: رویدادها، پیام‌ها، منطق، متن و عدد، متغیر و لیست، کاربر، گروه و مدیریت، داده و دیتابیس، بازی و اقتصاد، فروشگاه و پرداخت، API و اینترنت، هوش مصنوعی.
+دسته‌ها: رویدادها، پیام‌ها، منطق، متن و عدد، متغیر و لیست، کاربر، گروه و مدیریت، داده و دیتابیس، بازی و اقتصاد، فروشگاه و پرداخت، دیسکورد، اتوماسیون و API، بازی دوبعدی، API و اینترنت، هوش مصنوعی.
 
-هر بلوک نام ساده فارسی/انگلیسی، توضیح، سوکت یا فیلد، مثال واقعی و وضعیت پشتیبانی یکسان در هر سه خروجی Python، TypeScript و Rust دارد. هر ۹۰ بلوک در هر سه زبان پشتیبانی می‌شوند و جدول سازگاری داخل اپ همیشه شفاف است.
+هر بلوک نام ساده فارسی/انگلیسی، توضیح، سوکت یا فیلد، مثال واقعی و وضعیت پشتیبانی یکسان در هر سه خروجی Python، TypeScript و Rust دارد. هر ۱۰۱ بلوک در هر سه زبان پشتیبانی می‌شوند و جدول سازگاری داخل اپ همیشه شفاف است.
 
 ## بلوک‌های خطرناک
 
@@ -23,6 +23,14 @@
 - **RSS، وب‌هوک، زمان‌بندی و ایمیل:** `rss_fetch`/ `rss_latest` جدیدترین عنوان خوراک را می‌خوانند، `http_post`/ `http_request_advanced` وب‌هوک خروجی را می‌فرستند، `event_schedule` زمان‌بندی موجود را نگه می‌دارد و `send_email` با `BOTFORGE_EMAIL_API_KEY`, `BOTFORGE_EMAIL_FROM` و `BOTFORGE_EMAIL_API_URL` ایمیل می‌فرستد.
 - **مقاومت و محدودیت:** همه تماس‌های بیرونی مهلت ۱۰ ثانیه، یک تلاش دوباره برای خطای شبکه/۴۲۹/۵xx، فاصله حداقلی قابل‌تنظیم با `BOTFORGE_EXTERNAL_MIN_INTERVAL` و خطای ساده دارند. `BOTFORGE_OFFLINE=1` تست‌های تولیدی را بدون شبکه نگه می‌دارد. کلیدها فقط در `.env` هستند و `.env.example` فقط جای‌نگهدار دارد.
 - **قالب‌ها و نمونه‌ها:** `ai-assistant` (چت، خلاصه، ترجمه، دسته‌بندی) و `api-hub` (آب‌وهوا با API، وب‌هوک خروجی، خبر RSS و ایمیل) فقط با بلوک ساخته شده‌اند.
+
+## پک‌های توسعه (مرحله ۱۴)
+
+- **پک دیسکورد:** `discord_webhook` و `discord_embed` پیام/امبد را با آدرس وب‌هوک در `.env` (پیش‌فرض `DISCORD_WEBHOOK_URL`) می‌فرستند؛ خطای شبکه یا نبود کلید پیام ساده می‌دهد و ربات را نمی‌خواباند.
+- **پک اتوماسیون و API:** `json_get` فیلد JSON را با مسیر نقطه‌ای (`user.name` یا `items.0.title`) می‌خواند و `json_make` شیء JSON یک‌کلیدی می‌سازد.
+- **پک بازی دوبعدی:** `scene_set_background`, `sprite_create`, `sprite_move`, `sprite_touching`, `sprite_position`, `scene_add_score` و `scene_score` صحنه، شخصیت، حرکت، برخورد و امتیاز را با همان زبان بلوکی و شبیه‌ساز زنده پوشش می‌دهند.
+- **افزونه جامعه:** افزونه‌های JSON با فرمت `botforge.plugin.v1` فقط ماکرو بلوکی اعلامی (بدون کد اجرایی) اضافه می‌کنند؛ اعتبارسنج آن‌ها را قبل از نصب بررسی می‌کند و افزونه خراب با خطای ساده رد می‌شود. راهنمای کامل در `docs/15-plugin-system.md` و نمونه کامل در `fixtures/packs/example-plugin.json`.
+- **قالب‌ها:** `discord-alerts`, `automation-demo` و `game2d-demo` فقط با بلوک ساخته شده‌اند و در هر سه زبان تست می‌شوند.
 
 ## فهرست کامل بلوک‌ها
 
@@ -171,10 +179,37 @@
 | `ai_translate` | ترجمه با هوش مصنوعی / AI translate | ترجمه با هوش مصنوعی مدل %1 به %2: %3 — مثال: «ترجمه با هوش مصنوعی مدل gpt-4o-mini به English: «سلام»» |
 | `ai_classify` | دسته‌بندی با هوش مصنوعی / AI classify | دسته‌بندی با هوش مصنوعی مدل %1 برچسب‌ها %2: %3 — مثال: «دسته‌بندی با هوش مصنوعی مدل gpt-4o-mini برچسب‌ها positive, negative, question: «سلام»» |
 
+### دیسکورد
+
+| بلوک | نام فارسی / English | مثال واقعی |
+|---|---|---|
+| `discord_webhook` | ارسال پیام دیسکورد / Send Discord message | با وب‌هوک دیسکورد %1 بفرست %2 — مثال: «با وب‌هوک دیسکورد DISCORD_WEBHOOK_URL بفرست «سلام»» |
+| `discord_embed` | ارسال امبد دیسکورد / Send Discord embed | با وب‌هوک دیسکورد %1 بفرست امبد عنوان %2 توضیح %3 — مثال: «با وب‌هوک دیسکورد DISCORD_WEBHOOK_URL بفرست امبد عنوان «سلام» توضیح «سلام»» |
+
+### اتوماسیون و API
+
+| بلوک | نام فارسی / English | مثال واقعی |
+|---|---|---|
+| `json_get` | خواندن فیلد JSON / Read JSON field | در JSON %1 مسیر %2 را بخوان — مثال: «در JSON «سلام» مسیر «سلام» را بخوان» |
+| `json_make` | ساخت شیء JSON / Make JSON object | بساز JSON کلید %1 مقدار %2 — مثال: «بساز JSON کلید «سلام» مقدار «سلام»» |
+
+### بازی دوبعدی
+
+| بلوک | نام فارسی / English | مثال واقعی |
+|---|---|---|
+| `scene_set_background` | تنظیم پس‌زمینه صحنه / Set scene background | پس‌زمینه صحنه را %1 کن — مثال: «پس‌زمینه صحنه را #fff8f2 کن» |
+| `sprite_create` | ساخت شخصیت / Create sprite | بساز شخصیت %1 اندازه %2 × %3 در x %4 و y %5 — مثال: «بساز شخصیت hero اندازه 16 × 16 در x ۳ و y ۳» |
+| `sprite_move` | حرکت شخصیت / Move sprite | حرکت بده شخصیت %1 را با x %2 و y %3 — مثال: «حرکت بده شخصیت hero را با x ۳ و y ۳» |
+| `sprite_touching` | برخورد شخصیت‌ها / Sprites touching | شخصیت %1 به شخصیت %2 می‌خورد — مثال: «شخصیت hero به شخصیت coin می‌خورد» |
+| `sprite_position` | موقعیت شخصیت / Sprite position | موقعیت %2 از شخصیت %1 — مثال: «موقعیت x از شخصیت hero» |
+| `scene_add_score` | افزودن امتیاز صحنه / Add scene score | اضافه کن %1 امتیاز صحنه — مثال: «اضافه کن ۳ امتیاز صحنه» |
+| `scene_score` | امتیاز صحنه / Scene score | امتیاز صحنه — مثال: «امتیاز صحنه» |
+
 ## نمونه ترکیب واقعی
 
 - بازی مسابقه‌ای: `/quiz` با `send_buttons`، پاسخ درست با `game_reward_once` (ضد تکرار جایزه)، `game_add_xp`، `game_daily_reward` (روزی یک‌بار)، `game_lives`/`game_set_lives` و ذخیره نمره با `db_set` + `db_rank` برای لیدربورد.
 - فروشگاه کامل: `/daily` سکه روزانه، `/shop` با دکمه‌ها، `shop_buy` اتمی ضد دوباره‌خرج‌کردن، `shop_purchase_ok` برای رسید یا پیام کمبود سکه، `shop_inventory_count`/`shop_inventory_remove` برای کوله، `shop_set_payment_status`/`shop_payment_status` برای وضعیت پرداخت و `shop_sales_report` برای گزارش فروش.
 - دستیار هوش مصنوعی: `/ask` با `ai_chat`، `/summary` با `ai_summarize`، `/translate` با `ai_translate` و `/classify` با `ai_classify`؛ همه با `api_ok`/`api_response`/`api_error` و پاسخ امن هنگام قطع سرویس.
 - مرکز سرویس‌ها: `/weather` با `http_get`، `/notify` با `http_request_advanced` و `WEBHOOK_SECRET` از `.env`، `/news` با `rss_fetch`/`rss_latest` و `/subscribe` با `send_email`.
-- نمونه‌های طلایی `examples/{python,typescript,rust}/{score-game,quiz-game,shop-store,ai-assistant,api-hub}` تست‌های داده، مایگریشن، اقتصاد اتمی و مقاومت سرویس بیرونی دارند.
+- پک‌ها: `discord-alerts` (وب‌هوک/امبد دیسکورد)، `automation-demo` (`json_make` + `json_get`) و `game2d-demo` (`sprite_create`/`sprite_move`/`sprite_touching`/`scene_add_score`).
+- نمونه‌های طلایی `examples/{python,typescript,rust}/{score-game,quiz-game,shop-store,ai-assistant,api-hub,discord-alerts,automation-demo,game2d-demo}` تست‌های داده، مایگریشن، اقتصاد اتمی، مقاومت سرویس بیرونی و بلوک‌های پک را دارند.

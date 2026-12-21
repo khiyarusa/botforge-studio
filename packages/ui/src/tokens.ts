@@ -13,6 +13,9 @@ export type BlockFamilyId =
   | "database"
   | "games-economy"
   | "shop-payments"
+  | "discord"
+  | "automation"
+  | "game2d"
   | "internet-api"
   | "ai"
   | "scheduling"
@@ -75,6 +78,21 @@ export const blockFamilies: readonly BlockFamily[] = [
     id: "shop-payments",
     light: { background: "#FFE9A8", ink: "#443100" },
     dark: { background: "#574200", ink: "#FFF0BD" },
+  },
+  {
+    id: "discord",
+    light: { background: "#C9D6FF", ink: "#1B2559" },
+    dark: { background: "#25336B", ink: "#DCE4FF" },
+  },
+  {
+    id: "automation",
+    light: { background: "#FFE2B8", ink: "#4A2A00" },
+    dark: { background: "#5C3A0A", ink: "#FFE9C7" },
+  },
+  {
+    id: "game2d",
+    light: { background: "#B9F0D0", ink: "#063A20" },
+    dark: { background: "#0E4D2E", ink: "#D3F8E4" },
   },
   {
     id: "internet-api",

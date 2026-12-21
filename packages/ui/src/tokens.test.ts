@@ -20,7 +20,7 @@ function expectReadablePair(pair: ThemeColorPair) {
 
 describe("@botforge/ui design tokens", () => {
   it("keeps every block family readable in light and dark themes", () => {
-    expect(blockFamilies).toHaveLength(14);
+    expect(blockFamilies).toHaveLength(17);
     for (const family of blockFamilies) {
       expect(family.light.background).not.toBe(family.light.ink);
       expectReadablePair(family.light);

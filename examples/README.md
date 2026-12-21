@@ -123,3 +123,21 @@ missing key never crashes the bot. `.env.example` contains placeholders only.
 
 نمونه‌های مرحله ۱۰ در هر سه زبان تست آفلاین مقاومت سرویس بیرونی دارند و هیچ کلید واقعی در
 پروژه یا خروجی نیست.
+
+## Extension pack examples (stage 14)
+
+- [`python/discord-alerts`](python/discord-alerts), [`typescript/discord-alerts`](typescript/discord-alerts)
+  and [`rust/discord-alerts`](rust/discord-alerts) — Discord webhook and embed blocks with
+  `DISCORD_WEBHOOK_URL` only in `.env`, plus offline-safe generated tests.
+- [`python/automation-demo`](python/automation-demo), [`typescript/automation-demo`](typescript/automation-demo)
+  and [`rust/automation-demo`](rust/automation-demo) — JSON field reading and JSON object
+  building from blocks.
+- [`python/game2d-demo`](python/game2d-demo), [`typescript/game2d-demo`](typescript/game2d-demo)
+  and [`rust/game2d-demo`](rust/game2d-demo) — 2D scene, sprite creation, movement, touching
+  collision and score.
+
+Community plugin example: [`fixtures/packs/example-plugin.json`](../fixtures/packs/example-plugin.json);
+authoring rules live in [`docs/15-plugin-system.md`](../docs/15-plugin-system.md).
+
+نمونه‌های پک‌های توسعه (دیسکورد، اتوماسیون JSON و بازی دوبعدی) در هر سه زبان ساخته و تست شده‌اند؛
+نمونه افزونه جامعه در `fixtures/packs/` و راهنمای کامل در `docs/15-plugin-system.md` است.

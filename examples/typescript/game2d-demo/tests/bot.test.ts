@@ -1,0 +1,80 @@
+// Behavior tests generated from the project IR. They use a fake Telegram transport.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Logic } from "../bot-2d_sprite_game/logic.js";
+import type { SendOptions, Transport, User } from "../bot-2d_sprite_game/runtime.js";
+
+interface SentMessage {
+  text: string;
+  buttons: string[];
+  replyTo: string | undefined;
+}
+
+class FakeTelegramTransport implements Transport {
+  messages: SentMessage[] = [];
+
+  async sendMessage(text: string, options?: SendOptions): Promise<void> {
+    this.messages.push({
+      text,
+      buttons: (options?.buttons ?? []).map((button) => button.text),
+      replyTo: options?.replyTo,
+    });
+  }
+
+  async sendMedia(kind: string, url: string, caption: string): Promise<void> {
+    this.messages.push({
+      text: caption || `[${kind}] ${url}`,
+      buttons: [],
+      replyTo: undefined,
+    });
+  }
+
+  async sendKeyboard(text: string, buttons: string[]): Promise<void> {
+    this.messages.push({ text, buttons: [...buttons], replyTo: undefined });
+  }
+
+  async editMessage(messageId: string, text: string): Promise<void> {
+    this.messages.push({ text, buttons: [], replyTo: messageId });
+  }
+
+  async deleteMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `deleted ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async pinMessage(messageId: string): Promise<void> {
+    this.messages.push({ text: `pinned ${messageId}`, buttons: [], replyTo: undefined });
+  }
+
+  async sendToChannel(chatId: string, text: string): Promise<void> {
+    this.messages.push({ text: `[${chatId}] ${text}`, buttons: [], replyTo: undefined });
+  }
+
+  async warnUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `warn ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async muteUser(user: User, minutes: number): Promise<void> {
+    this.messages.push({ text: `mute ${user.name} ${minutes}`, buttons: [], replyTo: undefined });
+  }
+
+  async banUser(user: User, reason: string): Promise<void> {
+    this.messages.push({ text: `ban ${user.name}: ${reason}`, buttons: [], replyTo: undefined });
+  }
+
+  async setRole(user: User, role: string): Promise<void> {
+    this.messages.push({ text: `role ${user.name} ${role}`, buttons: [], replyTo: undefined });
+  }
+}
+
+test("project logic starts", () => {
+  const logic = new Logic();
+  assert.ok(logic);
+});
+
+test("event 1_evt_play", async () => {
+  const logic = new Logic();
+  const transport = new FakeTelegramTransport();
+  const user: User = { id: 1, name: "Mina", username: "mina_test", isAdmin: false };
+  await logic.handleMessage("/play", user, transport);
+  assert.ok(Array.isArray(transport.messages));
+});

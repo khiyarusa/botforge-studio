@@ -6,7 +6,8 @@ use botforge_export_common::database::{
 };
 use botforge_export_common::generate_response;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_scene_blocks,
+    is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -115,6 +116,17 @@ pub fn supports_block(block_type: &str) -> bool {
             | "rss_fetch"
             | "rss_latest"
             | "send_email"
+            | "discord_webhook"
+            | "discord_embed"
+            | "json_get"
+            | "json_make"
+            | "scene_set_background"
+            | "sprite_create"
+            | "sprite_move"
+            | "sprite_touching"
+            | "sprite_position"
+            | "scene_add_score"
+            | "scene_score"
     )
 }
 
@@ -1036,6 +1048,11 @@ impl<'a> Generator<'a> {
             out.push_str("  private database: Database;\n");
             out.push_str("  private lastPurchaseOk = false;\n");
         }
+        if has_scene_blocks(self.ir) {
+            out.push_str("  private sceneBackground = \"#fff8f2\";\n");
+            out.push_str("  private sprites: Record<string, { x: number; y: number; width: number; height: number }> = {};\n");
+            out.push_str("  private sceneScore = 0;\n");
+        }
         if has_external_blocks(self.ir) {
             out.push_str("  private apiOk = false;\n");
             out.push_str("  private apiStatus = 0;\n");
@@ -1350,6 +1367,48 @@ impl<'a> Generator<'a> {
             }
             "rss_latest" => {
                 out.push_str("    return this.rssLatest;\n");
+            }
+            "json_get" => {
+                let json = self.value_call_or(block, "json", SocketType::Text);
+                let path = self.value_call_or(block, "path", SocketType::Text);
+                let _ = writeln!(out, "    const jsonText = {json};");
+                let _ = writeln!(out, "    const jsonPath = String({path});");
+                out.push_str("    try {\n      let current: unknown = JSON.parse(jsonText);\n");
+                out.push_str("      for (const part of jsonPath.split(\".\").filter((item) => item.length > 0)) {\n");
+                out.push_str("        if (Array.isArray(current)) {\n          const index = Number(part);\n          current = Number.isInteger(index) ? current[index] : undefined;\n");
+                out.push_str("        } else if (current !== null && typeof current === \"object\") {\n          current = (current as Record<string, unknown>)[part];\n");
+                out.push_str("        } else {\n          current = undefined;\n        }\n");
+                out.push_str("        if (current === undefined || current === null) {\n          break;\n        }\n      }\n");
+                out.push_str("      if (current === undefined || current === null) {\n        return \"\";\n      }\n");
+                out.push_str("      return typeof current === \"string\" ? current : JSON.stringify(current);\n");
+                out.push_str("    } catch {\n      return \"\";\n    }\n");
+            }
+            "json_make" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    return JSON.stringify({{ [String({key})]: String({value}) }});"
+                );
+            }
+            "sprite_touching" => {
+                let first = js_string(field_str(block, "first"));
+                let second = js_string(field_str(block, "second"));
+                let _ = writeln!(out, "    const first = this.sprites[{first}];");
+                let _ = writeln!(out, "    const second = this.sprites[{second}];");
+                out.push_str("    return Boolean(first && second && first.x < second.x + second.width && first.x + first.width > second.x && first.y < second.y + second.height && first.y + first.height > second.y);\n");
+            }
+            "sprite_position" => {
+                let name = js_string(field_str(block, "name"));
+                let axis = if field_str(block, "axis") == "y" {
+                    "y"
+                } else {
+                    "x"
+                };
+                let _ = writeln!(out, "    return this.sprites[{name}]?.{axis} ?? 0;");
+            }
+            "scene_score" => {
+                out.push_str("    return this.sceneScore;\n");
             }
             _ => {
                 out.push_str("    throw new Error(\"Unsupported block\");\n");
@@ -1742,6 +1801,84 @@ impl<'a> Generator<'a> {
                 let subject = self.value_call_or(block, "subject", SocketType::Text);
                 let body = self.value_call_or(block, "body", SocketType::Text);
                 let _ = writeln!(out, "    await this.sendEmail({to}, {subject}, {body});");
+                self.tail(block, out, "    ");
+            }
+            "discord_webhook" => {
+                let env_name = field_str(block, "webhook_env");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "    const discordText = {text};");
+                let _ = writeln!(
+                    out,
+                    "    const discordUrl = (process.env[{}] ?? \"\").trim();",
+                    js_string(env_name)
+                );
+                out.push_str("    if (!discordUrl || discordUrl.includes(\"replace-me\")) {\n");
+                let _ = writeln!(
+                    out,
+                    "      this.setExternalResult(false, 0, \"\", {});",
+                    js_string(&format!(
+                        "Discord webhook is not configured. Add {env_name} to .env."
+                    ))
+                );
+                out.push_str("    } else {\n      await this.apiCall(\"POST\", discordUrl, JSON.stringify({ content: String(discordText) }), \"Accept: application/json\", \"none\");\n    }\n");
+                self.tail(block, out, "    ");
+            }
+            "discord_embed" => {
+                let env_name = field_str(block, "webhook_env");
+                let title = self.value_call_or(block, "title", SocketType::Text);
+                let description = self.value_call_or(block, "description", SocketType::Text);
+                let _ = writeln!(out, "    const discordTitle = {title};");
+                let _ = writeln!(out, "    const discordDescription = {description};");
+                let _ = writeln!(
+                    out,
+                    "    const discordUrl = (process.env[{}] ?? \"\").trim();",
+                    js_string(env_name)
+                );
+                out.push_str("    if (!discordUrl || discordUrl.includes(\"replace-me\")) {\n");
+                let _ = writeln!(
+                    out,
+                    "      this.setExternalResult(false, 0, \"\", {});",
+                    js_string(&format!(
+                        "Discord webhook is not configured. Add {env_name} to .env."
+                    ))
+                );
+                out.push_str("    } else {\n      await this.apiCall(\"POST\", discordUrl, JSON.stringify({ embeds: [{ title: String(discordTitle), description: String(discordDescription) }] }), \"Accept: application/json\", \"none\");\n    }\n");
+                self.tail(block, out, "    ");
+            }
+            "scene_set_background" => {
+                let color = field_str(block, "color");
+                let _ = writeln!(out, "    this.sceneBackground = {};", js_string(color));
+                self.tail(block, out, "    ");
+            }
+            "sprite_create" => {
+                let name = field_str(block, "name");
+                let width = format_number(field_number(block, "width"));
+                let height = format_number(field_number(block, "height"));
+                let x = self.value_call_or(block, "x", SocketType::Number);
+                let y = self.value_call_or(block, "y", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    this.sprites[{}] = {{ x: {x}, y: {y}, width: {width}, height: {height} }};",
+                    js_string(name)
+                );
+                self.tail(block, out, "    ");
+            }
+            "sprite_move" => {
+                let name = field_str(block, "name");
+                let dx = self.value_call_or(block, "dx", SocketType::Number);
+                let dy = self.value_call_or(block, "dy", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "    const sprite = this.sprites[{}] ?? {{ x: 0, y: 0, width: 16, height: 16 }};",
+                    js_string(name)
+                );
+                let _ = writeln!(out, "    sprite.x += {dx};\n    sprite.y += {dy};");
+                let _ = writeln!(out, "    this.sprites[{}] = sprite;", js_string(name));
+                self.tail(block, out, "    ");
+            }
+            "scene_add_score" => {
+                let points = self.value_call_or(block, "points", SocketType::Number);
+                let _ = writeln!(out, "    this.sceneScore += {points};");
                 self.tail(block, out, "    ");
             }
             _ => {
@@ -2542,7 +2679,13 @@ export function buildBot(token: string): Bot {
                 | "ai_translate"
                 | "ai_classify"
                 | "rss_fetch"
-                | "send_email" => {}
+                | "send_email"
+                | "discord_webhook"
+                | "discord_embed"
+                | "scene_set_background"
+                | "sprite_create"
+                | "sprite_move"
+                | "scene_add_score" => {}
                 _ => {
                     has_dynamic = true;
                 }

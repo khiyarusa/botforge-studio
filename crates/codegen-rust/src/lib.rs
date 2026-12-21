@@ -13,7 +13,8 @@ use botforge_export_common::database::{
 };
 use botforge_export_common::generate_response;
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
+    has_scene_blocks, is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -120,6 +121,17 @@ pub fn supports_block(block_type: &str) -> bool {
             | "rss_fetch"
             | "rss_latest"
             | "send_email"
+            | "discord_webhook"
+            | "discord_embed"
+            | "json_get"
+            | "json_make"
+            | "scene_set_background"
+            | "sprite_create"
+            | "sprite_move"
+            | "sprite_touching"
+            | "sprite_position"
+            | "scene_add_score"
+            | "scene_score"
     )
 }
 
@@ -1428,9 +1440,13 @@ impl Database {
         );
         let db_enabled = database_enabled(self.ir);
         let external = has_external_blocks(self.ir);
+        let has_scene = has_scene_blocks(self.ir);
         out.push_str("use std::collections::BTreeMap;\n");
         if external {
             out.push_str("use std::time::{Duration, Instant};\n");
+        }
+        if has_scene {
+            out.push_str("\n#[derive(Clone)]\nstruct Sprite {\n    x: f64,\n    y: f64,\n    width: f64,\n    height: f64,\n}\n");
         }
         if db_enabled {
             match self.options.output_mode {
@@ -1461,6 +1477,11 @@ impl Database {
             out.push_str("    #[allow(dead_code)]\n    api_error: String,\n");
             out.push_str("    #[allow(dead_code)]\n    rss_latest: String,\n");
             out.push_str("    #[allow(dead_code)]\n    last_external_at: Option<Instant>,\n");
+        }
+        if has_scene {
+            out.push_str("    #[allow(dead_code)]\n    scene_background: String,\n");
+            out.push_str("    #[allow(dead_code)]\n    sprites: BTreeMap<String, Sprite>,\n");
+            out.push_str("    #[allow(dead_code)]\n    scene_score: f64,\n");
         }
         out.push_str("    pub variables: BTreeMap<String, f64>,\n");
         out.push_str("    pub tables: BTreeMap<String, String>,\n");
@@ -1505,6 +1526,11 @@ impl Database {
             out.push_str("            api_error: String::new(),\n");
             out.push_str("            rss_latest: String::new(),\n");
             out.push_str("            last_external_at: None,\n");
+        }
+        if has_scene {
+            out.push_str("            scene_background: \"#fff8f2\".to_string(),\n");
+            out.push_str("            sprites: BTreeMap::new(),\n");
+            out.push_str("            scene_score: 0.0,\n");
         }
         out.push_str("            variables: BTreeMap::new(),\n");
         out.push_str("            tables: BTreeMap::new(),\n");
@@ -1811,6 +1837,44 @@ impl Database {
             }
             "rss_latest" => {
                 out.push_str("        self.rss_latest.clone()\n");
+            }
+            "json_get" => {
+                let json = self.value_call_or(block, "json", SocketType::Text);
+                let path = self.value_call_or(block, "path", SocketType::Text);
+                let _ = writeln!(out, "        let json_text = {json};");
+                let _ = writeln!(out, "        let json_path = {path};");
+                out.push_str("        let mut value = match serde_json::from_str::<serde_json::Value>(&json_text) {\n            Ok(value) => value,\n            Err(_) => return String::new(),\n        };\n");
+                out.push_str("        for part in json_path.split('.') {\n            if part.is_empty() {\n                continue;\n            }\n            value = match value {\n                serde_json::Value::Array(items) => part.parse::<usize>().ok().and_then(|index| items.get(index).cloned()).unwrap_or(serde_json::Value::Null),\n                serde_json::Value::Object(map) => map.get(part).cloned().unwrap_or(serde_json::Value::Null),\n                _ => serde_json::Value::Null,\n            };\n            if value.is_null() {\n                break;\n            }\n        }\n");
+                out.push_str("        match value {\n            serde_json::Value::Null => String::new(),\n            serde_json::Value::String(text) => text,\n            other => other.to_string(),\n        }\n");
+            }
+            "json_make" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "        let key = {key};");
+                let _ = writeln!(out, "        let value = {value};");
+                out.push_str("        let mut map = serde_json::Map::new();\n        map.insert(key, serde_json::Value::String(value));\n        serde_json::Value::Object(map).to_string()\n");
+            }
+            "sprite_touching" => {
+                let first = rust_string(field_str(block, "first"));
+                let second = rust_string(field_str(block, "second"));
+                let _ = writeln!(out, "        let first = self.sprites.get({first});");
+                let _ = writeln!(out, "        let second = self.sprites.get({second});");
+                out.push_str("        match (first, second) {\n            (Some(a), Some(b)) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y,\n            _ => false,\n        }\n");
+            }
+            "sprite_position" => {
+                let name = rust_string(field_str(block, "name"));
+                let axis = if field_str(block, "axis") == "y" {
+                    "y"
+                } else {
+                    "x"
+                };
+                let _ = writeln!(
+                    out,
+                    "        self.sprites.get({name}).map(|sprite| sprite.{axis}).unwrap_or(0.0)"
+                );
+            }
+            "scene_score" => {
+                out.push_str("        self.scene_score\n");
             }
             _ => {
                 out.push_str("        unreachable!(\"Unsupported block\")\n");
@@ -2261,6 +2325,95 @@ impl Database {
                 let _ = writeln!(out, "        let subject = {subject};");
                 let _ = writeln!(out, "        let body = {body};");
                 out.push_str("        self.send_email(&to, &subject, &body).await;\n");
+                self.tail(block, out, "        ");
+            }
+            "discord_webhook" => {
+                let env_name = field_str(block, "webhook_env");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let discord_text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        let discord_url = std::env::var({}).unwrap_or_default().trim().to_string();",
+                    rust_string(env_name)
+                );
+                out.push_str(
+                    "        if discord_url.is_empty() || discord_url.contains(\"replace-me\") {\n",
+                );
+                let _ = writeln!(
+                    out,
+                    "            self.set_external_result(false, 0.0, String::new(), {}.to_string());",
+                    rust_string(&format!(
+                        "Discord webhook is not configured. Add {env_name} to .env."
+                    ))
+                );
+                out.push_str("        } else {\n            let payload = serde_json::json!({\"content\": discord_text}).to_string();\n            self.api_call(\"POST\", &discord_url, &payload, \"Accept: application/json\", \"none\").await;\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "discord_embed" => {
+                let env_name = field_str(block, "webhook_env");
+                let title = self.value_call_or(block, "title", SocketType::Text);
+                let description = self.value_call_or(block, "description", SocketType::Text);
+                let _ = writeln!(out, "        let discord_title = {title};");
+                let _ = writeln!(out, "        let discord_description = {description};");
+                let _ = writeln!(
+                    out,
+                    "        let discord_url = std::env::var({}).unwrap_or_default().trim().to_string();",
+                    rust_string(env_name)
+                );
+                out.push_str(
+                    "        if discord_url.is_empty() || discord_url.contains(\"replace-me\") {\n",
+                );
+                let _ = writeln!(
+                    out,
+                    "            self.set_external_result(false, 0.0, String::new(), {}.to_string());",
+                    rust_string(&format!(
+                        "Discord webhook is not configured. Add {env_name} to .env."
+                    ))
+                );
+                out.push_str("        } else {\n            let payload = serde_json::json!({\"embeds\": [{\"title\": discord_title, \"description\": discord_description}]}).to_string();\n            self.api_call(\"POST\", &discord_url, &payload, \"Accept: application/json\", \"none\").await;\n        }\n");
+                self.tail(block, out, "        ");
+            }
+            "scene_set_background" => {
+                let color = field_str(block, "color");
+                let _ = writeln!(
+                    out,
+                    "        self.scene_background = {}.to_string();",
+                    rust_string(color)
+                );
+                self.tail(block, out, "        ");
+            }
+            "sprite_create" => {
+                let name = field_str(block, "name");
+                let width = rust_number(field_number(block, "width"));
+                let height = rust_number(field_number(block, "height"));
+                let x = self.value_call_or(block, "x", SocketType::Number);
+                let y = self.value_call_or(block, "y", SocketType::Number);
+                let _ = writeln!(out, "        let sprite_x = {x};");
+                let _ = writeln!(out, "        let sprite_y = {y};");
+                let _ = writeln!(
+                    out,
+                    "        self.sprites.insert({}.to_string(), Sprite {{ x: sprite_x, y: sprite_y, width: {width}, height: {height} }});",
+                    rust_string(name)
+                );
+                self.tail(block, out, "        ");
+            }
+            "sprite_move" => {
+                let name = field_str(block, "name");
+                let dx = self.value_call_or(block, "dx", SocketType::Number);
+                let dy = self.value_call_or(block, "dy", SocketType::Number);
+                let _ = writeln!(out, "        let sprite_dx = {dx};");
+                let _ = writeln!(out, "        let sprite_dy = {dy};");
+                let _ = writeln!(
+                    out,
+                    "        let sprite = self.sprites.entry({}.to_string()).or_insert_with(|| Sprite {{ x: 0.0, y: 0.0, width: 16.0, height: 16.0 }});",
+                    rust_string(name)
+                );
+                out.push_str("        sprite.x += sprite_dx;\n        sprite.y += sprite_dy;\n");
+                self.tail(block, out, "        ");
+            }
+            "scene_add_score" => {
+                let points = self.value_call_or(block, "points", SocketType::Number);
+                let _ = writeln!(out, "        self.scene_score += {points};");
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -3202,7 +3355,13 @@ fn economy_is_atomic_and_replay_safe() {
                 | "ai_translate"
                 | "ai_classify"
                 | "rss_fetch"
-                | "send_email" => {}
+                | "send_email"
+                | "discord_webhook"
+                | "discord_embed"
+                | "scene_set_background"
+                | "sprite_create"
+                | "sprite_move"
+                | "scene_add_score" => {}
                 _ => {
                     has_dynamic = true;
                 }
@@ -3256,6 +3415,8 @@ fn economy_is_atomic_and_replay_safe() {
         }
         if has_external_blocks(self.ir) {
             out.push_str("reqwest = { version = \"0.12\", default-features = false, features = [\"rustls-tls\"] }\n");
+        }
+        if has_external_blocks(self.ir) || has_json_blocks(self.ir) {
             out.push_str("serde_json = \"1\"\n");
         }
         out

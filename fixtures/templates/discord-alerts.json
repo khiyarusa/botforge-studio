@@ -1,0 +1,235 @@
+{
+  "irVersion": 1,
+  "projectId": "template-discord-alerts",
+  "name": "Discord alerts",
+  "blocks": [
+    {
+      "id": "evt-start",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "start-send"
+    },
+    {
+      "id": "start-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "start-text"
+      }
+    },
+    {
+      "id": "start-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Discord pack ready. Use /notify to send a webhook message or /embed for a pretty embed."
+      }
+    },
+    {
+      "id": "evt-notify",
+      "type": "event_command",
+      "fields": {
+        "command": "/notify"
+      },
+      "next": "notify-send"
+    },
+    {
+      "id": "notify-send",
+      "type": "discord_webhook",
+      "fields": {
+        "webhook_env": "DISCORD_WEBHOOK_URL"
+      },
+      "inputs": {
+        "text": "notify-text"
+      },
+      "next": "notify-ok-if"
+    },
+    {
+      "id": "notify-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Notification from BotForge blocks!"
+      }
+    },
+    {
+      "id": "notify-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "notify-ok"
+      },
+      "statements": {
+        "do": "notify-send-ok"
+      },
+      "next": "notify-fail-if"
+    },
+    {
+      "id": "notify-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "notify-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "notify-reply"
+      }
+    },
+    {
+      "id": "notify-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "notify-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "notify-fail-not"
+      },
+      "statements": {
+        "do": "notify-send-fail"
+      }
+    },
+    {
+      "id": "notify-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "notify-ok-2"
+      }
+    },
+    {
+      "id": "notify-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "notify-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "notify-fail-text"
+      }
+    },
+    {
+      "id": "notify-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "notify-fail-prefix",
+        "b": "notify-error"
+      }
+    },
+    {
+      "id": "notify-error",
+      "type": "api_error"
+    },
+    {
+      "id": "evt-embed",
+      "type": "event_command",
+      "fields": {
+        "command": "/embed"
+      },
+      "next": "embed-send"
+    },
+    {
+      "id": "embed-send",
+      "type": "discord_embed",
+      "fields": {
+        "webhook_env": "DISCORD_WEBHOOK_URL"
+      },
+      "inputs": {
+        "title": "embed-title",
+        "description": "embed-desc"
+      },
+      "next": "embed-ok-if"
+    },
+    {
+      "id": "embed-title",
+      "type": "text_literal",
+      "fields": {
+        "value": "BotForge Studio"
+      }
+    },
+    {
+      "id": "embed-desc",
+      "type": "text_literal",
+      "fields": {
+        "value": "This embed was built only from blocks."
+      }
+    },
+    {
+      "id": "embed-ok-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "embed-ok"
+      },
+      "statements": {
+        "do": "embed-send-ok"
+      },
+      "next": "embed-fail-if"
+    },
+    {
+      "id": "embed-ok",
+      "type": "api_ok"
+    },
+    {
+      "id": "embed-send-ok",
+      "type": "send_message",
+      "inputs": {
+        "text": "embed-reply"
+      }
+    },
+    {
+      "id": "embed-reply",
+      "type": "api_response"
+    },
+    {
+      "id": "embed-fail-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "embed-fail-not"
+      },
+      "statements": {
+        "do": "embed-send-fail"
+      }
+    },
+    {
+      "id": "embed-fail-not",
+      "type": "logic_not",
+      "inputs": {
+        "value": "embed-ok-2"
+      }
+    },
+    {
+      "id": "embed-ok-2",
+      "type": "api_ok"
+    },
+    {
+      "id": "embed-send-fail",
+      "type": "send_message",
+      "inputs": {
+        "text": "embed-fail-text"
+      }
+    },
+    {
+      "id": "embed-fail-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "embed-fail-prefix",
+        "b": "embed-error"
+      }
+    },
+    {
+      "id": "embed-error",
+      "type": "api_error"
+    },
+    {
+      "id": "notify-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Discord could not send. "
+      }
+    },
+    {
+      "id": "embed-fail-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Discord could not send. "
+      }
+    }
+  ]
+}

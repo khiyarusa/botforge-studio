@@ -334,16 +334,18 @@ fn is_env_name(value: &str) -> bool {
 }
 
 fn validate_secrets(block: &IrBlock, diagnostics: &mut Vec<Diagnostic>) {
-    if let Some(value) = block.fields.get("auth_env").and_then(Value::as_str) {
-        let trimmed = value.trim();
-        if trimmed != "none" && !is_env_name(trimmed) {
-            diagnostics.push(
-                Diagnostic::error("ir.invalid_env_name")
-                    .block_id(&block.id)
-                    .field("auth_env")
-                    .expected("ENV_VAR_NAME or none")
-                    .found(trimmed.to_string()),
-            );
+    for field_name in ["auth_env", "webhook_env"] {
+        if let Some(value) = block.fields.get(field_name).and_then(Value::as_str) {
+            let trimmed = value.trim();
+            if trimmed != "none" && !is_env_name(trimmed) {
+                diagnostics.push(
+                    Diagnostic::error("ir.invalid_env_name")
+                        .block_id(&block.id)
+                        .field(field_name)
+                        .expected("ENV_VAR_NAME or none")
+                        .found(trimmed.to_string()),
+                );
+            }
         }
     }
     if let Some(value) = block.fields.get("headers").and_then(Value::as_str) {

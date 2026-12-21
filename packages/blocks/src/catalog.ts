@@ -10,6 +10,9 @@ export const BLOCK_CATEGORIES: readonly BlockCategoryId[] = [
   "database",
   "games-economy",
   "shop-payments",
+  "discord",
+  "automation",
+  "game2d",
   "internet-api",
   "ai",
 ];
@@ -793,6 +796,114 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
       { kind: "field-text", name: "labels", maxLength: 200 },
       { kind: "input-value", name: "text", socket: "text" },
     ],
+  },
+  {
+    type: "discord_webhook",
+    category: "discord",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      { kind: "field-text", name: "webhook_env", maxLength: 64 },
+    ],
+  },
+  {
+    type: "discord_embed",
+    category: "discord",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "title", socket: "text" },
+      { kind: "input-value", name: "description", socket: "text" },
+      { kind: "field-text", name: "webhook_env", maxLength: 64 },
+    ],
+  },
+  {
+    type: "json_get",
+    category: "automation",
+    output: "text",
+    parts: [
+      { kind: "input-value", name: "json", socket: "text" },
+      { kind: "input-value", name: "path", socket: "text" },
+    ],
+  },
+  {
+    type: "json_make",
+    category: "automation",
+    output: "text",
+    parts: [
+      { kind: "input-value", name: "key", socket: "text" },
+      { kind: "input-value", name: "value", socket: "text" },
+    ],
+  },
+  {
+    type: "scene_set_background",
+    category: "game2d",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "field-text", name: "color", maxLength: 24 }],
+  },
+  {
+    type: "sprite_create",
+    category: "game2d",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "name", maxLength: 32 },
+      { kind: "field-number", name: "width", min: 1, max: 500 },
+      { kind: "field-number", name: "height", min: 1, max: 500 },
+      { kind: "input-value", name: "x", socket: "number" },
+      { kind: "input-value", name: "y", socket: "number" },
+    ],
+  },
+  {
+    type: "sprite_move",
+    category: "game2d",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "name", maxLength: 32 },
+      { kind: "input-value", name: "dx", socket: "number" },
+      { kind: "input-value", name: "dy", socket: "number" },
+    ],
+  },
+  {
+    type: "sprite_touching",
+    category: "game2d",
+    output: "boolean",
+    parts: [
+      { kind: "field-text", name: "first", maxLength: 32 },
+      { kind: "field-text", name: "second", maxLength: 32 },
+    ],
+  },
+  {
+    type: "sprite_position",
+    category: "game2d",
+    output: "number",
+    parts: [
+      { kind: "field-text", name: "name", maxLength: 32 },
+      {
+        kind: "field-dropdown",
+        name: "axis",
+        options: [
+          { value: "x", labelKey: "axisX" },
+          { value: "y", labelKey: "axisY" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "scene_add_score",
+    category: "game2d",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [{ kind: "input-value", name: "points", socket: "number" }],
+  },
+  {
+    type: "scene_score",
+    category: "game2d",
+    output: "number",
+    parts: [],
   },
 ];
 

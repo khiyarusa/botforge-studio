@@ -218,18 +218,20 @@ function isEnvName(value: string): boolean {
 
 function validateSecrets(block: IrBlock, diagnostics: Diagnostic[]) {
   const fields = block.fields ?? {};
-  const authEnv = fields.auth_env;
-  if (typeof authEnv === "string") {
-    const trimmed = authEnv.trim();
-    if (trimmed !== "none" && !isEnvName(trimmed)) {
-      diagnostics.push(
-        makeDiagnostic("ir.invalid_env_name", "error", {
-          blockId: block.id,
-          field: "auth_env",
-          expected: "ENV_VAR_NAME or none",
-          found: trimmed,
-        }),
-      );
+  for (const fieldName of ["auth_env", "webhook_env"]) {
+    const rawEnv = fields[fieldName];
+    if (typeof rawEnv === "string") {
+      const trimmed = rawEnv.trim();
+      if (trimmed !== "none" && !isEnvName(trimmed)) {
+        diagnostics.push(
+          makeDiagnostic("ir.invalid_env_name", "error", {
+            blockId: block.id,
+            field: fieldName,
+            expected: "ENV_VAR_NAME or none",
+            found: trimmed,
+          }),
+        );
+      }
     }
   }
   const headers = fields.headers;

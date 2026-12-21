@@ -1,0 +1,116 @@
+// Behavior tests generated from the project IR. They use a fake Telegram transport.
+use discord_alerts::{BotResult, Logic, SendOptions, Transport, User};
+use async_trait::async_trait;
+use std::sync::Mutex;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SentMessage {
+    text: String,
+    buttons: Vec<String>,
+    reply_to: Option<String>,
+}
+
+struct FakeTelegramTransport {
+    messages: Mutex<Vec<SentMessage>>,
+}
+
+impl FakeTelegramTransport {
+    fn new() -> Self {
+        Self { messages: Mutex::new(Vec::new()) }
+    }
+
+    fn messages(&self) -> Vec<SentMessage> {
+        self.messages.lock().expect("transport lock").clone()
+    }
+}
+
+#[async_trait]
+impl Transport for FakeTelegramTransport {
+    async fn send_message(&self, text: &str, options: &SendOptions) -> BotResult<()> {
+        self.messages.lock().expect("transport lock").push(SentMessage {
+            text: text.to_string(),
+            buttons: options.buttons.iter().map(|button| button.text.clone()).collect(),
+            reply_to: options.reply_to.clone(),
+        });
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn project_logic_starts() {
+    let logic = Logic::new();
+    assert_eq!(logic.variables.len(), 0);
+}
+
+#[tokio::test]
+async fn external_services_fail_safely() {
+    std::env::set_var("BOTFORGE_OFFLINE", "1");
+    let mut logic = Logic::new();
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/notify", user, &transport, false)
+        .await
+        .expect("handler");
+    let _messages = transport.messages();
+}
+
+#[tokio::test]
+async fn event_1_evt_start() {
+    let mut logic = Logic::new();
+    std::env::set_var("BOTFORGE_OFFLINE", "1");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/start", user, &transport, false)
+        .await
+        .expect("handler");
+    let texts: Vec<String> = transport.messages().into_iter().map(|message| message.text).collect();
+    assert_eq!(texts, vec!["Discord pack ready. Use /notify to send a webhook message or /embed for a pretty embed.".to_string()]);
+}
+
+#[tokio::test]
+async fn event_2_evt_notify() {
+    let mut logic = Logic::new();
+    std::env::set_var("BOTFORGE_OFFLINE", "1");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/notify", user, &transport, false)
+        .await
+        .expect("handler");
+    let _messages = transport.messages();
+}
+
+#[tokio::test]
+async fn event_3_evt_embed() {
+    let mut logic = Logic::new();
+    std::env::set_var("BOTFORGE_OFFLINE", "1");
+    let transport = FakeTelegramTransport::new();
+    let user = User {
+        id: 1,
+        name: "Mina".to_string(),
+        username: "mina_test".to_string(),
+        is_admin: false,
+    };
+    logic
+        .handle_message("/embed", user, &transport, false)
+        .await
+        .expect("handler");
+    let _messages = transport.messages();
+}

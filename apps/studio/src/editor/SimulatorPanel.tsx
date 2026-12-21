@@ -11,9 +11,11 @@ import {
   type ChatMessage,
   type GameState,
   type SavedDataRow,
+  type SceneState,
   type ServiceState,
   type SimulationResult,
   createGameState,
+  createSceneState,
   createServiceState,
 } from "../simulator/engine";
 
@@ -42,6 +44,7 @@ export function SimulatorPanel({
   const [savedData, setSavedData] = useState<Record<string, SavedDataRow>>({});
   const [game, setGame] = useState<GameState>(() => createGameState());
   const [service, setService] = useState<ServiceState>(() => createServiceState());
+  const [scene, setScene] = useState<SceneState>(() => createSceneState());
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingRun | null>(null);
   const nextIdRef = useRef(1);
@@ -51,6 +54,7 @@ export function SimulatorPanel({
   const dataEntries = Object.entries(savedData);
   const wallet = game.wallets["1001"] ?? { coins: 0, xp: 0, lives: 3 };
   const inventoryEntries = Object.entries(game.inventory["1001"] ?? {});
+  const spriteEntries = Object.entries(scene.sprites);
 
   function baseState() {
     if (pending) {
@@ -62,6 +66,7 @@ export function SimulatorPanel({
       tables,
       data: savedData,
       game,
+      scene,
       service,
       nextMessageId: nextIdRef.current,
     };
@@ -99,6 +104,7 @@ export function SimulatorPanel({
       setTables({ ...base.tables });
       setSavedData({ ...base.data });
       setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
+      setScene(JSON.parse(JSON.stringify(base.scene)) as SceneState);
       setService({ ...base.service });
       setPending(null);
       onActiveBlockChange(null);
@@ -110,6 +116,7 @@ export function SimulatorPanel({
     setTables({ ...base.tables });
     setSavedData({ ...base.data });
     setGame(JSON.parse(JSON.stringify(base.game)) as GameState);
+    setScene(JSON.parse(JSON.stringify(base.scene)) as SceneState);
     setService({ ...base.service });
     setPending({ result, index: 0 });
     onActiveBlockChange(null);
@@ -167,6 +174,9 @@ export function SimulatorPanel({
     if (step.game) {
       setGame(step.game);
     }
+    if (step.scene) {
+      setScene(JSON.parse(JSON.stringify(step.scene)) as SceneState);
+    }
     if (step.service) {
       setService(step.service);
     }
@@ -201,6 +211,7 @@ export function SimulatorPanel({
     setTables({ ...result.finalState.tables });
     setSavedData({ ...result.finalState.data });
     setGame(result.finalState.game);
+    setScene(result.finalState.scene);
     setService(result.finalState.service);
     nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
     const lastStep = result.steps[result.steps.length - 1];
@@ -214,6 +225,7 @@ export function SimulatorPanel({
     setTables({});
     setSavedData({});
     setGame(createGameState());
+    setScene(createSceneState());
     setService(createServiceState());
     setPending(null);
     nextIdRef.current = createSimulatorState().nextMessageId;
@@ -387,6 +399,32 @@ export function SimulatorPanel({
             <strong>{number(wallet.lives)}</strong>
           </li>
         </ul>
+        <h3>{t.simulator.scene}</h3>
+        <ul className="value-list">
+          <li>
+            <span>{t.simulator.sceneBackground}</span>
+            <strong>{scene.background}</strong>
+          </li>
+          <li>
+            <span>{t.simulator.sceneScoreLabel}</span>
+            <strong>{number(scene.score)}</strong>
+          </li>
+        </ul>
+        {spriteEntries.length > 0 ? (
+          <ul className="value-list">
+            {spriteEntries.map(([name, sprite]) => (
+              <li key={name}>
+                <span>{name}</span>
+                <strong>
+                  {number(sprite.x)}, {number(sprite.y)} · {number(sprite.width)}×
+                  {number(sprite.height)}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="side-empty">{t.simulator.sceneEmpty}</p>
+        )}
         <h3>{t.simulator.apiState}</h3>
         <ul className="value-list">
           <li>

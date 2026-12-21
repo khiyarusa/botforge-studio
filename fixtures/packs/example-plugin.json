@@ -1,0 +1,59 @@
+{
+  "format": "botforge.plugin.v1",
+  "id": "com.example.warm-welcome",
+  "name": "Warm welcome pack",
+  "version": "1.0.0",
+  "author": "BotForge community",
+  "description": "A tiny example plugin that adds two safe statement macros built only from core blocks.",
+  "permissions": [],
+  "blocks": [
+    {
+      "type": "plugin_warm_welcome",
+      "category": "messages",
+      "name": { "en": "Warm welcome", "fa": "خوش‌آمد گرم" },
+      "description": {
+        "en": "Sends a friendly welcome message with a name using a core Send message block.",
+        "fa": "یک پیام خوش‌آمد مهربان با نام را با بلوک هسته ارسال پیام می‌فرستد."
+      },
+      "sentence": { "en": "warm welcome %1", "fa": "خوش‌آمد گرم به %1" },
+      "parts": [{ "kind": "input-value", "name": "name", "socket": "text" }],
+      "previousStatement": true,
+      "nextStatement": true,
+      "body": [
+        {
+          "id": "send",
+          "type": "send_message",
+          "inputs": { "text": "$name" }
+        }
+      ],
+      "helpers": []
+    },
+    {
+      "type": "plugin_community_cheer",
+      "category": "messages",
+      "name": { "en": "Community cheer", "fa": "تشویق جامعه" },
+      "description": {
+        "en": "Sends a cozy fixed cheer using a literal helper inside the macro.",
+        "fa": "با یک مقدار کمکی داخل ماکرو یک تشویق ثابت و گرم می‌فرستد."
+      },
+      "sentence": { "en": "community cheer", "fa": "تشویق جامعه" },
+      "parts": [],
+      "previousStatement": true,
+      "nextStatement": true,
+      "body": [
+        {
+          "id": "send",
+          "type": "send_message",
+          "inputs": { "text": "#cheer" }
+        }
+      ],
+      "helpers": [
+        {
+          "id": "cheer",
+          "type": "text_literal",
+          "fields": { "value": "BotForge community rocks!" }
+        }
+      ]
+    }
+  ]
+}

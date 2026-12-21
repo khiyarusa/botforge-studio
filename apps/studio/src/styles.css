@@ -2904,3 +2904,57 @@ button.diagnostic-item:hover {
 a.secondary-button {
   text-decoration: none;
 }
+
+/* Stage 14: packs and plugins */
+.pack-dialog {
+  max-width: 48rem;
+}
+
+.pack-dialog-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pack-list {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pack-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.pack-card > div {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.pack-card p {
+  margin: 0.15rem 0 0.35rem;
+  color: var(--color-muted);
+}
+
+.pack-card small {
+  color: var(--color-muted);
+}
+
+.pack-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pack-error-list {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.2rem;
+}

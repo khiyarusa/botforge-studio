@@ -11,6 +11,9 @@ export type StarterTone =
   | "shop-payments"
   | "ai"
   | "internet-api"
+  | "discord"
+  | "automation"
+  | "game2d"
   | "variables-lists"
   | "users-groups"
   | "games-economy";

@@ -1,7 +1,6 @@
 import {
   BLOCK_CATEGORIES,
   CORE_BLOCKS,
-  getBlocksByCategory,
   socketCheck,
   type BlockDefinition,
   type SocketType,
@@ -27,7 +26,7 @@ type BlockTextMap = Record<string, BlockLocaleText>;
 type CategoryTextMap = Record<string, string>;
 
 let activeMessages: Messages = en;
-let blocksRegistered = false;
+const registeredBlockTypes = new Set<string>();
 
 export function setBlocklyBlockMessages(messages: Messages): void {
   activeMessages = messages;
@@ -138,27 +137,43 @@ export function buildAllBlocklyJson(
   return CORE_BLOCKS.map((definition) => buildBlocklyJson(definition, messages));
 }
 
-export function registerBotForgeBlocks(): void {
-  if (blocksRegistered) {
+function registerDefinitions(
+  definitionsList: readonly BlockDefinition[],
+  messages?: Messages,
+): void {
+  const fresh = definitionsList.filter((definition) => !registeredBlockTypes.has(definition.type));
+  if (fresh.length === 0) {
     return;
   }
-
-  blocksRegistered = true;
   const definitions: Record<string, { init(this: BlocklyTypes.Block): void }> = {};
-
-  for (const definition of CORE_BLOCKS) {
+  for (const definition of fresh) {
+    registeredBlockTypes.add(definition.type);
     definitions[definition.type] = {
       init(this: BlocklyTypes.Block) {
-        this.jsonInit(buildBlocklyJson(definition));
+        this.jsonInit(buildBlocklyJson(definition, messages ?? activeMessages));
       },
     };
   }
-
   Blockly.common.defineBlocks(definitions);
 }
 
-export function buildToolbox(messages: Messages = activeMessages) {
+export function registerBotForgeBlocks(): void {
+  registerDefinitions(CORE_BLOCKS);
+}
+
+export function registerPluginBlocks(
+  definitionsList: readonly BlockDefinition[],
+  messages: Messages = activeMessages,
+): void {
+  registerDefinitions(definitionsList, messages);
+}
+
+export function buildToolbox(
+  messages: Messages = activeMessages,
+  extraDefinitions: readonly BlockDefinition[] = [],
+) {
   const categories = messages.blockCategories as unknown as CategoryTextMap;
+  const allDefinitions = [...CORE_BLOCKS, ...extraDefinitions];
 
   return {
     kind: "categoryToolbox",
@@ -166,10 +181,12 @@ export function buildToolbox(messages: Messages = activeMessages) {
       kind: "category",
       name: categories[category] ?? category,
       categorystyle: category,
-      contents: getBlocksByCategory(category).map((block) => ({
-        kind: "block",
-        type: block.type,
-      })),
+      contents: allDefinitions
+        .filter((block) => block.category === category)
+        .map((block) => ({
+          kind: "block",
+          type: block.type,
+        })),
     })),
   };
 }

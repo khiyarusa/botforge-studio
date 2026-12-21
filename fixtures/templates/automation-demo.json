@@ -1,0 +1,111 @@
+{
+  "irVersion": 1,
+  "projectId": "template-automation-demo",
+  "name": "JSON automation",
+  "blocks": [
+    {
+      "id": "evt-read",
+      "type": "event_command",
+      "fields": {
+        "command": "/read"
+      },
+      "next": "read-send"
+    },
+    {
+      "id": "read-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "read-text"
+      }
+    },
+    {
+      "id": "read-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "read-prefix",
+        "b": "read-value"
+      }
+    },
+    {
+      "id": "read-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Name: "
+      }
+    },
+    {
+      "id": "read-value",
+      "type": "json_get",
+      "inputs": {
+        "json": "read-json",
+        "path": "read-path"
+      }
+    },
+    {
+      "id": "read-json",
+      "type": "json_make",
+      "inputs": {
+        "key": "read-key",
+        "value": "read-name"
+      }
+    },
+    {
+      "id": "read-key",
+      "type": "text_literal",
+      "fields": {
+        "value": "name"
+      }
+    },
+    {
+      "id": "read-name",
+      "type": "text_literal",
+      "fields": {
+        "value": "Mina"
+      }
+    },
+    {
+      "id": "read-path",
+      "type": "text_literal",
+      "fields": {
+        "value": "name"
+      }
+    },
+    {
+      "id": "evt-make",
+      "type": "event_command",
+      "fields": {
+        "command": "/make"
+      },
+      "next": "make-send"
+    },
+    {
+      "id": "make-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "make-json-value"
+      }
+    },
+    {
+      "id": "make-json-value",
+      "type": "json_make",
+      "inputs": {
+        "key": "make-key",
+        "value": "make-value"
+      }
+    },
+    {
+      "id": "make-key",
+      "type": "text_literal",
+      "fields": {
+        "value": "reply"
+      }
+    },
+    {
+      "id": "make-value",
+      "type": "text_literal",
+      "fields": {
+        "value": "Hello from blocks"
+      }
+    }
+  ]
+}

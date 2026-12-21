@@ -15,6 +15,8 @@ pub const EXTERNAL_BLOCKS: &[&str] = &[
     "ai_summarize",
     "ai_translate",
     "ai_classify",
+    "discord_webhook",
+    "discord_embed",
 ];
 
 pub fn is_external_block(block_type: &str) -> bool {
@@ -45,6 +47,33 @@ pub fn has_rss_blocks(ir: &ProjectIr) -> bool {
         .any(|block| block.block_type == "rss_fetch")
 }
 
+pub fn has_discord_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks
+        .iter()
+        .any(|block| block.block_type == "discord_webhook" || block.block_type == "discord_embed")
+}
+
+pub fn has_scene_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks.iter().any(|block| {
+        matches!(
+            block.block_type.as_str(),
+            "scene_set_background"
+                | "sprite_create"
+                | "sprite_move"
+                | "sprite_touching"
+                | "sprite_position"
+                | "scene_add_score"
+                | "scene_score"
+        )
+    })
+}
+
+pub fn has_json_blocks(ir: &ProjectIr) -> bool {
+    ir.blocks
+        .iter()
+        .any(|block| block.block_type == "json_get" || block.block_type == "json_make")
+}
+
 pub fn external_env_names(ir: &ProjectIr) -> Vec<String> {
     let mut names: BTreeSet<String> = BTreeSet::new();
     for block in &ir.blocks {
@@ -54,10 +83,12 @@ pub fn external_env_names(ir: &ProjectIr) -> Vec<String> {
 }
 
 fn collect_auth_env(block: &IrBlock, names: &mut BTreeSet<String>) {
-    if let Some(value) = block.fields.get("auth_env").and_then(Value::as_str) {
-        let trimmed = value.trim();
-        if !trimmed.is_empty() && trimmed != "none" {
-            names.insert(trimmed.to_string());
+    for field_name in ["auth_env", "webhook_env"] {
+        if let Some(value) = block.fields.get(field_name).and_then(Value::as_str) {
+            let trimmed = value.trim();
+            if !trimmed.is_empty() && trimmed != "none" {
+                names.insert(trimmed.to_string());
+            }
         }
     }
 }

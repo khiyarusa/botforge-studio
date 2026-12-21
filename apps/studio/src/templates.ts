@@ -1,3 +1,6 @@
+import game2dDemoTemplate from "../../../fixtures/templates/game2d-demo.json";
+import automationDemoTemplate from "../../../fixtures/templates/automation-demo.json";
+import discordAlertsTemplate from "../../../fixtures/templates/discord-alerts.json";
 import appointmentTemplate from "../../../fixtures/templates/appointment.json";
 import channelTemplate from "../../../fixtures/templates/channel.json";
 import aiAssistantTemplate from "../../../fixtures/templates/ai-assistant.json";
@@ -32,6 +35,9 @@ export const TEMPLATE_IDS = [
   "echo",
   "reminder",
   "mini-shop",
+  "discord-alerts",
+  "automation-demo",
+  "game2d-demo",
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -52,6 +58,9 @@ const TEMPLATE_IR: Record<TemplateId, ProjectIr> = {
   echo: echoTemplate as ProjectIr,
   reminder: reminderTemplate as ProjectIr,
   "mini-shop": miniShopTemplate as ProjectIr,
+  "discord-alerts": discordAlertsTemplate as unknown as ProjectIr,
+  "automation-demo": automationDemoTemplate as unknown as ProjectIr,
+  "game2d-demo": game2dDemoTemplate as unknown as ProjectIr,
 };
 
 export function isTemplateId(value: string): value is TemplateId {

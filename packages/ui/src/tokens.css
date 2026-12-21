@@ -46,6 +46,12 @@
   --block-games-economy-ink: #3c0b4a;
   --block-shop-payments-bg: #ffe9a8;
   --block-shop-payments-ink: #443100;
+  --block-discord-bg: #c9d6ff;
+  --block-discord-ink: #1b2559;
+  --block-automation-bg: #ffe2b8;
+  --block-automation-ink: #4a2a00;
+  --block-game2d-bg: #b9f0d0;
+  --block-game2d-ink: #063a20;
   --block-internet-api-bg: #b8ecf7;
   --block-internet-api-ink: #063744;
   --block-ai-bg: #e2d4ff;
@@ -114,6 +120,12 @@
   --block-games-economy-ink: #f6dbff;
   --block-shop-payments-bg: #574200;
   --block-shop-payments-ink: #fff0bd;
+  --block-discord-bg: #25336b;
+  --block-discord-ink: #dce4ff;
+  --block-automation-bg: #5c3a0a;
+  --block-automation-ink: #ffe9c7;
+  --block-game2d-bg: #0e4d2e;
+  --block-game2d-ink: #d3f8e4;
   --block-internet-api-bg: #0b4454;
   --block-internet-api-ink: #cff4fd;
   --block-ai-bg: #3b237a;

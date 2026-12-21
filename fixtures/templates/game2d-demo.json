@@ -1,0 +1,209 @@
+{
+  "irVersion": 1,
+  "projectId": "template-game2d-demo",
+  "name": "2D sprite game",
+  "blocks": [
+    {
+      "id": "evt-play",
+      "type": "event_command",
+      "fields": {
+        "command": "/play"
+      },
+      "next": "scene-bg"
+    },
+    {
+      "id": "scene-bg",
+      "type": "scene_set_background",
+      "fields": {
+        "color": "#10162a"
+      },
+      "next": "create-hero"
+    },
+    {
+      "id": "create-hero",
+      "type": "sprite_create",
+      "fields": {
+        "name": "hero",
+        "width": 10,
+        "height": 10
+      },
+      "inputs": {
+        "x": "hero-x",
+        "y": "hero-y"
+      },
+      "next": "create-coin"
+    },
+    {
+      "id": "hero-x",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "hero-y",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "create-coin",
+      "type": "sprite_create",
+      "fields": {
+        "name": "coin",
+        "width": 10,
+        "height": 10
+      },
+      "inputs": {
+        "x": "coin-x",
+        "y": "coin-y"
+      },
+      "next": "move-hero"
+    },
+    {
+      "id": "coin-x",
+      "type": "number_literal",
+      "fields": {
+        "value": 8
+      }
+    },
+    {
+      "id": "coin-y",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "move-hero",
+      "type": "sprite_move",
+      "fields": {
+        "name": "hero"
+      },
+      "inputs": {
+        "dx": "move-dx",
+        "dy": "move-dy"
+      },
+      "next": "touch-if"
+    },
+    {
+      "id": "move-dx",
+      "type": "number_literal",
+      "fields": {
+        "value": 10
+      }
+    },
+    {
+      "id": "move-dy",
+      "type": "number_literal",
+      "fields": {
+        "value": 0
+      }
+    },
+    {
+      "id": "touch-if",
+      "type": "logic_if",
+      "inputs": {
+        "condition": "touch-cond"
+      },
+      "statements": {
+        "do": "add-score"
+      },
+      "next": "status-send"
+    },
+    {
+      "id": "touch-cond",
+      "type": "sprite_touching",
+      "fields": {
+        "first": "hero",
+        "second": "coin"
+      }
+    },
+    {
+      "id": "add-score",
+      "type": "scene_add_score",
+      "inputs": {
+        "points": "score-points"
+      },
+      "next": "score-send"
+    },
+    {
+      "id": "score-points",
+      "type": "number_literal",
+      "fields": {
+        "value": 1
+      }
+    },
+    {
+      "id": "score-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "score-text"
+      }
+    },
+    {
+      "id": "score-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "score-prefix",
+        "b": "score-number"
+      }
+    },
+    {
+      "id": "score-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Score: "
+      }
+    },
+    {
+      "id": "score-number",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "score-value"
+      }
+    },
+    {
+      "id": "score-value",
+      "type": "scene_score"
+    },
+    {
+      "id": "status-send",
+      "type": "send_message",
+      "inputs": {
+        "text": "status-text"
+      }
+    },
+    {
+      "id": "status-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "status-prefix",
+        "b": "status-number"
+      }
+    },
+    {
+      "id": "status-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Hero x: "
+      }
+    },
+    {
+      "id": "status-number",
+      "type": "number_to_text",
+      "inputs": {
+        "number": "hero-pos"
+      }
+    },
+    {
+      "id": "hero-pos",
+      "type": "sprite_position",
+      "fields": {
+        "name": "hero",
+        "axis": "x"
+      }
+    }
+  ]
+}

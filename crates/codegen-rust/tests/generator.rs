@@ -236,6 +236,18 @@ fn committed_examples_match_generator() {
             "api-hub",
             include_str!("../../../fixtures/templates/api-hub.json"),
         ),
+        (
+            "discord-alerts",
+            include_str!("../../../fixtures/templates/discord-alerts.json"),
+        ),
+        (
+            "automation-demo",
+            include_str!("../../../fixtures/templates/automation-demo.json"),
+        ),
+        (
+            "game2d-demo",
+            include_str!("../../../fixtures/templates/game2d-demo.json"),
+        ),
     ] {
         let template_ir = migrate_json(template).unwrap();
         assert_eq!(

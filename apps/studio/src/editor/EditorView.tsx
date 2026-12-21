@@ -5,6 +5,7 @@ import {
   getBlockDefinition,
   searchBlocks,
   type ConnectionProblem,
+  type PluginManifest,
 } from "@botforge/blocks";
 import { Icon } from "@botforge/ui";
 import type * as BlocklyTypes from "blockly/core";
@@ -33,6 +34,8 @@ import { ExportDialog } from "../export/ExportDialog";
 import { ExplainDialog } from "../components/ExplainDialog";
 import { LessonCoach } from "../components/LessonCoach";
 import { getLesson } from "../learning/lessons";
+import { expandPluginMacros } from "../packs/macro";
+import { pluginDefinitions, pluginSignature, withPluginMessages } from "../packs/registry";
 import type { ProjectSummary } from "../projects";
 import type { AppSettings } from "../settings";
 import { Blockly, setBlocklyLocale } from "./blockly-runtime";
@@ -41,6 +44,7 @@ import {
   buildBotForgeTheme,
   buildToolbox,
   registerBotForgeBlocks,
+  registerPluginBlocks,
   setBlocklyBlockMessages,
 } from "./blockly-setup";
 import { BotForgeConnectionChecker } from "./connection-checker";
@@ -93,6 +97,7 @@ export interface TutorialController {
 interface EditorViewProps {
   project: ProjectSummary;
   settings: AppSettings;
+  plugins?: readonly PluginManifest[];
   tutorial?: TutorialController;
   onBackHome: () => void;
   onProjectSaved: (project: ProjectSummary) => void;
@@ -115,12 +120,19 @@ function persistableState(workspace: BlocklyTypes.Workspace): Record<string, unk
 export function EditorView({
   project,
   settings,
+  plugins = [],
   tutorial,
   onBackHome,
   onProjectSaved,
   onImportProject,
 }: EditorViewProps) {
   const { t, locale, number } = useI18n();
+  const pluginDefs = useMemo(() => pluginDefinitions(plugins), [plugins]);
+  const pluginKey = useMemo(() => pluginSignature(plugins), [plugins]);
+  const localizedMessages = useMemo(
+    () => withPluginMessages(t, plugins, locale),
+    [t, plugins, locale],
+  );
   const [blockCount, setBlockCount] = useState(0);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [connectionIssue, setConnectionIssue] = useState<ConnectionProblem | null>(null);
@@ -143,6 +155,7 @@ export function EditorView({
     type: string;
   } | null>(null);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [selectedBlocklyType, setSelectedBlocklyType] = useState<string | null>(null);
   const [explainedBlock, setExplainedBlock] = useState<string | null>(null);
 
   const hostRef = useRef<HTMLDivElement>(null);
@@ -168,6 +181,9 @@ export function EditorView({
   const schedulePersistRef = useRef<() => void>(() => undefined);
   const allowedBlockIdsRef = useRef<Set<string>>(new Set());
   const databaseRef = useRef<ProjectDatabase | undefined>(undefined);
+  const pluginsRef = useRef<readonly PluginManifest[]>(plugins);
+  const pluginDefsRef = useRef(pluginDefs);
+  const blockMessagesRef = useRef<Messages>(localizedMessages);
 
   projectRef.current = project;
   settingsRef.current = settings;
@@ -177,6 +193,9 @@ export function EditorView({
   scenariosRef.current = scenarios;
   irRef.current = ir;
   databaseRef.current = database;
+  pluginsRef.current = plugins;
+  pluginDefsRef.current = pluginDefs;
+  blockMessagesRef.current = localizedMessages;
 
   persistRef.current = (notify: boolean) => {
     const workspace = workspaceRef.current;
@@ -200,6 +219,7 @@ export function EditorView({
       scenariosRef.current,
       now,
       databaseRef.current,
+      pluginsRef.current,
     );
     const saved = saveProjectDocument(file);
 
@@ -229,7 +249,8 @@ export function EditorView({
         });
       }
     }
-    return databaseRef.current ? { ...nextIr, database: databaseRef.current } : nextIr;
+    const expandedIr = expandPluginMacros(nextIr, pluginsRef.current);
+    return databaseRef.current ? { ...expandedIr, database: databaseRef.current } : expandedIr;
   }
 
   refreshAnalysisRef.current = () => {
@@ -273,9 +294,10 @@ export function EditorView({
       return;
     }
 
-    setBlocklyBlockMessages(messagesRef.current);
+    setBlocklyBlockMessages(blockMessagesRef.current);
     setBlocklyLocale(locale);
     registerBotForgeBlocks();
+    registerPluginBlocks(pluginDefsRef.current, blockMessagesRef.current);
 
     const loadResult = loadProjectDocument(projectRef.current.id);
     let initialState: Record<string, unknown> = emptyWorkspaceState();
@@ -317,7 +339,7 @@ export function EditorView({
     let workspace: BlocklyTypes.WorkspaceSvg;
     try {
       workspace = Blockly.inject(host, {
-        toolbox: buildToolbox(messagesRef.current),
+        toolbox: buildToolbox(blockMessagesRef.current, pluginDefsRef.current),
         renderer: "zelos",
         theme: buildBotForgeTheme(settingsRef.current, locale),
         rtl: isRtl,
@@ -403,7 +425,9 @@ export function EditorView({
           selected && typeof selected === "object" && "id" in selected
             ? String((selected as { id?: unknown }).id ?? "")
             : "";
-        setSelectedBlockId(selectedId && workspace.getBlockById(selectedId) ? selectedId : null);
+        const selectedBlock = selectedId ? workspace.getBlockById(selectedId) : null;
+        setSelectedBlockId(selectedBlock ? selectedId : null);
+        setSelectedBlocklyType(selectedBlock?.type ?? null);
       }
 
       if (typedEvent.type === Blockly.Events.BLOCK_CREATE) {
@@ -460,7 +484,7 @@ export function EditorView({
       workspace.dispose();
       workspaceRef.current = null;
     };
-  }, [locale, project.id, settings.showEditorTools]);
+  }, [locale, pluginKey, project.id, settings.showEditorTools]);
 
   // Theme and font changes update without losing undo history.
   useEffect(() => {
@@ -562,19 +586,20 @@ export function EditorView({
     wasExportOpenRef.current = exportOpen;
   }, [exportOpen]);
 
-  const blockLocale = t.blocks as unknown as Record<string, BlockSearchLocale>;
+  const blockLocale = localizedMessages.blocks as unknown as Record<string, BlockSearchLocale>;
+  const allBlockDefinitions = useMemo(() => [...CORE_BLOCKS, ...pluginDefs], [pluginDefs]);
   const searchResults = useMemo(() => {
     if (searchQuery.trim().length === 0) {
       return [];
     }
-    return searchBlocks(CORE_BLOCKS, searchQuery, (block) => {
+    return searchBlocks(allBlockDefinitions, searchQuery, (block) => {
       const text = blockLocale[block.type];
       return {
         name: text?.name ?? block.type,
         description: text?.description ?? "",
       };
     }).slice(0, 8);
-  }, [blockLocale, searchQuery]);
+  }, [allBlockDefinitions, blockLocale, searchQuery]);
 
   function showToast(message: string) {
     setToast(message);
@@ -619,6 +644,7 @@ export function EditorView({
       scenariosRef.current,
       now,
       databaseRef.current,
+      pluginsRef.current,
     );
     saveProjectDocument(file);
     projectRef.current = updatedProject;
@@ -689,6 +715,7 @@ export function EditorView({
       workspace.centerOnBlock(blockId, true);
       Blockly.common.setSelected(target);
       setSelectedBlockId(blockId);
+      setSelectedBlocklyType(target.type);
       target.getSvgRoot().classList.add("botforge-error-focus");
     }
   }
@@ -701,7 +728,14 @@ export function EditorView({
         const now = new Date().toISOString();
         const updatedProject: ProjectSummary = { ...projectRef.current, updatedAt: now };
         saveProjectDocument(
-          createProjectFile(updatedProject, state, scenariosRef.current, now, databaseRef.current),
+          createProjectFile(
+            updatedProject,
+            state,
+            scenariosRef.current,
+            now,
+            databaseRef.current,
+            pluginsRef.current,
+          ),
         );
         projectRef.current = updatedProject;
         onSavedRef.current(updatedProject);
@@ -761,7 +795,7 @@ export function EditorView({
   const selectedBlock = selectedBlockId
     ? ir.blocks.find((block) => block.id === selectedBlockId)
     : undefined;
-  const selectedBlockType = selectedBlock?.type;
+  const selectedBlockType = selectedBlock?.type ?? selectedBlocklyType ?? undefined;
   const selectedBlockName = selectedBlockType
     ? (blockLocale[selectedBlockType]?.name ?? selectedBlockType)
     : null;

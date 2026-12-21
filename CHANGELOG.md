@@ -1,5 +1,12 @@
 # تغییرات
 
+## Unreleased
+
+- **مرحله ۱۴ — پک‌های توسعه:**
+  - ۱۱ بلوک جدید (مجموع ۱۰۱) در سه دسته/پک: دیسکورد (`discord_webhook`, `discord_embed` با وب‌هوک `.env`)، اتوماسیون/API (`json_get`, `json_make`) و بازی دوبعدی (`scene_set_background`, `sprite_create`, `sprite_move`, `sprite_touching`, `sprite_position`, `scene_add_score`, `scene_score`) در Rust IR، کاتالوگ TS، localeها، شبیه‌ساز و هر سه خروجی Python/TypeScript/Rust.
+  - شبیه‌ساز با `SceneState` زنده (پس‌زمینه، شخصیت‌ها، برخورد AABB، امتیاز) و پشتیبانی Discord/JSON؛ تست‌های قالب‌های `discord-alerts`, `automation-demo`, `game2d-demo` و نمونه‌های طلایی سه‌زبانه در CI.
+  - سیستم افزونه جامعه (`fixtures/packs/example-plugin.json` و `validatePluginManifest` در `@botforge/blocks`): فقط ماکروهای statement اعلامی از بلوک‌های هسته، بررسی کامل فرمت/شناسه/دسترسی/سوکت/ارجاع/بلوک خطرناک/حجم؛ نصب/ذخیره/بارگذاری در `localStorage` (`botforge.plugins.v1`) با نادیده‌گرفتن امن ورودی خراب؛ گسترش ماکرو به IR هسته با rewiring والدها (`packs/macro.ts`)؛ دیالوگ مدیر پک در Advanced و افزودن بلوک‌های افزونه به جعبه‌ابزار/جست‌وجو/Blockly.
+  - مستندات کامل ساخت افزونه `docs/15-plugin-system.md` با مثال کامل، مرور پک‌ها `docs/26-extension-packs.md`، کاتالوگ ۱۰۱ بلوکی `docs/03-block-catalog.md` و تست‌های واحد/UI/شبیه‌ساز/هم‌گامی؛ مجموع ۱۳۸ تست TS و ۴۶ تست Rust پاس.
 ## 1.0.0 — انتشار ویندوز (۲۰ دسامبر ۲۰۲۶)
 
 **یادداشت انتشار ۱٫۰:** اولین انتشار ویندوز BotForge Studio با ۹۰ بلوک، خروجی Python/TypeScript/Rust، شبیه‌ساز، دیتابیس، بازی/فروشگاه، API/AI، آموزش تعاملی، نصبی NSIS با WebView2 خودکار، بررسی به‌روزرسانی از GitHub Releases و مهاجرت خودکار پروژه‌های قدیمی. جزئیات کامل در `docs/release-notes-1.0.md` و `docs/25-windows-install.md`.

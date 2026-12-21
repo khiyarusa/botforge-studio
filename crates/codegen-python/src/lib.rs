@@ -5,7 +5,8 @@ use botforge_export_common::database::{
     database_enabled, database_plan, has_economy_blocks, migration_preservation_check, SqlEngine,
 };
 use botforge_export_common::services::{
-    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, is_external_block,
+    external_env_names, has_ai_blocks, has_email_blocks, has_external_blocks, has_json_blocks,
+    has_scene_blocks, is_external_block,
 };
 use botforge_ir::{
     block_spec, validate_project, DatabaseColumn, IrBlock, ProjectIr, SocketType, IR_VERSION,
@@ -106,6 +107,17 @@ pub fn supports_block(block_type: &str) -> bool {
         "rss_fetch",
         "rss_latest",
         "send_email",
+        "discord_webhook",
+        "discord_embed",
+        "json_get",
+        "json_make",
+        "scene_set_background",
+        "sprite_create",
+        "sprite_move",
+        "sprite_touching",
+        "sprite_position",
+        "scene_add_score",
+        "scene_score",
     ];
     supported.contains(&block_type)
 }
@@ -934,8 +946,13 @@ impl<'a> Generator<'a> {
             let _ = writeln!(out, "{import}");
             if external {
                 out.push_str("import asyncio\nimport json\nimport os\nimport re\nimport time\nimport urllib.error\nimport urllib.request\n");
-            } else if db_enabled {
-                out.push_str("import os\n");
+            } else if db_enabled || has_json_blocks(self.ir) {
+                if db_enabled {
+                    out.push_str("import os\n");
+                }
+                if has_json_blocks(self.ir) {
+                    out.push_str("import json\n");
+                }
             }
             if db_enabled {
                 match self.options.output_mode {
@@ -978,6 +995,11 @@ impl<'a> Generator<'a> {
             out.push_str("        self._api_error = \"\"\n");
             out.push_str("        self._rss_latest = \"\"\n");
             out.push_str("        self._last_external_at = 0.0\n");
+        }
+        if has_scene_blocks(self.ir) {
+            out.push_str("        self._scene_background = \"#fff8f2\"\n");
+            out.push_str("        self._sprites: dict[str, dict[str, float]] = {}\n");
+            out.push_str("        self._scene_score = 0.0\n");
         }
         out.push('\n');
         if external {
@@ -1290,6 +1312,60 @@ impl<'a> Generator<'a> {
             }
             "rss_latest" => {
                 out.push_str("        return self._rss_latest\n\n");
+            }
+            "json_get" => {
+                let json = self.value_call_or(block, "json", SocketType::Text);
+                let path = self.value_call_or(block, "path", SocketType::Text);
+                let _ = writeln!(out, "        json_text = {json}");
+                let _ = writeln!(out, "        json_path = str({path})");
+                out.push_str("        try:\n");
+                out.push_str("            value = json.loads(json_text)\n");
+                out.push_str("            for part in json_path.split(\".\"):\n");
+                out.push_str("                if not part:\n                    continue\n");
+                out.push_str("                if isinstance(value, list):\n");
+                out.push_str("                    index = int(part)\n");
+                out.push_str("                    value = value[index] if -len(value) <= index < len(value) else None\n");
+                out.push_str("                elif isinstance(value, dict):\n");
+                out.push_str("                    value = value.get(part)\n");
+                out.push_str("                else:\n");
+                out.push_str("                    value = None\n");
+                out.push_str("                if value is None:\n                    break\n");
+                out.push_str("            if value is None:\n                return \"\"\n");
+                out.push_str("            return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)\n");
+                out.push_str("        except Exception:\n            return \"\"\n\n");
+            }
+            "json_make" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        return json.dumps({{str({key}): str({value})}}, ensure_ascii=False)"
+                );
+                out.push('\n');
+            }
+            "sprite_touching" => {
+                let first = py_string(field_str(block, "first"));
+                let second = py_string(field_str(block, "second"));
+                let _ = writeln!(out, "        first = self._sprites.get({first})");
+                let _ = writeln!(out, "        second = self._sprites.get({second})");
+                out.push_str("        return bool(first is not None and second is not None and first[\"x\"] < second[\"x\"] + second[\"width\"] and first[\"x\"] + first[\"width\"] > second[\"x\"] and first[\"y\"] < second[\"y\"] + second[\"height\"] and first[\"y\"] + first[\"height\"] > second[\"y\"])\n\n");
+            }
+            "sprite_position" => {
+                let name = py_string(field_str(block, "name"));
+                let axis = if field_str(block, "axis") == "y" {
+                    "y"
+                } else {
+                    "x"
+                };
+                let _ = writeln!(out, "        sprite = self._sprites.get({name})");
+                let _ = writeln!(
+                    out,
+                    "        return float(sprite[\"{axis}\"]) if sprite is not None else 0.0"
+                );
+                out.push('\n');
+            }
+            "scene_score" => {
+                out.push_str("        return self._scene_score\n\n");
             }
             _ => {
                 out.push_str("        raise NotImplementedError\n\n");
@@ -1697,6 +1773,85 @@ impl<'a> Generator<'a> {
                     out,
                     "        await self._send_email({to}, {subject}, {body})"
                 );
+                self.tail(block, out, "        ");
+            }
+            "discord_webhook" => {
+                let env_name = field_str(block, "webhook_env");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        discord_text = {text}");
+                let _ = writeln!(
+                    out,
+                    "        discord_url = os.environ.get({}, \"\").strip()",
+                    py_string(env_name)
+                );
+                out.push_str("        if not discord_url or \"replace-me\" in discord_url:\n");
+                let _ = writeln!(
+                    out,
+                    "            self._set_external_result(False, 0, \"\", {})",
+                    py_string(&format!(
+                        "Discord webhook is not configured. Add {env_name} to .env."
+                    ))
+                );
+                out.push_str("        else:\n");
+                out.push_str("            discord_body = json.dumps({\"content\": str(discord_text)}, ensure_ascii=False)\n");
+                out.push_str("            await self._api_call(\"POST\", discord_url, discord_body, \"Accept: application/json\", \"none\")\n");
+                self.tail(block, out, "        ");
+            }
+            "discord_embed" => {
+                let env_name = field_str(block, "webhook_env");
+                let title = self.value_call_or(block, "title", SocketType::Text);
+                let description = self.value_call_or(block, "description", SocketType::Text);
+                let _ = writeln!(out, "        discord_title = {title}");
+                let _ = writeln!(out, "        discord_description = {description}");
+                let _ = writeln!(
+                    out,
+                    "        discord_url = os.environ.get({}, \"\").strip()",
+                    py_string(env_name)
+                );
+                out.push_str("        if not discord_url or \"replace-me\" in discord_url:\n");
+                let _ = writeln!(
+                    out,
+                    "            self._set_external_result(False, 0, \"\", {})",
+                    py_string(&format!(
+                        "Discord webhook is not configured. Add {env_name} to .env."
+                    ))
+                );
+                out.push_str("        else:\n");
+                out.push_str("            discord_body = json.dumps({\"embeds\": [{\"title\": str(discord_title), \"description\": str(discord_description)}]}, ensure_ascii=False)\n");
+                out.push_str("            await self._api_call(\"POST\", discord_url, discord_body, \"Accept: application/json\", \"none\")\n");
+                self.tail(block, out, "        ");
+            }
+            "scene_set_background" => {
+                let color = field_str(block, "color");
+                let _ = writeln!(out, "        self._scene_background = {}", py_string(color));
+                self.tail(block, out, "        ");
+            }
+            "sprite_create" => {
+                let name = py_string(field_str(block, "name"));
+                let width = format_number(field_number(block, "width"));
+                let height = format_number(field_number(block, "height"));
+                let x = self.value_call_or(block, "x", SocketType::Number);
+                let y = self.value_call_or(block, "y", SocketType::Number);
+                let _ = writeln!(
+                    out,
+                    "        self._sprites[{name}] = {{\"x\": float({x}), \"y\": float({y}), \"width\": float({width}), \"height\": float({height})}}"
+                );
+                self.tail(block, out, "        ");
+            }
+            "sprite_move" => {
+                let name = py_string(field_str(block, "name"));
+                let dx = self.value_call_or(block, "dx", SocketType::Number);
+                let dy = self.value_call_or(block, "dy", SocketType::Number);
+                let _ = writeln!(out, "        sprite = self._sprites.get({name})");
+                let _ = writeln!(
+                    out,
+                    "        if sprite is not None:\n            sprite[\"x\"] += float({dx})\n            sprite[\"y\"] += float({dy})"
+                );
+                self.tail(block, out, "        ");
+            }
+            "scene_add_score" => {
+                let points = self.value_call_or(block, "points", SocketType::Number);
+                let _ = writeln!(out, "        self._scene_score += float({points})");
                 self.tail(block, out, "        ");
             }
             _ => {
@@ -2474,7 +2629,13 @@ def build_aiogram_app(token: str):
                 | "ai_translate"
                 | "ai_classify"
                 | "rss_fetch"
-                | "send_email" => {}
+                | "send_email"
+                | "discord_webhook"
+                | "discord_embed"
+                | "scene_set_background"
+                | "sprite_create"
+                | "sprite_move"
+                | "scene_add_score" => {}
                 _ => {
                     has_dynamic = true;
                 }

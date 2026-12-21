@@ -1,6 +1,9 @@
 import { blocklyStateToIr } from "./ir/from-blockly";
 import { IrError, migrateIrObject } from "./ir/migrate";
 import type { ProjectIr, ProjectDatabase } from "./ir/types";
+import type { PluginManifest } from "@botforge/blocks";
+
+import { expandPluginMacros } from "./packs/macro";
 import type { ProjectSourceKind, ProjectSummary } from "./projects";
 import type { ProjectScenario, ScenarioStep } from "./simulator/scenario";
 
@@ -69,8 +72,10 @@ export function createProjectFile(
   scenarios: readonly ProjectScenario[] = [],
   updatedAt = project.updatedAt,
   database?: ProjectDatabase,
+  plugins: readonly PluginManifest[] = [],
 ): BotForgeProjectFile {
-  const ir = blocklyStateToIr(workspace, { id: project.id, name: project.name });
+  const rawIr = blocklyStateToIr(workspace, { id: project.id, name: project.name });
+  const ir = plugins.length > 0 ? expandPluginMacros(rawIr, plugins) : rawIr;
   if (database) {
     ir.database = JSON.parse(JSON.stringify(database)) as ProjectDatabase;
   }

@@ -132,6 +132,17 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   ai_summarize: { name: "AI summarize", description: "Summarizes text" },
   ai_translate: { name: "AI translate", description: "Translates text" },
   ai_classify: { name: "AI classify", description: "Picks a label" },
+  discord_webhook: { name: "Send Discord message", description: "Sends a Discord webhook message" },
+  discord_embed: { name: "Send Discord embed", description: "Sends a Discord embed" },
+  json_get: { name: "Read JSON field", description: "Reads a value from JSON" },
+  json_make: { name: "Make JSON object", description: "Builds a JSON object" },
+  scene_set_background: { name: "Set scene background", description: "Sets 2D scene background" },
+  sprite_create: { name: "Create sprite", description: "Creates a 2D sprite" },
+  sprite_move: { name: "Move sprite", description: "Moves a sprite" },
+  sprite_touching: { name: "Sprites touching", description: "Checks sprite collision" },
+  sprite_position: { name: "Sprite position", description: "Reads sprite position" },
+  scene_add_score: { name: "Add scene score", description: "Adds 2D game points" },
+  scene_score: { name: "Scene score", description: "Reads 2D game score" },
 };
 
 describe("@botforge/blocks catalog", () => {

@@ -50,6 +50,19 @@ export interface GameState {
   lastPurchaseOk: boolean;
 }
 
+export interface SpriteState {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SceneState {
+  background: string;
+  sprites: Record<string, SpriteState>;
+  score: number;
+}
+
 export interface ServiceState {
   ok: boolean;
   status: number;
@@ -65,6 +78,7 @@ export interface SimulatorState {
   tables: Record<string, string>;
   data: Record<string, SavedDataRow>;
   game: GameState;
+  scene: SceneState;
   service: ServiceState;
   nextMessageId: number;
 }
@@ -77,6 +91,14 @@ export function createGameState(): GameState {
     orders: [],
     nextOrderId: 1,
     lastPurchaseOk: false,
+  };
+}
+
+export function createSceneState(): SceneState {
+  return {
+    background: "#fff8f2",
+    sprites: {},
+    score: 0,
   };
 }
 
@@ -113,6 +135,7 @@ export interface SimulationStep {
   dataRemoved?: string;
   dataCleared?: boolean;
   game?: GameState;
+  scene?: SceneState;
   service?: ServiceState;
 }
 
@@ -131,6 +154,7 @@ export function createSimulatorState(): SimulatorState {
     tables: {},
     data: {},
     game: createGameState(),
+    scene: createSceneState(),
     service: createServiceState(),
     nextMessageId: 1,
   };
@@ -143,6 +167,7 @@ export function cloneSimulatorState(state: SimulatorState): SimulatorState {
     tables: { ...state.tables },
     data: JSON.parse(JSON.stringify(state.data)) as Record<string, SavedDataRow>,
     game: JSON.parse(JSON.stringify(state.game)) as GameState,
+    scene: JSON.parse(JSON.stringify(state.scene)) as SceneState,
     service: { ...state.service },
     nextMessageId: state.nextMessageId,
   };
@@ -591,6 +616,71 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
     case "rss_latest": {
       recordStep();
       return { kind: "text", value: context.state.service.rssLatest };
+    }
+    case "json_get": {
+      const raw = asText(evaluateInput(block, "json", context));
+      const path = asText(evaluateInput(block, "path", context));
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        recordStep();
+        return { kind: "text", value: "" };
+      }
+      let current: unknown = parsed;
+      for (const part of path.split(".").filter((item) => item.length > 0)) {
+        if (Array.isArray(current)) {
+          const index = Number(part);
+          current = Number.isInteger(index) ? current[index] : undefined;
+        } else if (current !== null && typeof current === "object") {
+          current = (current as Record<string, unknown>)[part];
+        } else {
+          current = undefined;
+        }
+        if (current === undefined || current === null) {
+          break;
+        }
+      }
+      recordStep();
+      return {
+        kind: "text",
+        value:
+          current === undefined || current === null
+            ? ""
+            : typeof current === "string"
+              ? current
+              : JSON.stringify(current),
+      };
+    }
+    case "json_make": {
+      const key = asText(evaluateInput(block, "key", context));
+      const value = asText(evaluateInput(block, "value", context));
+      recordStep();
+      return { kind: "text", value: JSON.stringify({ [key]: value }) };
+    }
+    case "sprite_touching": {
+      const first = context.state.scene.sprites[fieldText(block, "first")];
+      const second = context.state.scene.sprites[fieldText(block, "second")];
+      recordStep();
+      const touching = Boolean(
+        first &&
+        second &&
+        first.x < second.x + second.width &&
+        first.x + first.width > second.x &&
+        first.y < second.y + second.height &&
+        first.y + first.height > second.y,
+      );
+      return { kind: "boolean", value: touching };
+    }
+    case "sprite_position": {
+      const sprite = context.state.scene.sprites[fieldText(block, "name")];
+      const axis = fieldText(block, "axis") === "y" ? "y" : "x";
+      recordStep();
+      return { kind: "number", value: sprite?.[axis] ?? 0 };
+    }
+    case "scene_score": {
+      recordStep();
+      return { kind: "number", value: context.state.scene.score };
     }
     default:
       return undefined;
@@ -1049,6 +1139,87 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
         service.error = "";
       }
       recordService(context, block, service);
+      break;
+    }
+    case "discord_webhook": {
+      const envName = fieldText(block, "webhook_env") || "DISCORD_WEBHOOK_URL";
+      const text = asText(evaluateInput(block, "text", context));
+      const service = context.state.service;
+      service.requests += 1;
+      if (envName.startsWith("MISSING_")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = "";
+        service.error = `Discord webhook is not configured. Add ${envName} to .env.`;
+      } else if (text.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = "";
+        service.error = "Could not reach Discord. Check your internet connection and try again.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = "Discord message sent.";
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "discord_embed": {
+      const envName = fieldText(block, "webhook_env") || "DISCORD_WEBHOOK_URL";
+      const title = asText(evaluateInput(block, "title", context));
+      const description = asText(evaluateInput(block, "description", context));
+      const service = context.state.service;
+      service.requests += 1;
+      if (envName.startsWith("MISSING_")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = "";
+        service.error = `Discord webhook is not configured. Add ${envName} to .env.`;
+      } else if (`${title} ${description}`.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = "";
+        service.error = "Could not reach Discord. Check your internet connection and try again.";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = "Discord embed sent.";
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "scene_set_background": {
+      context.state.scene.background = fieldText(block, "color") || "#fff8f2";
+      context.steps.push({ blockId: block.id, scene: context.state.scene });
+      break;
+    }
+    case "sprite_create": {
+      const name = fieldText(block, "name");
+      const x = asNumber(evaluateInput(block, "x", context));
+      const y = asNumber(evaluateInput(block, "y", context));
+      const width = Math.max(1, fieldNumber(block, "width") || 16);
+      const height = Math.max(1, fieldNumber(block, "height") || 16);
+      context.state.scene.sprites[name] = { x, y, width, height };
+      context.steps.push({ blockId: block.id, scene: context.state.scene });
+      break;
+    }
+    case "sprite_move": {
+      const name = fieldText(block, "name");
+      const dx = asNumber(evaluateInput(block, "dx", context));
+      const dy = asNumber(evaluateInput(block, "dy", context));
+      const sprite = context.state.scene.sprites[name] ?? { x: 0, y: 0, width: 16, height: 16 };
+      sprite.x += dx;
+      sprite.y += dy;
+      context.state.scene.sprites[name] = sprite;
+      context.steps.push({ blockId: block.id, scene: context.state.scene });
+      break;
+    }
+    case "scene_add_score": {
+      const points = asNumber(evaluateInput(block, "points", context));
+      context.state.scene.score += points;
+      context.steps.push({ blockId: block.id, scene: context.state.scene });
       break;
     }
     default:

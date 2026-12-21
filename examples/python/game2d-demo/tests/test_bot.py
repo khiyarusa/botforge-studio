@@ -1,0 +1,67 @@
+# Behavior tests generated from the project IR. They use a fake Telegram transport.
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from bot_2d_sprite_game.logic import Logic
+from bot_2d_sprite_game.runtime import User
+
+
+class FakeTelegramTransport:
+    def __init__(self) -> None:
+        self.messages = []
+
+    async def send_message(self, text, buttons=None, reply_to=None) -> None:
+        self.messages.append(
+            {
+                "text": text,
+                "buttons": [button.text for button in (buttons or [])],
+                "reply_to": reply_to,
+            }
+        )
+
+    async def send_media(self, kind, url, caption) -> None:
+        self.messages.append({"text": caption or f"[{kind}] {url}", "buttons": [], "reply_to": None})
+
+    async def send_keyboard(self, text, buttons) -> None:
+        self.messages.append({"text": text, "buttons": list(buttons), "reply_to": None})
+
+    async def edit_message(self, message_id, text) -> None:
+        self.messages.append({"text": text, "buttons": [], "reply_to": message_id})
+
+    async def delete_message(self, message_id) -> None:
+        self.messages.append({"text": f"deleted {message_id}", "buttons": [], "reply_to": None})
+
+    async def pin_message(self, message_id) -> None:
+        self.messages.append({"text": f"pinned {message_id}", "buttons": [], "reply_to": None})
+
+    async def send_to_channel(self, chat_id, text) -> None:
+        self.messages.append({"text": f"[{chat_id}] {text}", "buttons": [], "reply_to": None})
+
+    async def warn_user(self, user, reason) -> None:
+        self.messages.append({"text": f"warn {user.name}: {reason}", "buttons": [], "reply_to": None})
+
+    async def mute_user(self, user, minutes) -> None:
+        self.messages.append({"text": f"mute {user.name} {minutes}", "buttons": [], "reply_to": None})
+
+    async def ban_user(self, user, reason) -> None:
+        self.messages.append({"text": f"ban {user.name}: {reason}", "buttons": [], "reply_to": None})
+
+    async def set_role(self, user, role) -> None:
+        self.messages.append({"text": f"role {user.name} {role}", "buttons": [], "reply_to": None})
+
+
+class BotLogicTests(unittest.IsolatedAsyncioTestCase):
+    def test_project_logic_starts(self) -> None:
+        logic = Logic()
+        self.assertIsNotNone(logic)
+
+    async def test_event_1_evt_play(self) -> None:
+        logic = Logic()
+        transport = FakeTelegramTransport()
+        await logic.handle_message("/play", User(id=1, name="Mina", username="mina_test"), transport)
+        self.assertIsInstance(transport.messages, list)

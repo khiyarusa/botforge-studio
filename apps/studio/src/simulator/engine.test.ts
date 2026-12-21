@@ -278,6 +278,7 @@ describe("simulator engine", () => {
         nextOrderId: 1,
         lastPurchaseOk: false,
       },
+      scene: { background: "#fff8f2", sprites: {}, score: 0 },
       service: { ok: false, status: 0, response: "", error: "", rssLatest: "", requests: 0 },
       nextMessageId: 1,
     };
@@ -733,5 +734,64 @@ describe("scenario runner", () => {
     expect(offlineWebhook.finalState.service.ok).toBe(false);
     expect(offlineWebhook.newMessages[0]?.text).toContain("Webhook could not be sent.");
     expect(offlineWebhook.newMessages[0]?.text).toContain("Could not reach the service");
+  });
+
+  it("simulates Discord, JSON automation and the 2D sprite pack safely", () => {
+    const discord = templateIr("discord-alerts");
+    expect(discord).not.toBeNull();
+    const notify = runSimulation(discord!, { text: "/notify" });
+    expect(notify.finalState.service.ok).toBe(true);
+    expect(notify.finalState.service.response).toBe("Discord message sent.");
+    expect(notify.newMessages[0]?.text).toBe("Discord message sent.");
+
+    const missing = runSimulation(
+      {
+        irVersion: 1,
+        projectId: "discord-missing",
+        name: "Discord missing",
+        blocks: [
+          { id: "evt", type: "event_command", fields: { command: "/x" }, next: "hook" },
+          {
+            id: "hook",
+            type: "discord_webhook",
+            fields: { webhook_env: "MISSING_DISCORD_URL" },
+            inputs: { text: "lit" },
+            next: "check",
+          },
+          { id: "lit", type: "text_literal", fields: { value: "Hello" } },
+          {
+            id: "check",
+            type: "logic_if",
+            inputs: { condition: "notok" },
+            statements: { do: "fail" },
+          },
+          { id: "notok", type: "logic_not", inputs: { value: "ok" } },
+          { id: "ok", type: "api_ok" },
+          { id: "fail", type: "send_message", inputs: { text: "err" } },
+          { id: "err", type: "text_join", inputs: { a: "prefix", b: "api-err" } },
+          { id: "prefix", type: "text_literal", fields: { value: "Discord error: " } },
+          { id: "api-err", type: "api_error" },
+        ],
+      },
+      { text: "/x" },
+    );
+    expect(missing.finalState.service.ok).toBe(false);
+    expect(missing.newMessages[0]?.text).toContain("Discord webhook is not configured");
+
+    const automation = templateIr("automation-demo");
+    expect(automation).not.toBeNull();
+    expect(runSimulation(automation!, { text: "/read" }).newMessages[0]?.text).toBe("Name: Mina");
+    expect(runSimulation(automation!, { text: "/make" }).newMessages[0]?.text).toBe(
+      '{"reply":"Hello from blocks"}',
+    );
+
+    const game = templateIr("game2d-demo");
+    expect(game).not.toBeNull();
+    const played = runSimulation(game!, { text: "/play" });
+    expect(played.finalState.scene.background).toBe("#10162a");
+    expect(played.finalState.scene.score).toBe(1);
+    expect(played.finalState.scene.sprites.hero).toEqual({ x: 10, y: 0, width: 10, height: 10 });
+    expect(played.finalState.scene.sprites.coin).toEqual({ x: 8, y: 0, width: 10, height: 10 });
+    expect(played.newMessages.map((message) => message.text)).toEqual(["Score: 1", "Hero x: 10"]);
   });
 });
