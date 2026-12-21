@@ -3,7 +3,7 @@
 // Runs axe-core in headless Chromium against key EN/FA screens (home, settings,
 // editor, keyboard canvas, backup/analytics/profiles dialogs, community
 // languages) and fails on any serious or critical accessibility violation.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,6 +147,9 @@ try {
   await server.close();
 }
 const report = { generatedAt: new Date().toISOString(), blocking, screens: results };
-if (outPath) writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`);
+if (outPath) {
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`);
+}
 console.log(JSON.stringify({ ok: blocking === 0, blocking, screens: results.length }, null, 2));
 process.exit(blocking === 0 ? 0 : 1);

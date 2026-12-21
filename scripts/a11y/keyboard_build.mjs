@@ -2,7 +2,7 @@
 /* global window, document */
 // Keyboard-only build of a working welcome bot. Every action uses Tab, Enter,
 // arrow keys and typing; the result is verified from the saved project IR.
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -257,5 +257,8 @@ try {
   await browser.close();
   await server.close();
 }
-if (outPath) writeFileSync(outPath, `${JSON.stringify(result, null, 2)}\n`);
+if (outPath) {
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, `${JSON.stringify(result, null, 2)}\n`);
+}
 console.log(JSON.stringify(result, null, 2));
