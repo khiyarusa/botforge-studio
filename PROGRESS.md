@@ -877,9 +877,15 @@
 - `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری و صفر سکرت؛ Rust دست‌نخورده (دروازه‌های Rust هسته همچنان ۶۰ تست).
 - اسکن سکرت محلی ✅ — صفر مورد.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار push و اجرای CI لینوکس و Windows build (شامل بنچمارک/walkthrough ویندوز).
+### شاهد CI (commit `54b322a`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50772223586](https://github.com/khiyarusa/botforge-studio/actions/runs/50772223586)
+  - Docs and repository checks ✅
+  - Format, lint, typecheck, test and build (Node) ✅ — ۲۰۶ تست TS + گیت بودجه (ورودی ۹۳٬۲۳۹ gzip، JS کل ۴۰۴٬۹۶۲، CSS ۱۹٬۷۲۱) + ۱۴ اسکرین‌شات EN/FA RTL + walkthrough (artifact) + drag benchmark ۱٬۰۰۰ بلوکی (artifact `stage21-evidence`)
+  - Rust format, clippy and tests ✅ — ۶۰ تست Rust + export budgets (بدون تغییر Rust در این مرحله)
+  - Generated Python/TypeScript/Rust export checks ✅
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50772223719](https://github.com/khiyarusa/botforge-studio/actions/runs/50772223719)؛ نصب‌کننده NSIS و تست نصب تمیز سبز شد + walkthrough ویندوز ۷/۷ در ۲٫۷s و بنچمارک ویندوز: کشیدن ۱٬۰۰۰ بلوک میانگین ۱۶٫۸۶ms (~۵۹٫۳fps، میانه ۱۷٫۰ms، p95 ۱۷٫۳ms)، بارگذاری ۱٬۰۰۰ بلوک ۳٫۵۷s، بارگذاری ۵٬۰۰۰ بلوک ۷٫۶۲s و کشیدن ۵٬۰۰۰ بلوک میانگین ۱۶٫۵۳ms (~۶۰٫۵fps، p95 ۱۷٫۸ms)؛ artifact `stage21-windows-evidence` شامل `docs/bench/drag-benchmark-windows.json` و `docs/usability/walkthrough-report-windows.json`.
+- CI artifactها: `ui-screenshots`، `stage21-evidence` و `stage21-windows-evidence`.
 
 ### عمداً به مرحله بعد ماند
-- لپ‌تاپ فیزیکی میان‌رده ویندوز در دسترس این محیط نیست؛ بنچمارک روی Chromium headless نرم‌افزاری سرور ۲ هسته‌ای و runner ویندوز CI اندازه‌گیری/منتشر می‌شود.
+- لپ‌تاپ فیزیکی میان‌رده ویندوز در دسترس این محیط نیست؛ بنچمارک روی Chromium headless نرم‌افزاری سرور ۲ هسته‌ای لینوکس و runner ویندوز CI (۴ هسته) اندازه‌گیری و هر دو منتشر شدند.
 - بارگذاری اولیه ۵٬۰۰۰ بلوک در مرورگر بدون GPU ~۱۸s است چون Blockly اول همه SVGها را می‌سازد و culling بعد از آن اعمال می‌شود؛ کشیدن میانه ~۵۸fps است ولی پرش‌های موقت دارد. مجازی‌سازی کامل/بارگذاری تنبل برای مرحله ۲۶ (داده و مقیاس) ثبت شد.

@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-12-21T09:42:44.360Z",
+  "passed": true,
+  "durationMs": 2726,
+  "browser": "161.0.8219.4",
+  "platform": "win32",
+  "steps": [
+    {
+      "name": "home opens in English",
+      "atMs": 1862,
+      "detail": ""
+    },
+    {
+      "name": "template loaded",
+      "atMs": 2119,
+      "detail": "Welcome bot with 9 blocks"
+    },
+    {
+      "name": "renamed bot",
+      "atMs": 2253,
+      "detail": ""
+    },
+    {
+      "name": "broke safely and Project check caught it",
+      "atMs": 2355,
+      "detail": ""
+    },
+    {
+      "name": "one-click fix restored a valid project",
+      "atMs": 2409,
+      "detail": ""
+    },
+    {
+      "name": "simulated /start and saw the bot reply",
+      "atMs": 2499,
+      "detail": ""
+    },
+    {
+      "name": "export panel opened and tour completed",
+      "atMs": 2593,
+      "detail": ""
+    }
+  ],
+  "persistedTourState": {
+    "active": false,
+    "step": 5,
+    "completed": true,
+    "skipped": false,
+    "projectId": "244cf27b-d067-462e-a6d5-593e5627789b",
+    "updatedAt": "2026-12-21T09:42:44.169Z"
+  }
+}
