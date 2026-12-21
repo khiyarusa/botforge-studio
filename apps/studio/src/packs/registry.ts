@@ -1,5 +1,6 @@
 import {
   PLUGIN_FORMAT,
+  PLUGIN_FORMAT_V2,
   pluginBlockDefinitions,
   pluginLocaleEntries,
   validatePluginManifest,
@@ -85,7 +86,7 @@ export function installPluginText(
     return { ok: false, plugins: [...existing], errors: validation.errors };
   }
   const plugin = validation.plugin;
-  if (plugin.format !== PLUGIN_FORMAT) {
+  if (plugin.format !== PLUGIN_FORMAT && plugin.format !== PLUGIN_FORMAT_V2) {
     return { ok: false, plugins: [...existing], errors: ["Unsupported plugin format."] };
   }
   for (const other of existing) {

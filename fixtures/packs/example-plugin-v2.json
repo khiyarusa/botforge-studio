@@ -1,0 +1,166 @@
+{
+  "format": "botforge.plugin.v2",
+  "id": "com.example.party-sdk",
+  "name": "Party SDK sample",
+  "version": "2.0.0",
+  "author": "BotForge SDK docs sample",
+  "description": "Third-party-style SDK v2 sample with a value block, a network API ping block, a theme and a tutorial pack.",
+  "permissions": ["network"],
+  "blocks": [
+    {
+      "type": "plugin_api_ping",
+      "category": "internet-api",
+      "name": {
+        "en": "API ping",
+        "fa": "پینگ API"
+      },
+      "description": {
+        "en": "Calls a URL with the safe HTTP GET block and stores the response.",
+        "fa": "یک آدرس را با بلوک امن HTTP GET صدا می‌زند و پاسخ را ذخیره می‌کند."
+      },
+      "sentence": {
+        "en": "API ping %1",
+        "fa": "پینگ API %1"
+      },
+      "parts": [
+        {
+          "kind": "input-value",
+          "name": "url",
+          "socket": "text"
+        }
+      ],
+      "previousStatement": true,
+      "nextStatement": true,
+      "body": [
+        {
+          "id": "fetch",
+          "type": "http_get",
+          "inputs": {
+            "url": "$url"
+          }
+        }
+      ],
+      "helpers": []
+    },
+    {
+      "type": "plugin_shout_text",
+      "category": "text-numbers",
+      "name": {
+        "en": "Shout text",
+        "fa": "متن با علامت تعجب"
+      },
+      "description": {
+        "en": "Adds an exclamation mark to a text value.",
+        "fa": "یک علامت تعجب به مقدار متنی اضافه می‌کند."
+      },
+      "sentence": {
+        "en": "shout %1",
+        "fa": "فریاد %1"
+      },
+      "parts": [
+        {
+          "kind": "input-value",
+          "name": "text",
+          "socket": "text"
+        }
+      ],
+      "output": "text",
+      "previousStatement": false,
+      "nextStatement": false,
+      "body": [
+        {
+          "id": "join",
+          "type": "text_join",
+          "inputs": {
+            "a": "$text",
+            "b": "#bang"
+          }
+        }
+      ],
+      "helpers": [
+        {
+          "id": "bang",
+          "type": "text_literal",
+          "fields": {
+            "value": "!"
+          }
+        }
+      ]
+    }
+  ],
+  "themes": [
+    {
+      "id": "sunset",
+      "name": {
+        "en": "Sunset clay",
+        "fa": "کلی غروب"
+      },
+      "mode": "light",
+      "palette": {
+        "background": "#FFF4E8",
+        "surface": "#FFFCF7",
+        "surfaceSoft": "#FFE9D6",
+        "text": "#2B2140",
+        "muted": "#5E5275",
+        "primary": "#5B3FD6",
+        "primaryStrong": "#452BB8",
+        "onPrimary": "#FFFFFF",
+        "accent": "#FF8F70",
+        "onAccent": "#2B2140",
+        "border": "#E8D7C8",
+        "focus": "#1D4ED8"
+      }
+    }
+  ],
+  "tutorials": [
+    {
+      "id": "party-pack",
+      "title": {
+        "en": "Party API greeter",
+        "fa": "سلام‌کننده API مهمانی"
+      },
+      "summary": {
+        "en": "A tiny pack tour that shows how a plugin value block and an API ping fit together.",
+        "fa": "یک تور کوتاه که نشان می‌دهد بلوک مقداری افزونه و پینگ API چطور کنار هم می‌آیند."
+      },
+      "templateId": "welcome",
+      "steps": [
+        {
+          "id": "meet",
+          "title": {
+            "en": "Meet the plugin blocks",
+            "fa": "با بلوک‌های افزونه آشنا شو"
+          },
+          "body": {
+            "en": "Installed v2 plugins add their blocks to search and toolbox. Search for shout or API ping.",
+            "fa": "افزونه‌های نسخه ۲ بلوک‌هایشان را به جست‌وجو و جعبه‌ابزار اضافه می‌کنند. «فریاد» یا «پینگ API» را جست‌وجو کن."
+          },
+          "tip": {
+            "en": "Plugins never run arbitrary code; macros expand to core blocks before export.",
+            "fa": "افزونه‌ها هرگز کد دلخواه اجرا نمی‌کنند؛ ماکروها قبل از خروجی به بلوک‌های هسته باز می‌شوند."
+          }
+        },
+        {
+          "id": "try",
+          "title": {
+            "en": "Try the SDK blocks",
+            "fa": "بلوک‌های SDK را امتحان کن"
+          },
+          "body": {
+            "en": "Drag a value block into a text socket, or drop API ping under an event and set its URL.",
+            "fa": "یک بلوک مقداری را در سوکت متن بکش، یا پینگ API را زیر یک رویداد بگذار و آدرسش را تنظیم کن."
+          },
+          "tip": {
+            "en": "Network blocks ask permission before install and still read secrets only from .env.",
+            "fa": "بلوک‌های شبکه قبل از نصب اجازه می‌خواهند و هنوز سکرت‌ها را فقط از .env می‌خوانند."
+          }
+        }
+      ]
+    }
+  ],
+  "signature": {
+    "algorithm": "ECDSA-P256-SHA256",
+    "keyId": "botforge-sample",
+    "value": "Nfu+4jlnjqi33OrtrPkS7j/PHXGuwtoIiNTpqbjgiMHibimkuz6SD8zV0y3Ku/GrTAVlAhojlybB8ZqFYo3GNg=="
+  }
+}

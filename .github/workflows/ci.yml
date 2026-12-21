@@ -56,6 +56,11 @@ jobs:
         run: pnpm typecheck
       - name: Unit tests
         run: pnpm test
+      - name: Headless CLI smoke tests
+        run: |
+          node scripts/cli/botforge.mjs validate fixtures/ir/valid-welcome.json > /dev/null
+          node scripts/cli/botforge.mjs simulate fixtures/templates/welcome.json --input /start --expect Welcome > /dev/null
+          node scripts/cli/botforge.mjs test fixtures/project/welcome-tests.botforge > /dev/null
       - name: Build frontend
         run: pnpm build
       - name: Frontend performance budgets

@@ -10,6 +10,7 @@ import { LearnView } from "./components/LearnView";
 import { NewProjectView } from "./components/NewProjectView";
 import { RecentView } from "./components/RecentView";
 import { TemplatesView } from "./components/TemplatesView";
+import { WorkspaceTabs } from "./components/WorkspaceTabs";
 import { EditorView } from "./editor/EditorView";
 import { I18nProvider, useI18n } from "./i18n";
 import {
@@ -52,7 +53,7 @@ import {
   parseTourProgressId,
   resolveTour,
 } from "./learning/tutorial-model";
-import type { PluginManifest } from "@botforge/blocks";
+import type { PluginManifest, PluginTutorialPack } from "@botforge/blocks";
 import {
   installPluginText,
   loadInstalledPlugins,
@@ -72,7 +73,15 @@ import {
 } from "./onboarding/onboarding";
 import type { TemplatePackage } from "./community/model";
 import {
+  addWorkspaceTab,
+  loadWorkspaceTabs,
+  nextActiveTabAfterClose,
+  removeWorkspaceTab,
+  saveWorkspaceTabs,
+} from "./workspace/tabs";
+import {
   irToWorkspaceState,
+  isTemplateId,
   templateDatabase,
   templateMiniApp,
   templateWorkspaceState,
@@ -97,6 +106,7 @@ interface StudioFrameProps {
   learningProgress: LearningProgress;
   onboardingProgress: OnboardingProgress;
   questProgress: QuestProgress;
+  openTabs: string[];
   plugins: readonly PluginManifest[];
   onInstallPlugin: (rawText: string) => { ok: boolean; errors: string[] };
   onRemovePlugin: (pluginId: string) => void;
@@ -104,6 +114,9 @@ interface StudioFrameProps {
   onContinueLesson: () => void;
   onStartQuest: (questId: string) => void;
   onContinueQuest: () => void;
+  onStartPluginPack: (pack: PluginTutorialPack, projectName: string) => void;
+  onSwitchTab: (projectId: string) => void;
+  onCloseTab: (projectId: string) => void;
   onTourStep: (stepIndex: number) => void;
   onTourComplete: () => void;
   onTourSkip: () => void;
@@ -142,6 +155,7 @@ function StudioFrame({
   learningProgress,
   onboardingProgress,
   questProgress,
+  openTabs,
   plugins,
   onInstallPlugin,
   onRemovePlugin,
@@ -149,6 +163,9 @@ function StudioFrame({
   onContinueLesson,
   onStartQuest,
   onContinueQuest,
+  onStartPluginPack,
+  onSwitchTab,
+  onCloseTab,
   onTourStep,
   onTourComplete,
   onTourSkip,
@@ -233,6 +250,7 @@ function StudioFrame({
             source={view.source}
             onBack={onHome}
             onCreate={(name) => onCreateProject(name, view.source)}
+            onImportTemplate={onUseCommunityTemplate}
           />
         ) : null}
 
@@ -262,10 +280,12 @@ function StudioFrame({
             onBack={onHome}
             progress={learningProgress}
             questProgress={questProgress}
+            plugins={plugins}
             onStartLesson={onStartLesson}
             onContinueLesson={onContinueLesson}
             onStartQuest={onStartQuest}
             onContinueQuest={onContinueQuest}
+            onStartPluginPack={onStartPluginPack}
           />
         ) : null}
 
@@ -275,6 +295,16 @@ function StudioFrame({
             onBack={onHome}
             onNewProject={onNewProject}
             onOpenProject={onOpenProject}
+          />
+        ) : null}
+
+        {view.name === "workspace" && activeProject ? (
+          <WorkspaceTabs
+            projects={projects}
+            openIds={openTabs}
+            activeId={activeProject.id}
+            onSwitchTab={onSwitchTab}
+            onCloseTab={onCloseTab}
           />
         ) : null}
 
@@ -330,6 +360,7 @@ export function App() {
     loadOnboardingProgress(),
   );
   const [questProgress, setQuestProgress] = useState<QuestProgress>(() => loadQuestProgress());
+  const [openTabs, setOpenTabs] = useState<string[]>(() => loadWorkspaceTabs(loadProjects()));
   const [plugins, setPlugins] = useState<PluginManifest[]>(() => loadInstalledPlugins().plugins);
   const advancedButtonRef = useRef<HTMLButtonElement>(null);
   const wasAdvancedOpen = useRef(false);
@@ -347,6 +378,47 @@ export function App() {
     root.dataset.font = settings.font;
     saveSettings(settings);
   }, [direction, settings]);
+
+  useEffect(() => {
+    saveWorkspaceTabs(openTabs);
+  }, [openTabs]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const variables: Record<string, string> = {
+      background: "--color-bg",
+      surface: "--color-surface",
+      surfaceSoft: "--color-surface-soft",
+      text: "--color-text",
+      muted: "--color-muted",
+      primary: "--color-primary",
+      primaryStrong: "--color-primary-strong",
+      onPrimary: "--color-on-primary",
+      accent: "--color-accent",
+      onAccent: "--color-on-accent",
+      border: "--color-border",
+      focus: "--color-focus",
+    };
+    for (const variable of Object.values(variables)) {
+      root.style.removeProperty(variable);
+    }
+    const selectedTheme = settings.highContrast
+      ? undefined
+      : plugins
+          .flatMap((plugin) => plugin.themes ?? [])
+          .find((theme) => theme.id === settings.pluginTheme);
+    if (selectedTheme) {
+      root.dataset.pluginTheme = selectedTheme.id;
+      for (const [key, variable] of Object.entries(variables)) {
+        const color = selectedTheme.palette[key as keyof typeof selectedTheme.palette];
+        if (color) {
+          root.style.setProperty(variable, color);
+        }
+      }
+    } else {
+      delete root.dataset.pluginTheme;
+    }
+  }, [settings.pluginTheme, settings.highContrast, plugins]);
 
   useEffect(() => {
     if (wasAdvancedOpen.current && !advancedOpen) {
@@ -385,6 +457,14 @@ export function App() {
     const next = removeInstalledPlugin(plugins, pluginId);
     setPlugins(next);
     saveInstalledPlugins(next);
+    if (
+      settings.pluginTheme &&
+      !next.some((plugin) =>
+        (plugin.themes ?? []).some((theme) => theme.id === settings.pluginTheme),
+      )
+    ) {
+      updateSettings({ pluginTheme: "" });
+    }
   }
 
   function updateLearningProgress(next: LearningProgress) {
@@ -420,6 +500,31 @@ export function App() {
     });
   }
 
+  function rememberTab(projectId: string) {
+    setOpenTabs((current) => addWorkspaceTab(current, projectId));
+  }
+
+  function handleSwitchTab(projectId: string) {
+    if (projects.some((project) => project.id === projectId)) {
+      setView({ name: "workspace", projectId, session: 0 });
+    }
+  }
+
+  function handleCloseTab(projectId: string) {
+    const activeId = view.name === "workspace" ? view.projectId : null;
+    const nextActive = nextActiveTabAfterClose(openTabs, projectId, activeId);
+    const remaining = removeWorkspaceTab(openTabs, projectId);
+    setOpenTabs(remaining);
+    saveWorkspaceTabs(remaining);
+    if (activeId === projectId) {
+      if (nextActive && projects.some((project) => project.id === nextActive)) {
+        setView({ name: "workspace", projectId: nextActive, session: 0 });
+      } else {
+        setView({ name: "home" });
+      }
+    }
+  }
+
   function pauseActiveLesson() {
     if (learningProgress.activeLessonId) {
       updateLearningProgress({
@@ -442,6 +547,7 @@ export function App() {
       ? { kind: "template", id: quest.templateId, name }
       : undefined;
     const project = buildProject(name, source);
+    rememberTab(project.id);
     updateQuestProgress((current) => startTourProgress(current, "quest", quest.id, project.id, 0));
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }
@@ -453,6 +559,17 @@ export function App() {
       return;
     }
     setView({ name: "learn" });
+  }
+
+  function handleStartPluginPack(pack: PluginTutorialPack, projectName: string) {
+    pauseActiveLesson();
+    const source: StarterSource | undefined =
+      pack.templateId && isTemplateId(pack.templateId)
+        ? { kind: "template", id: pack.templateId, name: projectName }
+        : undefined;
+    const project = buildProject(projectName, source);
+    rememberTab(project.id);
+    setView({ name: "workspace", projectId: project.id, session: 0 });
   }
 
   function handleTourStep(stepIndex: number) {
@@ -504,6 +621,7 @@ export function App() {
       return;
     }
     const project = buildProject(tourName, { kind: "template", id: "welcome", name: tourName });
+    rememberTab(project.id);
     updateOnboardingProgress(() => startOnboarding(project.id));
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }
@@ -530,6 +648,7 @@ export function App() {
 
   function handleCreateProject(name: string, source?: StarterSource) {
     const project = buildProject(name, source);
+    rememberTab(project.id);
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }
 
@@ -537,6 +656,7 @@ export function App() {
     if (source.kind === "example") {
       pauseActiveLesson();
       const project = buildProject(source.name, source);
+      rememberTab(project.id);
       const galleryItem = getGalleryItem(source.id);
       if (galleryItem) {
         updateQuestProgress((current) =>
@@ -564,6 +684,7 @@ export function App() {
       createProjectFile(project, workspace, [], now, pkg.ir.database, [], pkg.ir.miniApp),
     );
     commitProjects((current) => upsertProject(current, project));
+    rememberTab(project.id);
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }
 
@@ -578,6 +699,7 @@ export function App() {
       name: projectName,
     };
     const project = buildProject(projectName, source);
+    rememberTab(project.id);
     updateLearningProgress(startLessonProgress(learningProgress, lessonId, project.id, 0));
     setView({ name: "workspace", projectId: project.id, session: 0 });
   }
@@ -617,6 +739,7 @@ export function App() {
       saveProjectDocument(createProjectFile(updated, emptyWorkspaceState()));
     }
     commitProjects((current) => upsertProject(current, updated));
+    rememberTab(projectId);
     setView({ name: "workspace", projectId, session: 0 });
   }
 
@@ -628,6 +751,7 @@ export function App() {
     const summary = fileToProjectSummary(file);
     saveProjectDocument(file);
     commitProjects((current) => upsertProject(current, summary));
+    rememberTab(summary.id);
     setView({
       name: "workspace",
       projectId: summary.id,
@@ -656,6 +780,7 @@ export function App() {
         learningProgress={learningProgress}
         onboardingProgress={onboardingProgress}
         questProgress={questProgress}
+        openTabs={openTabs}
         plugins={plugins}
         onInstallPlugin={handleInstallPlugin}
         onRemovePlugin={handleRemovePlugin}
@@ -663,6 +788,9 @@ export function App() {
         onContinueLesson={handleContinueLesson}
         onStartQuest={handleStartQuest}
         onContinueQuest={handleContinueQuest}
+        onStartPluginPack={handleStartPluginPack}
+        onSwitchTab={handleSwitchTab}
+        onCloseTab={handleCloseTab}
         onTourStep={handleTourStep}
         onTourComplete={handleTourComplete}
         onTourSkip={handleTourSkip}

@@ -29,3 +29,10 @@
 - Interaction safety: wrong command/block adaptation, one-click assist, contextual one-click fixes, remix flow and unchanged stage21 onboarding tests are covered in `QuestFlow.test.tsx`, `OnboardingFlow.test.tsx`, and `App.test.tsx`.
 - Gallery additions (`admin-console`, `poll-maker`, `feedback-box`) are validated and exported in all three languages by the existing Rust core template loop, so no export parity gap slips in.
 - Timed beginner walkthrough runs EN + FA in CI and publishes `docs/usability/stage-22-beginner-report.json`; 18 EN/FA light/dark screenshots cover gallery and quest screens.
+
+## Stage 23 — plugin SDK v2, CLI, importers and workspace checks
+- SDK v2 tests cover signed sample validation, tamper/unknown/unsigned signatures, v1 deprecation and v2-only rejections, network permission enforcement, theme contrast failures, value/statement macro expansion + simulator parity, registry persistence, permission prompts, theme CSS application, tutorial pack UI and trust-prompt EN/FA localization.
+- Rust tests include `cli_conformance.rs` (core CLI validate equals GUI and export bytes identical to direct GUI core generation for Python/TypeScript/Rust), `sdk_v2_sample_plugin_expansion_validates_and_exports_in_all_languages`, and IR golden migration `migrations.rs` (v0→latest + future/invalid codes).
+- Importers tests cover BotFather parsing/limits, aiogram regex safety/no execution/warnings, ZIP path traversal, size limits, secret scanner rejection, bad archives, valid template extraction and real dialog/file upload flows.
+- Workspace tests cover tab normalization/persistence/switching/closing and block-library serialization, malformed storage normalization, real cross-workspace block stack copy/insert/delete.
+- Project-file tests add golden v1 + v2 fixtures migrating forward to v3.

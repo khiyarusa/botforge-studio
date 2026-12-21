@@ -1,0 +1,137 @@
+{
+  "format": "botforge-project",
+  "formatVersion": 2,
+  "id": "v2-database-project",
+  "name": "Version two database bot",
+  "createdAt": "2026-12-20T10:00:00.000Z",
+  "updatedAt": "2026-12-20T10:00:00.000Z",
+  "sourceKind": "template",
+  "sourceId": "score-game",
+  "ir": {
+    "irVersion": 1,
+    "projectId": "v2-database-project",
+    "name": "Version two database bot",
+    "blocks": [
+      {
+        "id": "evt",
+        "type": "event_command",
+        "fields": {
+          "command": "/start"
+        },
+        "next": "send"
+      },
+      {
+        "id": "send",
+        "type": "send_message",
+        "inputs": {
+          "text": "txt"
+        }
+      },
+      {
+        "id": "txt",
+        "type": "text_literal",
+        "fields": {
+          "value": "Hello from v2"
+        }
+      }
+    ],
+    "database": {
+      "engine": "sqlite",
+      "schemaVersion": 1,
+      "tables": [
+        {
+          "id": "table-1",
+          "name": "players",
+          "columns": [
+            {
+              "id": "col-1",
+              "name": "id",
+              "type": "text",
+              "primaryKey": true
+            },
+            {
+              "id": "col-2",
+              "name": "name",
+              "type": "text"
+            }
+          ]
+        }
+      ],
+      "relations": [],
+      "migrations": [
+        {
+          "id": "mig-1",
+          "version": 1,
+          "createdAt": "2026-12-20T10:00:00.000Z",
+          "description": "Create players",
+          "ops": [
+            {
+              "kind": "create_table",
+              "table": {
+                "id": "table-1",
+                "name": "players",
+                "columns": [
+                  {
+                    "id": "col-1",
+                    "name": "id",
+                    "type": "text",
+                    "primaryKey": true
+                  },
+                  {
+                    "id": "col-2",
+                    "name": "name",
+                    "type": "text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "sampleData": {
+        "players": [
+          {
+            "id": "p1",
+            "name": "Mina"
+          }
+        ]
+      }
+    },
+    "miniApp": {
+      "id": "mini-1",
+      "enabled": false,
+      "title": "Tap",
+      "heading": "Tap the coin",
+      "accentColor": "#8b5cf6",
+      "durationSeconds": 15,
+      "pointsPerTap": 1,
+      "openButton": "Play",
+      "submitLabel": "Send",
+      "leaderboardSize": 10
+    }
+  },
+  "tests": {
+    "scenarios": [
+      {
+        "id": "s1",
+        "name": "Start",
+        "steps": [
+          {
+            "id": "st1",
+            "input": "/start",
+            "expect": "Hello from v2"
+          }
+        ]
+      }
+    ]
+  },
+  "editor": {
+    "kind": "blockly",
+    "workspace": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": []
+      }
+    }
+  }
+}

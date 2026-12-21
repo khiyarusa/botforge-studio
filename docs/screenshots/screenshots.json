@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T11:13:22.280Z",
+  "generatedAt": "2026-12-21T12:53:59.200Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -22,8 +22,16 @@
       "bytes": 479180
     },
     {
+      "name": "en-new-project",
+      "bytes": 192835
+    },
+    {
+      "name": "en-import",
+      "bytes": 191471
+    },
+    {
       "name": "en-quest",
-      "bytes": 370825
+      "bytes": 377250
     },
     {
       "name": "en-advanced",
@@ -31,11 +39,15 @@
     },
     {
       "name": "en-onboarding",
-      "bytes": 321899
+      "bytes": 332150
     },
     {
       "name": "en-editor",
-      "bytes": 268610
+      "bytes": 277669
+    },
+    {
+      "name": "en-library",
+      "bytes": 294056
     },
     {
       "name": "en-dark-home",
@@ -58,20 +70,32 @@
       "bytes": 481539
     },
     {
+      "name": "fa-new-project",
+      "bytes": 192314
+    },
+    {
+      "name": "fa-import",
+      "bytes": 192895
+    },
+    {
       "name": "fa-advanced",
       "bytes": 182360
     },
     {
       "name": "fa-quest",
-      "bytes": 424887
+      "bytes": 437635
     },
     {
       "name": "fa-onboarding",
-      "bytes": 323437
+      "bytes": 336142
     },
     {
       "name": "fa-editor",
-      "bytes": 270116
+      "bytes": 281819
+    },
+    {
+      "name": "fa-library",
+      "bytes": 290234
     },
     {
       "name": "fa-dark-home",

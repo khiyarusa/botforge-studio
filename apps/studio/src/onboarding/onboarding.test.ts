@@ -54,7 +54,15 @@ describe("first 10 minutes onboarding state", () => {
       ONBOARDING_STEPS.length - 1,
     );
     window.localStorage.setItem(ONBOARDING_STORAGE_KEY, "{bad json");
-    expect(loadOnboardingProgress()).toEqual(defaultOnboardingProgress());
+    const fallback = loadOnboardingProgress();
+    expect(fallback).toMatchObject({
+      active: false,
+      step: 0,
+      completed: false,
+      skipped: false,
+      projectId: null,
+    });
+    expect(fallback.updatedAt).toBeTruthy();
   });
 
   it("persists resumable progress so reload resumes the same step", () => {

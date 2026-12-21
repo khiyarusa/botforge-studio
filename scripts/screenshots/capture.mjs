@@ -85,6 +85,16 @@ try {
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
 
+  await page.getByRole("button", { name: new RegExp(en.cards.newTitle) }).click();
+  await page.getByRole("heading", { name: en.newProject.title }).waitFor();
+  results.push(await capture(page, "en-new-project"));
+  await page.getByRole("button", { name: en.importers.open }).click();
+  await page.getByRole("dialog", { name: en.importers.title }).waitFor();
+  results.push(await capture(page, "en-import"));
+  await page.getByRole("button", { name: en.importers.close }).click();
+  await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
+
   await page.getByRole("button", { name: new RegExp(en.cards.learnTitle) }).click();
   await page.getByRole("heading", { name: en.learn.title }).waitFor();
   await page.locator(".quest-card .primary-button").first().click();
@@ -107,6 +117,10 @@ try {
   await page.getByRole("button", { name: en.onboarding.skip }).click();
   await page.locator(".editor-header").waitFor();
   results.push(await capture(page, "en-editor"));
+  await page.getByRole("button", { name: en.libraries.button }).click();
+  await page.getByRole("dialog", { name: en.libraries.title }).waitFor();
+  results.push(await capture(page, "en-library"));
+  await page.getByRole("button", { name: en.advanced.done }).click();
 
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
@@ -140,6 +154,18 @@ try {
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
 
+  await page.getByRole("button", { name: new RegExp(fa.cards.newTitle) }).click();
+  await page.getByRole("heading", { name: fa.newProject.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-new-project"));
+  await page.getByRole("button", { name: fa.importers.open }).click();
+  await page.getByRole("dialog", { name: fa.importers.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-import"));
+  await page.getByRole("button", { name: fa.importers.close }).click();
+  await page.getByRole("button", { name: fa.app.backHome }).click();
+  await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
+
   await page.getByRole("button", { name: fa.app.advanced }).click();
   await page.getByRole("dialog", { name: fa.advanced.title }).waitFor();
   results.push(await capture(page, "fa-advanced"));
@@ -164,6 +190,11 @@ try {
   await page.getByRole("button", { name: fa.onboarding.skip }).click();
   await page.locator(".editor-header").waitFor();
   results.push(await capture(page, "fa-editor"));
+  await page.getByRole("button", { name: fa.libraries.button }).click();
+  await page.getByRole("dialog", { name: fa.libraries.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-library"));
+  await page.getByRole("button", { name: fa.advanced.done }).click();
 
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();

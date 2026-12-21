@@ -1,3 +1,8 @@
+import {
+  localizedPluginText,
+  type PluginManifest,
+  type PluginTutorialPack,
+} from "@botforge/blocks";
 import { Icon, type IconName } from "@botforge/ui";
 
 import { interpolate, useI18n } from "../i18n";
@@ -17,20 +22,24 @@ interface LearnViewProps {
   onBack: () => void;
   progress: LearningProgress;
   questProgress: QuestProgress;
+  plugins?: readonly PluginManifest[];
   onStartLesson: (lessonId: string, projectName: string) => void;
   onContinueLesson: () => void;
   onStartQuest: (questId: string) => void;
   onContinueQuest: () => void;
+  onStartPluginPack: (pack: PluginTutorialPack, projectName: string) => void;
 }
 
 export function LearnView({
   onBack,
   progress,
   questProgress,
+  plugins = [],
   onStartLesson,
   onContinueLesson,
   onStartQuest,
   onContinueQuest,
+  onStartPluginPack,
 }: LearnViewProps) {
   const { t, locale, number } = useI18n();
   const activeLesson = getLesson(progress.activeLessonId);
@@ -51,6 +60,9 @@ export function LearnView({
   const activeQuestId = questProgress.activeTourId?.startsWith("quest:")
     ? questProgress.activeTourId.slice("quest:".length)
     : null;
+  const communityPacks = plugins.flatMap((plugin) =>
+    (plugin.tutorials ?? []).map((pack) => ({ plugin, pack })),
+  );
 
   return (
     <div className="view">
@@ -251,6 +263,53 @@ export function LearnView({
           </div>
         </div>
       </section>
+
+      {communityPacks.length > 0 ? (
+        <section className="panel community-packs" aria-labelledby="community-packs-title">
+          <h2 id="community-packs-title">{t.tutorials.communityPacksTitle}</h2>
+          <p className="panel-subtitle">{t.tutorials.communityPacksSubtitle}</p>
+          <div className="starter-grid">
+            {communityPacks.map(({ plugin, pack }) => {
+              const packText = (text: { en: string; fa?: string }) =>
+                localizedPluginText(text, locale);
+              const title = packText(pack.title);
+              return (
+                <article key={`${plugin.id}:${pack.id}`} className="starter-card">
+                  <span className="tour-pill">
+                    <Icon name="sparkles" size={14} />
+                    <span>{interpolate(t.tutorials.installedPlugin, { name: plugin.name })}</span>
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{packText(pack.summary)}</p>
+                  <span className="field-hint">
+                    {interpolate(t.tutorials.packSteps, {
+                      count: number(pack.steps.length),
+                    })}
+                  </span>
+                  <ol className="pack-step-list">
+                    {pack.steps.map((step) => (
+                      <li key={step.id}>
+                        <strong>{packText(step.title)}</strong>
+                        <p>{packText(step.body)}</p>
+                        {step.tip ? <small>{packText(step.tip)}</small> : null}
+                      </li>
+                    ))}
+                  </ol>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => onStartPluginPack(pack, title)}
+                    aria-label={interpolate(t.tutorials.startPackLabel, { name: title })}
+                  >
+                    <span>{t.tutorials.startPack}</span>
+                    <Icon name="arrow" size={17} className="icon-forward" />
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <ol className="lesson-path">
         {LESSONS.map((lesson, index) => {

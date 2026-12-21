@@ -4290,3 +4290,186 @@ a.secondary-button {
     animation: none !important;
   }
 }
+
+/* Stage 23: plugin SDK v2, importers and workspace tabs/libraries */
+.community-packs {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.community-packs h2 {
+  margin: 0;
+}
+
+.pack-step-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  font-size: 0.86rem;
+}
+
+.pack-step-list p {
+  margin: 0.1rem 0 0;
+  color: var(--color-muted);
+}
+
+.pack-step-list small {
+  color: var(--color-muted);
+}
+
+.deprecation-note {
+  display: block;
+  color: color-mix(in srgb, #b45309 80%, var(--color-text));
+  font-weight: 650;
+}
+
+.permission-prompt p {
+  margin: 0.35rem 0;
+}
+
+.permission-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-weight: 650;
+}
+
+.permission-line svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+/* Stage 23: multi-project workspace tabs and shared libraries */
+.workspace-tabs {
+  margin-bottom: var(--space-3);
+}
+
+.workspace-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-soft);
+}
+
+.workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.workspace-tab.active {
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.workspace-tab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 13rem;
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.workspace-tab-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-tab-close {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-inline-end: 0.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.workspace-tab-close:hover,
+.workspace-tab-close:focus-visible {
+  background: var(--color-accent-soft);
+}
+
+.library-dialog,
+.importer-dialog {
+  max-width: 46rem;
+}
+
+.library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.library-actions .primary-button,
+.library-actions .secondary-button {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.importer-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.importer-tabs .segment {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.importer-tabs .segment.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.import-preview {
+  border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+}
+
+.import-warning-list {
+  margin: 0.35rem 0 0;
+  padding-inline-start: 1.1rem;
+  font-size: 0.86rem;
+  color: var(--color-muted);
+}
+
+.import-template-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

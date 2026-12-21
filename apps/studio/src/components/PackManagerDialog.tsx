@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
-import { BUILTIN_PACKS, localizedPluginText, type PluginManifest } from "@botforge/blocks";
+import {
+  BUILTIN_PACKS,
+  PLUGIN_FORMAT_V2,
+  localizedPluginText,
+  pluginDeprecationNotice,
+  validatePluginManifest,
+  verifyPluginSignature,
+  type PluginManifest,
+  type PluginSignatureStatus,
+} from "@botforge/blocks";
 import { Icon } from "@botforge/ui";
 
 import examplePlugin from "../../../../fixtures/packs/example-plugin.json";
+import examplePluginV2 from "../../../../fixtures/packs/example-plugin-v2.json";
 import { interpolate, useI18n } from "../i18n";
 
 interface PackManagerDialogProps {
@@ -11,6 +21,12 @@ interface PackManagerDialogProps {
   onInstallPlugin: (rawText: string) => { ok: boolean; errors: string[] };
   onRemovePlugin: (pluginId: string) => void;
   onClose: () => void;
+}
+
+interface PendingInstall {
+  rawText: string;
+  plugin: PluginManifest;
+  signatureStatus: PluginSignatureStatus;
 }
 
 export function PackManagerDialog({
@@ -24,6 +40,8 @@ export function PackManagerDialog({
   const [errors, setErrors] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [pendingInstall, setPendingInstall] = useState<PendingInstall | null>(null);
+  const [verifying, setVerifying] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,21 +61,76 @@ export function PackManagerDialog({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  function handleInstall() {
+  function signatureLabel(status: PluginSignatureStatus, keyId?: string): string {
+    switch (status) {
+      case "valid":
+        return interpolate(t.packs.signatureValid, { keyId: keyId ?? "" });
+      case "unknown-key":
+        return interpolate(t.packs.signatureUnknown, { keyId: keyId ?? "" });
+      case "invalid":
+        return t.packs.signatureInvalid;
+      case "unsupported":
+        return t.packs.signatureUnsupported;
+      case "unsigned":
+      default:
+        return t.packs.signatureUnsigned;
+    }
+  }
+
+  function finishInstall(text: string) {
+    const result = onInstallPlugin(text);
+    if (result.ok) {
+      setRawText("");
+      setPendingInstall(null);
+      setStatus(t.packs.installAllowed);
+    } else {
+      setPendingInstall(null);
+      setErrors(result.errors.length > 0 ? result.errors : [t.packs.installFailed]);
+    }
+  }
+
+  async function handleInstall() {
     setErrors([]);
     setStatus(null);
     setFileError(null);
+    setPendingInstall(null);
     if (rawText.trim().length === 0) {
       setErrors([t.packs.emptyJson]);
       return;
     }
-    const result = onInstallPlugin(rawText);
-    if (result.ok) {
-      setRawText("");
-      setStatus(t.packs.installed);
-    } else {
-      setErrors(result.errors.length > 0 ? result.errors : [t.packs.installFailed]);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      setErrors([t.packs.invalidJson]);
+      return;
     }
+    const validation = validatePluginManifest(parsed);
+    if (!validation.ok) {
+      setErrors(validation.errors.length > 0 ? validation.errors : [t.packs.installFailed]);
+      return;
+    }
+    setVerifying(true);
+    let signatureStatus: PluginSignatureStatus = "unsigned";
+    try {
+      signatureStatus = await verifyPluginSignature(validation.plugin);
+    } finally {
+      setVerifying(false);
+    }
+    if (signatureStatus === "invalid") {
+      setErrors([t.packs.signatureInvalid]);
+      return;
+    }
+    const needsPrompt =
+      validation.plugin.permissions.length > 0 ||
+      signatureStatus === "unknown-key" ||
+      signatureStatus === "unsupported" ||
+      validation.plugin.format === PLUGIN_FORMAT_V2;
+    if (needsPrompt) {
+      setPendingInstall({ rawText, plugin: validation.plugin, signatureStatus });
+      return;
+    }
+    finishInstall(rawText);
   }
 
   async function handleFile(file: File | undefined) {
@@ -69,6 +142,7 @@ export function PackManagerDialog({
       setErrors([]);
       setStatus(null);
       setFileError(null);
+      setPendingInstall(null);
     } catch {
       setFileError(t.packs.fileReadFailed);
     }
@@ -142,30 +216,61 @@ export function PackManagerDialog({
               <p className="side-empty">{t.packs.pluginEmpty}</p>
             ) : (
               <ul className="pack-list">
-                {plugins.map((plugin) => (
-                  <li key={plugin.id} className="pack-card">
-                    <div>
-                      <strong>{plugin.name}</strong>
-                      <p>{plugin.description}</p>
-                      <small>
-                        {plugin.id} · {plugin.version} · {plugin.author} ·{" "}
-                        {interpolate(t.packs.blocksCount, { count: number(plugin.blocks.length) })}
-                      </small>
-                    </div>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={() => {
-                        onRemovePlugin(plugin.id);
-                        setStatus(t.packs.removed);
-                        setErrors([]);
-                      }}
-                      aria-label={interpolate(t.packs.removeLabel, { name: plugin.name })}
-                    >
-                      {t.packs.remove}
-                    </button>
-                  </li>
-                ))}
+                {plugins.map((plugin) => {
+                  const deprecation = pluginDeprecationNotice(plugin);
+                  const themeNames = (plugin.themes ?? []).map((theme) =>
+                    localizedPluginText(theme.name, locale),
+                  );
+                  const tutorialNames = (plugin.tutorials ?? []).map((pack) =>
+                    localizedPluginText(pack.title, locale),
+                  );
+                  return (
+                    <li key={plugin.id} className="pack-card">
+                      <div>
+                        <strong>{plugin.name}</strong>
+                        <p>{plugin.description}</p>
+                        <small>
+                          {plugin.id} · {plugin.version} · {plugin.author} ·{" "}
+                          {interpolate(t.packs.blocksCount, {
+                            count: number(plugin.blocks.length),
+                          })}
+                          {plugin.permissions.length > 0
+                            ? ` · ${interpolate(t.packs.pluginPermissions, {
+                                list: plugin.permissions.join(", "),
+                              })}`
+                            : ""}
+                        </small>
+                        {themeNames.length > 0 ? (
+                          <small>
+                            {interpolate(t.packs.pluginThemes, { list: themeNames.join(", ") })}
+                          </small>
+                        ) : null}
+                        {tutorialNames.length > 0 ? (
+                          <small>
+                            {interpolate(t.packs.pluginTutorials, {
+                              list: tutorialNames.join(", "),
+                            })}
+                          </small>
+                        ) : null}
+                        {deprecation ? (
+                          <small className="deprecation-note">{t.packs.deprecatedV1}</small>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                          onRemovePlugin(plugin.id);
+                          setStatus(t.packs.removed);
+                          setErrors([]);
+                        }}
+                        aria-label={interpolate(t.packs.removeLabel, { name: plugin.name })}
+                      >
+                        {t.packs.remove}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 
@@ -174,7 +279,10 @@ export function PackManagerDialog({
               <textarea
                 id="plugin-json"
                 value={rawText}
-                onChange={(event) => setRawText(event.target.value)}
+                onChange={(event) => {
+                  setRawText(event.target.value);
+                  setPendingInstall(null);
+                }}
                 placeholder={t.packs.installPlaceholder}
                 rows={8}
                 dir="ltr"
@@ -189,10 +297,25 @@ export function PackManagerDialog({
                   setErrors([]);
                   setStatus(t.packs.exampleLoaded);
                   setFileError(null);
+                  setPendingInstall(null);
                 }}
               >
                 <Icon name="sparkles" size={17} />
                 <span>{t.packs.loadExample}</span>
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  setRawText(JSON.stringify(examplePluginV2, null, 2));
+                  setErrors([]);
+                  setStatus(t.packs.exampleLoaded);
+                  setFileError(null);
+                  setPendingInstall(null);
+                }}
+              >
+                <Icon name="sparkles" size={17} />
+                <span>{t.packs.loadExampleV2}</span>
               </button>
               <button
                 type="button"
@@ -214,11 +337,66 @@ export function PackManagerDialog({
                   event.target.value = "";
                 }}
               />
-              <button type="button" className="primary-button" onClick={handleInstall}>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => void handleInstall()}
+                disabled={verifying}
+              >
                 <Icon name="check" size={18} />
                 <span>{t.packs.install}</span>
               </button>
             </div>
+            {pendingInstall ? (
+              <div
+                className="editor-alert editor-alert-info permission-prompt"
+                role="group"
+                aria-label={t.packs.permissionPromptTitle}
+              >
+                <div>
+                  <strong>{t.packs.permissionPromptTitle}</strong>
+                  <p>
+                    {interpolate(t.packs.permissionPromptBody, {
+                      name: pendingInstall.plugin.name,
+                      permissions: pendingInstall.plugin.permissions.join(", ") || "—",
+                    })}
+                  </p>
+                  {pendingInstall.plugin.permissions.map((permission) => (
+                    <p key={permission} className="permission-line">
+                      <Icon name="check" size={15} />
+                      <span>
+                        {permission === "network" ? t.packs.permissionNetwork : permission}
+                      </span>
+                    </p>
+                  ))}
+                  <p className="field-hint">
+                    {signatureLabel(
+                      pendingInstall.signatureStatus,
+                      pendingInstall.plugin.signature?.keyId,
+                    )}
+                  </p>
+                  {pendingInstall.plugin.format !== PLUGIN_FORMAT_V2 ? (
+                    <p className="field-hint">{t.packs.deprecatedV1}</p>
+                  ) : null}
+                  <div className="alert-actions">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => setPendingInstall(null)}
+                    >
+                      {t.packs.cancelInstall}
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => finishInstall(pendingInstall.rawText)}
+                    >
+                      {t.packs.confirmInstall}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
             {errors.length > 0 ? (
               <div className="editor-alert editor-alert-error" role="alert">
                 <div>

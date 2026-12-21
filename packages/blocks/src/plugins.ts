@@ -9,8 +9,17 @@ import {
 } from "./types";
 
 export const PLUGIN_FORMAT = "botforge.plugin.v1";
+export const PLUGIN_FORMAT_V2 = "botforge.plugin.v2";
+export const SUPPORTED_PLUGIN_FORMATS = [PLUGIN_FORMAT, PLUGIN_FORMAT_V2] as const;
+export type PluginFormat = (typeof SUPPORTED_PLUGIN_FORMATS)[number];
+export const PLUGIN_SDK_API_VERSION = "2.0";
+export const PLUGIN_V1_DEPRECATION =
+  "botforge.plugin.v1 is deprecated. New plugins should use botforge.plugin.v2; v1 remains supported and will not be removed before 3.0.";
 export const MAX_PLUGIN_BLOCKS = 20;
 export const MAX_PLUGIN_BODY_STEPS = 20;
+export const MAX_PLUGIN_THEMES = 5;
+export const MAX_PLUGIN_TUTORIAL_PACKS = 3;
+export const MAX_PLUGIN_TUTORIAL_STEPS = 8;
 
 export interface LocalizedText {
   en: string;
@@ -38,6 +47,8 @@ export interface CommunityBlockManifest {
   description: LocalizedText;
   sentence: LocalizedText;
   parts: BlockPart[];
+  /** Value macros in SDK v2 return a socket instead of stacking statements. */
+  output?: SocketType;
   previousStatement: boolean;
   nextStatement: boolean;
   dangerous?: boolean;
@@ -46,8 +57,54 @@ export interface CommunityBlockManifest {
   helpers: PluginHelperBlock[];
 }
 
+export const PLUGIN_THEME_COLOR_KEYS = [
+  "background",
+  "surface",
+  "surfaceSoft",
+  "text",
+  "muted",
+  "primary",
+  "primaryStrong",
+  "onPrimary",
+  "accent",
+  "onAccent",
+  "border",
+  "focus",
+] as const;
+
+export type PluginThemeColorKey = (typeof PLUGIN_THEME_COLOR_KEYS)[number];
+export type PluginThemePalette = Record<PluginThemeColorKey, string>;
+
+export interface PluginTheme {
+  id: string;
+  name: LocalizedText;
+  mode: "light" | "dark";
+  palette: PluginThemePalette;
+}
+
+export interface PluginTutorialStep {
+  id: string;
+  title: LocalizedText;
+  body: LocalizedText;
+  tip?: LocalizedText;
+}
+
+export interface PluginTutorialPack {
+  id: string;
+  title: LocalizedText;
+  summary: LocalizedText;
+  templateId?: string;
+  steps: PluginTutorialStep[];
+}
+
+export interface PluginSignature {
+  algorithm: "ECDSA-P256-SHA256";
+  keyId: string;
+  value: string;
+}
+
 export interface PluginManifest {
-  format: typeof PLUGIN_FORMAT;
+  format: PluginFormat;
   id: string;
   name: string;
   version: string;
@@ -55,7 +112,13 @@ export interface PluginManifest {
   description: string;
   permissions: string[];
   blocks: CommunityBlockManifest[];
+  themes?: PluginTheme[];
+  tutorials?: PluginTutorialPack[];
+  signature?: PluginSignature;
 }
+
+export type PluginSignatureStatus =
+  "unsigned" | "valid" | "invalid" | "unknown-key" | "unsupported";
 
 export type PluginValidationResult =
   { ok: true; plugin: PluginManifest } | { ok: false; errors: string[] };
@@ -237,6 +300,7 @@ function validateParts(raw: unknown, label: string, errors: string[]): BlockPart
 function validateLocalizedBlock(
   raw: unknown,
   index: number,
+  format: PluginFormat,
   errors: string[],
 ): CommunityBlockManifest | null {
   const label = `blocks[${index}]`;
@@ -264,16 +328,27 @@ function validateLocalizedBlock(
   if (!isLocalizedText(raw.sentence)) {
     errors.push(`${label}.sentence needs an English sentence with %1 placeholders`);
   }
-  if (raw.output !== undefined) {
-    errors.push(`${label} must be a statement macro; value blocks are not supported in plugins v1`);
-  }
-  if (raw.previousStatement !== true || raw.nextStatement !== true) {
+  const isValueMacro = raw.output !== undefined;
+  if (isValueMacro) {
+    if (format !== PLUGIN_FORMAT_V2) {
+      errors.push(`${label}.output requires ${PLUGIN_FORMAT_V2}`);
+    }
+    if (!isSocket(raw.output)) {
+      errors.push(`${label}.output has an unknown socket`);
+    }
+    if (raw.previousStatement === true || raw.nextStatement === true) {
+      errors.push(`${label} is a value block and cannot be stacked with statements`);
+    }
+    if (raw.dangerous === true) {
+      errors.push(`${label} value blocks cannot be dangerous`);
+    }
+  } else if (raw.previousStatement !== true || raw.nextStatement !== true) {
     errors.push(
       `${label} must be a stacked statement block (previousStatement and nextStatement true)`,
     );
   }
   if (raw.statementInputs !== undefined) {
-    errors.push(`${label} cannot declare statement inputs in plugins v1`);
+    errors.push(`${label} cannot declare statement inputs in plugin SDK`);
   }
   if (raw.dangerous !== undefined && typeof raw.dangerous !== "boolean") {
     errors.push(`${label}.dangerous must be true or false`);
@@ -354,6 +429,9 @@ function validateLocalizedBlock(
   ) {
     errors.push(`${label}.body needs 1 to ${MAX_PLUGIN_BODY_STEPS} statement blocks`);
   } else {
+    if (isValueMacro && raw.body.length !== 1) {
+      errors.push(`${label}.body for a value block must contain exactly one expression block`);
+    }
     for (const entry of raw.body) {
       if (!isRecord(entry)) {
         errors.push(`${label}.body has a broken item`);
@@ -370,7 +448,16 @@ function validateLocalizedBlock(
         errors.push(`${label}.body.${id} uses unknown block type "${entryType}"`);
         continue;
       }
-      if (definition.category === "events" || !definition.previousStatement) {
+      if (isValueMacro) {
+        if (
+          !definition.output ||
+          definition.category === "events" ||
+          definition.previousStatement
+        ) {
+          errors.push(`${label}.body.${id} must use a value expression block, not "${entryType}"`);
+          continue;
+        }
+      } else if (definition.category === "events" || !definition.previousStatement) {
         errors.push(`${label}.body.${id} must use a stacked action block, not "${entryType}"`);
         continue;
       }
@@ -379,7 +466,7 @@ function validateLocalizedBlock(
         continue;
       }
       if ((definition.statementInputs ?? []).length > 0) {
-        errors.push(`${label}.body.${id} cannot use a branching block in plugins v1`);
+        errors.push(`${label}.body.${id} cannot use a branching block in plugin SDK`);
         continue;
       }
       const allowedFields = (definition.parts ?? [])
@@ -408,6 +495,12 @@ function validateLocalizedBlock(
           : {}),
         ...(typeof entry.next === "string" ? { next: entry.next } : {}),
       });
+    }
+  }
+  if (isValueMacro && body.length > 0) {
+    const definition = getBlockDefinition(body[0]!.type);
+    if (definition?.output !== raw.output) {
+      errors.push(`${label}.output must match the body expression socket`);
     }
   }
 
@@ -459,7 +552,9 @@ function validateLocalizedBlock(
       }
     }
     if (entry.next !== undefined) {
-      if (entry.next === "$next") {
+      if (isValueMacro) {
+        errors.push(`${label}.body.${entry.id}.next is not allowed in a value macro`);
+      } else if (entry.next === "$next") {
         // Links to whatever sits below the macro instance.
       } else if (entry.next.startsWith("#")) {
         const nextId = entry.next.slice(1);
@@ -486,13 +581,226 @@ function validateLocalizedBlock(
     description: raw.description as LocalizedText,
     sentence: raw.sentence as LocalizedText,
     parts,
-    previousStatement: true,
-    nextStatement: true,
+    ...(isValueMacro ? { output: raw.output as SocketType } : {}),
+    previousStatement: !isValueMacro,
+    nextStatement: !isValueMacro,
     ...(typeof raw.dangerous === "boolean" ? { dangerous: raw.dangerous } : {}),
     ...(Object.keys(defaults).length > 0 ? { defaults } : {}),
     body,
     helpers,
   };
+}
+
+function hexLuminance(hex: string): number {
+  const normalized = hex.replace("#", "");
+  const channels = [0, 2, 4].map((offset) => {
+    const value = Number.parseInt(normalized.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+}
+
+function themeContrast(first: string, second: string): number {
+  const firstLum = hexLuminance(first);
+  const secondLum = hexLuminance(second);
+  return (Math.max(firstLum, secondLum) + 0.05) / (Math.min(firstLum, secondLum) + 0.05);
+}
+
+function validatePluginThemes(raw: unknown, format: PluginFormat, errors: string[]): PluginTheme[] {
+  if (raw === undefined) {
+    return [];
+  }
+  if (format !== PLUGIN_FORMAT_V2) {
+    errors.push(`themes require ${PLUGIN_FORMAT_V2}.`);
+  }
+  if (!Array.isArray(raw) || raw.length > MAX_PLUGIN_THEMES) {
+    errors.push(`themes must be a list of at most ${MAX_PLUGIN_THEMES} themes.`);
+    return [];
+  }
+  const themes: PluginTheme[] = [];
+  const ids = new Set<string>();
+  for (const [index, item] of raw.entries()) {
+    const label = `themes[${index}]`;
+    if (!isRecord(item)) {
+      errors.push(`${label} must be an object.`);
+      continue;
+    }
+    const id = typeof item.id === "string" ? item.id : "";
+    if (!ID_PATTERN.test(id) || ids.has(id)) {
+      errors.push(`${label}.id must be a unique id like com.example.sunset.`);
+      continue;
+    }
+    ids.add(id);
+    if (!isLocalizedText(item.name)) {
+      errors.push(`${label}.name needs English text and optional Persian.`);
+      continue;
+    }
+    if (item.mode !== "light" && item.mode !== "dark") {
+      errors.push(`${label}.mode must be "light" or "dark".`);
+      continue;
+    }
+    if (!isRecord(item.palette)) {
+      errors.push(`${label}.palette must be an object with hex colors.`);
+      continue;
+    }
+    const palette = {} as PluginThemePalette;
+    let validPalette = true;
+    for (const key of PLUGIN_THEME_COLOR_KEYS) {
+      const value = item.palette[key];
+      if (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value)) {
+        errors.push(`${label}.palette.${key} must be a #RRGGBB color.`);
+        validPalette = false;
+      } else {
+        palette[key] = value;
+      }
+    }
+    if (!validPalette) {
+      continue;
+    }
+    const checks: Array<[keyof PluginThemePalette, keyof PluginThemePalette]> = [
+      ["text", "background"],
+      ["text", "surface"],
+      ["muted", "background"],
+      ["onPrimary", "primary"],
+      ["onAccent", "accent"],
+    ];
+    for (const [ink, background] of checks) {
+      if (themeContrast(palette[ink], palette[background]) < 4.5) {
+        errors.push(`${label}.palette.${ink} on ${background} must meet WCAG AA contrast.`);
+      }
+    }
+    themes.push({
+      id,
+      name: item.name,
+      mode: item.mode,
+      palette,
+    });
+  }
+  return themes;
+}
+
+function validatePluginTutorials(
+  raw: unknown,
+  format: PluginFormat,
+  errors: string[],
+): PluginTutorialPack[] {
+  if (raw === undefined) {
+    return [];
+  }
+  if (format !== PLUGIN_FORMAT_V2) {
+    errors.push(`tutorials require ${PLUGIN_FORMAT_V2}.`);
+  }
+  if (!Array.isArray(raw) || raw.length > MAX_PLUGIN_TUTORIAL_PACKS) {
+    errors.push(`tutorials must be a list of at most ${MAX_PLUGIN_TUTORIAL_PACKS} packs.`);
+    return [];
+  }
+  const packs: PluginTutorialPack[] = [];
+  const packIds = new Set<string>();
+  for (const [packIndex, item] of raw.entries()) {
+    const label = `tutorials[${packIndex}]`;
+    if (!isRecord(item)) {
+      errors.push(`${label} must be an object.`);
+      continue;
+    }
+    const id = typeof item.id === "string" ? item.id : "";
+    if (!ID_PATTERN.test(id) || packIds.has(id)) {
+      errors.push(`${label}.id must be a unique tutorial pack id.`);
+      continue;
+    }
+    packIds.add(id);
+    if (!isLocalizedText(item.title) || !isLocalizedText(item.summary)) {
+      errors.push(`${label} needs localized title and summary.`);
+      continue;
+    }
+    if (
+      item.templateId !== undefined &&
+      (typeof item.templateId !== "string" || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(item.templateId))
+    ) {
+      errors.push(`${label}.templateId must be a lowercase template id.`);
+      continue;
+    }
+    if (
+      !Array.isArray(item.steps) ||
+      item.steps.length === 0 ||
+      item.steps.length > MAX_PLUGIN_TUTORIAL_STEPS
+    ) {
+      errors.push(`${label}.steps needs 1 to ${MAX_PLUGIN_TUTORIAL_STEPS} steps.`);
+      continue;
+    }
+    const steps: PluginTutorialStep[] = [];
+    const stepIds = new Set<string>();
+    for (const [stepIndex, step] of item.steps.entries()) {
+      if (!isRecord(step)) {
+        errors.push(`${label}.steps[${stepIndex}] must be an object.`);
+        continue;
+      }
+      const stepId = typeof step.id === "string" ? step.id : "";
+      if (!LOCAL_ID_PATTERN.test(stepId) || stepIds.has(stepId)) {
+        errors.push(`${label}.steps[${stepIndex}].id is invalid or duplicated.`);
+        continue;
+      }
+      stepIds.add(stepId);
+      if (!isLocalizedText(step.title) || !isLocalizedText(step.body)) {
+        errors.push(`${label}.steps[${stepIndex}] needs localized title and body.`);
+        continue;
+      }
+      if (step.tip !== undefined && !isLocalizedText(step.tip)) {
+        errors.push(`${label}.steps[${stepIndex}].tip must be localized text.`);
+        continue;
+      }
+      steps.push({
+        id: stepId,
+        title: step.title,
+        body: step.body,
+        ...(step.tip ? { tip: step.tip as LocalizedText } : {}),
+      });
+    }
+    if (steps.length === 0) {
+      errors.push(`${label} has no valid steps.`);
+      continue;
+    }
+    packs.push({
+      id,
+      title: item.title,
+      summary: item.summary,
+      ...(typeof item.templateId === "string" ? { templateId: item.templateId } : {}),
+      steps,
+    });
+  }
+  return packs;
+}
+
+function validatePluginSignatureField(
+  raw: unknown,
+  format: PluginFormat,
+  errors: string[],
+): PluginSignature | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (format !== PLUGIN_FORMAT_V2) {
+    errors.push(`signature requires ${PLUGIN_FORMAT_V2}.`);
+    return undefined;
+  }
+  if (!isRecord(raw)) {
+    errors.push("signature must be an object with algorithm, keyId and value.");
+    return undefined;
+  }
+  if (raw.algorithm !== "ECDSA-P256-SHA256") {
+    errors.push('signature.algorithm must be "ECDSA-P256-SHA256".');
+    return undefined;
+  }
+  const keyId = typeof raw.keyId === "string" ? raw.keyId : "";
+  if (!ID_PATTERN.test(keyId)) {
+    errors.push("signature.keyId is invalid.");
+    return undefined;
+  }
+  const value = typeof raw.value === "string" ? raw.value : "";
+  if (!/^[A-Za-z0-9+/=]{40,400}$/.test(value)) {
+    errors.push("signature.value must be a base64 ECDSA signature.");
+    return undefined;
+  }
+  return { algorithm: "ECDSA-P256-SHA256", keyId, value };
 }
 
 export function validatePluginManifest(raw: unknown): PluginValidationResult {
@@ -501,9 +809,12 @@ export function validatePluginManifest(raw: unknown): PluginValidationResult {
       return { ok: false, errors: ["Plugin must be a JSON object."] };
     }
     const errors: string[] = [];
-    if (raw.format !== PLUGIN_FORMAT) {
-      errors.push(`format must be "${PLUGIN_FORMAT}".`);
+    const format = raw.format;
+    if (format !== PLUGIN_FORMAT && format !== PLUGIN_FORMAT_V2) {
+      errors.push(`format must be "${PLUGIN_FORMAT}" or "${PLUGIN_FORMAT_V2}".`);
     }
+    const pluginFormat: PluginFormat =
+      format === PLUGIN_FORMAT_V2 ? PLUGIN_FORMAT_V2 : PLUGIN_FORMAT;
     const id = typeof raw.id === "string" ? raw.id : "";
     if (!ID_PATTERN.test(id)) {
       errors.push("id must be 3–64 lowercase letters, digits, dots, dashes or underscores.");
@@ -548,7 +859,7 @@ export function validatePluginManifest(raw: unknown): PluginValidationResult {
     } else {
       const seenTypes = new Set<string>();
       for (const [index, candidate] of raw.blocks.entries()) {
-        const block = validateLocalizedBlock(candidate, index, errors);
+        const block = validateLocalizedBlock(candidate, index, pluginFormat, errors);
         if (block) {
           if (seenTypes.has(block.type)) {
             errors.push(`blocks[${index}].type "${block.type}" is duplicated.`);
@@ -558,13 +869,28 @@ export function validatePluginManifest(raw: unknown): PluginValidationResult {
         }
       }
     }
+    if (
+      pluginFormat === PLUGIN_FORMAT_V2 &&
+      blocks.some((block) =>
+        block.body.some((entry) => {
+          const category = getBlockDefinition(entry.type)?.category;
+          return category === "internet-api" || category === "ai" || category === "discord";
+        }),
+      ) &&
+      !permissions.includes("network")
+    ) {
+      errors.push('permission "network" is required when a block body uses network blocks.');
+    }
+    const themes = validatePluginThemes(raw.themes, pluginFormat, errors);
+    const tutorials = validatePluginTutorials(raw.tutorials, pluginFormat, errors);
+    const signature = validatePluginSignatureField(raw.signature, pluginFormat, errors);
     if (errors.length > 0) {
       return { ok: false, errors: errors.slice(0, 20) };
     }
     return {
       ok: true,
       plugin: {
-        format: PLUGIN_FORMAT,
+        format: pluginFormat,
         id,
         name,
         version,
@@ -572,6 +898,9 @@ export function validatePluginManifest(raw: unknown): PluginValidationResult {
         description,
         permissions,
         blocks,
+        ...(themes.length > 0 ? { themes } : {}),
+        ...(tutorials.length > 0 ? { tutorials } : {}),
+        ...(signature ? { signature } : {}),
       },
     };
   } catch (error) {
@@ -590,8 +919,7 @@ export function pluginBlockDefinitions(plugin: PluginManifest): BlockDefinition[
   return plugin.blocks.map((block) => ({
     type: block.type,
     category: block.category,
-    previousStatement: true,
-    nextStatement: true,
+    ...(block.output ? { output: block.output } : { previousStatement: true, nextStatement: true }),
     parts: block.parts,
     ...(block.dangerous ? { dangerous: true } : {}),
   }));
@@ -632,4 +960,93 @@ export function pluginLocaleEntries(
     };
   }
   return entries;
+}
+
+function stableJson(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableJson(item === undefined ? null : item)).join(",")}]`;
+  }
+  const object = value as Record<string, unknown>;
+  const keys = Object.keys(object)
+    .filter((key) => object[key] !== undefined)
+    .sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableJson(object[key])}`).join(",")}}`;
+}
+
+/** Canonical payload that publishers sign (same manifest without `signature`). */
+export function canonicalPluginPayload(plugin: unknown): string {
+  if (!isRecord(plugin)) {
+    return stableJson(plugin);
+  }
+  const unsigned: Record<string, unknown> = { ...plugin };
+  delete unsigned.signature;
+  return stableJson(unsigned);
+}
+
+export const DEFAULT_TRUSTED_PLUGIN_KEYS: Record<string, JsonWebKey> = {
+  "botforge-sample": {
+    kty: "EC",
+    crv: "P-256",
+    x: "HzamuqJltyqLKdn1IIJZAGimX3oFOHPuA4l6F4Dnnao",
+    y: "KHAKwI14Wp_9PUm48yqcwBFNagLf-ULzyAop418bQHM",
+    key_ops: ["verify"],
+    ext: true,
+  },
+};
+
+function decodeBase64(value: string): Uint8Array | null {
+  try {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+/** Verifies an SDK v2 ECDSA package signature against trusted publisher keys. */
+export async function verifyPluginSignature(
+  plugin: PluginManifest,
+  trustedKeys: Record<string, JsonWebKey> = DEFAULT_TRUSTED_PLUGIN_KEYS,
+): Promise<PluginSignatureStatus> {
+  if (!plugin.signature) {
+    return "unsigned";
+  }
+  const subtle = typeof globalThis !== "undefined" ? globalThis.crypto?.subtle : undefined;
+  if (!subtle) {
+    return "unsupported";
+  }
+  const jwk = trustedKeys[plugin.signature.keyId];
+  if (!jwk) {
+    return "unknown-key";
+  }
+  const signatureBytes = decodeBase64(plugin.signature.value);
+  if (!signatureBytes) {
+    return "invalid";
+  }
+  try {
+    const key = await subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, [
+      "verify",
+    ]);
+    const payload = new TextEncoder().encode(canonicalPluginPayload(plugin));
+    const valid = await subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      key,
+      signatureBytes,
+      payload,
+    );
+    return valid ? "valid" : "invalid";
+  } catch {
+    return "invalid";
+  }
+}
+
+export function pluginDeprecationNotice(plugin: PluginManifest): string | null {
+  return plugin.format === PLUGIN_FORMAT ? PLUGIN_V1_DEPRECATION : null;
 }

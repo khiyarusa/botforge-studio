@@ -40,6 +40,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonCoach } from "../components/LessonCoach";
 import { FirstTenMinutes } from "../components/FirstTenMinutes";
 import { QuestCoach } from "../components/QuestCoach";
+import { LibraryDialog } from "../components/LibraryDialog";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -70,6 +71,15 @@ import {
   updateBlockCulling,
 } from "./canvas-feel";
 import { searchExistingBlocks } from "./existing-search";
+import {
+  addBlockLibrary,
+  captureBlockState,
+  insertLibraryIntoWorkspace,
+  loadBlockLibraries,
+  removeBlockLibrary,
+  saveBlockLibraries,
+  type BlockLibrary,
+} from "../workspace/libraries";
 import { playGentleSound, type GentleSound } from "./sound";
 import {
   BLOCKLY_GRID_SPACING,
@@ -193,6 +203,8 @@ export function EditorView({
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const [simulateRequest, setSimulateRequest] = useState({ signal: 0, command: "/start" });
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraries, setLibraries] = useState<BlockLibrary[]>(() => loadBlockLibraries());
   const [ir, setIr] = useState<ProjectIr>(() =>
     blocklyStateToIr(emptyWorkspaceState(), { id: project.id, name: project.name }),
   );
@@ -1231,6 +1243,78 @@ export function EditorView({
   }
   executeHintPlanRef.current = executeHintPlan;
 
+  function currentSelectedLibraryRoot(): BlocklyTypes.Block | null {
+    const commonSelected = Blockly.common.getSelected() as unknown as {
+      getRootBlock?: () => BlocklyTypes.Block;
+    } | null;
+    if (commonSelected && typeof commonSelected.getRootBlock === "function") {
+      return commonSelected.getRootBlock();
+    }
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return null;
+    }
+    const byId = selectedBlockId ? workspace.getBlockById(selectedBlockId) : null;
+    if (byId) {
+      return byId.getRootBlock();
+    }
+    const tops = workspace.getTopBlocks(false);
+    return tops[tops.length - 1] ?? null;
+  }
+
+  function handleSaveSelectedLibrary(name: string): string | null {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return "empty-state";
+    }
+    const root = currentSelectedLibraryRoot();
+    if (!root) {
+      return "empty-state";
+    }
+    const state = captureBlockState(root);
+    if (!state) {
+      return "empty-state";
+    }
+    const result = addBlockLibrary(libraries, name, state);
+    if (!result.ok) {
+      return result.error;
+    }
+    setLibraries(result.libraries);
+    saveBlockLibraries(result.libraries);
+    showToast(t.libraries.saved);
+    return null;
+  }
+
+  function handleInsertLibrary(library: BlockLibrary) {
+    withWorkspace((workspace) => {
+      let position: { x: number; y: number } | undefined;
+      if ("getMetrics" in workspace && typeof workspace.getMetrics === "function") {
+        const metrics = workspace.getMetrics();
+        position = {
+          x: Math.max(
+            20,
+            (Number.isFinite(metrics.viewLeft) ? metrics.viewLeft : 0) +
+              metrics.viewWidth / 2 -
+              120,
+          ),
+          y: Math.max(
+            20,
+            (Number.isFinite(metrics.viewTop) ? metrics.viewTop : 0) + metrics.viewHeight / 2 - 40,
+          ),
+        };
+      }
+      insertLibraryIntoWorkspace(workspace, library.state, position);
+    });
+    setLibraryOpen(false);
+    showToast(t.libraries.inserted);
+  }
+
+  function handleDeleteLibrary(libraryId: string) {
+    const next = removeBlockLibrary(libraries, libraryId);
+    setLibraries(next);
+    saveBlockLibraries(next);
+  }
+
   function handleTourAssist(step: TutorialStepDefinition) {
     if (step.action === "simulate_reply") {
       const command = step.command ?? "/start";
@@ -1278,6 +1362,10 @@ export function EditorView({
   const selectedBlockType = selectedBlock?.type ?? selectedBlocklyType ?? undefined;
   const selectedBlockName = selectedBlockType
     ? (blockLocale[selectedBlockType]?.name ?? selectedBlockType)
+    : null;
+  const selectedRootForLibrary = currentSelectedLibraryRoot();
+  const selectedLibraryBlockName = selectedRootForLibrary
+    ? (blockLocale[selectedRootForLibrary.type]?.name ?? selectedRootForLibrary.type)
     : null;
 
   const issueText = connectionIssue ? describeConnectionIssue(connectionIssue, t) : null;
@@ -1518,6 +1606,16 @@ export function EditorView({
           title={t.collab.historyButton}
         >
           <Icon name="continue" size={21} />
+        </button>
+
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setLibraryOpen(true)}
+          aria-label={t.libraries.button}
+          title={t.libraries.button}
+        >
+          <Icon name="folder" size={21} />
         </button>
 
         {settings.showEditorTools ? (
@@ -1881,6 +1979,16 @@ export function EditorView({
           getCurrentSnapshot={currentSnapshot}
           onRestore={handleRestoreSnapshot}
           onClose={() => setHistoryOpen(false)}
+        />
+      ) : null}
+      {libraryOpen ? (
+        <LibraryDialog
+          libraries={libraries}
+          selectedBlockName={selectedLibraryBlockName}
+          onSaveSelected={handleSaveSelectedLibrary}
+          onInsert={handleInsertLibrary}
+          onDelete={handleDeleteLibrary}
+          onClose={() => setLibraryOpen(false)}
         />
       ) : null}
     </div>

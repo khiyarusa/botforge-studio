@@ -1,0 +1,90 @@
+{
+  "format": "botforge-project",
+  "formatVersion": 3,
+  "id": "welcome-tests",
+  "name": "Welcome test bot",
+  "createdAt": "2026-12-21T00:00:00.000Z",
+  "updatedAt": "2026-12-21T00:00:00.000Z",
+  "sourceKind": "template",
+  "sourceId": "welcome",
+  "ir": {
+    "irVersion": 1,
+    "projectId": "demo-project",
+    "name": "Welcome bot",
+    "blocks": [
+      {
+        "id": "evt-1",
+        "type": "event_command",
+        "fields": {
+          "command": "/start"
+        },
+        "next": "send-1"
+      },
+      {
+        "id": "send-1",
+        "type": "send_message",
+        "inputs": {
+          "text": "txt-1"
+        }
+      },
+      {
+        "id": "txt-1",
+        "type": "text_literal",
+        "fields": {
+          "value": "Hello!"
+        }
+      }
+    ]
+  },
+  "tests": {
+    "scenarios": [
+      {
+        "id": "scenario-start",
+        "name": "Start menu",
+        "steps": [
+          {
+            "id": "step-start",
+            "input": "/start",
+            "expect": "Hello!"
+          }
+        ]
+      }
+    ]
+  },
+  "editor": {
+    "kind": "blockly",
+    "workspace": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "event_command",
+            "id": "evt-1",
+            "fields": {
+              "command": "/start"
+            },
+            "next": {
+              "block": {
+                "type": "send_message",
+                "id": "send-1",
+                "inputs": {
+                  "text": {
+                    "block": {
+                      "type": "text_literal",
+                      "id": "txt-1",
+                      "fields": {
+                        "value": "Hello!"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "x": 48,
+            "y": 40
+          }
+        ]
+      }
+    }
+  }
+}

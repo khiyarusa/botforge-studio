@@ -32,6 +32,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build frontend
         run: pnpm build
+      - name: Windows headless CLI smoke
+        shell: bash
+        run: |
+          node scripts/cli/botforge.mjs validate fixtures/ir/valid-welcome.json > /dev/null
+          node scripts/cli/botforge.mjs simulate fixtures/templates/welcome.json --input /start --expect Welcome > /dev/null
+          node scripts/cli/botforge.mjs test fixtures/project/welcome-tests.botforge > /dev/null
       - name: Install Chromium for UI checks and drag benchmark
         run: pnpm exec playwright-core install chromium
       - name: Windows 1,000-block drag benchmark and 5,000-block load check

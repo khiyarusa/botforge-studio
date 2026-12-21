@@ -138,6 +138,25 @@ describe("BotForge project file v3", () => {
     );
   });
 
+  it("opens the golden v1 and v2 project fixtures forward into v3 with backups", () => {
+    const v1 = parseProjectFileDetailed(legacyBotforge);
+    expect(v1.migratedFrom).toBe(1);
+    expect(v1.file.formatVersion).toBe(3);
+    expect(v1.file.ir.blocks.map((block) => block.type)).toEqual([
+      "event_command",
+      "send_message",
+      "text_literal",
+    ]);
+    const v2Raw = readFixture("project/v2-database.botforge");
+    const v2 = parseProjectFileDetailed(v2Raw);
+    expect(v2.migratedFrom).toBe(2);
+    expect(v2.file.formatVersion).toBe(3);
+    expect(v2.file.ir.database?.tables[0]?.name).toBe("players");
+    expect(v2.file.ir.miniApp?.title).toBe("Tap");
+    expect(v2.file.tests.scenarios[0]?.steps[0]?.expect).toBe("Hello from v2");
+    expect(serializeProjectFile(v2.file)).toContain('"formatVersion": 3');
+  });
+
   it("gives stable error codes for broken or newer files", () => {
     expectProjectError(() => parseProjectFile("{ nope"), "invalid-json");
     expectProjectError(

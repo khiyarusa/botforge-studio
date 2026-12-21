@@ -1,5 +1,6 @@
 import {
   PLUGIN_FORMAT,
+  PLUGIN_FORMAT_V2,
   getBlockDefinition,
   validatePluginManifest,
   type PluginManifest,
@@ -283,7 +284,7 @@ export function scanSharedText(rawText: string): {
   } catch {
     return { result: { ok: false, errors: [{ code: "invalid-json" }], warnings: [] } };
   }
-  if (isRecord(parsed) && parsed.format === PLUGIN_FORMAT) {
+  if (isRecord(parsed) && (parsed.format === PLUGIN_FORMAT || parsed.format === PLUGIN_FORMAT_V2)) {
     const validation = validatePluginManifest(parsed);
     if (!validation.ok) {
       return {

@@ -1,0 +1,49 @@
+{
+  "irVersion": 1,
+  "projectId": "sdk-v2-project",
+  "name": "SDK v2 project",
+  "blocks": [
+    {
+      "id": "evt",
+      "type": "event_command",
+      "fields": { "command": "/shout" },
+      "next": "send"
+    },
+    {
+      "id": "send",
+      "type": "send_message",
+      "inputs": { "text": "macro-text__plugin_join" }
+    },
+    {
+      "id": "macro-text__plugin_join",
+      "type": "text_join",
+      "inputs": { "a": "reply", "b": "macro-text__plugin_bang" }
+    },
+    {
+      "id": "macro-text__plugin_bang",
+      "type": "text_literal",
+      "fields": { "value": "!" }
+    },
+    {
+      "id": "reply",
+      "type": "text_literal",
+      "fields": { "value": "Hello SDK" }
+    },
+    {
+      "id": "evt-ping",
+      "type": "event_command",
+      "fields": { "command": "/ping" },
+      "next": "ping__plugin_fetch"
+    },
+    {
+      "id": "ping__plugin_fetch",
+      "type": "http_get",
+      "inputs": { "url": "ping-url" }
+    },
+    {
+      "id": "ping-url",
+      "type": "text_literal",
+      "fields": { "value": "https://example.com" }
+    }
+  ]
+}

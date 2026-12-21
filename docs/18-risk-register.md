@@ -25,3 +25,8 @@
 | Community translations become stale or partial | Locale parity test fails on missing keys/placeholders; tutorial JSON requires non-empty EN/FA fields validated by tests |
 | Gallery grows with broken/unsafe examples | New templates must pass IR validation, Rust three-language export test, simulator tour command test and screenshot tour; dangerous blocks stay behind confirmation |
 | Quest hints become noisy or wrong | Hints are derived from actual diagnostics/connection problems; pure plan tests prove exact fix payloads; mascot clears when healthy and never blocks work |
+| Plugin SDK v2 package tampering or unknown signers | ECDSA P-256 signature over canonical payload is verified at install with trusted public JWKs; tampered packages rejected; unknown keys require explicit confirmation; v1 gets deprecation notice |
+| Imported ZIP bombs or path traversal | Manual central-directory parser enforces 20 entries/300KB per file/600KB total/4MB archive, rejects `..`, absolute/drive paths, encryption and unsupported methods; existing safety scanner runs before templates are accepted |
+| Best-effort aiogram/Python import misrepresents source | Regex-only, never executes Python; clearly labeled best-effort; f-strings/inline keyboards produce warnings; every imported block is standard editable core IR and validated |
+| Shared block library ID collisions across projects | Libraries save ID-less Blockly states; inserting appends fresh IDs with `recordUndo` so two projects can safely reuse the same stack |
+| CLI drifts from GUI exports | CLI export delegates to the Rust core binary using the same generator and atomic writer as Tauri commands; Rust conformance test asserts byte equality for all three languages; CLI smoke runs on Linux and Windows CI |

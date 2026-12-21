@@ -921,3 +921,30 @@
 ### عمداً به مرحله بعد ماند
 - ترجمه جامعه/بازخورد ترجمه درون‌برنامه‌ای و تورهای تصویری human-recorded به مرحله ۲۷ (دسترسی‌پذیری/i18n) موکول شد؛ در این مرحله JSON نسخه‌دار EN/FA + تست برابری locale و walkthrough EN/FA فراهم شد.
 - benchmarkهای پایدارتر بارگذاری ۵٬۰۰۰ بلوکی (مجازی‌سازی کامل) همچنان به مرحله ۲۶ موکول است.
+
+## مرحله ۲۳ — انعطاف معماری، SDK افزونه نسخه ۲، CLI و واردکننده‌ها (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **Plugin SDK v2:** `packages/blocks/src/plugins.ts` با `botforge.plugin.v2` کنار v1 (هشدار منسوخ‌شدن)، ماکروهای مقدار (`output` + عبارت هسته)، پوسته‌های امن با بررسی کنتراست WCAG AA، بسته‌های آموزشی EN/FA، اجبار دسترسی `network`، امضای ECDSA P-256 و `verifyPluginSignature`/`canonicalPluginPayload`؛ نمونه امضاشده `fixtures/packs/example-plugin-v2.json`؛ UI تأیید دسترسی/امضا/هشدار v1 در `PackManagerDialog`، انتخاب پوسته افزونه در Advanced و نمایش بسته‌های آموزشی در LearnView؛ تست خروجی سه‌زبانه نمونه گسترش‌یافته در Rust؛ سند `docs/plugin-sdk-v2.md`.
+- **IR/پروژه:** تست golden `crates/ir/tests/migrations.rs` (v0→latest مطابق فایل expected و کدهای خطای نسخه)، فیکسچر `fixtures/project/v2-database.botforge` و `welcome-tests.botforge`، تست مهاجرت v1/v2 در `project-file.test.ts`.
+- **CLI بدون رابط:** `scripts/cli/botforge.mjs` + `apps/studio/src/cli/main.ts` برای validate/simulate/test/export با JSON/exit code و مسیرهای cwd-محور؛ باینری Rust `crates/core/src/bin/botforge-core-cli.rs` برای export با همان توابع هسته؛ تست `crates/core/tests/cli_conformance.rs` برابری بایت‌به‌بایت با GUI در سه زبان؛ smoke در CI لینوکس/ویندوز؛ `cli.test.ts`.
+- **واردکننده‌ها:** `importers/botfather.ts`، `importers/aiogram.ts` (بهترین‌تلاش regex بدون اجرا) و `importers/template-zip.ts` (پارس دستی ZIP + fflate با محدودیت‌ها/مسیر امن/اسکن `scanSharedText`)؛ دیالوگ `ImportersDialog` از صفحه پروژه جدید؛ تست‌های ماژول و UI.
+- **فضای کاری چندپروژه‌ای:** تب‌های ماندگار `workspace/tabs.ts` + `WorkspaceTabs.tsx` در App/Editor؛ کتابخانه بلوک مشترک `workspace/libraries.ts` + `LibraryDialog.tsx` برای ذخیره/درج/حذف دسته بلوک و کپی واقعی بین پروژه‌ها؛ تست‌های ماژول/UI.
+- **شواهد:** ۲۴ اسکرین‌شات EN/FA روشن/تیره (شامل صفحه پروژه جدید، پنجره واردکردن و کتابخانه مشترک)؛ ۲۴۲ تست TS و ۶۶ تست Rust؛ باندل ۵ chunk با ورودی ۱۱۷٬۴۰۷ gzip، JS کل ۴۳۵٬۰۸۳ gzip، CSS ۲۰٬۷۳۵ gzip؛ `BUGLOG.md` BL-008/009؛ مستندات `docs/plugin-sdk-v2.md`، `docs/31-flexibility-cli-importers.md`، docs/15، docs/07، docs/08، docs/12، docs/18، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅ / `pnpm lint` ✅ / `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۲۴۲ تست TS (۲۳۱ `apps/studio`، ۷ UI، ۴ blocks).
+- `pnpm build` ✅ + `check_frontend_budgets.mjs` ✅ — ۵ chunk؛ JS gzip ۴۳۵٬۰۸۳ (<۵۰۰KB)، ورودی ۱۱۷٬۴۰۷ (<۲۰۰KB)، CSS gzip ۲۰٬۷۳۵ (<۳۵KB)، بزرگ‌ترین chunk خام ۸۲۹٬۳۰۴ (<۱٬۲۰۰KB).
+- `cargo fmt --all -- --check` / `cargo clippy` / `cargo test` کریت‌های هسته ✅ — ۶۶ تست Rust شامل `cli_conformance`، خروجی نمونه SDK v2 و golden migrations.
+- CLI محلی ✅ — `pnpm cli -- validate/simulate/test/export`؛ export سه زبان با باینری Rust و مقایسه بایت‌به‌بایت در تست Rust.
+- `node scripts/screenshots/capture.mjs` ✅ — ۲۴ اسکرین‌شات EN/FA روشن/تیره با RTL تأییدشده.
+- `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری (fflate 0.8.2 MIT).
+- اسکن سکرت محلی ✅ — صفر مورد.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI لینوکس و Windows build (شامل CLI smoke ویندوز).
+
+### عمداً به مرحله بعد ماند
+- CLI فعلی برای export به باینری Rust نیاز دارد (در صورت نبود با Cargo ساخته می‌شود)؛ بسته‌بندی باینری CLI کنار نصب‌کننده در مرحله ۲۹ (انتشار ۲٫۰) برنامه‌ریزی شد.
+- SDK v2 فعلاً امضای ECDSA را با کلیدهای عمومی ثابت در برنامه بررسی می‌کند؛ مدیریت/چرخش کلیدهای ناشر و UI مدیریت اعتماد در بازارچه مرحله ۲۸ تکمیل می‌شود.

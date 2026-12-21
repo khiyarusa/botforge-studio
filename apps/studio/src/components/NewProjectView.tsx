@@ -1,21 +1,31 @@
 import { useState, type FormEvent } from "react";
 
+import type { TemplatePackage } from "../community/model";
+
 import { Icon } from "@botforge/ui";
 
 import { interpolate, useI18n } from "../i18n";
 import type { StarterSource } from "../starters";
+import { ImportersDialog } from "./ImportersDialog";
 import { PageHeader } from "./PageHeader";
 
 interface NewProjectViewProps {
   source?: StarterSource;
   onBack: () => void;
   onCreate: (name: string) => void;
+  onImportTemplate?: (pkg: TemplatePackage) => void;
 }
 
-export function NewProjectView({ source, onBack, onCreate }: NewProjectViewProps) {
+export function NewProjectView({
+  source,
+  onBack,
+  onCreate,
+  onImportTemplate,
+}: NewProjectViewProps) {
   const { t } = useI18n();
   const fallbackName = source?.name ?? t.newProject.defaultName;
   const [name, setName] = useState(fallbackName);
+  const [importOpen, setImportOpen] = useState(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,8 +80,27 @@ export function NewProjectView({ source, onBack, onCreate }: NewProjectViewProps
             <Icon name="sparkles" size={22} />
             <span>{t.newProject.create}</span>
           </button>
+          {onImportTemplate ? (
+            <button
+              type="button"
+              className="secondary-button big-button"
+              onClick={() => setImportOpen(true)}
+            >
+              <Icon name="folder" size={20} />
+              <span>{t.importers.open}</span>
+            </button>
+          ) : null}
         </form>
       </section>
+      {importOpen && onImportTemplate ? (
+        <ImportersDialog
+          onClose={() => setImportOpen(false)}
+          onImportTemplate={(pkg) => {
+            setImportOpen(false);
+            onImportTemplate(pkg);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { Icon } from "@botforge/ui";
 
 import { APP_VERSION } from "../app-info";
 import { interpolate, useI18n } from "../i18n";
-import type { PluginManifest } from "@botforge/blocks";
+import { localizedPluginText, type PluginManifest } from "@botforge/blocks";
 
 import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
@@ -63,7 +63,8 @@ export function AdvancedPanel({
   onClose,
   onReset,
 }: AdvancedPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const pluginThemes = plugins.flatMap((plugin) => plugin.themes ?? []);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
   const [updateChecking, setUpdateChecking] = useState(false);
@@ -183,6 +184,25 @@ export function AdvancedPanel({
                 ))}
               </div>
             </fieldset>
+
+            {pluginThemes.length > 0 ? (
+              <div className="settings-field">
+                <label htmlFor="plugin-theme-select">{t.advanced.pluginTheme}</label>
+                <select
+                  id="plugin-theme-select"
+                  value={settings.pluginTheme}
+                  onChange={(event) => onChange({ pluginTheme: event.target.value })}
+                >
+                  <option value="">{t.advanced.pluginThemeDefault}</option>
+                  {pluginThemes.map((theme) => (
+                    <option key={theme.id} value={theme.id}>
+                      {localizedPluginText(theme.name, locale)}
+                    </option>
+                  ))}
+                </select>
+                <small className="field-hint">{t.advanced.pluginThemeHint}</small>
+              </div>
+            ) : null}
 
             <div className="settings-field">
               <label htmlFor="font-select">{t.advanced.font}</label>

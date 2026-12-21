@@ -36,3 +36,7 @@
 ## Stage 22 — tutorial growth without budget regression
 - Adding three templates, the tutorial/quest registry, the gallery and the quest coach changed the built entry to **104,378 bytes gzip** (budget 200KB), total JS to **418,497 bytes gzip** (budget 500KB), CSS to **20,319 bytes gzip** (budget 35KB), still 5 chunks; `largestChunkRaw` remains 829,304 bytes. No stage19 performance budget regressed.
 - Tutorial UI tests run in parallel EN/FA workers; each completes 6 lessons + 3 quests + 22 gallery tours. The timed browser quest walkthrough takes ~4–5 s total per locale on the 2-core dev server (see `BENCHMARKS.md`).
+
+## Stage 23 — plugin SDK v2, CLI and importers within budgets
+- Frontend bundle after stage 23: **5 chunks**, entry **117,407 bytes gzip** (< 200KB), total JS **435,083 bytes gzip** (< 500KB), CSS **20,735 bytes gzip** (< 35KB), largest raw chunk still 829,304 bytes (< 1.2MB). Added fflate 0.8.2 (MIT, 0 vulnerabilities) for bounded ZIP parsing.
+- Screenshot matrix grew to **24** EN/FA light/dark screens including new-project/import/library and plugin/workspace UI. Headless CLI uses Vite SSR for validator/simulator/scenario tests and the compiled Rust core binary for byte-identical exports; tests are included in `pnpm test` and `cargo test --workspace`.

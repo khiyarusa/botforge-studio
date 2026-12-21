@@ -569,6 +569,26 @@ mod tests {
     }
 
     #[test]
+    fn sdk_v2_sample_plugin_expansion_validates_and_exports_in_all_languages() {
+        let expanded = include_str!("../../../fixtures/ir/sdk-v2-expanded.json");
+        let report: Value = serde_json::from_str(&validate_project_json(expanded)).unwrap();
+        assert_eq!(report["valid"], Value::Bool(true), "{report}");
+        for generator in [
+            generate_python_export as fn(&str, &str) -> String,
+            generate_typescript_export,
+            generate_rust_export,
+        ] {
+            let response: Value = serde_json::from_str(&generator(expanded, "{}")).unwrap();
+            assert_eq!(response["ok"], Value::Bool(true), "{response}");
+            let files = response["files"].as_array().unwrap();
+            assert!(files.iter().any(|file| {
+                let content = file["content"].as_str().unwrap_or("");
+                content.contains("Hello SDK") && content.contains("https://example.com")
+            }));
+        }
+    }
+
+    #[test]
     fn property_random_programs_export_consistently_and_never_panic() {
         for index in 0..20_u64 {
             let command = format!("/p{}", (index * 37) % 997);

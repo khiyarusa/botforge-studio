@@ -15,6 +15,7 @@ export interface AppSettings {
   font: FontChoice;
   showEditorTools: boolean;
   gentleSounds: boolean;
+  pluginTheme: string;
   crashReportsOptIn: boolean;
 }
 
@@ -30,6 +31,7 @@ export const defaultSettings: AppSettings = {
   font: "auto",
   showEditorTools: false,
   gentleSounds: false,
+  pluginTheme: "",
   crashReportsOptIn: false,
 };
 
@@ -68,6 +70,10 @@ export function normalizeSettings(raw: unknown): AppSettings {
     ),
     showEditorTools: pickBoolean(record.showEditorTools, defaultSettings.showEditorTools),
     gentleSounds: pickBoolean(record.gentleSounds, defaultSettings.gentleSounds),
+    pluginTheme:
+      typeof record.pluginTheme === "string" && record.pluginTheme.length <= 80
+        ? record.pluginTheme
+        : defaultSettings.pluginTheme,
     crashReportsOptIn: pickBoolean(record.crashReportsOptIn, defaultSettings.crashReportsOptIn),
   };
 }
