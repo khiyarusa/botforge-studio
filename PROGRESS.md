@@ -974,8 +974,13 @@
 - `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری (fflate 0.8.3).
 - CLI محلی ✅ — `simulate --input /logic` (خطای گرفته‌شده + dead-letter) و `simulate --input /async --time 250 --expect "Async done"` با `virtualTime=251`.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار commit و اجرای CI لینوکس + Windows build.
+### شاهد CI (commit `80abd53`)
+- CI (`.github/workflows/ci.yml`): ✅ سبز — [run 50834480318](https://github.com/khiyarusa/botforge-studio/actions/runs/50834480318)
+  - Docs and repository checks ✅ — repo audit/سکرت/لایسنس سبز
+  - Format, lint, typecheck, test and build (Node) ✅ — ۲۶۱ تست TS (۲۵۰ استودیو/۷ UI/۴ blocks) + بودجه فرانت‌اند (ورودی ۱۲۴٬۲۸۷ gzip، JS کل ۴۴۵٬۹۹۱، CSS ۲۱٬۴۱۳) + CLI smoke + ۳۰ اسکرین‌شات EN/FA RTL
+  - Rust format, clippy and tests ✅ — ۶۹ تست Rust شامل اجرای رفتاری خروجی Python مرحله ۲۴، تولید TS/Rust، `cli_conformance`، golden migration و پوشش ۱۱۷ بلوک؛ Export budgets ✅
+  - Generated Python/TypeScript/Rust export checks ✅ — نمونه‌های طلایی و بررسی‌های خروجی سه زبان
+- Windows build (`.github/workflows/windows-build.yml`): ✅ سبز — [run 50834480151](https://github.com/khiyarusa/botforge-studio/actions/runs/50834480151)؛ ساخت فرانت‌اند/CLI smoke، benchmark/walkthroughهای ویندوز، ساخت نصب‌کننده NSIS و تست نصب تمیز و artifactها سبز شدند.
 
 ### عمداً به مرحله بعد ماند
 - گذارهای زمان‌دار/تایم‌اوت حالت‌ها، ورودی آزاد به‌جای متن دقیق و middleware pipeline (محدوده پیشرفته docs/11) در مرحله بعد یا hardening بررسی می‌شود؛ `job:`/`dead_letter:` فعلاً ردیف‌های جدول بدون worker/پاک‌سازی خودکار هستند و در مرحله ۲۵/۲۶ (runtime hardening/داده و مقیاس) به صف/پاک‌سازی/مقیاس می‌رسند.
