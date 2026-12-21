@@ -69,6 +69,17 @@ jobs:
         with:
           name: ui-screenshots
           path: artifacts/screenshots
+      - name: Total-beginner usability walkthrough
+        run: node scripts/usability/walkthrough.mjs --out artifacts/usability-report.json
+      - name: 1,000-block drag benchmark and 5,000-block load check
+        run: node scripts/bench/drag_benchmark.mjs --out artifacts/drag-benchmark.json
+      - name: Upload stage 21 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage21-evidence
+          path: |
+            artifacts/usability-report.json
+            artifacts/drag-benchmark.json
 
   rust:
     name: Rust format, clippy and tests

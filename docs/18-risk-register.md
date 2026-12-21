@@ -17,3 +17,7 @@
 | Bug reports leaking secrets | In-app report includes settings/note only, `scrubSecrets` redacts tokens/keys before preview/copy/download |
 | Crash during autosave/export | Write-ahead journal + recovery notice; temp-file atomic rename in core; kill-point tests |
 | Unclassified error shown as raw stack | Central EN/FA error catalog + ErrorBoundary + catalog coverage test |
+| Large canvas paints every block (slow first paint / drag on software renderers) | Viewport culling (nearby stacks only), cached block sizes, stronger magnets; 1,000-block drag benchmark in CI; full lazy loading tracked for stage 26 |
+| Onboarding feels like a modal trap or loses its place | Non-modal tour card, skip always available, every step persisted locally and resumable from home, reduced-motion aware mascot |
+| Optional sounds annoy users or break audio-less environments | Gentle Web Audio tones are off by default, toggle in Advanced, short throttled notes, all failures swallowed and tested |
+| Automated usability script mistaken for real human testing | Documentation clearly labels it an automated regression walkthrough; physical Windows laptop/human acceptance remains a release-checklist item and Windows CI benchmark is published separately |

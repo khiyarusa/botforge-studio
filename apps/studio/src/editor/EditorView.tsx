@@ -38,15 +38,25 @@ import { DeployDialog } from "../components/DeployDialog";
 import { MiniAppDialog } from "../components/MiniAppDialog";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { LessonCoach } from "../components/LessonCoach";
+import { FirstTenMinutes } from "../components/FirstTenMinutes";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
-import { irToWorkspaceState } from "../templates";
+import { irToWorkspaceState, templateIr } from "../templates";
 import { getLesson } from "../learning/lessons";
 import { expandPluginMacros } from "../packs/macro";
 import { pluginDefinitions, pluginSignature, withPluginMessages } from "../packs/registry";
 import type { ProjectSummary } from "../projects";
+import type { OnboardingProgress } from "../onboarding/onboarding";
 import type { AppSettings } from "../settings";
 import { Blockly, setBlocklyLocale } from "./blockly-runtime";
+import {
+  applyMagneticAlignment,
+  flashBlockConnection,
+  tuneBlocklyMagnets,
+  updateBlockCulling,
+} from "./canvas-feel";
+import { searchExistingBlocks } from "./existing-search";
+import { playGentleSound, type GentleSound } from "./sound";
 import {
   BLOCKLY_GRID_SPACING,
   buildBotForgeTheme,
@@ -76,6 +86,11 @@ import {
 
 const SAVE_DEBOUNCE_MS = 320;
 const TOAST_DURATION_MS = 4000;
+const DEFAULT_WELCOME_MENU_TEXT = (() => {
+  const block = templateIr("welcome")?.blocks.find((candidate) => candidate.id === "txt-menu");
+  return typeof block?.fields?.value === "string" ? block.fields.value : "";
+})();
+const SOUND_THROTTLE_MS = 110;
 
 const PERSISTABLE_EVENT_TYPES = new Set<string>([
   Blockly.Events.BLOCK_CREATE,
@@ -107,6 +122,10 @@ interface EditorViewProps {
   settings: AppSettings;
   plugins?: readonly PluginManifest[];
   tutorial?: TutorialController;
+  onboardingProgress?: OnboardingProgress;
+  onOnboardingAdvance?: () => void;
+  onOnboardingComplete?: () => void;
+  onOnboardingSkip?: () => void;
   onBackHome: () => void;
   onProjectSaved: (project: ProjectSummary) => void;
   onImportProject: (file: BotForgeProjectFile) => void;
@@ -130,6 +149,10 @@ export function EditorView({
   settings,
   plugins = [],
   tutorial,
+  onboardingProgress,
+  onOnboardingAdvance,
+  onOnboardingComplete,
+  onOnboardingSkip,
   onBackHome,
   onProjectSaved,
   onImportProject,
@@ -147,6 +170,7 @@ export function EditorView({
   const [fileError, setFileError] = useState<{ code: ProjectFileErrorCode | "read" } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [simulateSignal, setSimulateSignal] = useState(0);
   const [ir, setIr] = useState<ProjectIr>(() =>
     blocklyStateToIr(emptyWorkspaceState(), { id: project.id, name: project.name }),
   );
@@ -199,6 +223,11 @@ export function EditorView({
   const pluginsRef = useRef<readonly PluginManifest[]>(plugins);
   const pluginDefsRef = useRef(pluginDefs);
   const blockMessagesRef = useRef<Messages>(localizedMessages);
+  const brokenOnboardingTextRef = useRef<{ blockId: string; value: string } | null>(null);
+  const lastSoundAtRef = useRef(0);
+  const playSoundRef = useRef<(kind: GentleSound) => void>(() => undefined);
+  const lastWorryKeyRef = useRef("");
+  const scheduleCullingRef = useRef<(keepIds?: string[]) => void>(() => undefined);
 
   projectRef.current = project;
   settingsRef.current = settings;
@@ -212,6 +241,17 @@ export function EditorView({
   pluginsRef.current = plugins;
   pluginDefsRef.current = pluginDefs;
   blockMessagesRef.current = localizedMessages;
+  playSoundRef.current = (kind: GentleSound) => {
+    if (!settingsRef.current.gentleSounds || settingsRef.current.reduceMotion) {
+      return;
+    }
+    const now = performance.now();
+    if (now - lastSoundAtRef.current < SOUND_THROTTLE_MS) {
+      return;
+    }
+    lastSoundAtRef.current = now;
+    playGentleSound(kind, true);
+  };
 
   persistRef.current = (notify: boolean) => {
     const workspace = workspaceRef.current;
@@ -377,6 +417,7 @@ export function EditorView({
 
     host.innerHTML = "";
     const isRtl = locale === "fa";
+    tuneBlocklyMagnets();
 
     let workspace: BlocklyTypes.WorkspaceSvg;
     try {
@@ -419,12 +460,32 @@ export function EditorView({
     const checker = new BotForgeConnectionChecker();
     workspace.connectionChecker = checker;
 
+    let cullingTimer: number | null = null;
+    const scheduleCulling = (keepIds: string[] = []) => {
+      if (cullingTimer !== null) {
+        window.clearTimeout(cullingTimer);
+      }
+      cullingTimer = window.setTimeout(() => {
+        cullingTimer = null;
+        updateBlockCulling(workspace, keepIds);
+      }, 0);
+    };
+    scheduleCullingRef.current = scheduleCulling;
+
     try {
-      Blockly.serialization.workspaces.load(initialState, workspace);
+      // Loading a large project can create thousands of blocks; suppress
+      // per-block change events so autosave, analysis and culling run once.
+      Blockly.Events.disable();
+      try {
+        Blockly.serialization.workspaces.load(initialState, workspace);
+      } finally {
+        Blockly.Events.enable();
+      }
     } catch {
       workspace.clear();
       setFileError({ code: "invalid-fields" });
     }
+    updateBlockCulling(workspace);
     allowedBlockIdsRef.current = new Set(workspace.getAllBlocks(false).map((block) => block.id));
 
     workspace.clearUndo();
@@ -433,6 +494,7 @@ export function EditorView({
     setActiveBlockId(null);
     setValidationReport(null);
     setAnalysisChecking(true);
+    scheduleCulling();
 
     if (settingsRef.current.showEditorTools) {
       const minimap = new PositionedMinimap(workspace);
@@ -442,6 +504,11 @@ export function EditorView({
 
     const listener = (event: unknown) => {
       const typedEvent = event as { type: string; isStart?: boolean; blockId?: string };
+      if (typedEvent.type === Blockly.Events.VIEWPORT_CHANGE) {
+        scheduleCulling();
+        return;
+      }
+
       if (typedEvent.type === Blockly.Events.BLOCK_DRAG) {
         if (typedEvent.isStart) {
           checker.clearLastIssue();
@@ -454,8 +521,17 @@ export function EditorView({
             if (issue) {
               setConnectionIssue(issue);
             }
+            applyMagneticAlignment(workspace, draggedBlock.id);
+            playSoundRef.current("drop");
+            scheduleCulling([draggedBlock.id]);
+          } else if (draggedBlock) {
+            checker.clearLastIssue();
+            flashBlockConnection(draggedBlock);
+            playSoundRef.current("connect");
+            scheduleCulling([draggedBlock.id]);
           } else {
             checker.clearLastIssue();
+            scheduleCulling();
           }
         }
         return;
@@ -490,6 +566,7 @@ export function EditorView({
         typedEvent.type === Blockly.Events.FINISHED_LOADING
       ) {
         setBlockCount(workspace.getAllBlocks(false).length);
+        scheduleCulling();
       }
 
       if (PERSISTABLE_EVENT_TYPES.has(typedEvent.type)) {
@@ -505,9 +582,21 @@ export function EditorView({
     };
 
     workspace.addChangeListener(listener);
+    const onViewportInput = () => scheduleCulling();
+    host.addEventListener("wheel", onViewportInput, { passive: true });
+    host.addEventListener("pointerup", onViewportInput);
+    host.addEventListener("keyup", onViewportInput);
     refreshAnalysisRef.current();
 
     return () => {
+      host.removeEventListener("wheel", onViewportInput);
+      host.removeEventListener("pointerup", onViewportInput);
+      host.removeEventListener("keyup", onViewportInput);
+      if (cullingTimer !== null) {
+        window.clearTimeout(cullingTimer);
+        cullingTimer = null;
+      }
+      scheduleCullingRef.current = () => undefined;
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
@@ -555,6 +644,27 @@ export function EditorView({
       }
     }
   }, [activeBlockId, locale, settings.showEditorTools]);
+
+  // Ask the mascot to show a gentle worried face whenever new validation errors appear.
+  useEffect(() => {
+    if (!validationReport) {
+      lastWorryKeyRef.current = "";
+      return;
+    }
+    const errorKey = validationReport.diagnostics
+      .filter((diagnostic) => diagnostic.severity === "error")
+      .map((diagnostic) => `${diagnostic.code}:${diagnostic.blockId ?? ""}`)
+      .sort()
+      .join("|");
+    if (errorKey.length === 0) {
+      lastWorryKeyRef.current = "";
+      return;
+    }
+    if (errorKey !== lastWorryKeyRef.current) {
+      lastWorryKeyRef.current = errorKey;
+      window.dispatchEvent(new Event("botforge:mascot-worry"));
+    }
+  }, [validationReport]);
 
   const tutorialLesson = tutorial ? getLesson(tutorial.lessonId) : null;
   const tutorialStep = tutorialLesson
@@ -642,6 +752,11 @@ export function EditorView({
       };
     }).slice(0, 8);
   }, [allBlockDefinitions, blockLocale, searchQuery]);
+
+  const existingBlockMatches = useMemo(
+    () => searchExistingBlocks(ir.blocks, searchQuery, blockLocale),
+    [ir.blocks, searchQuery, blockLocale],
+  );
 
   function showToast(message: string) {
     setToast(message);
@@ -833,6 +948,7 @@ export function EditorView({
       setSelectedBlockId(blockId);
       setSelectedBlocklyType(target.type);
       target.getSvgRoot().classList.add("botforge-error-focus");
+      scheduleCullingRef.current([blockId]);
     }
   }
 
@@ -893,6 +1009,78 @@ export function EditorView({
     }
     setDangerousPrompt(null);
   }
+
+  function handleOnboardingRename(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      return;
+    }
+    const renamed: ProjectSummary = {
+      ...projectRef.current,
+      name: trimmed,
+      updatedAt: new Date().toISOString(),
+    };
+    projectRef.current = renamed;
+    persistRef.current(true);
+  }
+
+  function handleOnboardingBreak() {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const preferred = workspace.getBlockById("txt-menu");
+    const target =
+      preferred && preferred.type === "text_literal"
+        ? preferred
+        : (workspace
+            .getBlocksByType("text_literal", false)
+            .find((block) => String(block.getFieldValue("value") ?? "").trim().length > 0) ?? null);
+    if (!target) {
+      return;
+    }
+    const original = String(target.getFieldValue("value") ?? "");
+    brokenOnboardingTextRef.current = {
+      blockId: target.id,
+      value: original.trim().length > 0 ? original : DEFAULT_WELCOME_MENU_TEXT,
+    };
+    target.setFieldValue("", "value");
+    if (target instanceof Blockly.BlockSvg) {
+      Blockly.common.setSelected(target);
+    }
+    refreshAnalysisRef.current();
+  }
+
+  function handleOnboardingFix() {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const remembered = brokenOnboardingTextRef.current;
+    const target = remembered
+      ? workspace.getBlockById(remembered.blockId)
+      : workspace.getBlockById("txt-menu");
+    if (target && target.type === "text_literal") {
+      target.setFieldValue(remembered?.value ?? DEFAULT_WELCOME_MENU_TEXT, "value");
+      brokenOnboardingTextRef.current = null;
+      refreshAnalysisRef.current();
+    }
+  }
+
+  function handleOnboardingSimulate() {
+    setSimulateSignal((value) => value + 1);
+  }
+
+  function handleOnboardingExport() {
+    setExportOpen(true);
+    onOnboardingComplete?.();
+  }
+
+  const onboardingActive =
+    onboardingProgress?.active === true &&
+    onboardingProgress.completed !== true &&
+    onboardingProgress.skipped !== true &&
+    onboardingProgress.projectId === project.id;
 
   const blockTexts = t.blocks as unknown as Record<string, BlockSearchLocale>;
   const hasDangerousBlocks = ir.blocks.some(
@@ -1042,6 +1230,20 @@ export function EditorView({
             </button>
           </div>
         </div>
+      ) : null}
+
+      {onboardingActive && onboardingProgress ? (
+        <FirstTenMinutes
+          progress={onboardingProgress}
+          projectName={project.name}
+          onRename={handleOnboardingRename}
+          onBreak={handleOnboardingBreak}
+          onFix={handleOnboardingFix}
+          onSimulate={handleOnboardingSimulate}
+          onOpenExport={handleOnboardingExport}
+          onAdvance={() => onOnboardingAdvance?.()}
+          onSkip={() => onOnboardingSkip?.()}
+        />
       ) : null}
 
       {hasDangerousBlocks ? (
@@ -1220,46 +1422,92 @@ export function EditorView({
               />
               {searchQuery.trim().length > 0 ? (
                 <div className="block-search-results">
-                  {searchResults.length > 0 ? (
-                    <ul aria-label={t.editor.searchResults}>
-                      {searchResults.map((block) => {
-                        const text = blockLocale[block.type];
-                        const name = text?.name ?? block.type;
-                        return (
-                          <li key={block.type} className="search-result-row">
+                  {existingBlockMatches.length > 0 ? (
+                    <div className="search-section">
+                      <p className="search-section-label">{t.editor.existingBlocks}</p>
+                      <ul aria-label={t.editor.existingBlocks}>
+                        {existingBlockMatches.map((match) => (
+                          <li key={match.block.id} className="search-result-row">
                             <button
                               type="button"
-                              className="search-result"
-                              onClick={() => handleAddBlockFromSearch(block.type)}
+                              className="search-result search-existing-result"
+                              onClick={() => {
+                                handleFocusBlock(match.block.id);
+                                setSearchQuery("");
+                              }}
                             >
-                              <span className={`search-result-dot tone-${block.category}`} />
+                              <span
+                                className={`search-result-dot tone-${getBlockDefinition(match.block.type)?.category ?? "events"}`}
+                              />
                               <span>
-                                <strong>{name}</strong>
-                                <small>{text?.description ?? ""}</small>
+                                <strong>{match.label}</strong>
+                                <small>
+                                  <bdi>{match.detail}</bdi>
+                                </small>
+                              </span>
+                              <span className="search-jump-label">
+                                <Icon name="fit" size={16} />
+                                <span>{t.editor.jumpToBlock}</span>
                               </span>
                             </button>
-                            <button
-                              type="button"
-                              className="icon-button search-explain-button"
-                              onClick={() => setExplainedBlock(block.type)}
-                              aria-label={interpolate(t.learning.explainBlockLabel, { name })}
-                              title={t.learning.explainBlock}
-                            >
-                              <Icon name="learn" size={17} />
-                            </button>
                           </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {searchResults.length > 0 ? (
+                    <div className="search-section">
+                      <p className="search-section-label">{t.editor.addBlocksLabel}</p>
+                      <ul aria-label={t.editor.searchResults}>
+                        {searchResults.map((block) => {
+                          const text = blockLocale[block.type];
+                          const name = text?.name ?? block.type;
+                          return (
+                            <li key={block.type} className="search-result-row">
+                              <button
+                                type="button"
+                                className="search-result"
+                                onClick={() => handleAddBlockFromSearch(block.type)}
+                              >
+                                <span className={`search-result-dot tone-${block.category}`} />
+                                <span>
+                                  <strong>{name}</strong>
+                                  <small>{text?.description ?? ""}</small>
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-button search-explain-button"
+                                onClick={() => setExplainedBlock(block.type)}
+                                aria-label={interpolate(t.learning.explainBlockLabel, { name })}
+                                title={t.learning.explainBlock}
+                              >
+                                <Icon name="learn" size={17} />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {searchResults.length === 0 && existingBlockMatches.length === 0 ? (
                     <p className="search-empty">
                       {interpolate(t.editor.searchNoResults, { query: searchQuery.trim() })}
                     </p>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
             </div>
-            <p className="search-hint">{t.editor.searchHint}</p>
+            <div className="editor-search-meta">
+              <p className="search-hint">{t.editor.searchHint}</p>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => window.dispatchEvent(new Event("botforge:mascot-hint"))}
+              >
+                {t.editor.hintButton}
+              </button>
+            </div>
           </div>
 
           {selectedBlockType && selectedBlockName ? (
@@ -1333,6 +1581,7 @@ export function EditorView({
           <SimulatorPanel
             getIr={resolveCurrentIr}
             activeBlockName={activeBlockName}
+            autoRunSignal={simulateSignal}
             onActiveBlockChange={setActiveBlockId}
             hasMiniApp={Boolean(
               miniApp?.enabled || ir.blocks.some((block) => block.type === "event_mini_app"),

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Icon } from "@botforge/ui";
 
@@ -22,6 +22,7 @@ import {
 interface SimulatorPanelProps {
   getIr: () => ProjectIr;
   activeBlockName: string | null;
+  autoRunSignal?: number;
   onActiveBlockChange: (blockId: string | null) => void;
   hasMiniApp?: boolean;
 }
@@ -34,6 +35,7 @@ interface PendingRun {
 export function SimulatorPanel({
   getIr,
   activeBlockName,
+  autoRunSignal = 0,
   onActiveBlockChange,
   hasMiniApp = false,
 }: SimulatorPanelProps) {
@@ -51,6 +53,7 @@ export function SimulatorPanel({
   const [miniAppScore, setMiniAppScore] = useState("12");
   const [pending, setPending] = useState<PendingRun | null>(null);
   const nextIdRef = useRef(1);
+  const lastAutoRunRef = useRef(0);
 
   const variableEntries = Object.entries(variables);
   const tableEntries = Object.entries(tables);
@@ -75,7 +78,12 @@ export function SimulatorPanel({
     };
   }
 
-  function submitInput(text: string, button?: ChatButton, miniAppData?: string) {
+  function submitInput(
+    text: string,
+    button?: ChatButton,
+    miniAppData?: string,
+    runImmediately = false,
+  ) {
     const trimmed = text.trim();
     if (!trimmed) {
       return;
@@ -118,6 +126,21 @@ export function SimulatorPanel({
       return;
     }
 
+    if (runImmediately) {
+      setChat(result.finalState.messages);
+      setVariables({ ...result.finalState.variables });
+      setTables({ ...result.finalState.tables });
+      setSavedData({ ...result.finalState.data });
+      setGame(result.finalState.game);
+      setScene(result.finalState.scene);
+      setService(result.finalState.service);
+      nextIdRef.current = Math.max(nextIdRef.current, result.finalState.nextMessageId);
+      const lastStep = result.steps[result.steps.length - 1];
+      onActiveBlockChange(lastStep?.blockId ?? null);
+      setPending(null);
+      return;
+    }
+
     setChat([...base.messages, result.userMessage]);
     setVariables({ ...base.variables });
     setTables({ ...base.tables });
@@ -128,6 +151,16 @@ export function SimulatorPanel({
     setPending({ result, index: 0 });
     onActiveBlockChange(null);
   }
+
+  useEffect(() => {
+    if (autoRunSignal <= 0 || autoRunSignal === lastAutoRunRef.current) {
+      return;
+    }
+    lastAutoRunRef.current = autoRunSignal;
+    submitInput("/start", undefined, undefined, true);
+    // submitInput closes over the latest simulator state for this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRunSignal]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

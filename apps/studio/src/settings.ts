@@ -14,6 +14,7 @@ export interface AppSettings {
   persianNumerals: boolean;
   font: FontChoice;
   showEditorTools: boolean;
+  gentleSounds: boolean;
   crashReportsOptIn: boolean;
 }
 
@@ -28,6 +29,7 @@ export const defaultSettings: AppSettings = {
   persianNumerals: false,
   font: "auto",
   showEditorTools: false,
+  gentleSounds: false,
   crashReportsOptIn: false,
 };
 
@@ -65,6 +67,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
       defaultSettings.font,
     ),
     showEditorTools: pickBoolean(record.showEditorTools, defaultSettings.showEditorTools),
+    gentleSounds: pickBoolean(record.gentleSounds, defaultSettings.gentleSounds),
     crashReportsOptIn: pickBoolean(record.crashReportsOptIn, defaultSettings.crashReportsOptIn),
   };
 }

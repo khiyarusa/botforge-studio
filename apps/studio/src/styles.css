@@ -3604,3 +3604,416 @@ a.secondary-button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Stage 21: Scratch-true claymorphism, onboarding, mascot and canvas feel */
+.home-card,
+.starter-card,
+.panel,
+.side-card,
+.advanced-panel,
+.onboarding-card,
+.editor-empty-card,
+.lesson-coach {
+  border-radius: var(--radius-xl);
+}
+
+.home-card,
+.starter-card,
+.side-card,
+.onboarding-card,
+.editor-empty-card,
+.lesson-coach {
+  box-shadow: var(--shadow-clay);
+}
+
+.workspace-stage {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-clay);
+}
+
+.primary-button,
+.secondary-button,
+.header-button,
+.toolbar-button,
+.home-card,
+.starter-card,
+.chat-button {
+  transition:
+    transform 150ms var(--ease-bounce),
+    background-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.primary-button:active,
+.secondary-button:active,
+.header-button:active,
+.toolbar-button:active,
+.chat-button:active {
+  transform: scale(0.95) translateY(0);
+}
+
+.home-card:active,
+.starter-card:active {
+  transform: scale(0.98) translateY(0);
+}
+
+:root[data-theme="dark"] .app {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(167, 139, 250, 0.14), transparent 34rem),
+    radial-gradient(circle at 92% 8%, rgba(255, 159, 133, 0.08), transparent 28rem), var(--color-bg);
+}
+
+:root[data-theme="dark"] .home-card,
+:root[data-theme="dark"] .starter-card,
+:root[data-theme="dark"] .side-card,
+:root[data-theme="dark"] .onboarding-card {
+  border-color: color-mix(in srgb, var(--color-primary) 22%, var(--color-border));
+}
+
+/* First 10 minutes onboarding */
+.onboarding-card {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 34%, var(--color-border));
+  background:
+    radial-gradient(circle at 95% 0%, var(--color-accent-soft), transparent 16rem),
+    var(--color-surface);
+}
+
+.onboarding-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.onboarding-header h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.35rem;
+}
+
+.onboarding-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.onboarding-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.onboarding-dots span {
+  width: 1.5rem;
+  height: 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  transition: background-color var(--motion-base) var(--ease-out);
+}
+
+.onboarding-dots span.done {
+  background: var(--color-primary);
+}
+
+.onboarding-step {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 750;
+}
+
+.onboarding-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.onboarding-inline label {
+  width: 100%;
+  font-weight: 650;
+}
+
+.onboarding-inline input {
+  flex: 1 1 14rem;
+  min-height: 2.9rem;
+  padding: 0.55rem 0.85rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.onboarding-inline input:focus {
+  border-color: var(--color-primary);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.onboarding-safe {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.84rem;
+}
+
+/* Mascot and progress creatures */
+.mascot-bubble {
+  position: fixed;
+  inset-inline-end: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(23rem, calc(100vw - 2rem));
+  padding: 0.7rem 0.8rem 0.7rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-clay);
+  animation: mascot-pop 360ms var(--ease-bounce) both;
+}
+
+.mascot-bubble p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.mascot-face {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1.1rem;
+  background: var(--color-accent-soft);
+  color: var(--color-primary);
+}
+
+.mascot-celebrate .mascot-face {
+  background: var(--block-shop-payments-bg);
+  color: var(--block-shop-payments-ink);
+}
+
+.mascot-worry .mascot-face {
+  background: color-mix(in srgb, #dc2626 14%, var(--color-surface));
+  color: #b91c1c;
+}
+
+.mascot-hint .mascot-face {
+  background: var(--block-messages-bg);
+  color: var(--block-messages-ink);
+}
+
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti-layer > span {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 8px;
+  height: 12px;
+  border-radius: 3px;
+  background: hsl(calc(var(--confetti-index) * 37), 82%, 62%);
+  animation: confetti-burst 900ms var(--ease-out) both;
+  animation-delay: calc(var(--confetti-index) * 16ms);
+}
+
+@keyframes mascot-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + cos(calc(var(--confetti-index) * 40deg)) * 8rem),
+        calc(-50% - 7rem + sin(calc(var(--confetti-index) * 40deg)) * 3rem)
+      )
+      rotate(360deg) scale(1);
+  }
+}
+
+.progress-creature {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.creature-blob {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  width: 1.45rem;
+  height: 1.1rem;
+  border-radius: 999px 999px 0.8rem 0.8rem;
+  background: var(--color-accent);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 3px 0 color-mix(in srgb, var(--color-accent) 55%, #000);
+  animation: creature-bob 700ms var(--ease-out) infinite alternate;
+}
+
+.progress-creature-medium .creature-blob {
+  width: 2rem;
+  height: 1.5rem;
+}
+
+.creature-eye {
+  width: 0.2rem;
+  height: 0.2rem;
+  border-radius: 50%;
+  background: var(--color-on-accent);
+}
+
+.progress-creature-medium .creature-eye {
+  width: 0.28rem;
+  height: 0.28rem;
+}
+
+@keyframes creature-bob {
+  from {
+    transform: translateY(1px) scaleX(1.02);
+  }
+  to {
+    transform: translateY(-3px) scaleX(0.98);
+  }
+}
+
+/* Block canvas: snap glow, lift and connection sparkle */
+.blocklyDragging > .blocklyPath,
+.blocklyDragging .blocklyPath {
+  filter: drop-shadow(0 14px 14px rgba(43, 33, 64, 0.28));
+}
+
+.blocklyHighlightedConnectionPath {
+  stroke: var(--color-primary) !important;
+  stroke-width: 5px !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-primary) 70%, transparent));
+  animation: snap-glow 850ms ease-in-out infinite alternate;
+}
+
+.blocklyInsertionMarker > .blocklyPath {
+  stroke: var(--color-primary) !important;
+  stroke-dasharray: 6 5;
+  opacity: 0.75;
+}
+
+.botforge-just-connected > .blocklyPath,
+.botforge-just-connected .blocklyPath {
+  animation: connect-pop 420ms var(--ease-bounce) both;
+}
+
+@keyframes snap-glow {
+  from {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-primary) 55%, transparent));
+  }
+  to {
+    filter: drop-shadow(0 0 13px color-mix(in srgb, var(--color-primary) 95%, transparent));
+  }
+}
+
+@keyframes connect-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Block search: jump to existing blocks and hint trigger */
+.editor-search-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.search-section + .search-section {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.search-section-label {
+  margin: 0.25rem 0.55rem 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.search-jump-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .onboarding-card {
+    padding: var(--space-3);
+  }
+
+  .mascot-bubble {
+    inset-inline: var(--space-3);
+    bottom: var(--space-3);
+    max-width: none;
+  }
+}
+
+:root[data-reduced-motion="true"] .progress-creature .creature-blob,
+:root[data-reduced-motion="true"] .confetti-layer,
+:root[data-reduced-motion="true"] .mascot-bubble,
+:root[data-reduced-motion="true"] .blocklyHighlightedConnectionPath,
+:root[data-reduced-motion="true"] .botforge-just-connected .blocklyPath {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-creature .creature-blob,
+  .mascot-bubble,
+  .blocklyHighlightedConnectionPath {
+    animation: none !important;
+  }
+}

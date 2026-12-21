@@ -32,6 +32,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build frontend
         run: pnpm build
+      - name: Install Chromium for UI checks and drag benchmark
+        run: pnpm exec playwright-core install chromium
+      - name: Windows 1,000-block drag benchmark and 5,000-block load check
+        run: node scripts/bench/drag_benchmark.mjs --out artifacts/drag-benchmark-windows.json
+      - name: Windows total-beginner usability walkthrough
+        run: node scripts/usability/walkthrough.mjs --out artifacts/usability-report-windows.json
       - name: Build Tauri app and NSIS installer
         run: pnpm --filter @botforge/studio exec tauri build --bundles nsis
       - name: Smoke-test NSIS installer on a clean folder
@@ -77,3 +83,10 @@ jobs:
           name: botforge-studio-windows-installer
           path: target/release/bundle/nsis/*
           if-no-files-found: error
+      - name: Upload Windows stage 21 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage21-windows-evidence
+          path: |
+            artifacts/drag-benchmark-windows.json
+            artifacts/usability-report-windows.json

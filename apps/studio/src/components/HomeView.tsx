@@ -4,9 +4,12 @@ import { Icon, type IconName } from "@botforge/ui";
 
 import { interpolate, useI18n } from "../i18n";
 import type { ProjectSummary } from "../projects";
+import { ONBOARDING_STEPS, type OnboardingProgress } from "../onboarding/onboarding";
 
 interface HomeViewProps {
   projects: readonly ProjectSummary[];
+  onboardingProgress?: OnboardingProgress;
+  onStartTour: (name: string) => void;
   onNewProject: () => void;
   onTemplates: () => void;
   onContinue: () => void;
@@ -26,14 +29,20 @@ interface HomeCard {
 
 export function HomeView({
   projects,
+  onboardingProgress,
+  onStartTour,
   onNewProject,
   onTemplates,
   onContinue,
   onLearn,
   onExamples,
 }: HomeViewProps) {
-  const { t } = useI18n();
+  const { t, number } = useI18n();
   const lastProject = projects[0];
+  const tourActive =
+    onboardingProgress?.active === true &&
+    onboardingProgress.completed !== true &&
+    onboardingProgress.skipped !== true;
 
   const cards: HomeCard[] = [
     {
@@ -44,6 +53,20 @@ export function HomeView({
       tone: "primary",
       onClick: onNewProject,
       primary: true,
+    },
+    {
+      id: "firstTen",
+      title: t.cards.firstTenTitle,
+      description: tourActive
+        ? interpolate(t.cards.firstTenResume, {
+            current: number((onboardingProgress?.step ?? 0) + 1),
+            total: number(ONBOARDING_STEPS.length),
+          })
+        : t.cards.firstTenDescription,
+      icon: "sparkles",
+      tone: "variables-lists",
+      onClick: () => onStartTour(t.onboarding.projectName),
+      primary: false,
     },
     {
       id: "templates",

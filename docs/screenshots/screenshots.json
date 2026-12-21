@@ -1,34 +1,70 @@
 {
-  "generatedAt": "2026-12-21T07:21:55.466Z",
+  "generatedAt": "2026-12-21T09:35:51.903Z",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
   "screenshots": [
     {
       "name": "en-home",
-      "bytes": 249280
+      "bytes": 279506
+    },
+    {
+      "name": "en-templates",
+      "bytes": 481056
+    },
+    {
+      "name": "en-learn",
+      "bytes": 398403
     },
     {
       "name": "en-advanced",
-      "bytes": 161837
+      "bytes": 188040
+    },
+    {
+      "name": "en-onboarding",
+      "bytes": 321899
     },
     {
       "name": "en-editor",
-      "bytes": 240432
+      "bytes": 268610
     },
     {
-      "name": "fa-editor",
-      "bytes": 246719
+      "name": "en-dark-home",
+      "bytes": 319430
     },
     {
       "name": "fa-home",
-      "bytes": 239653
+      "bytes": 270940
+    },
+    {
+      "name": "fa-templates",
+      "bytes": 494852
+    },
+    {
+      "name": "fa-learn",
+      "bytes": 398153
     },
     {
       "name": "fa-advanced",
-      "bytes": 176624
+      "bytes": 182106
+    },
+    {
+      "name": "fa-onboarding",
+      "bytes": 323437
+    },
+    {
+      "name": "fa-editor",
+      "bytes": 270116
+    },
+    {
+      "name": "fa-dark-home",
+      "bytes": 311767
     }
   ],
   "rtl": {
     "dir": "rtl",
-    "bodyDir": "rtl",
+    "appDir": "rtl",
     "persian": true
   }
 }

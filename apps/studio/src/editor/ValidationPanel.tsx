@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { Icon } from "@botforge/ui";
 
+import { ProgressCreature } from "../components/ProgressCreature";
+
 import { useI18n, interpolate } from "../i18n";
 import { describeDiagnostic } from "../ir/diagnostics";
 import type { ProjectIr, ValidationReport } from "../ir/types";
@@ -41,6 +43,7 @@ export function ValidationPanel({ report, checking, ir, onFocusBlock }: Validati
       <div className="side-card-header">
         <h2 id="validation-panel-title">{t.validation.title}</h2>
         <span className={`status-pill status-${summaryTone}`} role="status" aria-live="polite">
+          {checking ? <ProgressCreature decorative /> : null}
           {summary}
         </span>
       </div>

@@ -21,6 +21,7 @@ import {
   type ReadmeLanguage,
   type TransportMode,
 } from "../export/api";
+import { ProgressCreature } from "../components/ProgressCreature";
 import { EXPORT_LANGUAGES, blockSupportRow } from "./compatibility";
 
 interface ExportDialogProps {
@@ -160,6 +161,9 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
           folder: response.folder,
         }),
       );
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("botforge:first-export"));
+      }
     } finally {
       setSaving(false);
     }
@@ -436,7 +440,7 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
             onClick={() => void handleGenerate()}
             disabled={busy}
           >
-            <Icon name="export" size={20} />
+            {busy ? <ProgressCreature decorative /> : <Icon name="export" size={20} />}
             <span>{busy ? t.export.generating : t.export.generate}</span>
           </button>
         </div>

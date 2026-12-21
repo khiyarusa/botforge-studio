@@ -18,3 +18,8 @@
 - Error catalog (`apps/studio/src/errors/catalog.ts`) covers every error code with EN/FA message, cause, fix and one-click action; ErrorBoundary prevents raw stack screens.
 - Autosave journal + atomic export writes + recovery notice protect against kill/crash; opt-in anonymous crash summaries and local bug bundle exclude project content and tokens.
 - EN/FA RTL screenshot tests run in CI and baselines live in `docs/screenshots/`.
+
+## Stage 21 — tests for the playful layer
+- New tests: onboarding state machine (`onboarding.test.ts`), full UI tour flow/resume/skip/search-jump (`OnboardingFlow.test.tsx`), mascot/confetti/reduced-motion and progress creatures (`Mascot.test.tsx`), gentle sound opt-in/failure safety (`sound.test.ts`), pure magnetic alignment + culling (`canvas-feel.test.ts`), existing-block search (`canvas-feel.test.ts`), settings toggle and validation progress creature (`Stage21Settings.test.tsx`), first-export announcement only after save (`Stage21Export.test.tsx`), and clay radius/clay-shadow token guards in `@botforge/ui`.
+- Visual regression runs 14 EN/FA light/dark screenshots with RTL assertions in CI (`scripts/screenshots/capture.mjs`); usability walkthrough and drag/load benchmark are separate CI steps with artifacts.
+- Autosave journal, atomic export writes, fuzz/property gates and secret scanning from stage 20 remain green and untouched.

@@ -10,6 +10,7 @@ import type { AppSettings, FontChoice, TextSize, Theme } from "../settings";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { BugReportDialog } from "./BugReportDialog";
+import { ProgressCreature } from "./ProgressCreature";
 import { PackManagerDialog } from "./PackManagerDialog";
 
 interface AdvancedPanelProps {
@@ -275,6 +276,17 @@ export function AdvancedPanel({
                 <small>{t.advanced.persianNumeralsHint}</small>
               </span>
             </label>
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={settings.gentleSounds}
+                onChange={(event) => onChange({ gentleSounds: event.target.checked })}
+              />
+              <span>
+                <strong>{t.advanced.gentleSounds}</strong>
+                <small>{t.advanced.gentleSoundsHint}</small>
+              </span>
+            </label>
           </section>
 
           <section className="settings-group" aria-labelledby="settings-privacy">
@@ -315,7 +327,11 @@ export function AdvancedPanel({
                 onClick={() => void handleCheckUpdates()}
                 disabled={updateChecking}
               >
-                <Icon name="sparkles" size={18} />
+                {updateChecking ? (
+                  <ProgressCreature decorative />
+                ) : (
+                  <Icon name="sparkles" size={18} />
+                )}
                 <span>{updateChecking ? t.updates.checking : t.updates.check}</span>
               </button>
               {updateResult?.status === "up-to-date" ? (

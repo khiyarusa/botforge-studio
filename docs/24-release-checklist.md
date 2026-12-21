@@ -33,3 +33,5 @@
 - [ ] مسیر برگشت و آرتیفکت قبلی در دسترس باشد.
 
 - [ ] **Bug management (v2):** `BUGLOG.md` updated for fixed bugs; error catalog covers new codes; fuzz/property/screenshot gates green.
+- [ ] **Scratch-true UI (v2 stage 21):** 14 EN/FA light/dark screenshots regenerated and RTL/contrast tests green; beginner walkthrough script (`scripts/usability/walkthrough.mjs`) passes; 1,000-block drag benchmark (`scripts/bench/drag_benchmark.mjs`) meets the frame target and both Linux + Windows numbers are published; gentle sounds default off; reduced-motion respected.
+- [ ] **Onboarding & mascot:** First 10 minutes tour is skippable/resumable, never touches real tokens/exports, and mascot reactions are non-blocking and dismissible.

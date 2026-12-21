@@ -62,6 +62,14 @@ describe("@botforge/ui design tokens", () => {
     }
   });
 
+  it("keeps rounded claymorphism tokens for the v2 visual system", () => {
+    expect(tokensCss).toContain("--radius-sm: 1rem");
+    expect(tokensCss).toContain("--radius-md: 1.25rem");
+    expect(tokensCss).toContain("--radius-lg: 1.5rem");
+    expect(tokensCss).toContain("--radius-xl: 1.75rem");
+    expect(tokensCss).toContain("--shadow-clay:");
+  });
+
   it("respects reduced motion in CSS", () => {
     expect(tokensCss).toContain("prefers-reduced-motion: reduce");
     expect(tokensCss).toContain('[data-reduced-motion="true"]');

@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-21T09:27:04.217Z",
+  "environment": {
+    "platform": "linux",
+    "browser": "159.0.8154.6",
+    "browserHeadless": true,
+    "hardwareConcurrency": 2,
+    "renderer": "Chromium headless (software rasterizer; no GPU on CI/dev server)",
+    "note": "Target is measured on a 1,000-block workspace with viewport culling and reduced-motion; warmup drags excluded."
+  },
+  "drag1000": {
+    "totalBlocks": 1000,
+    "visibleBlocks": 21,
+    "hiddenBlocks": 979,
+    "loadMs": 13277,
+    "trials": [
+      {
+        "frames": 180,
+        "averageFrameMs": 16.86,
+        "medianFrameMs": 16.6,
+        "p90FrameMs": 19,
+        "p95FrameMs": 21.8,
+        "estimatedFps": 59.3,
+        "averageHandlerMs": 0.328,
+        "maxHandlerMs": 12
+      },
+      {
+        "frames": 180,
+        "averageFrameMs": 17.41,
+        "medianFrameMs": 16.7,
+        "p90FrameMs": 17.6,
+        "p95FrameMs": 18.7,
+        "estimatedFps": 57.4,
+        "averageHandlerMs": 0.261,
+        "maxHandlerMs": 18
+      },
+      {
+        "frames": 180,
+        "averageFrameMs": 17.67,
+        "medianFrameMs": 16.7,
+        "p90FrameMs": 18.6,
+        "p95FrameMs": 18.8,
+        "estimatedFps": 56.6,
+        "averageHandlerMs": 0.248,
+        "maxHandlerMs": 6.7
+      }
+    ],
+    "medianTrial": {
+      "frames": 180,
+      "averageFrameMs": 17.41,
+      "medianFrameMs": 16.7,
+      "p90FrameMs": 17.6,
+      "p95FrameMs": 18.7,
+      "estimatedFps": 57.4,
+      "averageHandlerMs": 0.261,
+      "maxHandlerMs": 18
+    },
+    "target": {
+      "fps": 60,
+      "medianFrameMs": 16.7
+    },
+    "meets60FpsMedian": true
+  },
+  "load5000": {
+    "totalBlocks": 5000,
+    "visibleBlocks": 21,
+    "hiddenBlocks": 4979,
+    "loadMs": 18142,
+    "drag": {
+      "frames": 120,
+      "averageFrameMs": 24.71,
+      "medianFrameMs": 17.3,
+      "p90FrameMs": 45.7,
+      "p95FrameMs": 71.9,
+      "estimatedFps": 40.5
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { AdvancedPanel } from "./components/AdvancedPanel";
 import { CommunityView } from "./components/CommunityView";
 import { ExamplesView } from "./components/ExamplesView";
 import { Header } from "./components/Header";
+import { MascotHost } from "./components/Mascot";
 import { HomeView } from "./components/HomeView";
 import { LearnView } from "./components/LearnView";
 import { NewProjectView } from "./components/NewProjectView";
@@ -44,6 +45,15 @@ import {
 } from "./packs/registry";
 import { defaultSettings, loadSettings, saveSettings, type AppSettings } from "./settings";
 import type { StarterSource } from "./starters";
+import {
+  advanceOnboarding,
+  completeOnboarding,
+  loadOnboardingProgress,
+  saveOnboardingProgress,
+  skipOnboarding,
+  startOnboarding,
+  type OnboardingProgress,
+} from "./onboarding/onboarding";
 import type { TemplatePackage } from "./community/model";
 import {
   irToWorkspaceState,
@@ -69,11 +79,16 @@ interface StudioFrameProps {
   advancedOpen: boolean;
   advancedButtonRef: RefObject<HTMLButtonElement>;
   learningProgress: LearningProgress;
+  onboardingProgress: OnboardingProgress;
   plugins: readonly PluginManifest[];
   onInstallPlugin: (rawText: string) => { ok: boolean; errors: string[] };
   onRemovePlugin: (pluginId: string) => void;
   onStartLesson: (lessonId: string, projectName: string) => void;
   onContinueLesson: () => void;
+  onStartTour: (name: string) => void;
+  onOnboardingAdvance: () => void;
+  onOnboardingComplete: () => void;
+  onOnboardingSkip: () => void;
   onTutorialStep: (stepIndex: number) => void;
   onTutorialComplete: () => void;
   onTutorialPause: () => void;
@@ -103,11 +118,16 @@ function StudioFrame({
   advancedOpen,
   advancedButtonRef,
   learningProgress,
+  onboardingProgress,
   plugins,
   onInstallPlugin,
   onRemovePlugin,
   onStartLesson,
   onContinueLesson,
+  onStartTour,
+  onOnboardingAdvance,
+  onOnboardingComplete,
+  onOnboardingSkip,
   onTutorialStep,
   onTutorialComplete,
   onTutorialPause,
@@ -170,6 +190,8 @@ function StudioFrame({
         {view.name === "home" ? (
           <HomeView
             projects={projects}
+            onboardingProgress={onboardingProgress}
+            onStartTour={onStartTour}
             onNewProject={onNewProject}
             onTemplates={onTemplates}
             onContinue={onContinue}
@@ -231,6 +253,10 @@ function StudioFrame({
             settings={settings}
             plugins={plugins}
             tutorial={activeTutorial}
+            onboardingProgress={onboardingProgress}
+            onOnboardingAdvance={onOnboardingAdvance}
+            onOnboardingComplete={onOnboardingComplete}
+            onOnboardingSkip={onOnboardingSkip}
             onBackHome={onHome}
             onProjectSaved={onProjectSaved}
             onImportProject={onImportProject}
@@ -251,6 +277,7 @@ function StudioFrame({
           onReset={onResetSettings}
         />
       ) : null}
+      <MascotHost />
     </div>
   );
 }
@@ -262,6 +289,9 @@ export function App() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [learningProgress, setLearningProgress] = useState<LearningProgress>(() =>
     loadLearningProgress(),
+  );
+  const [onboardingProgress, setOnboardingProgress] = useState<OnboardingProgress>(() =>
+    loadOnboardingProgress(),
   );
   const [plugins, setPlugins] = useState<PluginManifest[]>(() => loadInstalledPlugins().plugins);
   const advancedButtonRef = useRef<HTMLButtonElement>(null);
@@ -323,6 +353,48 @@ export function App() {
   function updateLearningProgress(next: LearningProgress) {
     setLearningProgress(next);
     saveLearningProgress(next);
+  }
+
+  function updateOnboardingProgress(updater: (current: OnboardingProgress) => OnboardingProgress) {
+    setOnboardingProgress((current) => {
+      const next = updater(current);
+      saveOnboardingProgress(next);
+      return next;
+    });
+  }
+
+  function handleOnboardingAdvance() {
+    updateOnboardingProgress((current) => advanceOnboarding(current));
+  }
+
+  function handleOnboardingComplete() {
+    updateOnboardingProgress((current) => completeOnboarding(current));
+  }
+
+  function handleOnboardingSkip() {
+    updateOnboardingProgress((current) => skipOnboarding(current));
+  }
+
+  function handleStartTour(name: string) {
+    const resumeId =
+      onboardingProgress.active &&
+      !onboardingProgress.completed &&
+      !onboardingProgress.skipped &&
+      onboardingProgress.projectId &&
+      projects.some((project) => project.id === onboardingProgress.projectId)
+        ? onboardingProgress.projectId
+        : null;
+    if (resumeId) {
+      handleOpenProject(resumeId);
+      return;
+    }
+    const tourName = name.trim();
+    if (tourName.length === 0) {
+      return;
+    }
+    const project = buildProject(tourName, { kind: "template", id: "welcome", name: tourName });
+    updateOnboardingProgress(() => startOnboarding(project.id));
+    setView({ name: "workspace", projectId: project.id, session: 0 });
   }
 
   function buildProject(name: string, source?: StarterSource): ProjectSummary {
@@ -464,11 +536,16 @@ export function App() {
         advancedOpen={advancedOpen}
         advancedButtonRef={advancedButtonRef}
         learningProgress={learningProgress}
+        onboardingProgress={onboardingProgress}
         plugins={plugins}
         onInstallPlugin={handleInstallPlugin}
         onRemovePlugin={handleRemovePlugin}
         onStartLesson={handleStartLesson}
         onContinueLesson={handleContinueLesson}
+        onStartTour={handleStartTour}
+        onOnboardingAdvance={handleOnboardingAdvance}
+        onOnboardingComplete={handleOnboardingComplete}
+        onOnboardingSkip={handleOnboardingSkip}
         onTutorialStep={handleTutorialStep}
         onTutorialComplete={handleTutorialComplete}
         onTutorialPause={handleTutorialPause}

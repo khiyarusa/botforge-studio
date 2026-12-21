@@ -25,7 +25,10 @@
     "learnTitle": "Learn",
     "learnDescription": "Build your first bot step by step",
     "examplesTitle": "Examples",
-    "examplesDescription": "Peek at cute bots you can try"
+    "examplesDescription": "Peek at cute bots you can try",
+    "firstTenTitle": "First 10 minutes",
+    "firstTenDescription": "Make, break, fix, simulate and export a bot with a tiny guide",
+    "firstTenResume": "Continue your tour — step {{current}} of {{total}}"
   },
   "newProject": {
     "eyebrow": "Fresh start",
@@ -151,7 +154,9 @@
     "privacy": "Privacy & diagnostics",
     "crashReports": "Send anonymous crash summaries",
     "crashReportsHint": "Off by default. Only error names, secret-scrubbed short messages and a stack hash are kept locally; no blocks, chats, files or tokens.",
-    "bugBundle": "Download bug bundle"
+    "bugBundle": "Download bug bundle",
+    "gentleSounds": "Gentle block sounds",
+    "gentleSoundsHint": "Soft connect and celebrate tones. Off by default."
   },
   "blockCategories": {
     "events": "Events",
@@ -909,7 +914,11 @@
     "databaseButton": "Database",
     "selectedBlock": "Selected block: {{name}}",
     "blockLibraryTitle": "Explain blocks",
-    "blockLibraryHint": "Pick any block to see what it does, an example and a mini lesson."
+    "blockLibraryHint": "Pick any block to see what it does, an example and a mini lesson.",
+    "jumpToBlock": "Jump to block",
+    "hintButton": "I'm stuck",
+    "existingBlocks": "Blocks on this canvas",
+    "addBlocksLabel": "Add a new block"
   },
   "validation": {
     "errorTitle": "Oops, something needs fixing",
@@ -1877,5 +1886,46 @@
     "dismiss": "Got it",
     "openFileFix": "Open another file",
     "restoreBackupFix": "Restore backup"
+  },
+  "mascot": {
+    "close": "Dismiss mascot",
+    "celebrate": "Your first bot is exported! High five — you made a real Telegram bot.",
+    "hint": "Stuck? Drag a block or press Add starter block — I am here if you need a hint.",
+    "worry": "A block needs attention. Open Project check for the exact fix."
+  },
+  "onboarding": {
+    "eyebrow": "First 10 minutes",
+    "title": "Your first bot tour",
+    "skip": "Skip tour",
+    "progress": "Tour progress",
+    "progressCount": "Step {{current}} of {{total}}",
+    "next": "Next: rename it",
+    "renameLabel": "Bot name",
+    "renameButton": "Rename and continue",
+    "breakButton": "Break my bot safely",
+    "fixButton": "Fix it for me",
+    "simulateButton": "Try /start in the simulator",
+    "exportButton": "Open Export",
+    "safeNote": "Safe practice: nothing here touches a real bot, token or chat.",
+    "stepName": {
+      "template": "1. Pick a friendly template",
+      "rename": "2. Make it yours",
+      "break": "3. Break it safely",
+      "fix": "4. Fix the red check",
+      "simulate": "5. Try it safely",
+      "export": "6. Export your bot"
+    },
+    "stepText": {
+      "template": "We loaded the Welcome bot template. It is made from real blocks you can edit.",
+      "rename": "Give your bot a name you love. You can change it later too.",
+      "break": "Let us add a broken block on purpose and watch Project check catch it safely.",
+      "fix": "Project check found the missing text. Fix it with one click.",
+      "simulate": "Run /start in the pretend chat to see your bot answer.",
+      "export": "Open Export and choose a folder. Your code is ready when you are."
+    },
+    "completedTitle": "Tour complete!",
+    "completedMessage": "You renamed, fixed, simulated and exported your first bot.",
+    "projectName": "My first bot",
+    "fixedText": "This is my first bot!"
   }
 }

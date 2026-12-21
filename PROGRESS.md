@@ -856,3 +856,30 @@
 
 ### عمداً به مرحله بعد ماند
 - اجرای واقعی nightly fuzz روی ۱۰۰٬۰۰۰ ورودی در GitHub Actions فقط با زمان‌بندی/دستی اجرا می‌شود (به‌صورت محلی ۵٬۰۰۰ ورودی و تست‌های عادی ۳۰۰ ورودی سبز شدند)، تست‌های pixel-diff تصویری (به‌جای assert محتوا/RTL/حجم PNG) و بنچمارک شروع سرد GUI ویندوز → مراحل بعد/چرخه‌های بعدی.
+
+## مرحله ۲۱ — ظاهر و تجربه اسکرچ‌مانند (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **سیستم بصری v2:** گردی ۱۶–۲۸px و سایه‌های کلی‌مورفیک در توکن‌های `@botforge/ui`، صیقل حالت تیره، فشردگی دکمه/کارت، حفظ کنتراست WCAG AA (تست‌های UI)، انیمیشن‌های snap-glow/lift/connect برای بلوک‌ها و حذف نویز اسپینر با `ProgressCreature`.
+- **حس بلوک و بوم:** `canvas-feel.ts` (هم‌ترازی مغناطیسی خالص، `applyMagneticAlignment`، `tuneBlocklyMagnets` با `snapRadius=44`، `flashBlockConnection`، `visibleTopLevelIds` و `updateBlockCulling` با آستانه ۸۰/حاشیه ۵۲۰px/کش اندازه و اعمال sync قبل از paint)، اتصال به رویدادهای drag/wheel/pointerup/zoom/focus و جست‌وجوی بلوک‌های موجود با پرش (`existing-search.ts`)؛ مینی‌مپ و ابزارهای قدرتمند همچنان پشت Advanced ماندند.
+- **صدا و ماسکوت:** `settings.gentleSounds` پیش‌فرض false + کلید Advanced با `playGentleSound` (Web Audio، throttle، swallow خطا، تست‌شده)؛ `MascotHost` با رویدادهای celebrate/hint/worry، کانفتی اولین خروجی فقط در صورت مجازبودن حرکت، dismissible و non-blocking؛ دکمه «گیر کردم» در ویرایشگر و رویداد worry از خطاهای اعتبارسنجی.
+- **تور ۱۰ دقیقه اول:** `onboarding/onboarding.ts` + `FirstTenMinutes.tsx` + کارت خانه + اتصال App/EditorView/SimulatorPanel: قالب Welcome → تغییر نام (ذخیره واقعی پروژه) → خراب‌کردن امن متن خوش‌آمد (خطای `ir.field_empty`) → اصلاح یک‌کلیکی → شبیه‌سازی خودکار `/start` و نمایش پاسخ → بازکردن خروجی و ثبت completed؛ ذخیره هر قدم در `botforge.onboarding.v1`، ادامه از خانه و Skip.
+- **شواهد:** ۱۴ اسکرین‌شات EN/FA روشن/تیره در `docs/screenshots/` با RTL/فارسی/PNG assert؛ `docs/usability/stage-21-usability.md` + گزارش walkthrough ۷/۷ قدم در ۵٫۹s؛ `docs/bench/drag-benchmark.json` (۱٬۰۰۰ بلوک: ۲۱ قابل‌مشاهده/۹۷۹ پنهان، میانه فریم ۱۶٫۷ms ≈۶۰fps، میانگین ۱۷٫۴ms/۵۷٫۴fps، handler ۰٫۲۶ms؛ ۵٬۰۰۰ بلوک: ۲۱/۴٬۹۷۹ پنهان، بارگذاری ۱۸٫۱s، کشیدن میانه ۱۷٫۳ms/میانگین ۲۴٫۷ms)؛ گام‌های CI لینوکس + ویندوز برای screenshot/walkthrough/benchmark و آپلود artifact؛ `BUGLOG.md` BL-006.
+- **مستندات:** `BENCHMARKS.md`, `docs/usability/stage-21-usability.md`, `docs/20-ui-beauty-system.md`, `docs/21-guide-and-learning.md`, `docs/08-quality-no-bugs.md`, `docs/12-performance-and-ci.md`, `docs/18-risk-register.md`, `docs/24-release-checklist.md`, README/fa, CHANGELOG, DECISIONS.
+
+### دروازه‌های محلی
+- `pnpm format:check` ✅ / `pnpm lint` ✅ / `pnpm typecheck` ✅
+- `pnpm test` ✅ — ۲۰۶ تست TS پاس: ۱۹۵ `apps/studio` (شامل ۱۱ تست جدید مرحله ۲۱ در ۸ فایل: onboarding، walkthrough UI، mascot/creature، sound، canvas/magnet/culling/search، settings، export event)، ۷ `@botforge/ui`، ۴ `@botforge/blocks`.
+- `pnpm build` ✅ + `check_frontend_budgets.mjs` ✅ — ۵ chunk؛ JS gzip ۴۰۴٬۹۶۲ بایت (<۵۰۰KB)، ورودی ۹۳٬۲۳۹ (<۲۰۰KB)، CSS gzip ۱۹٬۷۲۱ (<۳۵KB)، بزرگ‌ترین chunk خام ۸۲۹٬۳۰۴ (<۱٬۲۰۰KB).
+- `node scripts/screenshots/capture.mjs` ✅ — ۱۴ اسکرین‌شات EN/FA روشن/تیره، RTL و فارسی تأیید شد.
+- `node scripts/usability/walkthrough.mjs` ✅ — ۷/۷ قدم، ۵٫۹s (۵٫۱s از اولین کلیک تا تکمیل تور).
+- `node scripts/bench/drag_benchmark.mjs` ✅ — گیت میانه ۶۰fps پاس؛ اعداد و محدودیت رندرر نرم‌افزاری/بارگذاری ۵٬۰۰۰ بلوکی در `BENCHMARKS.md` منتشر شد.
+- `node scripts/audit/repo_audit.mjs --check` ✅ / `pnpm audit --json` ✅ — ۰ آسیب‌پذیری و صفر سکرت؛ Rust دست‌نخورده (دروازه‌های Rust هسته همچنان ۶۰ تست).
+- اسکن سکرت محلی ✅ — صفر مورد.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار push و اجرای CI لینوکس و Windows build (شامل بنچمارک/walkthrough ویندوز).
+
+### عمداً به مرحله بعد ماند
+- لپ‌تاپ فیزیکی میان‌رده ویندوز در دسترس این محیط نیست؛ بنچمارک روی Chromium headless نرم‌افزاری سرور ۲ هسته‌ای و runner ویندوز CI اندازه‌گیری/منتشر می‌شود.
+- بارگذاری اولیه ۵٬۰۰۰ بلوک در مرورگر بدون GPU ~۱۸s است چون Blockly اول همه SVGها را می‌سازد و culling بعد از آن اعمال می‌شود؛ کشیدن میانه ~۵۸fps است ولی پرش‌های موقت دارد. مجازی‌سازی کامل/بارگذاری تنبل برای مرحله ۲۶ (داده و مقیاس) ثبت شد.
