@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **مرحله ۳۷ — موتور انعطاف (بسط نسخه ۳):**
+  - **بلوک سفارشی/escape hatch/فریمورک/اتوماسیون:** `flexibility/engine.ts` با `validateCustomBlock`/`renderCustomBlockTemplate` (ورودی‌های نوع‌دار، placeholderهای معتبر، رد script/سکرت، برش bindings)، `validateEscapeHatch`/`instantiateEscapeHatch` (importهای مجاز Python/TS/Rust، رد eval/exec/shell/network/env/سکرت)، رجیستری `EXPORT_FRAMEWORKS` (+پیش‌نمایش `fastapi-webhook`/`hono-worker`)، `importOtherBuilderWorkflow` و `parseAutomationCommand` امن در برابر path traversal/تزریق.
+  - **تست/مستندات:** `flexibility/engine.test.ts` (۴)؛ `docs/44-flexibility-engine.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بدون UI/لوکیل جدید و بدون افزایش باندل (۵۰۸٬۱۳۴ gzip).
 - **مرحله ۳۶ — عملیات زنده (بسط نسخه ۳):**
   - **ماژول Live Ops:** `ops/live.ts` با `validateDeployTarget`/`deployPlan` (VPS/Docker/serverless با مراحل برگشت‌پذیر)، `zeroDowntimePlan` (حداقل نیمی از replicaها سالم + دستور rollback)، `evaluateHealth` وزن‌دار، `evaluateAlerts` برای errorRate/latency/queue/disk، `redactLogLine`/`filterLogs` با حذف توکن/Bearer و سقف ۵۰۰، و `backupAndRollbackPlan` (پشتیبان رمزگذاری‌شده/تمرین بازیابی/برگشت با حفظ داده).
   - **تست/مستندات:** `ops/live.test.ts` (۴ تست)؛ `docs/43-live-ops.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بدون UI/لوکیل جدید (۶۲ اسکرین‌شات و ۲۲ صفحه axe و بودجه بدون تغییر).
