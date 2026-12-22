@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T14:22:41.017Z",
+  "generatedAt": "2026-12-22T14:39:28.147Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -39,7 +39,7 @@
     },
     {
       "name": "en-quest",
-      "bytes": 380721
+      "bytes": 381326
     },
     {
       "name": "en-advanced",
@@ -55,15 +55,15 @@
     },
     {
       "name": "en-onboarding",
-      "bytes": 335668
+      "bytes": 336026
     },
     {
       "name": "en-editor",
-      "bytes": 281140
+      "bytes": 281496
     },
     {
       "name": "en-keyboard-canvas",
-      "bytes": 434493
+      "bytes": 434850
     },
     {
       "name": "en-ai-memory",
@@ -79,11 +79,15 @@
     },
     {
       "name": "en-channel-ops",
-      "bytes": 277966
+      "bytes": 277911
+    },
+    {
+      "name": "en-fleet",
+      "bytes": 261655
     },
     {
       "name": "en-library",
-      "bytes": 298151
+      "bytes": 298152
     },
     {
       "name": "en-state-machine",
@@ -95,7 +99,7 @@
     },
     {
       "name": "en-time-travel",
-      "bytes": 282844
+      "bytes": 283189
     },
     {
       "name": "en-migration-designer",
@@ -163,19 +167,19 @@
     },
     {
       "name": "fa-quest",
-      "bytes": 437791
+      "bytes": 438178
     },
     {
       "name": "fa-onboarding",
-      "bytes": 337327
+      "bytes": 337681
     },
     {
       "name": "fa-editor",
-      "bytes": 282836
+      "bytes": 283192
     },
     {
       "name": "fa-keyboard-canvas",
-      "bytes": 427135
+      "bytes": 427439
     },
     {
       "name": "fa-ai-memory",
@@ -191,7 +195,11 @@
     },
     {
       "name": "fa-channel-ops",
-      "bytes": 270033
+      "bytes": 269936
+    },
+    {
+      "name": "fa-fleet",
+      "bytes": 259069
     },
     {
       "name": "fa-library",
@@ -207,7 +215,7 @@
     },
     {
       "name": "fa-time-travel",
-      "bytes": 284938
+      "bytes": 285252
     },
     {
       "name": "fa-migration-designer",
@@ -219,7 +227,7 @@
     },
     {
       "name": "fa-analytics-dashboard",
-      "bytes": 278096
+      "bytes": 278091
     },
     {
       "name": "fa-backup-center",

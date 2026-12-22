@@ -164,6 +164,10 @@ try {
   await page.getByRole("dialog", { name: en.channels.title }).waitFor();
   results.push(await capture(page, "en-channel-ops"));
   await page.getByRole("button", { name: en.channels.close }).last().click();
+  await page.getByRole("button", { name: en.fleet.open }).click();
+  await page.getByRole("dialog", { name: en.fleet.title }).waitFor();
+  results.push(await capture(page, "en-fleet"));
+  await page.getByRole("button", { name: en.fleet.close }).last().click();
   await page.getByRole("button", { name: en.libraries.button }).click();
   await page.getByRole("dialog", { name: en.libraries.title }).waitFor();
   results.push(await capture(page, "en-library"));
@@ -330,6 +334,11 @@ try {
   await assertRtl(page);
   results.push(await capture(page, "fa-channel-ops"));
   await page.getByRole("button", { name: fa.channels.close }).last().click();
+  await page.getByRole("button", { name: fa.fleet.open }).click();
+  await page.getByRole("dialog", { name: fa.fleet.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-fleet"));
+  await page.getByRole("button", { name: fa.fleet.close }).last().click();
   await page.getByRole("button", { name: fa.libraries.button }).click();
   await page.getByRole("dialog", { name: fa.libraries.title }).waitFor();
   await assertRtl(page);

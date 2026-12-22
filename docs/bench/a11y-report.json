@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T14:20:56.035Z",
+  "generatedAt": "2026-12-22T14:37:44.998Z",
   "blocking": 0,
   "screens": [
     {
@@ -187,6 +187,35 @@
     },
     {
       "screen": "en-channel-ops",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-fleet",
       "violations": [
         {
           "id": "region",

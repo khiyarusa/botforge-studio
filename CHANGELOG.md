@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **مرحله ۳۵ — امپراتوری چند ربات (بسط نسخه ۳):**
+  - **ناوگان/نقش‌ها/رویداد/برند:** `fleet/model.ts` با ناوگان تا ۲۰ ربات (بدون توکن، فقط نام env/دیتابیس مشترک)، نقش‌های owner/admin/builder/viewer و `roleCan`، رویدادهای cross-bot با اعتبارسنجی/حذف تکراری/مسیریابی فقط ربات‌های فعال و برش payload ۴۰۰۰ بایتی، white-label با اعتبارسنجی hex/https و CSS امن، ذخیره `botforge.fleet.v1`.
+  - **UI/تست/مستندات:** `FleetDialog.tsx` از نوار ابزار با نقش/دسترسی‌ها، افزودن/حذف ربات، مسیر رویداد و تست payload، برند سفید EN/FA؛ `fleet/model.test.ts` (۴) و `Stage35Fleet.test.tsx` (۲)؛ axe روی ۲۲ صفحه ۰ blocking؛ ۶۲ اسکرین‌شات (`en/fa-fleet`)؛ `docs/42-multi-bot-fleet.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بودجه ۱۶۴٬۶۲۹/۵۰۸٬۱۳۴/۲۲٬۸۷۰ (زیر سقف ۵۱۲٬۰۰۰).
 - **مرحله ۳۴ — کانال‌ها و گروه‌های حرفه‌ای (بسط نسخه ۳):**
   - **عملیات کانال/گروه:** `channels/pro.ts` برای ضداسپم قطعی (کلمات مسدود/لینک/تکراری/سیل با پنجره و سقف)، کپچای حسابی یک‌بارمصرف با انقضا/خطای used/expired، ساخت مراحل خوش‌آمد (کپچا/قوانین/تأیید)، پست زمان‌بندی‌شده با انتشار موعددار، کوییز/نظرسنجی با اعتبارسنجی و امتیاز، آمار رشد/میانگین بازدید/تعامل و ذخیره localStorage امن.
   - **رابط کاربری/برابری/تست/مستندات:** `ChannelOpsDialog.tsx` از نوار ابزار با تست زنده ضداسپم، کپچا، زمان‌بندی، کوییز، نظرسنجی و آمار EN/FA؛ فیکسچر `fixtures/ir/stage34-channels.json` در capability matrix؛ `channels/pro.test.ts` (۴) و `Stage34ChannelOps.test.tsx` (۲)؛ axe روی ۲۱ صفحه ۰ blocking؛ ۶۰ اسکرین‌شات (`en/fa-channel-ops`)؛ `docs/41-channels-groups-pro.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بودجه ۱۶۲٬۵۰۸/۵۰۵٬۰۹۰/۲۲٬۸۷۰.

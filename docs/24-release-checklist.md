@@ -49,3 +49,4 @@
 - [ ] **Commerce & payments (v3 stage 32):** exact minor-unit commerce engine tests (cents, coupons, stock, idempotent orders, webhook replay validation, invoices, subscriptions, analytics); Shop builder UI EN/FA with axe/screenshot; stage32 commerce fixture in capability matrix; CI green.
 - [ ] **Mini Apps pro (v3 stage 33):** themes/device previews, initData auth validation tests, offline cache helpers, idempotent in-app Telegram payments, EN/FA dialog + axe/screenshots; CI green.
 - [ ] **Channels & groups pro (v3 stage 34):** anti-spam/captcha/scheduled posts/quiz-poll/stats tests; EN/FA Channel ops dialog; stage34 channel fixture in capability matrix; axe 21 screens and screenshots; CI green.
+- [ ] **Multi-bot empire (v3 stage 35):** fleet roles/permissions, env-only bot profiles, cross-bot event routing, white-label validation, EN/FA Fleet dialog, axe/screenshots; CI green.
