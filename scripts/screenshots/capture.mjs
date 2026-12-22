@@ -150,6 +150,10 @@ try {
   await page.getByRole("dialog", { name: en.aiMemory.title }).waitFor();
   results.push(await capture(page, "en-ai-memory"));
   await page.getByRole("button", { name: en.aiMemory.close }).last().click();
+  await page.getByRole("button", { name: en.commerce.open }).click();
+  await page.getByRole("dialog", { name: en.commerce.title }).waitFor();
+  results.push(await capture(page, "en-shop-builder"));
+  await page.getByRole("button", { name: en.commerce.close }).last().click();
   await page.getByRole("button", { name: en.libraries.button }).click();
   await page.getByRole("dialog", { name: en.libraries.title }).waitFor();
   results.push(await capture(page, "en-library"));
@@ -300,6 +304,11 @@ try {
   await assertRtl(page);
   results.push(await capture(page, "fa-ai-memory"));
   await page.getByRole("button", { name: fa.aiMemory.close }).last().click();
+  await page.getByRole("button", { name: fa.commerce.open }).click();
+  await page.getByRole("dialog", { name: fa.commerce.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-shop-builder"));
+  await page.getByRole("button", { name: fa.commerce.close }).last().click();
   await page.getByRole("button", { name: fa.libraries.button }).click();
   await page.getByRole("dialog", { name: fa.libraries.title }).waitFor();
   await assertRtl(page);

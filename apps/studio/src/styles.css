@@ -5233,3 +5233,60 @@ bdi {
 .ai-memory-body h3 {
   margin: 0 0 0.35rem;
 }
+
+/* Stage 32: shop builder and exact minor-unit commerce */
+.commerce-panel {
+  max-width: 52rem;
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+.commerce-body {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.commerce-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.commerce-card h3,
+.commerce-card h4 {
+  margin: 0;
+}
+
+.commerce-totals {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.commerce-totals div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.commerce-totals dt {
+  color: var(--color-muted);
+}
+
+.commerce-totals dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.commerce-invoice {
+  margin: 0.35rem 0 0;
+  padding: 0.6rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+}

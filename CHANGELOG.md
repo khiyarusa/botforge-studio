@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **مرحله ۳۲ — فروشگاه و پرداخت (بسط نسخه ۳):**
+  - **موتور تجارت دقیق:** `commerce/model.ts` با محاسبه minor-unit (سنت) صحیح، `parseMajorToMinor` از رشته بدون float، `formatMinor`، تخفیف درصدی با گرد کردن صحیح، محصول/موجودی، سبد خرید و merge خطوط، کوپن با حداقل/سقف استفاده، سفارش idempotent با کلید و کاهش موجودی/افزایش استفاده کوپن فقط یک‌بار، وب‌هوک پرداخت با dedupe رویداد و اعتبارسنجی درگاه/مبلغ/ارز، فاکتور، اشتراک ماهانه/سالانه با clamp تقویم (۳۱ ژانویه→۲۸/۲۹ فوریه)، تحلیل فروش/MRR و ذخیره localStorage با اعتبارسنجی.
+  - **ساخت فروشگاه بصری:** `ShopBuilderDialog.tsx` از نوار ابزار با محصول/قیمت/موجودی، کوپن، سبد، پیش‌نمایش دقیق `$11.25` بعد از ۱۰٪ تخفیف، ثبت سفارش/فاکتور، شبیه‌سازی وب‌هوک paid/failed و replay، اشتراک و آمار درآمد؛ EN/FA + RTL.
+  - **برابری/تست/مستندات:** فیکسچر `fixtures/ir/stage32-commerce.json` در capability matrix؛ `commerce/model.test.ts` (۶) و `Stage32ShopBuilder.test.tsx` (۲)؛ axe روی ۱۹ صفحه ۰ blocking؛ ۵۶ اسکرین‌شات (`en/fa-shop-builder`)؛ `docs/39-commerce-payments.md`، به‌روزرسانی docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ budget ۱۵۷٬۶۴۴/۴۹۷٬۸۸۱/۲۲٬۷۸۰.
 - **مرحله ۳۱ — هوش ربات (بسط نسخه ۳):**
   - **پنج بلوک جدید (۱۲۷ بلوک):** `ai_rag_answer` (بازیابی ردیف‌های `rag:`/`doc:` با امتیاز هم‌پوشانی توکن و پاسخ AI/جایگزین بهترین تکه)، `ai_moderate` (بررسی محلی کلمات مسدود با `api_ok`/`api_response`)، `ai_intent` (تطبیق محلی نیت با کلیدواژه‌های EN/FA و برچسب‌های دلخواه)، `memory_save` (ذخیره `memory:<user_id>:<key>`) و `memory_recall` (خواندن یا متن جایگزین) در کاتالوگ/مدل Rust/شبیه‌ساز/Python/TypeScript/Rust؛ متن کامل EN/FA و `fixtures/tutorials/stage31-snippets.json`؛ `fixtures/ir/stage31-ai.json` و افزودن به capability matrix.
   - **طراح حافظه AI:** `AiMemoryDialog.tsx` از دکمه sparkles نوار ابزار: اعتبارسنجی کلید (۲–۴۰ حرف/عدد/زیرخط)، کلید و متن جایگزین، افزودن بلوک Remember (با `text_literal` پیش‌فرض متصل) و Recall به ورک‌اسپیس، فهرست کلیدهای استفاده‌شده و یادآوری عدم ذخیره رمز/توکن؛ تست‌های EN/FA و یکپارچگی toolbar؛ axe روی دیالوگ (۱۸ صفحه، ۰ blocking)؛ اسکرین‌شات‌های `en/fa-ai-memory` (۵۴ PNG).

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T02:42:31.501Z",
+  "generatedAt": "2026-12-22T13:33:57.610Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -7,7 +7,7 @@
   "screenshots": [
     {
       "name": "en-home",
-      "bytes": 280624
+      "bytes": 282030
     },
     {
       "name": "en-templates",
@@ -39,7 +39,7 @@
     },
     {
       "name": "en-quest",
-      "bytes": 379623
+      "bytes": 379911
     },
     {
       "name": "en-advanced",
@@ -55,19 +55,23 @@
     },
     {
       "name": "en-onboarding",
-      "bytes": 334572
+      "bytes": 334896
     },
     {
       "name": "en-editor",
-      "bytes": 280035
+      "bytes": 280349
     },
     {
       "name": "en-keyboard-canvas",
-      "bytes": 433346
+      "bytes": 433671
     },
     {
       "name": "en-ai-memory",
       "bytes": 317813
+    },
+    {
+      "name": "en-shop-builder",
+      "bytes": 267253
     },
     {
       "name": "en-library",
@@ -83,7 +87,7 @@
     },
     {
       "name": "en-time-travel",
-      "bytes": 281742
+      "bytes": 282039
     },
     {
       "name": "en-migration-designer",
@@ -95,7 +99,7 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 277433
+      "bytes": 277444
     },
     {
       "name": "en-backup-center",
@@ -151,23 +155,27 @@
     },
     {
       "name": "fa-quest",
-      "bytes": 436567
+      "bytes": 436930
     },
     {
       "name": "fa-onboarding",
-      "bytes": 336206
+      "bytes": 336527
     },
     {
       "name": "fa-editor",
-      "bytes": 281683
+      "bytes": 281999
     },
     {
       "name": "fa-keyboard-canvas",
-      "bytes": 426064
+      "bytes": 426376
     },
     {
       "name": "fa-ai-memory",
       "bytes": 318771
+    },
+    {
+      "name": "fa-shop-builder",
+      "bytes": 268422
     },
     {
       "name": "fa-library",
@@ -183,7 +191,7 @@
     },
     {
       "name": "fa-time-travel",
-      "bytes": 283817
+      "bytes": 284132
     },
     {
       "name": "fa-migration-designer",
@@ -211,7 +219,7 @@
     },
     {
       "name": "de-home",
-      "bytes": 286443
+      "bytes": 284658
     },
     {
       "name": "tr-home",
@@ -219,7 +227,7 @@
     },
     {
       "name": "ar-home",
-      "bytes": 260265
+      "bytes": 259127
     }
   ],
   "rtl": {

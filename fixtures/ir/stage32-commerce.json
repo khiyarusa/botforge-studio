@@ -1,0 +1,101 @@
+{
+  "irVersion": 1,
+  "projectId": "stage32-commerce",
+  "name": "Stage 32 commerce",
+  "blocks": [
+    {
+      "id": "evt-stock",
+      "type": "event_command",
+      "fields": {
+        "command": "/stock"
+      },
+      "next": "inv-add"
+    },
+    {
+      "id": "inv-add",
+      "type": "shop_inventory_add",
+      "inputs": {
+        "item": "item-name-1",
+        "quantity": "qty"
+      },
+      "next": "send-stock"
+    },
+    {
+      "id": "item-name",
+      "type": "text_literal",
+      "fields": {
+        "value": "apple"
+      }
+    },
+    {
+      "id": "qty",
+      "type": "number_literal",
+      "fields": {
+        "value": 3
+      }
+    },
+    {
+      "id": "send-stock",
+      "type": "send_message",
+      "inputs": {
+        "text": "sales-report"
+      }
+    },
+    {
+      "id": "sales-report",
+      "type": "shop_sales_report"
+    },
+    {
+      "id": "evt-buy",
+      "type": "event_command",
+      "fields": {
+        "command": "/buy"
+      },
+      "next": "buy"
+    },
+    {
+      "id": "buy",
+      "type": "shop_buy",
+      "fields": {
+        "item": "apple"
+      },
+      "inputs": {
+        "price": "price"
+      },
+      "next": "pay-status"
+    },
+    {
+      "id": "price",
+      "type": "number_literal",
+      "fields": {
+        "value": 50
+      }
+    },
+    {
+      "id": "pay-status",
+      "type": "shop_set_payment_status",
+      "fields": {
+        "status": "pending"
+      },
+      "next": "send-buy"
+    },
+    {
+      "id": "send-buy",
+      "type": "send_message",
+      "inputs": {
+        "text": "receipt"
+      }
+    },
+    {
+      "id": "receipt",
+      "type": "shop_receipt"
+    },
+    {
+      "id": "item-name-1",
+      "type": "text_literal",
+      "fields": {
+        "value": "apple"
+      }
+    }
+  ]
+}

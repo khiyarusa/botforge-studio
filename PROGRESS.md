@@ -1181,3 +1181,22 @@
 - RAG از هم‌پوشانی توکن و جدول‌های ساده استفاده می‌کند (بدون vector DB)؛ سرویس واقعی AI در تست‌ها mock شده و کلید واقعی لازم نیست.
 - `ai_moderate`/`ai_intent` عمداً محلی‌اند تا بدون هزینه/شبکه و با حریم خصوصی کار کنند؛ کاربر می‌تواند برای موارد پیچیده‌تر از `ai_classify` استفاده کند.
 
+## مرحله ۳۲ — فروشگاه و پرداخت (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **موتور commerce دقیق:** `apps/studio/src/commerce/model.ts` (پول minor-unit، parse/format رشته‌ای، سبد/موجودی، کوپن، سفارش idempotent، وب‌هوک پرداخت با dedupe/replay و اعتبارسنجی مبلغ/درگاه/ارز، فاکتور، اشتراک ماه/سال با clamp، تحلیل فروش/MRR، ذخیره localStorage معتبر).
+- **Shop builder UI:** `ShopBuilderDialog.tsx` + دکمه نوار ابزار + EN/FA/RTL؛ محصول/قیمت/موجودی، کوپن، سبد، پیش‌نمایش دقیق جمع/تخفیف/کل، فاکتور، وب‌هوک paid/failed/replay، اشتراک و آمار؛ استایل CSS.
+- **برابری/تست/مستندات:** فیکسچر `fixtures/ir/stage32-commerce.json` و capability matrix؛ `commerce/model.test.ts` (۶) + `Stage32ShopBuilder.test.tsx` (۲)؛ axe ۱۹ صفحه ۰ blocking؛ ۵۶ اسکرین‌شات (`en/fa-shop-builder`)؛ `docs/39-commerce-payments.md`، به‌روزرسانی docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های هدف ✅ — commerce model ۶/۶، UI ۲/۲، capability matrix با fixture مرحله ۳۲؛ هدف TS **۳۳۳** (۳۲۱ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰**.
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ — ۵ chunk؛ ورودی ۱۵۷٬۶۴۴ gzip؛ JS ۴۹۷٬۸۸۱ gzip؛ CSS ۲۲٬۷۸۰ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴.
+- axe ۱۹ صفحه ۰ blocking؛ ۵۶ PNG؛ locale/plain-language ✅؛ repo audit باید بعد از commit بررسی شود.
+
+### شاهد CI (در انتظار)
+- در انتظار commit و اجرای CI لینوکس + Windows build (همچنین CI مراحل ۳۰/۳۱ در صف تأیید).
+
+### عمداً به مرحله بعد ماند
+- درگاه‌های پرداخت واقعی (Telegram Payments/Stripe) در مدل provider/وب‌هوک شبیه‌سازی شده‌اند و کلید واقعی لازم نیست؛ اتصال شبکه‌ای واقعی به مرحله Live ops/استقرار موکول است.
+- محاسبه minor-unit در موتور استودیو و فیکسچر بلوک‌های shop سه زبان پوشش داده شد؛ افزودن بلوک‌های تجاری جدید به کاتالوگ به مرحله ۳۷ (Flexibility) موکول شد.
+

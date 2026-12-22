@@ -372,3 +372,13 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 | axe/اسکرین‌شات | ۱۸ صفحه ۰ blocking؛ **۵۴ PNG** شامل `en/fa-ai-memory` |
 | سقف هزینه | `BOTFORGE_AI_MAX_CALLS` پیش‌فرض ۴۰ در Python/TS/Rust؛ تست ماک Python با سقف ۱: یک فراخوانی موفق سپس خطای cap |
 
+## مرحله ۳۲ — فروشگاه و پرداخت (v3)
+
+| سنجه | نتیجه |
+|---|---:|
+| تست‌ها | TS هدف **۳۳۳** (۳۲۱ استودیو + ۸ UI + ۴ blocks) شامل ۶ تست commerce و ۲ تست UI فروشگاه؛ Rust **۸۰** + fixture commerce در capability matrix |
+| دقت پول | `parseMajorToMinor("12.50")=1250`؛ ۱۰٪ تخفیف روی ۱۲۵۰ = ۱۲۵ → `$11.25`؛ بدون float |
+| سفارش/وب‌هوک | replay با همان idempotencyKey بدون کاهش دوباره موجودی؛ webhook replay با همان eventId `duplicate:true`؛ مبلغ/درگاه اشتباه رد می‌شود |
+| باندل | ۵ chunk؛ ورودی ۱۵۷٬۶۴۴ gzip؛ JS کل ۴۹۷٬۸۸۱ gzip؛ CSS ۲۲٬۷۸۰ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بودجه‌ها سبز) |
+| axe/اسکرین‌شات | ۱۹ صفحه ۰ blocking؛ **۵۶ PNG** شامل `en/fa-shop-builder` |
+
