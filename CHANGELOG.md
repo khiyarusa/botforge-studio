@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **مرحله ۳۰ — بازبینی عمیق و سخت‌سازی II (بسط نسخه ۳):**
+  - **اسکریپت بازبینی:** `scripts/audit/deep_audit.mjs` با ۹ بررسی (صفر بودن P0/P1 در BUGLOG، ۳۶ SBOM، lockfileهای Python/TS/Rust/۸ قالب Rust، فاز شبانه ۱۰۰k، دروازه بودجه frontend، تست‌های کیفیت، گزارش‌های a11y/زبان ساده/کیبورد/OSV/release smoke) و خروجی `docs/bench/deep-audit-report.json`؛ گام CI در docs job هر دو `ci.yml`/`docs/templates/ci.yml`.
+  - **فاز/ویژگی/ایمنی خرابی:** `quality/fuzz-stage30.test.ts` (۵ تست قطعی با ۴۰۰ تکرار قابل‌تنظیم) برای ورودی‌های جهش‌یافته پروژه/قالب/افزونه/دیتابیس، نرمال‌سازی مقادیر خصمانه settings/profile/onboarding، خرابی JSON در همه کلیدهای localStorage، ثابت‌های نظر/امتیاز و پاک‌سازی سکرت/ترتیب نسخه؛ افزودن به `nightly-fuzz.yml`.
+  - **مستندات/شاهد:** `docs/37-v3-deep-audit.md`، به‌روزرسانی README/fa، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
 - **مرحله ۲۹ — انتشار BotForge Studio 2.0.0:**
   - **نسخه ۲٫۰٫۰:** همگام‌سازی نسخه در `package.json`، `apps/studio/package.json`، `apps/studio/src-tauri/tauri.conf.json`، `Cargo.toml` (workspace) و `apps/studio/src/app-info.ts`؛ نسخه ابزار SBOM به ۲٫۰٫۰ و بازتولید SBOMهای ۳۶ مثال؛ `APP_STAGE = 29`؛ تست `quality/release.test.ts` هم‌ترازی نسخه و دارایی‌های انتشار را تضمین می‌کند.
   - **کانال به‌روزرسانی و برگشت:** افزودن `updateChannel: stable|beta` به تنظیمات و `checkForUpdates(..., channel)` (stable از `/releases/latest` و beta از `/releases?per_page=10` با فیلتر draft)؛ انتخاب کانال و راهنمای برگشت در Advanced → Updates؛ سند به‌روزرسانی/برگشت در `docs/release-notes-2.0.md` و `docs/25-windows-install.md`.

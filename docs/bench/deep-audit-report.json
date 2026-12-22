@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-22T01:51:54.633Z",
+  "ok": true,
+  "checks": {
+    "buglogP0P1Zero": true,
+    "sbomsPresent": true,
+    "lockfilesPresent": true,
+    "nightlyFuzzWired": true,
+    "frontendBudgetGateInCi": true,
+    "qualityTestsPresent": true,
+    "reportsPresent": true,
+    "a11yZeroBlocking": true,
+    "plainLanguageClean": true
+  },
+  "buglog": {
+    "rows": 22,
+    "fixed": 22,
+    "open": [],
+    "p0p1Open": [],
+    "bySeverity": {
+      "high": 9,
+      "critical": 1,
+      "medium": 10,
+      "low": 2
+    }
+  },
+  "sboms": 36,
+  "lockfiles": {
+    "python": true,
+    "typescript": 12,
+    "rust": 12,
+    "templates": 8
+  },
+  "missingQualityTests": [],
+  "missingReports": [],
+  "reports": {
+    "a11yScreens": 17,
+    "plainLanguageOk": true
+  }
+}

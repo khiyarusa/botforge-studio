@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: TypeScript deep fuzz
-        run: pnpm --filter @botforge/studio exec vitest run src/quality/fuzz.test.ts src/quality/fuzz-deep.test.ts
+        run: pnpm --filter @botforge/studio exec vitest run src/quality/fuzz.test.ts src/quality/fuzz-deep.test.ts src/quality/fuzz-stage30.test.ts
       - name: Rust IR fuzz
         run: cargo test -p botforge-ir --test fuzz -- --nocapture
       - name: Nightly report

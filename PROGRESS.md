@@ -1140,3 +1140,23 @@
 - چک‌لیست دستی Win10/11 VM در `docs/launch-checklist-2.0.md` ثبت شده؛ محیط عامل فقط رانر تمیز ویندوز GitHub (نصب بی‌صدا + smoke) را اجرا می‌کند و VM فیزیکی در دسترس نبود.
 - آپدیت خودکار باینری بدون امضای کد انجام نشد؛ کانال‌ها کاربر را به فایل نصب بررسی‌شده می‌برند و برگشت با نصب نسخه قبلی است.
 
+## مرحله ۳۰ — بازبینی عمیق و سخت‌سازی II (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **بازبینی عمیق:** `scripts/audit/deep_audit.mjs` با ۹ بررسی (BUGLOG P0/P1 صفر، ۳۶ SBOM، lockfileها، فاز شبانه، دروازه بودجه frontend، تست‌های کیفیت، گزارش‌های a11y/زبان ساده/کیبورد/OSV/release smoke) + `docs/bench/deep-audit-report.json`؛ گام CI در docs job (`ci.yml` و `docs/templates/ci.yml`).
+- **فاز/ویژگی/ایمنی خرابی:** `apps/studio/src/quality/fuzz-stage30.test.ts` (۵ تست، ۴۰۰ تکرار قابل‌تنظیم) برای ورودی‌های جهش‌یافته پروژه/قالب/افزونه/دیتابیس، نرمال‌سازی settings/profile/onboarding، خرابی JSON همه کلیدهای localStorage، ثابت‌های نظر/امتیاز و پاک‌سازی سکرت/ترتیب نسخه؛ افزودن به `.github/workflows/nightly-fuzz.yml`.
+- **مستندات:** `docs/37-v3-deep-audit.md`، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
+
+### دروازه‌های محلی
+- deep audit ✅ — `ok: true` (۹/۹)؛ BUGLOG ۲۲/۲۲ fixed؛ ۰ P0/P1 باز.
+- تست‌های جدید ✅ — `fuzz-stage30.test.ts` ۵/۵؛ هدف تست‌های TS **۳۲۰** (۳۰۸ استودیو + ۸ UI + ۴ blocks)؛ Rust **۷۷**.
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ (ورودی ۱۵۰٬۹۸۰ gzip؛ JS ۴۸۷٬۶۹۰؛ CSS ۲۲٬۶۶۱).
+- axe ۱۷ صفحه ۰ blocking؛ ۵۲ اسکرین‌شات بدون تغییر UI؛ release smoke / keyboard / rust fmt+tests / secret scan ✅.
+
+### شاهد CI (در انتظار)
+- در انتظار commit و اجرای CI لینوکس + Windows build.
+
+### عمداً به مرحله بعد ماند
+- بازبینی فقط ابزار/تست/CI است و سطح UI جدیدی ندارد؛ بنابراین quest/tutorial و اسکرین‌شات تازه‌ای اضافه نشد.
+- خطاهای اعتبارسنجی پروژه/دیتابیس همچنان کنترل‌شده throw می‌شوند (نه کرش)؛ مسیر localStorage آن‌ها را در try/catch می‌گیرد.
+

@@ -42,6 +42,8 @@ jobs:
           node scripts/audit/osv_scan.mjs $(find examples -name sbom.cdx.json | sort) | tee docs/bench/osv-scan-report.json
       - name: Automated encrypted restore drill
         run: node scripts/audit/restore_drill.mjs
+      - name: Deep audit (BUGLOG P0/P1 zero, SBOM/lockfiles, quality gates)
+        run: node scripts/audit/deep_audit.mjs --out docs/bench/deep-audit-report.json
       - name: Community locale audit
         run: node scripts/i18n/check_locales.mjs > locale-audit-report.json
       - name: Plain-language audit (EN/FA)

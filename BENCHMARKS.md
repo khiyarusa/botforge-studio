@@ -350,3 +350,14 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 - تگ `v2.0.0` روی commit `db3bf21`؛ CI لینوکس run `50944773931` ✅؛ Windows build run `50944773965` ✅؛ Release workflow run `50946151545` ✅.
 - GitHub Release: https://github.com/khiyarusa/botforge-studio/releases/tag/v2.0.0 — ۱۲ دارایی شامل نصب‌کننده ۵٬۰۲۷٬۳۹۷ بایتی (SHA-256 `826f64ba99245974a134af91f0d6846e384a1103a55bd24241a08a080d851c3c`)، exe ۹٬۴۲۰٬۲۸۸ بایتی (SHA-256 `1088941c0dd1ba8aa6343ca3947f8d3068462fc2c332d608101b0da67a498568`)، `SHA256SUMS.txt`، یادداشت‌ها، راهنمای مهاجرت، `demo.gif` و ۶ اسکرین‌شات؛ checksum دانلودشده مطابق بود.
 
+## مرحله ۳۰ — بازبینی عمیق و سخت‌سازی II (v3)
+
+| سنجه | نتیجه |
+|---|---:|
+| deep audit | `deep_audit.mjs`: ۹/۹ بررسی ✅؛ BUGLOG ۲۲/۲۲ fixed و ۰ باز P0/P1؛ ۳۶ SBOM؛ lockfileها ۱/۱۲/۱۲/۸؛ reports موجود |
+| فاز/ویژگی جدید | `fuzz-stage30.test.ts`: ۵ تست / ۴۰۰ تکرار پیش‌فرض؛ کل تست‌های TS **۳۲۰** (۳۰۸ استودیو + ۸ UI + ۴ blocks) |
+| Rust | ۷۷ تست بدون تغییر |
+| باندل | ۵ chunk؛ ورودی ۱۵۰٬۹۸۰ gzip؛ JS کل ۴۸۷٬۶۹۰ gzip؛ CSS ۲۲٬۶۶۱ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ |
+| اسکرین‌شات/axe | بدون تغییر UI: ۵۲ PNG؛ ۱۷ صفحه axe با ۰ blocking |
+| nightly fuzz | افزودن `fuzz-stage30.test.ts` به workflow با `BOTFORGE_FUZZ_ITERATIONS=100000` |
+
