@@ -5154,3 +5154,67 @@ bdi {
     padding-top: 0.7rem;
   }
 }
+
+/* Stage 28: marketplace trust, reviews and moderation */
+.community-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.community-lineage {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.featured-card {
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+}
+
+.community-trust-dialog {
+  max-width: 38rem;
+  width: min(38rem, calc(100vw - 2rem));
+}
+
+.community-trust-body {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.community-trust-body .pack-list {
+  margin: 0.4rem 0 0;
+}
+
+.trust-unsigned-row {
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-soft);
+}
+
+.community-reviews-panel,
+.community-moderation-queue,
+.community-report-form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.community-review-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.community-review-list h3,
+.community-moderation-queue h3,
+.community-report-form h3 {
+  margin: 0;
+}
+
+.moderation-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

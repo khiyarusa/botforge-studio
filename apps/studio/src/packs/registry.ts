@@ -4,9 +4,13 @@ import {
   pluginBlockDefinitions,
   pluginLocaleEntries,
   validatePluginManifest,
+  verifyPluginSignature,
   type BlockDefinition,
   type PluginManifest,
+  type PluginSignatureStatus,
 } from "@botforge/blocks";
+
+import { scanSharedText } from "../community/model";
 
 import type { Messages } from "../i18n";
 
@@ -142,4 +146,65 @@ export function withPluginMessages(
     Object.assign(merged, pluginLocaleEntries(plugin, locale));
   }
   return { ...messages, blocks: merged } as unknown as Messages;
+}
+
+export interface PluginInstallPolicyResult {
+  ok: boolean;
+  plugin?: PluginManifest;
+  signatureStatus: PluginSignatureStatus;
+  needsTrust: boolean;
+  errors: string[];
+}
+
+/**
+ * Trust gate used before any plugin can be installed. Unsigned or unknown-key
+ * packages require an explicit trust acknowledgement; invalid signatures and
+ * scanner failures always block the install.
+ */
+export async function verifyPluginInstallPolicy(
+  rawText: string,
+  options: { trustedUnsigned?: boolean } = {},
+): Promise<PluginInstallPolicyResult> {
+  const scan = scanSharedText(rawText);
+  if (!scan.item || scan.item.kind !== "plugin") {
+    return {
+      ok: false,
+      signatureStatus: "unsigned",
+      needsTrust: false,
+      errors: scan.result.errors.map((error) => error.code),
+    };
+  }
+  const plugin = scan.item.plugin;
+  if (plugin.format !== PLUGIN_FORMAT && plugin.format !== PLUGIN_FORMAT_V2) {
+    return {
+      ok: false,
+      plugin,
+      signatureStatus: "unsupported",
+      needsTrust: false,
+      errors: ["Unsupported plugin format."],
+    };
+  }
+  const signatureStatus = await verifyPluginSignature(plugin);
+  if (signatureStatus === "invalid" || signatureStatus === "unsupported") {
+    return {
+      ok: false,
+      plugin,
+      signatureStatus,
+      needsTrust: false,
+      errors:
+        signatureStatus === "invalid"
+          ? ["Plugin signature is invalid."]
+          : ["Plugin signature check is unsupported."],
+    };
+  }
+  if (signatureStatus !== "valid" && options.trustedUnsigned !== true) {
+    return {
+      ok: false,
+      plugin,
+      signatureStatus,
+      needsTrust: true,
+      errors: [],
+    };
+  }
+  return { ok: true, plugin, signatureStatus, needsTrust: false, errors: [] };
 }

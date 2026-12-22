@@ -15,6 +15,7 @@ import { Icon } from "@botforge/ui";
 import examplePlugin from "../../../../fixtures/packs/example-plugin.json";
 import examplePluginV2 from "../../../../fixtures/packs/example-plugin-v2.json";
 import { interpolate, useI18n } from "../i18n";
+import { scanSharedText } from "../community/model";
 
 interface PackManagerDialogProps {
   plugins: readonly PluginManifest[];
@@ -41,6 +42,7 @@ export function PackManagerDialog({
   const [status, setStatus] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [pendingInstall, setPendingInstall] = useState<PendingInstall | null>(null);
+  const [trustUnsigned, setTrustUnsigned] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -77,7 +79,10 @@ export function PackManagerDialog({
     }
   }
 
-  function finishInstall(text: string) {
+  function finishInstall(text: string, pending?: PendingInstall) {
+    if (pending && pending.signatureStatus !== "valid" && !trustUnsigned) {
+      return;
+    }
     const result = onInstallPlugin(text);
     if (result.ok) {
       setRawText("");
@@ -94,6 +99,7 @@ export function PackManagerDialog({
     setStatus(null);
     setFileError(null);
     setPendingInstall(null);
+    setTrustUnsigned(false);
     if (rawText.trim().length === 0) {
       setErrors([t.packs.emptyJson]);
       return;
@@ -110,6 +116,16 @@ export function PackManagerDialog({
       setErrors(validation.errors.length > 0 ? validation.errors : [t.packs.installFailed]);
       return;
     }
+    const scan = scanSharedText(rawText);
+    if (!scan.item || scan.item.kind !== "plugin") {
+      const codes = t.community.errorCodes as unknown as Record<string, string>;
+      setErrors(
+        scan.result.errors.length > 0
+          ? scan.result.errors.map((error) => codes[error.code] ?? error.code)
+          : [t.packs.installFailed],
+      );
+      return;
+    }
     setVerifying(true);
     let signatureStatus: PluginSignatureStatus = "unsigned";
     try {
@@ -117,20 +133,15 @@ export function PackManagerDialog({
     } finally {
       setVerifying(false);
     }
-    if (signatureStatus === "invalid") {
-      setErrors([t.packs.signatureInvalid]);
+    if (signatureStatus === "invalid" || signatureStatus === "unsupported") {
+      setErrors([
+        signatureStatus === "invalid" ? t.packs.signatureInvalid : t.community.signatureUnsupported,
+      ]);
       return;
     }
-    const needsPrompt =
-      validation.plugin.permissions.length > 0 ||
-      signatureStatus === "unknown-key" ||
-      signatureStatus === "unsupported" ||
-      validation.plugin.format === PLUGIN_FORMAT_V2;
-    if (needsPrompt) {
-      setPendingInstall({ rawText, plugin: validation.plugin, signatureStatus });
-      return;
-    }
-    finishInstall(rawText);
+    // Permission disclosure and signature status are always shown before install.
+    setTrustUnsigned(false);
+    setPendingInstall({ rawText, plugin: validation.plugin, signatureStatus });
   }
 
   async function handleFile(file: File | undefined) {
@@ -378,18 +389,32 @@ export function PackManagerDialog({
                   {pendingInstall.plugin.format !== PLUGIN_FORMAT_V2 ? (
                     <p className="field-hint">{t.packs.deprecatedV1}</p>
                   ) : null}
+                  {pendingInstall.signatureStatus !== "valid" ? (
+                    <label className="toggle-row trust-unsigned-row">
+                      <input
+                        type="checkbox"
+                        checked={trustUnsigned}
+                        onChange={(event) => setTrustUnsigned(event.target.checked)}
+                      />
+                      <span>{t.community.trustUnsignedCheckbox}</span>
+                    </label>
+                  ) : null}
                   <div className="alert-actions">
                     <button
                       type="button"
                       className="secondary-button"
-                      onClick={() => setPendingInstall(null)}
+                      onClick={() => {
+                        setPendingInstall(null);
+                        setTrustUnsigned(false);
+                      }}
                     >
                       {t.packs.cancelInstall}
                     </button>
                     <button
                       type="button"
                       className="primary-button"
-                      onClick={() => finishInstall(pendingInstall.rawText)}
+                      disabled={pendingInstall.signatureStatus !== "valid" && !trustUnsigned}
+                      onClick={() => finishInstall(pendingInstall.rawText, pendingInstall)}
                     >
                       {t.packs.confirmInstall}
                     </button>

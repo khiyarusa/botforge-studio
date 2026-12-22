@@ -52,4 +52,8 @@
 | Color is the only way to tell block families apart | Color-safe WCAG-AA palette toggle plus unique symbols per family in toolbox and keyboard panel; tests cover contrast and symbols |
 | Community translations break keys/placeholders or introduce complex wording | Locale audit requires subset keys, non-empty strings and placeholder parity; plain-language audit/test caps sentence length and jargon |
 | Mixed RTL/LTR text corrupts names or dates | `<bdi>` isolation on user content, RTL tests and Arabic screenshot/axe coverage; explicit Jalali/Gregorian calendar formatting tests |
+| Malicious or tampered community package installs | Offline scanner blocks secrets/scripts/malware/obfuscation; ECDSA signature verification; invalid signatures always blocked; unsigned packages require explicit trust; tests cover silent-install prevention |
+| Spam reviews, review-bombing or abusive comments | 24h cooldown, 20-review cap, duplicate/unsafe rejection, 3 ratings/minute burst limit, moderation hide/block and runbook |
+| Stolen templates lose author credit or misuse licenses | Remix lineage metadata auto-attached from source, shown in cards/dialog/export, plain-language license picker EN/FA |
+| Showcase export leaks secrets or needs GitHub tokens | ZIP contains only template IR/safe metadata/README/LICENSE; no tokens requested; GitHub issue link uses public unauthenticated issue creation |
 

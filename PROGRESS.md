@@ -1086,3 +1086,27 @@
 - زبان‌های جامعه فعلاً ۸۶ رشته هسته را ترجمه می‌کنند و بقیه از انگلیسی می‌آیند (الگوی مشارکت مرحله‌به‌مرحله)؛ اضافه‌کردن زبان بیشتر فقط با فایل JSON و بدون تغییر کد ممکن است.
 - بوم کیبورد مسیر کامل جایگزین ماوس است؛ ناوبری SVG داخلی Blockly همچنان برای کاربران آشنا به آن در دسترس است و تغییر رفتار آن انجام نشد.
 
+## مرحله ۲۸ — اعتماد جامعه و بازار (بسط نسخه ۲)
+
+### کارهای انجام‌شده
+- **امضا/اسکن/اعتماد:** `TemplatePackage` با `signature`/`lineage` و `CommunityScanReport`؛ `canonicalTemplatePayload` و `verifyTemplateSignature` (ECDSA P-256، WebCrypto) با کلیدهای معتبر `botforge-sample`/`botforge-community` و فیکسچر `fixtures/community/signed-template.json` (کلید خصوصی کامیت نشد)؛ الگوهای `malware` و `obfuscated` در `community/model.ts`؛ `templatePermissions` و `LICENSE_OPTIONS`؛ `verifyPluginInstallPolicy` در `packs/registry.ts`؛ دیالوگ اعتماد در `CommunityView` و اجباری‌شدن چک‌باکس اعتماد برای بسته بدون امضا در `PackManagerDialog` و گالری؛ `PackManagerDialog` همیشه افشای مجوز/امضا را نشان می‌دهد؛ نصب/افزودن/انتشار/استفاده بی‌صدا ممکن نیست.
+- **نظر/امتیاز/گزارش/مدیریت:** `community/trust.ts` با اعتبارسنجی نظر (۴–۲۸۰ حرف، نام ۲–۴۰، رد لینک/سکرت/اسپم)، هم‌زمانی ۲۴ساعته، جلوگیری از تکرار، سقف ۲۰ نظر و ۱۰۰ گزارش باز، محدودیت ۳ امتیاز در دقیقه (`rateItemWithLimit`)؛ گزارش با دلیل/یادداشت و حذف تکراری‌ها؛ صف مدیریت با Dismiss/Hide/Block، پنهان‌کردن مورد و نظرهایش و ذخیره مسدودها؛ رابط کاربری نظرها/گزارش/صف مدیریت در `CommunityView`؛ سند `docs/moderation-runbook.md`.
+- **بازآفرینی/مجوز/نمایشگاه:** `lineageForSource` و نمایش اعتبار بازآفرینی در کارت/دیالوگ/پیش‌نمایش/خروجی؛ انتخاب مجوز با توضیح ساده EN/FA؛ `community/showcase.ts` با `featuredTemplates` چرخشی ماهانه و `buildGitHubShowcaseExport` (ZIP با `fflate` شامل ۴ فایل + لینک ایشوی آماده `community-showcase`) و دکمه «خروجی برای GitHub».
+- **تست/مستندات:** `community/trust.test.ts` (۹) و `community/trust-ui.test.tsx` (۶)؛ به‌روزرسانی `CommunityView.test.tsx` و `packs-ui.test.tsx`؛ axe روی ۱۷ صفحه (شامل گالری و دیالوگ اعتماد EN/FA)؛ ۴ اسکرین‌شات جدید EN/FA (۵۰ PNG)؛ `docs/36-community-marketplace-trust.md`، `docs/moderation-runbook.md`، به‌روزرسانی docs/08، docs/09، docs/12، docs/15، docs/18، docs/24، docs/27، docs/28، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-021/022)، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های TS ✅ — **۳۱۴ تست** (۳۰۲ استودیو در ۷۹ فایل + ۸ UI + ۴ blocks)؛ تست‌های Rust **۷۷** بدون تغییر؛ `cargo fmt --check` ✅.
+- `pnpm format:check` ✅ / `pnpm lint` ✅ (۰ خطا، ۱ هشدار react-refresh موجود) / `pnpm typecheck` ✅ / `pnpm build` ✅.
+- باندل ✅ — ۵ chunk؛ ورودی ۱۵۰٬۸۱۰ gzip؛ JS کل ۴۸۷٬۳۰۵ gzip؛ CSS ۲۲٬۶۶۱ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (زیر بودجه).
+- axe-core ✅ — ۱۷ صفحه، ۰ نقض serious/critical؛ `docs/bench/a11y-report.json`.
+- اسکرین‌شات‌ها ✅ — **۵۰ PNG** شامل ۴ تصویر جدید `en/fa-community` و `en/fa-community-trust` با بررسی RTL فارسی.
+- locale/plain-language ✅ — ۱۹۸۷ کلید EN/FA هم‌تراز، ۴ زبان جامعه × ۸۶ رشته، ۰ واژه ممنوع/۰ رشته >۳۰ کلمه/۰ اختلاف placeholder.
+- keyboard-only build ✅ (۳ بار)، restores drill ✅، repo audit ✅.
+
+### شاهد CI (commit `در انتظار`)
+- در انتظار commit و اجرای CI لینوکس + Windows build.
+
+### عمداً به مرحله بعد ماند
+- مدیریت و صف گزارش‌ها محلی است (آفلاین)؛ همگام‌سازی چندنگه‌دارنده/سرور مدیریت خارج از محدوده این مرحله است و `docs/moderation-runbook.md` مسیر انتقال به GitHub Issues را پوشش می‌دهد.
+- امضای قالب‌های محلی نیاز به کلید خصوصی ناشر دارد که در برنامه نیست؛ کلید عمومی `botforge-community` و فیکسچر امضاشده مسیر بررسی را اثبات می‌کنند و بقیه از مسیر اعتماد صریح استفاده می‌کنند.
+

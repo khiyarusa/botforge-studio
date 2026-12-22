@@ -63,3 +63,7 @@
 - Tests cover keyboard canvas helpers and UI (EN/FA), community locale validation/fallback, mixed-direction `<bdi>` rendering, Jalali/Gregorian formatting, colorblind palette contrast/symbols, settings controls and plain-language limits; workspace tab ARIA bug BL-018 and language button mismatch BL-019 fixed with regression evidence.
 - All stage 26 backup/restore/autosave and export conformance tests remain green (299 TS tests, 77 Rust tests).
 
+## Stage 28 — trust, reviews and showcase checks
+- New tests: `community/trust.test.ts` (signatures, malware/obfuscation scanner, permission derivation, lineage/licenses, plugin install policy, review/rating anti-spam, reports/moderation, GitHub showcase ZIP/URL) and `community/trust-ui.test.tsx` (trust dialogs, signed/unsigned flows, rate-limited reviews, moderation block, license/lineage/GitHub export, signed plugin install). `CommunityView.test.tsx` and `packs-ui.test.tsx` prove no silent unsigned install.
+- axe-core scans community gallery and trust dialog in EN/FA (17 screens total, 0 serious/critical); screenshot suite has 50 EN/FA images with RTL checks; budgets remain green.
+

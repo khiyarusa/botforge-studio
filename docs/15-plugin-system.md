@@ -91,3 +91,8 @@
 - فرمت جدید `botforge.plugin.v2` در کنار `botforge.plugin.v1` (با هشدار منسوخ‌شدن و سیاست حذف فقط در نسخه ۳٫۰) پذیرفته می‌شود: بلوک‌های سفارشی مقداری (`output` + یک عبارت هسته) و دستوری، پوسته‌های رنگی امن با بررسی کنتراست WCAG AA، بسته‌های آموزشی EN/FA برای نمایش در صفحه یادگیری، اجبار دسترسی `network` برای بلوک‌های شبکه‌ای، و امضای ECDSA P-256 با کلیدهای عمومی مورد اعتماد.
 - نصب افزونه‌های دارای دسترسی یا نسخه ۲ همیشه پنجره تأیید دسترسی و وضعیت امضا را نشان می‌دهد؛ امضای نامعتبر رد می‌شود و کلید ناشناس هشدار/تأیید می‌خواهد. نمونه کامل `fixtures/packs/example-plugin-v2.json` و سند کامل `docs/plugin-sdk-v2.md` است.
 - «خروجی‌دهنده» افزونه همچنان زبان‌مستقل است: ماکروها قبل از اعتبارسنجی/شبیه‌ساز/خروجی به بلوک‌های هسته باز می‌شوند و تست Rust خروجی نمونه گسترش‌یافته را در Python/TypeScript/Rust بررسی می‌کند؛ هیچ کد دلخواهی اجرا نمی‌شود.
+
+## Stage 28 — plugin install trust gate
+- `verifyPluginInstallPolicy` scans plugin JSON, validates the manifest and verifies the ECDSA P-256 signature; invalid signatures, unsupported checks and malware always block install. Unsigned/unknown-key plugins return `needsTrust` and the permission dialog requires the explicit trust checkbox before confirm is enabled.
+- PackManagerDialog now shows permission disclosure and signature status for every plugin; shared community plugins use the same trust dialog; tests cover unsigned v1, signed v2, tampered signature and malware.
+

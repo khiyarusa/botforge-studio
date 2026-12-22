@@ -121,6 +121,20 @@ try {
   await page.getByRole("button", { name: en.botProfiles.close }).last().click();
 
   await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }).click();
+  await page.getByRole("button", { name: en.templates.communityButton }).click();
+  await page.getByRole("heading", { name: en.community.title }).waitFor();
+  blocking += await scan(page, "en-community-trust", results);
+  await page
+    .getByRole("button", {
+      name: en.community.useTemplateLabel.replace("{{name}}", en.community.curatedWelcomeName),
+    })
+    .click();
+  await page.getByRole("dialog", { name: en.community.trustTitle }).waitFor();
+  blocking += await scan(page, "en-community-trust-dialog", results);
+  await page.getByRole("button", { name: en.community.trustCancel }).click();
+  await page.getByRole("button", { name: en.app.backHome }).click();
+
   await setSettings(page, { locale: "fa", blockPalette: "colorblind" });
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
   blocking += await scan(page, "fa-home-rtl", results);
@@ -129,6 +143,20 @@ try {
   await page.getByRole("dialog", { name: fa.advanced.title }).waitFor();
   blocking += await scan(page, "fa-accessibility-settings", results);
   await page.getByRole("button", { name: fa.advanced.close }).click();
+
+  await page.getByRole("button", { name: new RegExp(fa.cards.templatesTitle) }).click();
+  await page.getByRole("button", { name: fa.templates.communityButton }).click();
+  await page.getByRole("heading", { name: fa.community.title }).waitFor();
+  blocking += await scan(page, "fa-community-trust", results);
+  await page
+    .getByRole("button", {
+      name: fa.community.useTemplateLabel.replace("{{name}}", fa.community.curatedWelcomeName),
+    })
+    .click();
+  await page.getByRole("dialog", { name: fa.community.trustTitle }).waitFor();
+  blocking += await scan(page, "fa-community-trust-dialog", results);
+  await page.getByRole("button", { name: fa.community.trustCancel }).click();
+  await page.getByRole("button", { name: fa.app.backHome }).click();
 
   await setSettings(page, { locale: "ar" });
   await page.getByRole("heading", { name: ar.app.homeTitle }).waitFor();

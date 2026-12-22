@@ -1,9 +1,11 @@
 import {
+  DEFAULT_TRUSTED_PLUGIN_KEYS,
   PLUGIN_FORMAT,
   PLUGIN_FORMAT_V2,
   getBlockDefinition,
   validatePluginManifest,
   type PluginManifest,
+  type PluginSignatureStatus,
 } from "@botforge/blocks";
 
 import { IrError, migrateIrObject } from "../ir/migrate";
@@ -13,6 +15,12 @@ import { validateIr } from "../ir/validate";
 export const TEMPLATE_SHARE_FORMAT = "botforge.template.v1";
 export const COMMUNITY_ITEMS_KEY = "botforge.community.items.v1";
 export const COMMUNITY_RATINGS_KEY = "botforge.community.ratings.v1";
+export const COMMUNITY_REVIEWS_KEY = "botforge.community.reviews.v1";
+export const COMMUNITY_MODERATION_KEY = "botforge.community.moderation.v1";
+export const COMMUNITY_TRUSTED_UNSIGNED_KEY = "botforge.community.trusted-unsigned.v1";
+export const COMMUNITY_RATE_LIMIT_KEY = "botforge.community.rate-limit.v1";
+export const COMMUNITY_BLOCKED_KEY = "botforge.community.blocked.v1";
+export const COMMUNITY_SCANNER_VERSION = "2.0";
 export const MAX_SHARE_BYTES = 400_000;
 export const MAX_SHARE_BLOCKS = 500;
 
@@ -26,9 +34,13 @@ export type CommunityScanErrorCode =
   | "secret"
   | "unsafe-script"
   | "unsafe-url"
+  | "malware"
+  | "obfuscated"
+  | "invalid-signature"
   | "dangerous-block"
   | "unknown-field"
-  | "plugin-invalid";
+  | "plugin-invalid"
+  | "unsigned-untrusted";
 
 export interface CommunityScanError {
   code: CommunityScanErrorCode;
@@ -41,6 +53,27 @@ export interface CommunityScanResult {
   warnings: CommunityScanError[];
 }
 
+export interface TemplateSignature {
+  algorithm: "ECDSA-P256-SHA256";
+  keyId: string;
+  value: string;
+}
+
+export interface TemplateLineage {
+  parentId: string;
+  parentName: string;
+  parentAuthor: string;
+  parentVersion: string;
+  parentLicense: string;
+}
+
+export interface CommunityScanReport {
+  scannerVersion: string;
+  scannedAt: string;
+  verdict: "clean" | "blocked";
+  findings: CommunityScanError[];
+}
+
 export interface TemplateShareMeta {
   id: string;
   name: string;
@@ -49,6 +82,8 @@ export interface TemplateShareMeta {
   version: string;
   license: string;
   tags: string[];
+  lineage?: TemplateLineage;
+  signature?: TemplateSignature;
 }
 
 export interface TemplatePackage extends TemplateShareMeta {
@@ -56,13 +91,29 @@ export interface TemplatePackage extends TemplateShareMeta {
   ir: ProjectIr;
 }
 
+export type TemplatePermission =
+  "messages" | "network" | "payments" | "storage" | "admin" | "ai" | "automation";
+
 export type SharedItem =
   | { kind: "template"; package: TemplatePackage }
   | { kind: "plugin"; plugin: PluginManifest; raw: string };
 
 export type StoredCommunityItem =
-  | { kind: "template"; package: TemplatePackage; storedAt: string }
-  | { kind: "plugin"; plugin: PluginManifest; raw: string; storedAt: string };
+  | {
+      kind: "template";
+      package: TemplatePackage;
+      storedAt: string;
+      scan?: CommunityScanReport;
+      trustedUnsigned?: string;
+    }
+  | {
+      kind: "plugin";
+      plugin: PluginManifest;
+      raw: string;
+      storedAt: string;
+      scan?: CommunityScanReport;
+      trustedUnsigned?: string;
+    };
 
 export interface ItemRating {
   total: number;
@@ -94,6 +145,27 @@ const SCRIPT_PATTERNS: readonly RegExp[] = [
 
 const UNSAFE_URL_PATTERNS: readonly RegExp[] = [/https?:\/\/[^/\s:@]+:[^/\s@]+@/i, /file:\/\//i];
 
+const MALWARE_PATTERNS: readonly RegExp[] = [
+  /\bpowershell(?:\.exe)?\b[^\n]{0,80}-(?:enc|encodedcommand)\b/i,
+  /\bcmd(?:\.exe)?\s+\/c\s+/i,
+  /\brm\s+-rf\s+\//i,
+  /\b(?:curl|wget)\b[^\n|]{0,160}\|\s*(?:sh|bash|powershell|cmd)\b/i,
+  /\bchild_process\b/i,
+  /\bos\.system\s*\(/i,
+  /\bsubprocess\.(?:Popen|run|call)\s*\(/i,
+  /\b(?:eval|exec)\s*\(\s*(?:atob|base64|decode)\b/i,
+  /\bInvoke-Expression\b/i,
+  /\bmimikatz\b/i,
+  /\b(?:nc|netcat)\s+-e\b/i,
+  /\bbase64\s+-d\s*\|\s*(?:sh|bash)\b/i,
+];
+
+const OBFUSCATION_PATTERNS: readonly RegExp[] = [
+  /(?:\\x[0-9a-fA-F]{2}){6,}/,
+  /(?:%[0-9a-fA-F]{2}){12,}/,
+  /[A-Za-z0-9+/]{200,}={0,2}/,
+];
+
 const TEMPLATE_KEYS = new Set([
   "format",
   "id",
@@ -104,6 +176,8 @@ const TEMPLATE_KEYS = new Set([
   "license",
   "tags",
   "ir",
+  "lineage",
+  "signature",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -148,6 +222,18 @@ function scanTextForSafety(value: unknown, errors: CommunityScanError[]): void {
       break;
     }
   }
+  for (const text of strings) {
+    if (MALWARE_PATTERNS.some((pattern) => pattern.test(text))) {
+      errors.push({ code: "malware" });
+      break;
+    }
+  }
+  for (const text of strings) {
+    if (OBFUSCATION_PATTERNS.some((pattern) => pattern.test(text))) {
+      errors.push({ code: "obfuscated" });
+      break;
+    }
+  }
 }
 
 function validateMeta(
@@ -184,7 +270,61 @@ function validateMeta(
       errors.push({ code: "invalid-fields", detail: "tags" });
     }
   }
-  return { id, name, description, author, version, license, tags };
+  let lineage: TemplateLineage | undefined;
+  if (raw.lineage !== undefined) {
+    if (!isRecord(raw.lineage)) {
+      errors.push({ code: "invalid-fields", detail: "lineage" });
+    } else {
+      const field = (key: string, min: number, max: number): string => {
+        const value = raw.lineage as Record<string, unknown>;
+        if (
+          typeof value[key] !== "string" ||
+          String(value[key]).trim().length < min ||
+          String(value[key]).trim().length > max
+        ) {
+          errors.push({ code: "invalid-fields", detail: `lineage.${key}` });
+          return "";
+        }
+        return String(value[key]).trim();
+      };
+      lineage = {
+        parentId: field("parentId", 2, 90),
+        parentName: field("parentName", 2, 90),
+        parentAuthor: field("parentAuthor", 2, 90),
+        parentVersion: field("parentVersion", 1, 24),
+        parentLicense: field("parentLicense", 2, 40),
+      };
+    }
+  }
+  let signature: TemplateSignature | undefined;
+  if (raw.signature !== undefined) {
+    if (!isRecord(raw.signature)) {
+      errors.push({ code: "invalid-signature" });
+    } else if (raw.signature.algorithm !== "ECDSA-P256-SHA256") {
+      errors.push({ code: "invalid-signature" });
+    } else {
+      const keyId = typeof raw.signature.keyId === "string" ? raw.signature.keyId : "";
+      const value = typeof raw.signature.value === "string" ? raw.signature.value : "";
+      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(keyId)) {
+        errors.push({ code: "invalid-signature" });
+      } else if (!/^[A-Za-z0-9+/=]{40,400}$/.test(value)) {
+        errors.push({ code: "invalid-signature" });
+      } else {
+        signature = { algorithm: "ECDSA-P256-SHA256", keyId, value };
+      }
+    }
+  }
+  return {
+    id,
+    name,
+    description,
+    author,
+    version,
+    license,
+    tags,
+    ...(lineage ? { lineage } : {}),
+    ...(signature ? { signature } : {}),
+  };
 }
 
 export function validateTemplatePackage(raw: unknown): {
@@ -321,6 +461,21 @@ export function scanSharedText(rawText: string): {
   };
 }
 
+function normalizeScanReport(raw: Record<string, unknown>): CommunityScanReport {
+  const findings = Array.isArray(raw.findings)
+    ? raw.findings.filter(
+        (item): item is CommunityScanError => isRecord(item) && typeof item.code === "string",
+      )
+    : [];
+  return {
+    scannerVersion:
+      typeof raw.scannerVersion === "string" ? raw.scannerVersion : COMMUNITY_SCANNER_VERSION,
+    scannedAt: typeof raw.scannedAt === "string" ? raw.scannedAt : "",
+    verdict: raw.verdict === "blocked" ? "blocked" : "clean",
+    findings,
+  };
+}
+
 export function loadCommunityItems(): StoredCommunityItem[] {
   try {
     if (typeof window === "undefined") {
@@ -346,6 +501,10 @@ export function loadCommunityItems(): StoredCommunityItem[] {
             kind: "template",
             package: validated.package,
             storedAt: candidate.storedAt,
+            ...(isRecord(candidate.scan) ? { scan: normalizeScanReport(candidate.scan) } : {}),
+            ...(typeof candidate.trustedUnsigned === "string"
+              ? { trustedUnsigned: candidate.trustedUnsigned }
+              : {}),
           });
         }
       } else if (candidate.kind === "plugin") {
@@ -357,6 +516,10 @@ export function loadCommunityItems(): StoredCommunityItem[] {
             raw:
               typeof candidate.raw === "string" ? candidate.raw : JSON.stringify(validated.plugin),
             storedAt: candidate.storedAt,
+            ...(isRecord(candidate.scan) ? { scan: normalizeScanReport(candidate.scan) } : {}),
+            ...(typeof candidate.trustedUnsigned === "string"
+              ? { trustedUnsigned: candidate.trustedUnsigned }
+              : {}),
           });
         }
       }
@@ -468,3 +631,107 @@ export function slugId(name: string): string {
     .slice(0, 40);
   return `${slug || "community"}-${Date.now().toString(36)}`;
 }
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableJson(item)).join(",")}]`;
+  }
+  if (isRecord(value)) {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+export function canonicalTemplatePayload(pkg: unknown): string {
+  if (!isRecord(pkg)) {
+    return stableJson(pkg);
+  }
+  const unsigned: Record<string, unknown> = { ...pkg };
+  delete unsigned.signature;
+  return stableJson(unsigned);
+}
+
+function decodeSignatureBase64(value: string): Uint8Array | null {
+  try {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyTemplateSignature(
+  pkg: TemplatePackage,
+  trustedKeys: Record<string, JsonWebKey> = DEFAULT_TRUSTED_PLUGIN_KEYS,
+): Promise<PluginSignatureStatus> {
+  if (!pkg.signature) {
+    return "unsigned";
+  }
+  const subtle = typeof globalThis !== "undefined" ? globalThis.crypto?.subtle : undefined;
+  if (!subtle) {
+    return "unsupported";
+  }
+  const jwk = trustedKeys[pkg.signature.keyId];
+  if (!jwk) {
+    return "unknown-key";
+  }
+  const signatureBytes = decodeSignatureBase64(pkg.signature.value);
+  if (!signatureBytes) {
+    return "invalid";
+  }
+  try {
+    const key = await subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, [
+      "verify",
+    ]);
+    const payload = new TextEncoder().encode(canonicalTemplatePayload(pkg));
+    const valid = await subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      key,
+      signatureBytes,
+      payload,
+    );
+    return valid ? "valid" : "invalid";
+  } catch {
+    return "invalid";
+  }
+}
+
+export function templatePermissions(ir: ProjectIr): TemplatePermission[] {
+  const permissions = new Set<TemplatePermission>(["messages"]);
+  for (const block of ir.blocks) {
+    const definition = getBlockDefinition(block.type);
+    const category = definition?.category as string | undefined;
+    if (category === "shop-payments") permissions.add("payments");
+    if (category === "database") permissions.add("storage");
+    if (category === "internet-api") permissions.add("network");
+    if (category === "ai") permissions.add("ai");
+    if (category === "automation" || category === "scheduling") permissions.add("automation");
+    if (category === "admin-stats" || definition?.dangerous) permissions.add("admin");
+    if (category === "discord") permissions.add("messages");
+  }
+  return [...permissions].sort();
+}
+
+export function createScanReport(
+  result: CommunityScanResult,
+  scannedAt = new Date().toISOString(),
+): CommunityScanReport {
+  return {
+    scannerVersion: COMMUNITY_SCANNER_VERSION,
+    scannedAt,
+    verdict: result.ok ? "clean" : "blocked",
+    findings: [...result.errors, ...result.warnings],
+  };
+}
+
+export const LICENSE_OPTIONS = [
+  { id: "MIT OR Apache-2.0", labelKey: "licenseMitApache", summaryKey: "licenseMitApacheSummary" },
+  { id: "MIT", labelKey: "licenseMit", summaryKey: "licenseMitSummary" },
+  { id: "Apache-2.0", labelKey: "licenseApache", summaryKey: "licenseApacheSummary" },
+  { id: "CC-BY-4.0", labelKey: "licenseCcBy", summaryKey: "licenseCcBySummary" },
+] as const;

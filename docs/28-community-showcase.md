@@ -25,3 +25,9 @@
 ## English
 
 The community gallery highlights projects built with BotForge and runs a playful monthly challenge (currently: build a 2D coin collector with the `game2d` pack). Share templates from **Community gallery → Share your template**; the security scanner blocks secrets, scripts, private URLs, dangerous blocks and oversized/invalid IR before anything is added. Showcase entries contain only safe templates and public descriptions — never private chats or tokens.
+
+## Stage 28 — featured spotlight, lineage, licenses and GitHub export
+- Featured bots spotlight rotates monthly (`featuredTemplates`) with a monthly-challenge pick badge; the challenge card remains in the showcase section.
+- Remixes keep lineage credit (`lineageForSource`) and a plain-language license picker (MIT OR Apache-2.0, MIT, Apache-2.0, CC BY 4.0) with EN/FA summaries.
+- **Export to GitHub** builds a safe ZIP (`fflate`) with `template.json`, `README.md`, `LICENSE.txt`, `submission.json` (`botforge.showcase.v1`) and opens a prefilled `issues/new` link labeled `community-showcase`; never asks for or stores a GitHub token.
+

@@ -76,6 +76,17 @@ try {
   await page.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }).click();
   await page.getByRole("heading", { name: en.templates.title }).waitFor();
   results.push(await capture(page, "en-templates"));
+  await page.getByRole("button", { name: en.templates.communityButton }).click();
+  await page.getByRole("heading", { name: en.community.title }).waitFor();
+  results.push(await capture(page, "en-community"));
+  await page
+    .getByRole("button", {
+      name: en.community.useTemplateLabel.replace("{{name}}", en.community.curatedWelcomeName),
+    })
+    .click();
+  await page.getByRole("dialog", { name: en.community.trustTitle }).waitFor();
+  results.push(await capture(page, "en-community-trust"));
+  await page.getByRole("button", { name: en.community.trustCancel }).click();
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
 
@@ -199,6 +210,19 @@ try {
   await page.getByRole("button", { name: new RegExp(fa.cards.templatesTitle) }).click();
   await page.getByRole("heading", { name: fa.templates.title }).waitFor();
   results.push(await capture(page, "fa-templates"));
+  await page.getByRole("button", { name: fa.templates.communityButton }).click();
+  await page.getByRole("heading", { name: fa.community.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-community"));
+  await page
+    .getByRole("button", {
+      name: fa.community.useTemplateLabel.replace("{{name}}", fa.community.curatedWelcomeName),
+    })
+    .click();
+  await page.getByRole("dialog", { name: fa.community.trustTitle }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-community-trust"));
+  await page.getByRole("button", { name: fa.community.trustCancel }).click();
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
 

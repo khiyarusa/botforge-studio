@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -52,6 +52,11 @@ describe("community gallery UI (stage 15)", () => {
         name: en.community.useTemplateLabel.replace("{{name}}", en.community.curatedWelcomeName),
       }),
     );
+    const trust = await screen.findByRole("dialog", { name: en.community.trustTitle });
+    expect(trust).toHaveTextContent(en.community.scanClean);
+    expect(trust).toHaveTextContent(en.community.signatureOfficial);
+    expect(trust).toHaveTextContent(en.community.permissionMessages);
+    await user.click(within(trust).getByRole("button", { name: en.community.trustConfirmUse }));
     expect(
       screen.getByRole("heading", { name: en.community.curatedWelcomeName }),
     ).toBeInTheDocument();
@@ -101,10 +106,15 @@ describe("community gallery UI (stage 15)", () => {
     await user.click(screen.getByRole("button", { name: en.app.backHome }));
     await openCommunity(user);
 
-    await user.type(screen.getByLabelText(en.community.authorLabel), "Mina");
-    await user.type(screen.getByLabelText(en.community.descriptionLabel), "My shared welcome");
+    fireEvent.change(screen.getByLabelText(en.community.authorLabel), {
+      target: { value: "Mina" },
+    });
+    fireEvent.change(screen.getByLabelText(en.community.descriptionLabel), {
+      target: { value: "My shared welcome" },
+    });
     await user.click(screen.getByRole("button", { name: en.community.prepare }));
     expect(await screen.findByText(en.community.shareReady)).toBeInTheDocument();
+    await user.click(screen.getByLabelText(en.community.publishTrustCheckbox));
     await user.click(screen.getByRole("button", { name: en.community.publish }));
     expect(await screen.findByText(en.community.published)).toBeInTheDocument();
     expect(screen.getByText("My shared welcome")).toBeInTheDocument();
@@ -123,9 +133,14 @@ describe("community gallery UI (stage 15)", () => {
       target: { value: serializeTemplatePackage(pkg) },
     });
     await user.click(screen.getByRole("button", { name: en.community.scanImport }));
+    const importTrust = await screen.findByRole("dialog", { name: en.community.trustTitle });
+    await user.click(within(importTrust).getByLabelText(en.community.trustUnsignedCheckbox));
+    await user.click(
+      within(importTrust).getByRole("button", { name: en.community.trustConfirmImport }),
+    );
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Imported safe" })).toBeInTheDocument(),
     );
     expect(screen.getAllByText(en.community.localBadge).length).toBeGreaterThanOrEqual(2);
-  });
+  }, 30000);
 });

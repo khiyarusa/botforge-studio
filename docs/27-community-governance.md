@@ -42,3 +42,9 @@
 ## English summary
 
 The project is MIT OR Apache-2.0 open source. Contributors never need owner secrets: templates are shared from the gallery through a local security scanner (format, IR validity, secrets, scripts, private URLs, dangerous blocks, size), plugins are declarative macros validated in `@botforge/blocks`, and releases use repository-scoped CI tokens. Maintainer roles rotate; roadmap and decisions are public in docs/10-roadmap.md and DECISIONS.md; translations, docs, good-first issues and monthly challenges keep the community able to continue without a single owner.
+
+## Stage 28 — scanned, signed and moderated sharing
+- Every shared template/plugin is scanned for secrets, scripts, unsafe URLs, dangerous blocks, malware commands and obfuscated payloads; scanner version/verdict/findings are stored with local items (`CommunityScanReport`). Optional ECDSA P-256 signatures are verified against trusted keys (`botforge-sample`, `botforge-community`).
+- Unsigned packages cannot be imported, published, installed or used silently: a trust dialog shows scan result, signature status, derived permissions (`templatePermissions`) and requires an explicit checkbox. Lineage and license are included in shared metadata.
+- Reviews/ratings have anti-spam limits (24h cooldown, duplicate/unsafe rejection, 20 reviews/item, 3 ratings/minute); reports feed a local moderation queue with Dismiss/Hide/Block. See `docs/moderation-runbook.md`.
+

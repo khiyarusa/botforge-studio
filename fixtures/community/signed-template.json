@@ -1,0 +1,92 @@
+{
+  "format": "botforge.template.v1",
+  "id": "signed-welcome",
+  "name": "Signed welcome starter",
+  "description": "A scanned and signed bilingual welcome bot with clear buttons.",
+  "author": "BotForge community",
+  "version": "1.0.0",
+  "license": "MIT OR Apache-2.0",
+  "tags": ["signed", "welcome"],
+  "ir": {
+    "irVersion": 1,
+    "projectId": "template-welcome",
+    "name": "Welcome bot",
+    "blocks": [
+      {
+        "id": "evt-start",
+        "type": "event_command",
+        "fields": {
+          "command": "/start"
+        },
+        "next": "send-menu"
+      },
+      {
+        "id": "send-menu",
+        "type": "send_buttons",
+        "fields": {
+          "button1": "About",
+          "button2": "Help"
+        },
+        "inputs": {
+          "text": "txt-menu"
+        }
+      },
+      {
+        "id": "txt-menu",
+        "type": "text_literal",
+        "fields": {
+          "value": "Welcome! Pick an option."
+        }
+      },
+      {
+        "id": "evt-about",
+        "type": "event_button",
+        "fields": {
+          "payload": "About"
+        },
+        "next": "send-about"
+      },
+      {
+        "id": "send-about",
+        "type": "send_message",
+        "inputs": {
+          "text": "txt-about"
+        }
+      },
+      {
+        "id": "txt-about",
+        "type": "text_literal",
+        "fields": {
+          "value": "This bot is built with blocks in BotForge Studio."
+        }
+      },
+      {
+        "id": "evt-help",
+        "type": "event_button",
+        "fields": {
+          "payload": "Help"
+        },
+        "next": "send-help"
+      },
+      {
+        "id": "send-help",
+        "type": "send_message",
+        "inputs": {
+          "text": "txt-help"
+        }
+      },
+      {
+        "id": "txt-help",
+        "type": "text_literal",
+        "fields": {
+          "value": "Ask a group admin for help."
+        }
+      }
+    ]
+  },
+  "signature": {
+    "algorithm": "ECDSA-P256-SHA256",
+    "keyId": "botforge-community",
+    "value": "3Kxu60Al2aZRY7Oz4+p0qAztjf/mztKfedO0ODeDLKI6TTnvpykymmfM8KX9n4oJ1R/Nx+mhJ3GBXo63ZxXPKQ=="
+  }
+}

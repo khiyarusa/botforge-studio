@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T21:53:23.669Z",
+  "generatedAt": "2026-12-22T00:27:16.829Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -12,6 +12,14 @@
     {
       "name": "en-templates",
       "bytes": 527857
+    },
+    {
+      "name": "en-community",
+      "bytes": 576999
+    },
+    {
+      "name": "en-community-trust",
+      "bytes": 688604
     },
     {
       "name": "en-learn",
@@ -31,7 +39,7 @@
     },
     {
       "name": "en-quest",
-      "bytes": 379807
+      "bytes": 379578
     },
     {
       "name": "en-advanced",
@@ -39,15 +47,15 @@
     },
     {
       "name": "en-accessibility-settings",
-      "bytes": 186922
+      "bytes": 186953
     },
     {
       "name": "en-onboarding",
-      "bytes": 334580
+      "bytes": 334524
     },
     {
       "name": "en-editor",
-      "bytes": 280055
+      "bytes": 279985
     },
     {
       "name": "en-keyboard-canvas",
@@ -63,7 +71,7 @@
     },
     {
       "name": "en-validation-tools",
-      "bytes": 276731
+      "bytes": 276857
     },
     {
       "name": "en-time-travel",
@@ -79,7 +87,7 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 277210
+      "bytes": 277433
     },
     {
       "name": "en-backup-center",
@@ -96,6 +104,14 @@
     {
       "name": "fa-templates",
       "bytes": 542218
+    },
+    {
+      "name": "fa-community",
+      "bytes": 587112
+    },
+    {
+      "name": "fa-community-trust",
+      "bytes": 673595
     },
     {
       "name": "fa-learn",
@@ -119,7 +135,7 @@
     },
     {
       "name": "fa-accessibility-settings",
-      "bytes": 184141
+      "bytes": 183665
     },
     {
       "name": "fa-quest",
@@ -163,7 +179,7 @@
     },
     {
       "name": "fa-analytics-dashboard",
-      "bytes": 277831
+      "bytes": 278096
     },
     {
       "name": "fa-backup-center",
@@ -175,11 +191,11 @@
     },
     {
       "name": "es-home",
-      "bytes": 286224
+      "bytes": 284669
     },
     {
       "name": "de-home",
-      "bytes": 284658
+      "bytes": 286443
     },
     {
       "name": "tr-home",

@@ -60,3 +60,7 @@
 - CI (Linux) now runs locale audit, plain-language audit, keyboard-only build, axe-core a11y scan and 46-screenshot suite (EN/FA/AR/ES/DE); artifacts include `a11y-report.json` and `keyboard-build-report.json`.
 - Frontend budgets stay green after adding the keyboard panel and six-locale bundle: 5 chunks, entry 138,700 B gzip, total JS 472,023 B gzip, CSS 22,505 B gzip, largest raw 829,304 B.
 
+## Stage 28 — community trust budgets and CI
+- Frontend stays within budgets after trust dialogs/reviews/moderation: 5 chunks, entry 150,810 B gzip, total JS 487,305 B gzip, CSS 22,661 B gzip, largest raw 829,304 B.
+- CI Linux runs the expanded 314-test TS suite, 17-screen axe scan (community included), 50-screenshot suite and keyboard-only build; Windows build/install stays green.
+

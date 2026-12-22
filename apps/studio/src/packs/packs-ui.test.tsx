@@ -33,6 +33,14 @@ describe("pack manager UI (stage 14)", () => {
       (within(packs).getByLabelText(en.packs.installLabel) as HTMLTextAreaElement).value,
     ).toContain("botforge.plugin.v1");
     await user.click(within(packs).getByRole("button", { name: en.packs.install }));
+    expect(
+      await within(packs).findByRole("group", { name: en.packs.permissionPromptTitle }),
+    ).toBeInTheDocument();
+    const confirm = within(packs).getByRole("button", { name: en.packs.confirmInstall });
+    expect(confirm).toBeDisabled();
+    await user.click(within(packs).getByLabelText(en.community.trustUnsignedCheckbox));
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
     expect(await within(packs).findByText("Warm welcome pack")).toBeInTheDocument();
     const stored = JSON.parse(window.localStorage.getItem(PLUGINS_STORAGE_KEY) ?? "[]") as Array<{
       id: string;

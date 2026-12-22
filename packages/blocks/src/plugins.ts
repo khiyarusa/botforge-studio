@@ -995,6 +995,14 @@ export const DEFAULT_TRUSTED_PLUGIN_KEYS: Record<string, JsonWebKey> = {
     key_ops: ["verify"],
     ext: true,
   },
+  "botforge-community": {
+    kty: "EC",
+    crv: "P-256",
+    x: "J_qHfwiUDBW3ExoDSWWNvnu9Vg1S8Pzkzg1EQ0w-1_o",
+    y: "ODOpb4V62cpNGUXYd3mwQjbCNYRJN6o_BTnIYlGhPy4",
+    key_ops: ["verify"],
+    ext: true,
+  },
 };
 
 function decodeBase64(value: string): Uint8Array | null {
