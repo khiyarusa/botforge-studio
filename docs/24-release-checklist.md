@@ -50,3 +50,4 @@
 - [ ] **Mini Apps pro (v3 stage 33):** themes/device previews, initData auth validation tests, offline cache helpers, idempotent in-app Telegram payments, EN/FA dialog + axe/screenshots; CI green.
 - [ ] **Channels & groups pro (v3 stage 34):** anti-spam/captcha/scheduled posts/quiz-poll/stats tests; EN/FA Channel ops dialog; stage34 channel fixture in capability matrix; axe 21 screens and screenshots; CI green.
 - [ ] **Multi-bot empire (v3 stage 35):** fleet roles/permissions, env-only bot profiles, cross-bot event routing, white-label validation, EN/FA Fleet dialog, axe/screenshots; CI green.
+- [ ] **Live Ops (v3 stage 36):** deploy/zero-downtime/rollback plans, health/alert evaluation, redacted log filtering and backup/restore plan tests green; docs updated; CI green.

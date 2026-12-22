@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **مرحله ۳۶ — عملیات زنده (بسط نسخه ۳):**
+  - **ماژول Live Ops:** `ops/live.ts` با `validateDeployTarget`/`deployPlan` (VPS/Docker/serverless با مراحل برگشت‌پذیر)، `zeroDowntimePlan` (حداقل نیمی از replicaها سالم + دستور rollback)، `evaluateHealth` وزن‌دار، `evaluateAlerts` برای errorRate/latency/queue/disk، `redactLogLine`/`filterLogs` با حذف توکن/Bearer و سقف ۵۰۰، و `backupAndRollbackPlan` (پشتیبان رمزگذاری‌شده/تمرین بازیابی/برگشت با حفظ داده).
+  - **تست/مستندات:** `ops/live.test.ts` (۴ تست)؛ `docs/43-live-ops.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بدون UI/لوکیل جدید (۶۲ اسکرین‌شات و ۲۲ صفحه axe و بودجه بدون تغییر).
 - **مرحله ۳۵ — امپراتوری چند ربات (بسط نسخه ۳):**
   - **ناوگان/نقش‌ها/رویداد/برند:** `fleet/model.ts` با ناوگان تا ۲۰ ربات (بدون توکن، فقط نام env/دیتابیس مشترک)، نقش‌های owner/admin/builder/viewer و `roleCan`، رویدادهای cross-bot با اعتبارسنجی/حذف تکراری/مسیریابی فقط ربات‌های فعال و برش payload ۴۰۰۰ بایتی، white-label با اعتبارسنجی hex/https و CSS امن، ذخیره `botforge.fleet.v1`.
   - **UI/تست/مستندات:** `FleetDialog.tsx` از نوار ابزار با نقش/دسترسی‌ها، افزودن/حذف ربات، مسیر رویداد و تست payload، برند سفید EN/FA؛ `fleet/model.test.ts` (۴) و `Stage35Fleet.test.tsx` (۲)؛ axe روی ۲۲ صفحه ۰ blocking؛ ۶۲ اسکرین‌شات (`en/fa-fleet`)؛ `docs/42-multi-bot-fleet.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بودجه ۱۶۴٬۶۲۹/۵۰۸٬۱۳۴/۲۲٬۸۷۰ (زیر سقف ۵۱۲٬۰۰۰).
