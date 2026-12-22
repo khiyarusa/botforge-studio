@@ -48,7 +48,7 @@ trust. The toolbox now has **122 blocks**.
 
 ### Download and install
 
-1. Download `BotForge Studio_2.0.0_x64-setup.exe` and `SHA256SUMS.txt` from
+1. Download `BotForge Studio_2.0.0_x64-setup.exe` (GitHub asset name `BotForge.Studio_2.0.0_x64-setup.exe`) and `SHA256SUMS.txt` from
    [GitHub Releases](https://github.com/khiyarusa/botforge-studio/releases/tag/v2.0.0)
    (or the download page `site/index.html`).
 2. Run the NSIS installer as a normal user (no Administrator needed);
@@ -141,7 +141,7 @@ BotForge Studio ۲٫۰ بسط نسخه ۲ است: همه امکانات ۱٫۰ �
 
 ### دانلود و نصب
 
-۱. فایل `BotForge Studio_2.0.0_x64-setup.exe` و `SHA256SUMS.txt` را از
+۱. فایل `BotForge Studio_2.0.0_x64-setup.exe` (نام دارایی در GitHub: `BotForge.Studio_2.0.0_x64-setup.exe`) و `SHA256SUMS.txt` را از
 [GitHub Releases](https://github.com/khiyarusa/botforge-studio/releases/tag/v2.0.0)
 (یا صفحه دانلود `site/index.html`) بگیر.
 ۲. نصب‌کننده NSIS را به‌عنوان کاربر عادی اجرا کن (بدون Administrator)؛

@@ -346,3 +346,7 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 | Windows | رانر تمیز `windows-latest`: بیلد NSIS ۲٫۰٫۰، نصب بی‌صدا در پوشه خالی، پیدا شدن exe و smoke خوش‌آمدگویی/خروجی؛ artifact `release-2.0-windows-smoke` |
 | GitHub Release | تگ `v2.0.0` → Release **BotForge Studio 2.0.0** با نصب‌کننده، exe، SHA256SUMS (دو فایل)، یادداشت‌ها، راهنمای مهاجرت، demo.gif و ۶ اسکرین‌شات |
 
+### شاهد انتشار ۲٫۰٫۰
+- تگ `v2.0.0` روی commit `db3bf21`؛ CI لینوکس run `50944773931` ✅؛ Windows build run `50944773965` ✅؛ Release workflow run `50946151545` ✅.
+- GitHub Release: https://github.com/khiyarusa/botforge-studio/releases/tag/v2.0.0 — ۱۲ دارایی شامل نصب‌کننده ۵٬۰۲۷٬۳۹۷ بایتی (SHA-256 `826f64ba99245974a134af91f0d6846e384a1103a55bd24241a08a080d851c3c`)، exe ۹٬۴۲۰٬۲۸۸ بایتی (SHA-256 `1088941c0dd1ba8aa6343ca3947f8d3068462fc2c332d608101b0da67a498568`)، `SHA256SUMS.txt`، یادداشت‌ها، راهنمای مهاجرت، `demo.gif` و ۶ اسکرین‌شات؛ checksum دانلودشده مطابق بود.
+

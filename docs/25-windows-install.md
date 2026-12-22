@@ -2,7 +2,7 @@
 
 ## دانلود و نصب در چند دقیقه
 
-1. از صفحه دانلود [site/index.html](../site/index.html) یا بخش Releases مخزن، فایل نصب NSIS با نام `BotForge Studio_2.0.0_x64-setup.exe` (و فایل `SHA256SUMS.txt`) را بگیر.
+1. از صفحه دانلود [site/index.html](../site/index.html) یا بخش Releases مخزن، فایل نصب NSIS با نام `BotForge Studio_2.0.0_x64-setup.exe` (در صفحه GitHub به‌شکل `BotForge.Studio_2.0.0_x64-setup.exe` نمایش داده می‌شود) و فایل `SHA256SUMS.txt` را بگیر.
 2. روی فایل نصب دوبار کلیک کن. نصب‌کننده NSIS برای کاربر فعلی (`currentUser`) نصب می‌کند و به دسترسی Administrator نیاز ندارد؛ زبان English یا Farsi را می‌توانی انتخاب کنی.
 3. اگر WebView2 روی سیستم نباشد، نصب‌کننده bootstrapper آن را به‌صورت خودکار و بی‌صدا نصب می‌کند؛ فقط اتصال اینترنت لازم است. (برای نصب کامل آفلاین می‌توان در آینده `offlineInstaller` را انتخاب کرد که حجم نصب‌کننده را حدود ۱۲۷ مگابایت بیشتر می‌کند.)
 4. بعد از Finish، BotForge Studio از Start menu یا میان‌بر دسکتاپ باز می‌شود. هیچ Python، Node یا Rust برای استفاده از استودیو لازم نیست؛ فقط برای اجرای خروجی‌های خودت به آن‌ها نیاز داری.
