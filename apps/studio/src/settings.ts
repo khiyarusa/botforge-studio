@@ -2,6 +2,7 @@ import type { Locale } from "./i18n";
 import type { CalendarMode } from "./format";
 
 export type BlockPalette = "default" | "colorblind";
+export type UpdateChannel = "stable" | "beta";
 
 export type Theme = "light" | "dark";
 export type TextSize = "normal" | "large" | "xlarge";
@@ -17,6 +18,7 @@ export interface AppSettings {
   persianNumerals: boolean;
   calendar: CalendarMode;
   blockPalette: BlockPalette;
+  updateChannel: UpdateChannel;
   font: FontChoice;
   showEditorTools: boolean;
   gentleSounds: boolean;
@@ -35,6 +37,7 @@ export const defaultSettings: AppSettings = {
   persianNumerals: false,
   calendar: "auto",
   blockPalette: "default",
+  updateChannel: "stable",
   font: "auto",
   showEditorTools: false,
   gentleSounds: false,
@@ -83,6 +86,11 @@ export function normalizeSettings(raw: unknown): AppSettings {
       record.blockPalette,
       ["default", "colorblind"] as const,
       defaultSettings.blockPalette,
+    ),
+    updateChannel: pick(
+      record.updateChannel,
+      ["stable", "beta"] as const,
+      defaultSettings.updateChannel,
     ),
     font: pick(
       record.font,

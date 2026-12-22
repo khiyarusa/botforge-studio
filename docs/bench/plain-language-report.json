@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-22T00:25:30.389Z",
+  "generatedAt": "2026-12-22T01:26:35.882Z",
   "policy": {
     "readerAge": 12,
     "maxRecommendedEnglishWords": 30,
     "note": "Technical block names and version tokens stay exact; help text uses short everyday sentences. Both EN and FA are reviewed together."
   },
   "english": {
-    "strings": 1984,
-    "words": 10501,
-    "sentences": 2247,
+    "strings": 1989,
+    "words": 10533,
+    "sentences": 2254,
     "averageWordsPerSentence": 4.67,
     "longest": {
       "key": "community.subtitle",
@@ -19,7 +19,7 @@
     "jargonHits": []
   },
   "persian": {
-    "strings": 1984,
+    "strings": 1989,
     "longest": {
       "key": "copilot.onlineHint",
       "length": 173

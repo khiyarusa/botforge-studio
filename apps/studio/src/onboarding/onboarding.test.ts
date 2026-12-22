@@ -44,7 +44,8 @@ describe("first 10 minutes onboarding state", () => {
   });
 
   it("normalizes hostile persisted values and survives bad JSON", () => {
-    expect(normalizeOnboarding(null)).toEqual(defaultOnboardingProgress());
+    const defaults = defaultOnboardingProgress();
+    expect(normalizeOnboarding(null)).toEqual({ ...defaults, updatedAt: expect.any(String) });
     expect(normalizeOnboarding({ active: "yes", step: Number.NaN, projectId: 42 })).toMatchObject({
       active: false,
       step: 0,

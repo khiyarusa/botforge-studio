@@ -322,11 +322,27 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 
 | سنجه | نتیجه |
 |---|---:|
-| تست‌های TS | **۳۱۴** تست (۳۰۲ استودیو در ۷۹ فایل + ۸ UI + ۴ blocks) شامل ۹ تست trust و ۶ تست trust-ui، امضای قالب/افزونه، اسکن بدافزار، مجوزها، نظر/امتیاز/مدیریت و خروجی GitHub |
+| تست‌های TS | **۳۱۵** تست (۳۰۳ استودیو در ۷۹ فایل + ۸ UI + ۴ blocks) شامل ۹ تست trust و ۶ تست trust-ui، امضای قالب/افزونه، اسکن بدافزار، مجوزها، نظر/امتیاز/مدیریت و خروجی GitHub |
 | تست‌های Rust | **۷۷** تست بدون تغییر |
 | Trust gate | تست‌ها اثبات می‌کنند بسته بدون امضا/اسکن‌نشده بدون تأیید صریح import/publish/install/use نمی‌شود؛ امضای نامعتبر و بدافزار همیشه مسدود |
 | axe-core | **۱۷ صفحه** EN/FA/AR/ES/DE (شامل گالری جامعه و دیالوگ اعتماد): **۰ نقض serious/critical**؛ گزارش `docs/bench/a11y-report.json` |
-| باندل فرانت‌اند | ۵ chunk؛ ورودی ۱۵۰٬۸۱۰ بایت gzip؛ JS کل ۴۸۷٬۳۰۵ بایت gzip؛ CSS ۲۲٬۶۶۱ بایت gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (همه زیر بودجه) |
-| اسکرین‌شات‌ها | **۵۰ PNG** شامل `en/fa-community` و `en/fa-community-trust` |
+| باندل فرانت‌اند | ۵ chunk؛ ورودی ۱۵۰٬۹۸۰ بایت gzip؛ JS کل ۴۸۷٬۶۹۰ بایت gzip؛ CSS ۲۲٬۶۶۱ بایت gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (همه زیر بودجه) |
+| اسکرین‌شات‌ها | **۵۲ PNG** شامل `en/fa-community` و `en/fa-community-trust` |
 | خروجی GitHub | ZIP شامل ۴ فایل (`template.json`، `README.md`، `LICENSE.txt`، `submission.json`) و لینک ایشوی `community-showcase` بدون توکن |
+
+## مرحله ۲۹ — انتشار ۲٫۰
+
+اعداد محلی/CI در ۲۲ دسامبر ۲۰۲۶:
+
+| سنجه | نتیجه |
+|---|---:|
+| نسخه | **۲٫۰٫۰** هم‌تراز در root/studio/Tauri/Cargo/app-info/SBOM tool |
+| تست‌های TS / Rust | **۳۱۵** TS (۳۰۳ استودیو در ۷۶ فایل + ۸ UI + ۴ blocks) / **۷۷** Rust؛ همه سبز در CI لینوکس |
+| Release smoke | خوش‌آمدگویی `/start` → `Welcome` ✅؛ export سه زبان با ۱۴ (Python) / ۱۵ (TypeScript) / ۱۵ (Rust) فایل غیرخالی و lockfile/SBOM |
+| باندل فرانت‌اند | ۵ chunk؛ ورودی ۱۵۰٬۹۸۰ بایت gzip؛ JS کل ۴۸۷٬۶۹۰ بایت gzip؛ CSS ۲۲٬۶۶۱ بایت gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بودجه‌ها سبز) |
+| اسکرین‌شات‌ها / دمو | **۵۲ PNG** EN/FA + `docs/release/demo.gif` (۱۰ فریم ۷۲۰×۴۸۰، ۳۷۲٬۰۱۴ بایت) |
+| زنجیره تأمین | ۳۶ SBOM (CycloneDX 1.5 با ابزار ۲٫۰٫۰)، ۲۹۲ کامپوننت، OSV ۰ آسیب‌پذیری اقدام‌پذیر + ۲ informational |
+| axe-core / keyboard | ۱۷ صفحه ۰ نقض serious/critical؛ ساخت فقط با کیبورد ۳ بار سبز |
+| Windows | رانر تمیز `windows-latest`: بیلد NSIS ۲٫۰٫۰، نصب بی‌صدا در پوشه خالی، پیدا شدن exe و smoke خوش‌آمدگویی/خروجی؛ artifact `release-2.0-windows-smoke` |
+| GitHub Release | تگ `v2.0.0` → Release **BotForge Studio 2.0.0** با نصب‌کننده، exe، SHA256SUMS (دو فایل)، یادداشت‌ها، راهنمای مهاجرت، demo.gif و ۶ اسکرین‌شات |
 

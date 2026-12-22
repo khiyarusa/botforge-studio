@@ -6,6 +6,7 @@ import { App } from "./App";
 import en from "./locales/en.json";
 import {
   RELEASES_API_URL,
+  RELEASES_LIST_API_URL,
   checkForUpdates,
   compareVersions,
   isNewerVersion,
@@ -85,12 +86,12 @@ describe("GitHub Releases update checker (stage 13)", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        tag_name: "v1.1.0",
+        tag_name: "v2.1.0",
         html_url: "https://example.com/release",
         assets: [
           {
-            name: "BotForge Studio_1.1.0_x64-setup.exe",
-            browser_download_url: "https://example.com/setup-1.1.0.exe",
+            name: "BotForge Studio_2.1.0_x64-setup.exe",
+            browser_download_url: "https://example.com/setup-2.1.0.exe",
           },
         ],
       }),
@@ -99,13 +100,49 @@ describe("GitHub Releases update checker (stage 13)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: en.app.advanced }));
     const dialog = screen.getByRole("dialog", { name: en.advanced.title });
-    expect(within(dialog).getByText("Version 1.0.0")).toBeInTheDocument();
+    expect(within(dialog).getByText("Version 2.0.0")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: en.updates.check }));
     expect(
-      await within(dialog).findByText("Version 1.1.0 is ready to download."),
+      await within(dialog).findByText("Version 2.1.0 is ready to download."),
     ).toBeInTheDocument();
     const download = within(dialog).getByRole("link", { name: en.updates.download });
-    expect(download).toHaveAttribute("href", "https://example.com/setup-1.1.0.exe");
+    expect(download).toHaveAttribute("href", "https://example.com/setup-2.1.0.exe");
     expect(download).toHaveAttribute("target", "_blank");
+  });
+
+  it("selects the newest release for stable and beta channels and saves channel settings", async () => {
+    const calls: string[] = [];
+    const fetchMock = vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url === RELEASES_API_URL) {
+        return {
+          ok: true,
+          json: async () => ({ tag_name: "v2.0.0", html_url: "https://example.com/v2" }),
+        };
+      }
+      return {
+        ok: true,
+        json: async () => [
+          {
+            tag_name: "v2.1.0-beta.1",
+            draft: false,
+            prerelease: true,
+            html_url: "https://example.com/beta",
+          },
+          {
+            tag_name: "v2.0.0",
+            draft: false,
+            prerelease: false,
+            html_url: "https://example.com/v2",
+          },
+        ],
+      };
+    }) as unknown as typeof fetch;
+    const stable = await checkForUpdates("2.0.0", fetchMock, "stable");
+    expect(stable.status).toBe("up-to-date");
+    expect(calls[0]).toBe(RELEASES_API_URL);
+    const beta = await checkForUpdates("2.0.0", fetchMock, "beta");
+    expect(calls[1]).toBe(RELEASES_LIST_API_URL);
+    expect(beta).toMatchObject({ status: "available", latestVersion: "2.1.0-beta.1" });
   });
 });

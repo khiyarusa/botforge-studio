@@ -6,7 +6,14 @@ import { APP_VERSION } from "../app-info";
 import { LOCALE_NAMES, SUPPORTED_LOCALES, interpolate, useI18n, type Locale } from "../i18n";
 import { localizedPluginText, type PluginManifest } from "@botforge/blocks";
 
-import type { AppSettings, BlockPalette, FontChoice, TextSize, Theme } from "../settings";
+import type {
+  AppSettings,
+  BlockPalette,
+  FontChoice,
+  TextSize,
+  Theme,
+  UpdateChannel,
+} from "../settings";
 import type { CalendarMode } from "../format";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
 import { downloadBugBundle } from "../errors/crash-reports";
@@ -399,6 +406,20 @@ export function AdvancedPanel({
               </span>
             </div>
             <p className="field-hint">{t.updates.safe}</p>
+            <div className="settings-field">
+              <label htmlFor="update-channel-select">{t.updates.channel}</label>
+              <select
+                id="update-channel-select"
+                value={settings.updateChannel}
+                onChange={(event) =>
+                  onChange({ updateChannel: event.target.value as UpdateChannel })
+                }
+              >
+                <option value="stable">{t.updates.channelStable}</option>
+                <option value="beta">{t.updates.channelBeta}</option>
+              </select>
+              <small className="field-hint">{t.updates.channelHint}</small>
+            </div>
             <div className="update-actions">
               <button
                 type="button"
@@ -453,6 +474,7 @@ export function AdvancedPanel({
                 </div>
               ) : null}
             </div>
+            <p className="field-hint">{t.updates.rollbackHint}</p>
           </section>
         </div>
 

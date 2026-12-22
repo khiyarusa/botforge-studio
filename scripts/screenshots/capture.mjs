@@ -128,6 +128,8 @@ try {
   await page.locator("#calendar-select").scrollIntoViewIfNeeded();
   await page.getByTestId("calendar-preview").waitFor();
   results.push(await capture(page, "en-accessibility-settings"));
+  await page.locator("#update-channel-select").scrollIntoViewIfNeeded();
+  results.push(await capture(page, "en-updates-settings"));
   await page.getByRole("button", { name: en.advanced.close }).click();
 
   await page.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) }).click();
@@ -257,6 +259,9 @@ try {
   await page.getByTestId("calendar-preview").waitFor();
   await assertRtl(page);
   results.push(await capture(page, "fa-accessibility-settings"));
+  await page.locator("#update-channel-select").scrollIntoViewIfNeeded();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-updates-settings"));
   await page.getByRole("button", { name: fa.advanced.close }).click();
 
   await page.getByRole("button", { name: new RegExp(fa.cards.learnTitle) }).click();

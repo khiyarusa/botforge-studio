@@ -1764,7 +1764,12 @@
     "available": "Version {{version}} is ready to download.",
     "download": "Open download page",
     "error": "Could not check for updates right now. You can open the download page manually.",
-    "safe": "Updating keeps your projects and migration backups safe."
+    "safe": "Updating keeps your projects and migration backups safe.",
+    "channel": "Update channel",
+    "channelHint": "Stable gets finished releases. Beta also offers early test builds.",
+    "channelStable": "Stable",
+    "channelBeta": "Beta (early builds)",
+    "rollbackHint": "To roll back, install an older release from GitHub Releases. Your projects and backups stay safe."
   },
   "packs": {
     "open": "Packs & plugins",

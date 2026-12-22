@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   windows-release:
-    name: Publish Windows 1.0 release
+    name: Publish Windows release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,26 +25,60 @@ jobs:
           workspaces: ". -> target"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Verify release version alignment
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const root = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const studio = JSON.parse(fs.readFileSync("apps/studio/package.json", "utf8")).version;
+            const tauri = JSON.parse(fs.readFileSync("apps/studio/src-tauri/tauri.conf.json", "utf8")).version;
+            if (root !== studio || root !== tauri) throw new Error(`Version mismatch ${root}/${studio}/${tauri}`);
+            console.log("Release version", root);
+          '
       - name: Build frontend
         run: pnpm build
+      - name: Release onboarding, simulate and export smoke
+        run: node scripts/release/release_smoke.mjs --out artifacts/release-smoke-release.json
       - name: Build NSIS installer
         run: pnpm --filter @botforge/studio exec tauri build --bundles nsis
-      - name: Collect release files and checksum
+      - name: Collect release files and checksums
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-files | Out-Null
-          $installer = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse | Sort-Object Length -Descending | Select-Object -First 1
-          if (-not $installer) { throw "NSIS installer not found" }
+          $installers = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse -ErrorAction SilentlyContinue
+          if (-not $installers) { throw "NSIS installer not found" }
+          $installer = $installers | Sort-Object Length -Descending | Select-Object -First 1
           Copy-Item $installer.FullName "release-files/$($installer.Name)"
           Copy-Item target/release/botforge-studio.exe release-files/botforge-studio.exe
-          $hash = (Get-FileHash "release-files/$($installer.Name)" -Algorithm SHA256).Hash.ToLower()
-          Set-Content -Path release-files/SHA256SUMS.txt -Value "$hash  $($installer.Name)"
+          $lines = @()
+          foreach ($file in @("release-files/$($installer.Name)", "release-files/botforge-studio.exe")) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            $lines += "$hash  $(Split-Path $file -Leaf)"
+          }
+          Set-Content -Path release-files/SHA256SUMS.txt -Value $lines
+          Copy-Item docs/release-notes-2.0.md release-files/release-notes-2.0.md
+          Copy-Item docs/migration-1-to-2.md release-files/migration-1-to-2.md
+          Copy-Item docs/release/demo.gif release-files/demo.gif
+          foreach ($shot in @("en-home.png", "fa-home.png", "en-editor.png", "en-keyboard-canvas.png", "en-community.png", "en-analytics-dashboard.png")) {
+            Copy-Item "docs/screenshots/$shot" "release-files/$shot"
+          }
           Get-ChildItem release-files
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
+          name: BotForge Studio 2.0.0
+          body_path: release-files/release-notes-2.0.md
           files: |
             release-files/*.exe
             release-files/SHA256SUMS.txt
-          generate_release_notes: true
+            release-files/release-notes-2.0.md
+            release-files/migration-1-to-2.md
+            release-files/demo.gif
+            release-files/*.png
+          draft: false
+          prerelease: false
+          generate_release_notes: false
           fail_on_unmatched_files: true
+          overwrite_files: true

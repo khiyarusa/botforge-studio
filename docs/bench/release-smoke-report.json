@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-22T01:26:35.681Z",
+  "onboardingFlow": "welcome template /start -> Welcome",
+  "checks": [
+    {
+      "step": "validate",
+      "ok": true
+    },
+    {
+      "step": "simulate-onboarding-welcome",
+      "ok": true
+    },
+    {
+      "step": "scenario-tests",
+      "ok": true
+    },
+    {
+      "step": "export-python-typescript-rust",
+      "ok": true
+    }
+  ],
+  "exported": {
+    "python": {
+      "files": 14,
+      "ok": true
+    },
+    "typescript": {
+      "files": 15,
+      "ok": true
+    },
+    "rust": {
+      "files": 15,
+      "ok": true
+    }
+  },
+  "platform": "linux",
+  "node": "v22.23.5"
+}

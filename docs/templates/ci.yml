@@ -72,6 +72,8 @@ jobs:
           node scripts/cli/botforge.mjs validate fixtures/ir/valid-welcome.json > /dev/null
           node scripts/cli/botforge.mjs simulate fixtures/templates/welcome.json --input /start --expect Welcome > /dev/null
           node scripts/cli/botforge.mjs test fixtures/project/welcome-tests.botforge > /dev/null
+      - name: Release 2.0 onboarding, simulate and export smoke
+        run: node scripts/release/release_smoke.mjs --out artifacts/release-smoke-report.json
       - name: Build frontend
         run: pnpm build
       - name: Frontend performance budgets
@@ -102,6 +104,7 @@ jobs:
             artifacts/drag-benchmark.json
             artifacts/a11y-report.json
             artifacts/keyboard-build-report.json
+            artifacts/release-smoke-report.json
       - name: Timed beginner quest walkthrough (EN + FA)
         run: node scripts/usability/quest_walkthrough.mjs --out artifacts/stage-22-beginner-report.json
       - name: Upload stage 22 evidence

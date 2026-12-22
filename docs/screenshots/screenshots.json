@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T00:27:16.829Z",
+  "generatedAt": "2026-12-22T01:10:22.361Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -47,7 +47,11 @@
     },
     {
       "name": "en-accessibility-settings",
-      "bytes": 186953
+      "bytes": 187165
+    },
+    {
+      "name": "en-updates-settings",
+      "bytes": 189756
     },
     {
       "name": "en-onboarding",
@@ -87,7 +91,7 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 277433
+      "bytes": 277444
     },
     {
       "name": "en-backup-center",
@@ -135,7 +139,11 @@
     },
     {
       "name": "fa-accessibility-settings",
-      "bytes": 183665
+      "bytes": 183792
+    },
+    {
+      "name": "fa-updates-settings",
+      "bytes": 183644
     },
     {
       "name": "fa-quest",
@@ -191,7 +199,7 @@
     },
     {
       "name": "es-home",
-      "bytes": 284669
+      "bytes": 286224
     },
     {
       "name": "de-home",
@@ -203,7 +211,7 @@
     },
     {
       "name": "ar-home",
-      "bytes": 260265
+      "bytes": 259127
     }
   ],
   "rtl": {

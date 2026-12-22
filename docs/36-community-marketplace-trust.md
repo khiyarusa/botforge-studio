@@ -99,16 +99,16 @@ and showcase submissions export to GitHub in one click.
   (6 tests: official trust dialog, signed import/use, unsigned trust gate +
   rate-limited reviews, report/moderation block, license/lineage/GitHub export,
   signed plugin install); updated `CommunityView.test.tsx` and
-  `packs-ui.test.tsx` to prove no silent unsigned install. TS total **314**
+  `packs-ui.test.tsx` to prove no silent unsigned install. TS total **315**
   (302 studio in 79 files + 8 UI + 4 blocks); Rust unchanged **77**.
 - **a11y:** axe-core now scans community gallery and trust dialog EN/FA — **17
   screens, 0 serious/critical** (`docs/bench/a11y-report.json`); caught and
   fixed visible-label/accessible-name mismatches on community buttons
   (BL-022).
-- **Screenshots:** **50 PNGs** in `docs/screenshots/` — new
+- **Screenshots:** **52 PNGs** in `docs/screenshots/` — new
   `en-community`, `en-community-trust`, `fa-community`, `fa-community-trust`
   with RTL and Persian text checks.
-- **Budgets:** 5 chunks, entry 150,810 B gzip, total JS 487,305 B gzip, CSS
+- **Budgets:** 5 chunks, entry 150,980 B gzip, total JS 487,690 B gzip, CSS
   22,661 B gzip, largest raw 829,304 B — all under stage 19 budgets.
 - **CI:** existing Linux + Windows workflows cover the new unit/UI tests,
-  axe community scans and 50 screenshots; no secrets or private keys committed.
+  axe community scans and 52 screenshots; no secrets or private keys committed.

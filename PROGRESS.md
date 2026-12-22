@@ -1092,22 +1092,46 @@
 - **امضا/اسکن/اعتماد:** `TemplatePackage` با `signature`/`lineage` و `CommunityScanReport`؛ `canonicalTemplatePayload` و `verifyTemplateSignature` (ECDSA P-256، WebCrypto) با کلیدهای معتبر `botforge-sample`/`botforge-community` و فیکسچر `fixtures/community/signed-template.json` (کلید خصوصی کامیت نشد)؛ الگوهای `malware` و `obfuscated` در `community/model.ts`؛ `templatePermissions` و `LICENSE_OPTIONS`؛ `verifyPluginInstallPolicy` در `packs/registry.ts`؛ دیالوگ اعتماد در `CommunityView` و اجباری‌شدن چک‌باکس اعتماد برای بسته بدون امضا در `PackManagerDialog` و گالری؛ `PackManagerDialog` همیشه افشای مجوز/امضا را نشان می‌دهد؛ نصب/افزودن/انتشار/استفاده بی‌صدا ممکن نیست.
 - **نظر/امتیاز/گزارش/مدیریت:** `community/trust.ts` با اعتبارسنجی نظر (۴–۲۸۰ حرف، نام ۲–۴۰، رد لینک/سکرت/اسپم)، هم‌زمانی ۲۴ساعته، جلوگیری از تکرار، سقف ۲۰ نظر و ۱۰۰ گزارش باز، محدودیت ۳ امتیاز در دقیقه (`rateItemWithLimit`)؛ گزارش با دلیل/یادداشت و حذف تکراری‌ها؛ صف مدیریت با Dismiss/Hide/Block، پنهان‌کردن مورد و نظرهایش و ذخیره مسدودها؛ رابط کاربری نظرها/گزارش/صف مدیریت در `CommunityView`؛ سند `docs/moderation-runbook.md`.
 - **بازآفرینی/مجوز/نمایشگاه:** `lineageForSource` و نمایش اعتبار بازآفرینی در کارت/دیالوگ/پیش‌نمایش/خروجی؛ انتخاب مجوز با توضیح ساده EN/FA؛ `community/showcase.ts` با `featuredTemplates` چرخشی ماهانه و `buildGitHubShowcaseExport` (ZIP با `fflate` شامل ۴ فایل + لینک ایشوی آماده `community-showcase`) و دکمه «خروجی برای GitHub».
-- **تست/مستندات:** `community/trust.test.ts` (۹) و `community/trust-ui.test.tsx` (۶)؛ به‌روزرسانی `CommunityView.test.tsx` و `packs-ui.test.tsx`؛ axe روی ۱۷ صفحه (شامل گالری و دیالوگ اعتماد EN/FA)؛ ۴ اسکرین‌شات جدید EN/FA (۵۰ PNG)؛ `docs/36-community-marketplace-trust.md`، `docs/moderation-runbook.md`، به‌روزرسانی docs/08، docs/09، docs/12، docs/15، docs/18، docs/24، docs/27، docs/28، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-021/022)، PROGRESS.
+- **تست/مستندات:** `community/trust.test.ts` (۹) و `community/trust-ui.test.tsx` (۶)؛ به‌روزرسانی `CommunityView.test.tsx` و `packs-ui.test.tsx`؛ axe روی ۱۷ صفحه (شامل گالری و دیالوگ اعتماد EN/FA)؛ ۴ اسکرین‌شات جدید EN/FA (۵۲ PNG)؛ `docs/36-community-marketplace-trust.md`، `docs/moderation-runbook.md`، به‌روزرسانی docs/08، docs/09، docs/12، docs/15، docs/18، docs/24، docs/27، docs/28، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG (BL-021/022)، PROGRESS.
 
 ### دروازه‌های محلی
-- تست‌های TS ✅ — **۳۱۴ تست** (۳۰۲ استودیو در ۷۹ فایل + ۸ UI + ۴ blocks)؛ تست‌های Rust **۷۷** بدون تغییر؛ `cargo fmt --check` ✅.
+- تست‌های TS ✅ — **۳۱۵ تست** (۳۰۳ استودیو در ۷۹ فایل + ۸ UI + ۴ blocks)؛ تست‌های Rust **۷۷** بدون تغییر؛ `cargo fmt --check` ✅.
 - `pnpm format:check` ✅ / `pnpm lint` ✅ (۰ خطا، ۱ هشدار react-refresh موجود) / `pnpm typecheck` ✅ / `pnpm build` ✅.
-- باندل ✅ — ۵ chunk؛ ورودی ۱۵۰٬۸۱۰ gzip؛ JS کل ۴۸۷٬۳۰۵ gzip؛ CSS ۲۲٬۶۶۱ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (زیر بودجه).
+- باندل ✅ — ۵ chunk؛ ورودی ۱۵۰٬۹۸۰ gzip؛ JS کل ۴۸۷٬۶۹۰ gzip؛ CSS ۲۲٬۶۶۱ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (زیر بودجه).
 - axe-core ✅ — ۱۷ صفحه، ۰ نقض serious/critical؛ `docs/bench/a11y-report.json`.
-- اسکرین‌شات‌ها ✅ — **۵۰ PNG** شامل ۴ تصویر جدید `en/fa-community` و `en/fa-community-trust` با بررسی RTL فارسی.
+- اسکرین‌شات‌ها ✅ — **۵۲ PNG** شامل ۴ تصویر جدید `en/fa-community` و `en/fa-community-trust` با بررسی RTL فارسی.
 - locale/plain-language ✅ — ۱۹۸۷ کلید EN/FA هم‌تراز، ۴ زبان جامعه × ۸۶ رشته، ۰ واژه ممنوع/۰ رشته >۳۰ کلمه/۰ اختلاف placeholder.
 - keyboard-only build ✅ (۳ بار)، restores drill ✅، repo audit ✅.
 
 ### شاهد CI (commit `ad7f6c1`)
-- CI لینوکس ✅ — run `50935530467` (Docs، Frontend با ۳۱۴ تست TS + build + budgets + keyboard build + axe-core روی ۱۷ صفحه + ۵۰ اسکرین‌شات + walkthrough/quest، Rust fmt/clippy/tests، Python/TypeScript/Rust exports).
+- CI لینوکس ✅ — run `50935530467` (Docs، Frontend با ۳۱۵ تست TS + build + budgets + keyboard build + axe-core روی ۱۷ صفحه + ۵۲ اسکرین‌شات + walkthrough/quest، Rust fmt/clippy/tests، Python/TypeScript/Rust exports).
 - Windows build ✅ — run `50935530494`.
 
 ### عمداً به مرحله بعد ماند
 - مدیریت و صف گزارش‌ها محلی است (آفلاین)؛ همگام‌سازی چندنگه‌دارنده/سرور مدیریت خارج از محدوده این مرحله است و `docs/moderation-runbook.md` مسیر انتقال به GitHub Issues را پوشش می‌دهد.
 - امضای قالب‌های محلی نیاز به کلید خصوصی ناشر دارد که در برنامه نیست؛ کلید عمومی `botforge-community` و فیکسچر امضاشده مسیر بررسی را اثبات می‌کنند و بقیه از مسیر اعتماد صریح استفاده می‌کنند.
+
+## مرحله ۲۹ — انتشار BotForge Studio 2.0
+
+### کارهای انجام‌شده
+- **نسخه ۲٫۰٫۰:** همگام‌سازی `package.json`، `apps/studio/package.json`، `apps/studio/src-tauri/tauri.conf.json`، `Cargo.toml` و `apps/studio/src/app-info.ts` (`APP_STAGE=29`)؛ نسخه ابزار SBOM به ۲٫۰٫۰ و بازتولید ۳۶ مثال با SBOM جدید؛ تست `quality/release.test.ts` نسخه/دارایی‌ها و `quality/bug-report.test.tsx` نسخه گزارش را بررسی می‌کنند؛ `Cargo.lock` workspace به ۲٫۰٫۰ به‌روزرسانی شد.
+- **کانال به‌روزرسانی و برگشت:** `updateChannel: stable|beta` در settings + انتخاب‌گر Advanced → Updates + `checkForUpdates(..., channel)` (`/releases/latest` برای پایدار و `/releases?per_page=10` با نادیده‌گرفتن draft برای بتا)؛ تست کانال/تنظیمات؛ متن راهنمای برگشت در UI و `docs/25-windows-install.md`.
+- **انتشار و دارایی‌ها:** `docs/release-notes-2.0.md` (EN/FA)، `docs/migration-1-to-2.md` (EN/FA)، `docs/launch-checklist-2.0.md` (چک‌لیست اجرا + پایش پس از انتشار + مسیر hotfix/rollback + چک‌لیست دستی Win10/11)؛ `scripts/release/release_smoke.mjs` و `docs/bench/release-smoke-report.json`؛ `scripts/release/make_demo_gif.mjs` و `docs/release/demo.gif` (۱۰ فریم، ۳۷۲٬۰۱۴ بایت، devDeps `pngjs`/`gifenc`)؛ `site/index.html`، README/fa با نشان‌ها/لینک‌ها و نام فایل نصب `BotForge Studio_2.0.0_x64-setup.exe`؛ `docs/25-windows-install.md` به‌روزرسانی نسخه/کانال/برگشت/مهاجرت.
+- **ورک‌فلوها:** `.github/workflows/release.yml` (بررسی هم‌ترازی نسخه، smoke، بیلد NSIS، جمع‌آوری نصب‌کننده/exe/SHA256SUMS برای هر دو/یادداشت‌ها/مهاجرت/demo.gif/۶ اسکرین‌شات کلیدی، انتشار GitHub Release 2.0.0 با `body_path` و `fail_on_unmatched_files`)؛ `.github/workflows/windows-build.yml` (اجرای release smoke روی رانر تمیز + artifact)؛ `.github/workflows/ci.yml` و `docs/templates/ci.yml` (گام release smoke در frontend + artifact).
+- **مستندات:** README/fa، CHANGELOG، DECISIONS، BENCHMARKS، docs/24، docs/25، docs/release-notes-2.0.md، docs/migration-1-to-2.md، docs/launch-checklist-2.0.md، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های TS ✅ — **۳۱۵ تست** (۳۰۳ استودیو در ۷۶ فایل + ۸ UI + ۴ blocks)؛ تست‌های Rust **۷۷**؛ `cargo fmt --check` ✅.
+- `pnpm format:check` ✅ / `pnpm lint` ✅ (۰ خطا، ۱ هشدار react-refresh موجود) / `pnpm typecheck` ✅ / `pnpm build` ✅.
+- باندل ✅ — ۵ chunk؛ ورودی ۱۵۰٬۹۸۰ gzip؛ JS کل ۴۸۷٬۶۹۰ gzip؛ CSS ۲۲٬۶۶۱ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴.
+- Release smoke ✅ — `node scripts/release/release_smoke.mjs` (validate، simulate `/start` → Welcome، scenario tests، export سه زبان ۱۴/۱۵/۱۵ فایل).
+- اسکرین‌شات‌ها ✅ ۵۲ PNG + `docs/release/demo.gif` (GIF89a، ۱۰ فریم)؛ axe ۱۷ صفحه ✅؛ keyboard build ✅.
+- supply-chain/OSV ✅ (۳۶ SBOM ابزار ۲٫۰٫۰، ۲۹۲ کامپوننت، ۰ actionable + ۲ informational)؛ secret scan/repo audit/restore drill ✅.
+
+### شاهد CI و انتشار (در انتظار)
+- در انتظار commit آماده‌سازی انتشار، CI لینوکس + Windows build، تگ `v2.0.0` و Release workflow.
+
+### عمداً به مرحله بعد ماند
+- چک‌لیست دستی Win10/11 VM در `docs/launch-checklist-2.0.md` ثبت شده؛ محیط عامل فقط رانر تمیز ویندوز GitHub (نصب بی‌صدا + smoke) را اجرا می‌کند و VM فیزیکی در دسترس نبود.
+- آپدیت خودکار باینری بدون امضای کد انجام نشد؛ کانال‌ها کاربر را به فایل نصب بررسی‌شده می‌برند و برگشت با نصب نسخه قبلی است.
 

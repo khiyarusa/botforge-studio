@@ -88,5 +88,7 @@ describe("stage 27 settings additions", () => {
     expect(normalizeSettings({ calendar: "bad" }).calendar).toBe("auto");
     expect(normalizeSettings({ blockPalette: "colorblind" }).blockPalette).toBe("colorblind");
     expect(normalizeSettings({ blockPalette: "neon" }).blockPalette).toBe("default");
+    expect(normalizeSettings({ updateChannel: "beta" }).updateChannel).toBe("beta");
+    expect(normalizeSettings({ updateChannel: "nightly" }).updateChannel).toBe("stable");
   });
 });

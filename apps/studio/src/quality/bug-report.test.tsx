@@ -22,7 +22,7 @@ describe("in-app bug report and release checklist (stage 12)", () => {
       userAgent: "Mozilla/5.0",
     });
     expect(report).toContain("BotForge Studio bug report");
-    expect(report).toContain("version: 1.0.0");
+    expect(report).toContain("version: 2.0.0");
     expect(report).toContain("locale: en");
     expect(report).toContain("projects: 2");
     expect(report).toContain("projectOpen: true");

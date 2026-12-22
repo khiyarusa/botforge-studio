@@ -2,6 +2,8 @@ import { APP_VERSION } from "./app-info";
 
 export const RELEASES_API_URL =
   "https://api.github.com/repos/khiyarusa/botforge-studio/releases/latest";
+export const RELEASES_LIST_API_URL =
+  "https://api.github.com/repos/khiyarusa/botforge-studio/releases?per_page=10";
 export const RELEASES_PAGE_URL = "https://github.com/khiyarusa/botforge-studio/releases/latest";
 
 export interface UpdateCheckResult {
@@ -49,18 +51,29 @@ export function isNewerVersion(latest: string, current: string): boolean {
 export async function checkForUpdates(
   currentVersion: string = APP_VERSION,
   fetchImpl: typeof fetch | undefined = typeof fetch === "function" ? fetch : undefined,
+  channel: "stable" | "beta" = "stable",
 ): Promise<UpdateCheckResult> {
   if (!fetchImpl) {
     return { status: "error", currentVersion };
   }
   try {
-    const response = await fetchImpl(RELEASES_API_URL, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
+    const response = await fetchImpl(
+      channel === "beta" ? RELEASES_LIST_API_URL : RELEASES_API_URL,
+      { headers: { Accept: "application/vnd.github+json" } },
+    );
     if (!response.ok) {
       return { status: "error", currentVersion };
     }
-    const data: unknown = await response.json();
+    const raw: unknown = await response.json();
+    const data =
+      channel === "beta"
+        ? Array.isArray(raw)
+          ? raw.find(
+              (entry): entry is Record<string, unknown> =>
+                isRecord(entry) && entry.draft !== true && typeof entry.tag_name === "string",
+            )
+          : undefined
+        : raw;
     if (!isRecord(data) || typeof data.tag_name !== "string" || data.tag_name.trim().length === 0) {
       return { status: "error", currentVersion };
     }
