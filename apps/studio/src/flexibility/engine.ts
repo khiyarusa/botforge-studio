@@ -277,6 +277,7 @@ function safeRelativePath(path: string): boolean {
 export function parseAutomationCommand(
   raw: string,
 ): { ok: true; request: AutomationRequest } | { ok: false; error: string } {
+  if (/[;&|`$<>\n\r]/.test(raw)) return { ok: false, error: "unsafe path" };
   const tokens = raw.trim().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return { ok: false, error: "empty command" };
   const command = tokens[0] as AutomationRequest["command"];
