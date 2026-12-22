@@ -353,15 +353,16 @@ export function importOtherBuilderWorkflow(raw: unknown): {
         ? step.id.trim().slice(0, 60)
         : `step-${index + 1}`;
     const rawType = String(step.type ?? "").toLowerCase();
-    const kind = /trigger|webhook|command|event/.test(rawType)
-      ? "trigger"
-      : /message|reply|send/.test(rawType)
-        ? "message"
-        : /condition|if|filter|branch/.test(rawType)
-          ? "condition"
-          : /delay|wait|timer/.test(rawType)
-            ? "delay"
-            : "unknown";
+    const kind: "trigger" | "message" | "condition" | "delay" | "unknown" =
+      /trigger|webhook|command|event/.test(rawType)
+        ? "trigger"
+        : /message|reply|send/.test(rawType)
+          ? "message"
+          : /condition|if|filter|branch/.test(rawType)
+            ? "condition"
+            : /delay|wait|timer/.test(rawType)
+              ? "delay"
+              : "unknown";
     if (kind === "unknown") warnings.push(`unknown-step:${rawType.slice(0, 30)}`);
     return [
       {
