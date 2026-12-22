@@ -7,6 +7,7 @@ const STAGE_24: &str = include_str!("../../../fixtures/ir/stage24-logic.json");
 const STAGE_26: &str = include_str!("../../../fixtures/ir/stage26-analytics.json");
 const STAGE_31: &str = include_str!("../../../fixtures/ir/stage31-ai.json");
 const STAGE_32: &str = include_str!("../../../fixtures/ir/stage32-commerce.json");
+const STAGE_34: &str = include_str!("../../../fixtures/ir/stage34-channels.json");
 const STAGE_26_MYSQL: &str = include_str!("../../../fixtures/ir/stage26-mysql.json");
 
 type ExportGenerator = fn(&str, &str) -> String;
@@ -19,7 +20,7 @@ fn capability_matrix_has_no_silent_feature_drops_across_all_three_exports() {
         ("rust", generate_rust_export),
     ];
     for (language, generator) in generators {
-        for fixture in [CONFORMANCE, STAGE_24, STAGE_26, STAGE_26_MYSQL, STAGE_31, STAGE_32] {
+        for fixture in [CONFORMANCE, STAGE_24, STAGE_26, STAGE_26_MYSQL, STAGE_31, STAGE_32, STAGE_34] {
             let raw = generator(fixture, "{}");
             let response: Value = serde_json::from_str(&raw).expect("structured export response");
             assert_eq!(response["ok"], Value::Bool(true), "{language}: {raw}");

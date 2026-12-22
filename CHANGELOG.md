@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **مرحله ۳۴ — کانال‌ها و گروه‌های حرفه‌ای (بسط نسخه ۳):**
+  - **عملیات کانال/گروه:** `channels/pro.ts` برای ضداسپم قطعی (کلمات مسدود/لینک/تکراری/سیل با پنجره و سقف)، کپچای حسابی یک‌بارمصرف با انقضا/خطای used/expired، ساخت مراحل خوش‌آمد (کپچا/قوانین/تأیید)، پست زمان‌بندی‌شده با انتشار موعددار، کوییز/نظرسنجی با اعتبارسنجی و امتیاز، آمار رشد/میانگین بازدید/تعامل و ذخیره localStorage امن.
+  - **رابط کاربری/برابری/تست/مستندات:** `ChannelOpsDialog.tsx` از نوار ابزار با تست زنده ضداسپم، کپچا، زمان‌بندی، کوییز، نظرسنجی و آمار EN/FA؛ فیکسچر `fixtures/ir/stage34-channels.json` در capability matrix؛ `channels/pro.test.ts` (۴) و `Stage34ChannelOps.test.tsx` (۲)؛ axe روی ۲۱ صفحه ۰ blocking؛ ۶۰ اسکرین‌شات (`en/fa-channel-ops`)؛ `docs/41-channels-groups-pro.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بودجه ۱۶۲٬۵۰۸/۵۰۵٬۰۹۰/۲۲٬۸۷۰.
 - **مرحله ۳۳ — مینی‌اپ حرفه‌ای (بسط نسخه ۳):**
   - **پوسته/دستگاه/اعتبارسنجی/آفلاین/پرداخت:** `miniapp/pro.ts` با ۴ پوسته (`classic/dusk/neon/pastel`)، ۳ دستگاه (`phone/tablet/desktop`)، `verifyTelegramInitData` (HMAC-SHA256 مطابق spec، بررسی انقضا/auth_date، رد دستکاری/هش ناقص/توکن اشتباه بدون نگهداری توکن)، `writeMiniAppCache/readMiniAppCache` و manifest آفلاین، `createMiniAppPayment/applyMiniAppPayment` با سفارش idempotent تلگرام و واحد خرد؛ `renderMiniAppPreviewHtml` با پوسته/دستگاه و حفظ CSP/بدون توکن؛ `MiniAppDialog` با انتخاب پوسته/دستگاه و یادداشت‌های EN/FA.
   - **تست/مستندات:** `miniapp/pro.test.ts` (۴) و `Stage33MiniAppPro.test.tsx` (۲، EN/FA)؛ axe روی ۲۰ صفحه ۰ blocking؛ ۵۸ اسکرین‌شات (`en/fa-miniapp-pro`)؛ `docs/40-miniapps-pro.md`، به‌روزرسانی docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ budget ۱۵۸٬۷۱۷/۴۹۹٬۳۷۲/۲۲٬۸۵۲.

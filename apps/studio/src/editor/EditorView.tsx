@@ -49,6 +49,7 @@ import { AnalyticsDashboardDialog } from "../components/AnalyticsDashboardDialog
 import { KeyboardCanvasPanel } from "../components/KeyboardCanvasPanel";
 import { AiMemoryDialog } from "../components/AiMemoryDialog";
 import { ShopBuilderDialog } from "../components/ShopBuilderDialog";
+import { ChannelOpsDialog } from "../components/ChannelOpsDialog";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -228,6 +229,7 @@ export function EditorView({
   const [keyboardCanvasOpen, setKeyboardCanvasOpen] = useState(false);
   const [aiMemoryOpen, setAiMemoryOpen] = useState(false);
   const [shopBuilderOpen, setShopBuilderOpen] = useState(false);
+  const [channelOpsOpen, setChannelOpsOpen] = useState(false);
   const [editorAnnouncement, setEditorAnnouncement] = useState("");
   const [backupOpen, setBackupOpen] = useState(false);
   const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
@@ -1760,6 +1762,15 @@ export function EditorView({
         <button
           type="button"
           className="toolbar-button"
+          onClick={() => setChannelOpsOpen(true)}
+          aria-label={t.channels.open}
+          title={t.channels.open}
+        >
+          <Icon name="globe" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
           onClick={() => setBotProfilesOpen(true)}
           aria-label={t.botProfiles.title}
           title={t.botProfiles.title}
@@ -2130,6 +2141,9 @@ export function EditorView({
       ) : null}
       {shopBuilderOpen ? (
         <ShopBuilderDialog projectName={project.name} onClose={() => setShopBuilderOpen(false)} />
+      ) : null}
+      {channelOpsOpen ? (
+        <ChannelOpsDialog projectName={project.name} onClose={() => setChannelOpsOpen(false)} />
       ) : null}
       {aiMemoryOpen ? (
         <AiMemoryDialog

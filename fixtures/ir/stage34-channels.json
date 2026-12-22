@@ -1,0 +1,37 @@
+{
+  "irVersion": 1,
+  "projectId": "stage34-channels",
+  "name": "Stage 34 channels",
+  "blocks": [
+    {
+      "id": "evt-announce",
+      "type": "event_command",
+      "fields": { "command": "/announce" },
+      "next": "post"
+    },
+    {
+      "id": "post",
+      "type": "send_channel_post",
+      "inputs": { "channel": "channel", "text": "post-text" },
+      "next": "send-stats"
+    },
+    { "id": "channel", "type": "text_literal", "fields": { "value": "@demo" } },
+    { "id": "post-text", "type": "text_literal", "fields": { "value": "Hello channel" } },
+    { "id": "send-stats", "type": "send_message", "inputs": { "text": "stats" } },
+    { "id": "stats", "type": "content_stats" },
+    {
+      "id": "evt-later",
+      "type": "event_command",
+      "fields": { "command": "/later" },
+      "next": "schedule"
+    },
+    {
+      "id": "schedule",
+      "type": "schedule_post",
+      "fields": { "when": "60" },
+      "inputs": { "channel": "channel2", "text": "later-text" }
+    },
+    { "id": "channel2", "type": "text_literal", "fields": { "value": "@demo" } },
+    { "id": "later-text", "type": "text_literal", "fields": { "value": "Later post" } }
+  ]
+}

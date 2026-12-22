@@ -117,6 +117,11 @@ try {
   blocking += await scan(page, "en-miniapp-pro", results);
   await page.getByRole("button", { name: en.miniapp.close }).click();
 
+  await page.getByRole("button", { name: en.channels.open }).click();
+  await page.getByRole("dialog", { name: en.channels.title }).waitFor();
+  blocking += await scan(page, "en-channel-ops", results);
+  await page.getByRole("button", { name: en.channels.close }).last().click();
+
   await page.getByRole("button", { name: en.analytics.title }).click();
   await page.getByRole("dialog", { name: en.analytics.title }).waitFor();
   await page.getByRole("button", { name: en.analytics.loadSample }).click();

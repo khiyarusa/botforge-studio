@@ -1217,3 +1217,21 @@
 ### عمداً به مرحله بعد ماند
 - Preview داخل استودیو همچنان sandbox/آفلاین است و پرداخت واقعی تلگرام فقط در وب‌هوک/سفارش مدل شده؛ اتصال واقعی به Telegram Payments به استقرار Live ops موکول است.
 
+## مرحله ۳۴ — کانال‌ها و گروه‌های حرفه‌ای (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **موتور عملیات:** `channels/pro.ts` با ضداسپم (کلمات/لینک/تکراری/سیل)، کپچای یک‌بارمصرف منقضی‌شونده، مراحل خوش‌آمد، زمان‌بندی/انتشار موعددار، کوییز و نظرسنجی، آمار کانال و ذخیره امن.
+- **رابط کاربری:** `ChannelOpsDialog.tsx` + دکمه globe نوار ابزار، EN/FA؛ تست زنده ضداسپم، کپچا، خوش‌آمد، پست‌ها، کوییز/نظرسنجی، آمار.
+- **برابری/تست/مستندات:** `fixtures/ir/stage34-channels.json` + capability matrix؛ `channels/pro.test.ts` (۴) + `Stage34ChannelOps.test.tsx` (۲)؛ axe ۲۱ صفحه ۰ blocking؛ ۶۰ اسکرین‌شات (`en/fa-channel-ops`)؛ `docs/41-channels-groups-pro.md`، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های هدف ✅ — channels ۴/۴، UI ۲/۲، capability matrix ✅؛ هدف TS **۳۴۵** (۳۳۳ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰**.
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ — ۵ chunk؛ ورودی ۱۶۲٬۵۰۸ gzip؛ JS ۵۰۵٬۰۹۰ gzip؛ CSS ۲۲٬۸۷۰ gzip؛ خام ۸۲۹٬۳۰۴.
+- axe ۲۱ صفحه ۰ blocking؛ ۶۰ PNG؛ locale/plain-language ✅.
+
+### شاهد CI (در انتظار)
+- در انتظار commit و اجرای CI لینوکس + Windows build (مراحل ۳۰–۳۳ نیز در صف/تأیید).
+
+### عمداً به مرحله بعد ماند
+- کپچا تصویری و زمان‌بند پس‌زمینه واقعی خارج از محدوده آفلاین این مرحله است؛ بلوک‌های کانال سه زبان دست‌نخورده و با فیکسچر پوشش داده شدند.
+

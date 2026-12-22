@@ -5323,3 +5323,14 @@ bdi {
   border-radius: var(--radius-md);
   background: #fff;
 }
+
+/* Stage 34: channel & group operations */
+.channel-ops-panel {
+  max-width: 52rem;
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+.channel-ops-body {
+  display: grid;
+  gap: 0.8rem;
+}

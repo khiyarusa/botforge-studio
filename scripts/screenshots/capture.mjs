@@ -160,6 +160,10 @@ try {
   await page.getByLabel(en.miniapp.themeLabel).selectOption("pastel");
   results.push(await capture(page, "en-miniapp-pro"));
   await page.getByRole("button", { name: en.miniapp.close }).click();
+  await page.getByRole("button", { name: en.channels.open }).click();
+  await page.getByRole("dialog", { name: en.channels.title }).waitFor();
+  results.push(await capture(page, "en-channel-ops"));
+  await page.getByRole("button", { name: en.channels.close }).last().click();
   await page.getByRole("button", { name: en.libraries.button }).click();
   await page.getByRole("dialog", { name: en.libraries.title }).waitFor();
   results.push(await capture(page, "en-library"));
@@ -321,6 +325,11 @@ try {
   await assertRtl(page);
   results.push(await capture(page, "fa-miniapp-pro"));
   await page.getByRole("button", { name: fa.miniapp.close }).click();
+  await page.getByRole("button", { name: fa.channels.open }).click();
+  await page.getByRole("dialog", { name: fa.channels.title }).waitFor();
+  await assertRtl(page);
+  results.push(await capture(page, "fa-channel-ops"));
+  await page.getByRole("button", { name: fa.channels.close }).last().click();
   await page.getByRole("button", { name: fa.libraries.button }).click();
   await page.getByRole("dialog", { name: fa.libraries.title }).waitFor();
   await assertRtl(page);
