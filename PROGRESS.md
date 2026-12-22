@@ -1128,8 +1128,13 @@
 - اسکرین‌شات‌ها ✅ ۵۲ PNG + `docs/release/demo.gif` (GIF89a، ۱۰ فریم)؛ axe ۱۷ صفحه ✅؛ keyboard build ✅.
 - supply-chain/OSV ✅ (۳۶ SBOM ابزار ۲٫۰٫۰، ۲۹۲ کامپوننت، ۰ actionable + ۲ informational)؛ secret scan/repo audit/restore drill ✅.
 
-### شاهد CI و انتشار (در انتظار)
-- در انتظار commit آماده‌سازی انتشار، CI لینوکس + Windows build، تگ `v2.0.0` و Release workflow.
+### شاهد CI و انتشار (commit `db3bf21` / tag `v2.0.0`)
+- CI لینوکس ✅ — run `50944773931` (Docs، Frontend با ۳۱۵ تست TS + build + budgets + release smoke + keyboard build + axe ۱۷ صفحه + ۵۲ اسکرین‌شات + walkthrough/quest، Rust fmt/clippy/۷۷ تست، Python/TypeScript/Rust exports).
+- Windows build ✅ — run `50944773965` (بیلد NSIS ۲٫۰٫۰، نصب بی‌صدا در پوشه خالی، پیدا شدن exe، smoke خوش‌آمدگویی/شبیه‌سازی/خروجی سه زبان؛ artifact `release-2.0-windows-smoke`).
+- Release workflow ✅ — run `50946151545` روی تگ `v2.0.0`؛ GitHub Release **BotForge Studio 2.0.0** منتشر شد: https://github.com/khiyarusa/botforge-studio/releases/tag/v2.0.0 (published 2026-12-22T01:40:54Z).
+- دارایی‌های Release ✅ — `BotForge Studio_2.0.0_x64-setup.exe` (در GitHub API با نام `BotForge.Studio_2.0.0_x64-setup.exe`، ۵٬۰۲۷٬۳۹۷ بایت، SHA-256 `826f64ba99245974a134af91f0d6846e384a1103a55bd24241a08a080d851c3c`)، `botforge-studio.exe` (۹٬۴۲۰٬۲۸۸ بایت، SHA-256 `1088941c0dd1ba8aa6343ca3947f8d3068462fc2c332d608101b0da67a498568`)، `SHA256SUMS.txt`، `release-notes-2.0.md`، `migration-1-to-2.md`، `demo.gif` (۳۷۲٬۰۱۴ بایت) و ۶ اسکرین‌شات کلیدی (`en-home`، `fa-home`، `en-editor`، `en-keyboard-canvas`، `en-community`، `en-analytics-dashboard`).
+- تأیید checksum ✅ — دانلود مجدد نصب‌کننده و exe از Release و مقایسه `sha256sum` با `SHA256SUMS.txt` مطابقت کامل داشت.
+- پس از انتشار: طبق `docs/61-auto-continue-v3.md` ادامه خودکار به v3 (مراحل ۳۰–۳۹) آغاز می‌شود.
 
 ### عمداً به مرحله بعد ماند
 - چک‌لیست دستی Win10/11 VM در `docs/launch-checklist-2.0.md` ثبت شده؛ محیط عامل فقط رانر تمیز ویندوز GitHub (نصب بی‌صدا + smoke) را اجرا می‌کند و VM فیزیکی در دسترس نبود.
