@@ -1302,3 +1302,16 @@
 ### عمداً به مرحله بعد ماند
 - ترجمه کامل ۲۲۲۳ کلید برای fr/pt به مشارکت جامعه واگذار شد (الگوی ۷۱ رشته هسته فعلی)؛ هیچ صفحه‌ای بدون ترجمه هسته رها نشد.
 
+## مرحله ۳۹ — انتشار BotForge Studio 3.0.0 (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **نسخه ۳٫۰٫۰:** هم‌ترازی package/Tauri/Cargo/app-info/CLI/ابزار SBOM، به‌روزرسانی Cargo.lock و ۳۶ SBOM مثال، تست `quality/release.test.ts` برای نسخه/اسناد/ورک‌فلو، رفع `cargo fmt` در `capability_matrix.rs`.
+- **انتشار و مستندات:** `docs/release-notes-3.0.md` (EN/FA)، `docs/migration-2-to-3.md` (EN/FA)، `docs/launch-checklist-3.0.md`، `docs/46-release-3.md`، به‌روزرسانی `release.yml` (یادداشت/مهاجرت/۸ اسکرین‌شات/نام 3.0.0)، `site/index.html`، `README.md`/`README.fa.md`، `docs/25-windows-install.md`، docs/24، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
+- **تست/بودجه:** تست‌های هدف release/updates/bug-report/cli/ops و plain-language؛ بودجه نهایی ۵ chunk / ۱۶۴٬۷۲۱ gzip / ۵۰۹٬۹۲۳ gzip / CSS ۲۲٬۸۷۰ gzip، axe ۲۴ صفحه ۰ blocking، ۶۴ PNG.
+
+### دروازه‌های محلی
+- در حال اجرای تست‌های هدف و بازبینی نهایی پیش از commit/tag؛ CI لینوکس + Windows build پس از push و اجرای Release workflow در بخش شاهد ثبت می‌شوند.
+
+### شاهد CI و انتشار (در انتظار)
+- در انتظار push commit مرحله ۳۹، tag `v3.0.0` و تکمیل CI لینوکس/ویندوز و Release workflow (مراحل ۳۰–۳۸ نیز پس از رفع `cargo fmt` در همین commit باید سبز شوند).
+

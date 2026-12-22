@@ -20,7 +20,15 @@ fn capability_matrix_has_no_silent_feature_drops_across_all_three_exports() {
         ("rust", generate_rust_export),
     ];
     for (language, generator) in generators {
-        for fixture in [CONFORMANCE, STAGE_24, STAGE_26, STAGE_26_MYSQL, STAGE_31, STAGE_32, STAGE_34] {
+        for fixture in [
+            CONFORMANCE,
+            STAGE_24,
+            STAGE_26,
+            STAGE_26_MYSQL,
+            STAGE_31,
+            STAGE_32,
+            STAGE_34,
+        ] {
             let raw = generator(fixture, "{}");
             let response: Value = serde_json::from_str(&raw).expect("structured export response");
             assert_eq!(response["ok"], Value::Bool(true), "{language}: {raw}");

@@ -1,3 +1,3 @@
 export const APP_NAME = "BotForge Studio";
-export const APP_VERSION = "2.0.0";
-export const APP_STAGE = 29;
+export const APP_VERSION = "3.0.0";
+export const APP_STAGE = 39;

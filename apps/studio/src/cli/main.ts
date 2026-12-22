@@ -155,7 +155,7 @@ export async function runCli(
   if (command === "--version" || command === "version") {
     return {
       exitCode: 0,
-      stdout: `${JSON.stringify({ version: "2.0.0", stage: 23 })}\n`,
+      stdout: `${JSON.stringify({ version: "3.0.0", stage: 39 })}\n`,
       stderr: "",
     };
   }

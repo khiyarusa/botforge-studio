@@ -61,7 +61,7 @@ export function validateDeployTarget(
     /^[a-z0-9._/-]{2,120}:[\w.-]{1,40}$/i.test(record.image.trim())
       ? record.image.trim()
       : record.kind === "docker"
-        ? "botforge/bot:2.0.0"
+        ? "botforge/bot:3.0.0"
         : undefined;
   return {
     ok: true,

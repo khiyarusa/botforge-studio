@@ -19,8 +19,8 @@ function repoFile(relativePath: string): string {
   return readFileSync(found, "utf8");
 }
 
-describe("Windows 1.0 release packaging (stage 13)", () => {
-  it("keeps app, Tauri, package and Cargo versions aligned at 2.0.0", () => {
+describe("Windows 3.0 release packaging (stage 39)", () => {
+  it("keeps app, Tauri, package and Cargo versions aligned at 3.0.0", () => {
     const rootPackage = JSON.parse(repoFile("package.json")) as { version: string };
     const studioPackage = JSON.parse(repoFile("apps/studio/package.json")) as { version: string };
     const tauri = JSON.parse(repoFile("apps/studio/src-tauri/tauri.conf.json")) as {
@@ -34,11 +34,11 @@ describe("Windows 1.0 release packaging (stage 13)", () => {
       };
     };
     const cargo = repoFile("Cargo.toml");
-    expect(APP_VERSION).toBe("2.0.0");
-    expect(rootPackage.version).toBe("2.0.0");
-    expect(studioPackage.version).toBe("2.0.0");
-    expect(tauri.version).toBe("2.0.0");
-    expect(cargo).toContain('version = "2.0.0"');
+    expect(APP_VERSION).toBe("3.0.0");
+    expect(rootPackage.version).toBe("3.0.0");
+    expect(studioPackage.version).toBe("3.0.0");
+    expect(tauri.version).toBe("3.0.0");
+    expect(cargo).toContain('version = "3.0.0"');
     expect(tauri.bundle.targets).toContain("nsis");
     expect(tauri.bundle.windows.webviewInstallMode).toEqual({
       type: "embedBootstrapper",
@@ -68,8 +68,8 @@ describe("Windows 1.0 release packaging (stage 13)", () => {
     expect(site).toContain("https://github.com/khiyarusa/botforge-studio/releases/latest");
     expect(site).toContain("SmartScreen");
     expect(site).toContain("demo.svg");
-    expect(site).toContain("Version 2.0");
-    expect(site).toContain("release-notes-2.0.md");
+    expect(site).toContain("Version 3.0");
+    expect(site).toContain("release-notes-3.0.md");
     expect(repoFile("site/demo.svg")).toContain("<animate");
     expect(repoFile("site/styles.css")).toContain("--primary");
     const notes = repoFile("docs/release-notes-1.0.md");
@@ -85,14 +85,21 @@ describe("Windows 1.0 release packaging (stage 13)", () => {
     const migration = repoFile("docs/migration-1-to-2.md");
     expect(migration).toContain("Rollback");
     expect(migration).toContain("برگشت");
-    const checklist = repoFile("docs/launch-checklist-2.0.md");
+    const notes3 = repoFile("docs/release-notes-3.0.md");
+    expect(notes3).toContain("BotForge Studio 3.0");
+    expect(notes3).toContain("3.0.0");
+    expect(notes3).toContain("مهاجرت");
+    const migration3 = repoFile("docs/migration-2-to-3.md");
+    expect(migration3).toContain("Rollback");
+    expect(migration3).toContain("برگشت");
+    const checklist = repoFile("docs/launch-checklist-3.0.md");
     expect(checklist).toContain("Post-release monitoring");
-    expect(checklist).toContain("v2.0.0");
+    expect(checklist).toContain("v3.0.0");
     const gif = readFileSync(resolve(process.cwd(), "../..", "docs/release/demo.gif"), "latin1");
     expect(gif.slice(0, 6)).toBe("GIF89a");
     expect(repoFile(".github/workflows/release.yml")).toContain("docs/release/demo.gif");
     expect(repoFile(".github/workflows/release.yml")).toContain(
-      "body_path: release-files/release-notes-2.0.md",
+      "body_path: release-files/release-notes-3.0.md",
     );
     expect(repoFile(".github/workflows/windows-build.yml")).toContain("release_smoke.mjs");
     const guide = repoFile("docs/25-windows-install.md");

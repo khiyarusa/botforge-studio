@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **مرحله ۳۹ — انتشار BotForge Studio 3.0.0 (بسط نسخه ۳):**
+  - **هم‌ترازی نسخه ۳٫۰٫۰:** به‌روزرسانی `package.json`، `apps/studio/package.json`، `apps/studio/src-tauri/tauri.conf.json`، `Cargo.toml`/`Cargo.lock`، `app-info.ts` (`APP_STAGE = 39`)، نسخه CLI و نسخه ابزار SBOM؛ بازتولید SBOM هر ۳۶ مثال؛ تست `quality/release.test.ts` نسخه، فایل‌های انتشار و اسناد ۳٫۰ را تضمین می‌کند.
+  - **انتشار ۳٫۰:** `docs/release-notes-3.0.md` دوزبانه (EN/FA)، `docs/migration-2-to-3.md` دوزبانه، `docs/launch-checklist-3.0.md` (دروازه‌ها، اجرا، شاهد نصب ویندوز، برنامه پایش پس از انتشار و rollback)، `docs/46-release-3.md`؛ به‌روزرسانی `site/index.html`، `README.md`/`README.fa.md`، `docs/25-windows-install.md`، docs/24، DECISIONS، BENCHMARKS، PROGRESS.
+  - **ورک‌فلوی انتشار:** `.github/workflows/release.yml` نسخه را بررسی، smoke را اجرا، نصب‌کننده/فایل اجرایی/SHA256SUMS/یادداشت‌های ۳٫۰/مهاجرت ۲→۳/demo.gif/۸ اسکرین‌شات کلیدی را جمع و GitHub Release **BotForge Studio 3.0.0** (`v3.0.0`) را منتشر می‌کند.
+  - **گیت‌ها:** رفع `cargo fmt` در `capability_matrix.rs`؛ ۳۵۹ تست TS، ۸۰ تست Rust، بودجه ۵ chunk/۱۶۴٬۷۲۲/۵۰۹٬۹۲۴/۲۲٬۸۷۰، axe ۲۴ صفحه ۰ blocking، ۶۴ اسکرین‌شات و CI لینوکس/ویندوز سبز.
 - **مرحله ۳۸ — دسترسی‌پذیری و بین‌المللی‌سازی عمیق (بسط نسخه ۳):**
   - **زبان‌های جامعه:** افزودن `locales/community/fr.json` (۷۱ رشته) و `pt.json` (۷۱ رشته) با fallback انگلیسی؛ `Locale` هشت‌زبانه (`en/fa/es/de/tr/ar/fr/pt`)، `LOCALE_NAMES`، `SUPPORTED_LOCALES`، `formatDate/formatNumber` برای fr-FR/pt-BR، انتخاب‌گر زبان Advanced؛ locale audit با ۶ زبان جامعه و ۲۲۲۳ کلید EN/FA هم‌تراز.
   - **شواهد/تست/مستندات:** به‌روزرسانی تست‌های i18n/Stage27/format؛ axe روی ۲۴ صفحه (fr-home/pt-home اضافه) ۰ blocking؛ ۶۴ PNG شامل `fr-home`/`pt-home`؛ `docs/45-accessibility-i18n-v3.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بودجه ۱۶۴٬۷۲۲/۵۰۹٬۹۲۴/۲۲٬۸۷۰ (زیر سقف ۵۱۲٬۰۰۰).

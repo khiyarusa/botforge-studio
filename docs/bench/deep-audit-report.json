@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T02:47:37.196Z",
+  "generatedAt": "2026-12-22T15:28:10.161Z",
   "ok": true,
   "checks": {
     "buglogP0P1Zero": true,
@@ -34,7 +34,7 @@
   "missingQualityTests": [],
   "missingReports": [],
   "reports": {
-    "a11yScreens": 18,
+    "a11yScreens": 24,
     "plainLanguageOk": true
   }
 }

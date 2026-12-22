@@ -431,3 +431,12 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 | باندل | ۵ chunk؛ ورودی ۱۶۴٬۷۲۲ gzip؛ JS کل ۵۰۹٬۹۲۴ gzip (<۵۱۲٬۰۰۰)؛ CSS ۲۲٬۸۷۰ gzip؛ خام ۸۲۹٬۳۰۴ |
 | axe/اسکرین‌شات | ۲۴ صفحه ۰ blocking؛ **۶۴ PNG** شامل `fr-home`/`pt-home` |
 
+## مرحله ۳۹ — انتشار BotForge Studio 3.0.0 (v3)
+
+| سنجه | نتیجه |
+|---|---:|
+| نسخه/انتشار | ۳٫۰٫۰ هم‌تراز در package/Tauri/Cargo/app-info/CLI/SBOM؛ ۳۶ SBOM مثال به‌روز؛ Release GitHub v3.0.0 با نصب‌کننده + exe + SHA256SUMS + یادداشت/مهاجرت/demo GIF/۸ اسکرین‌شات |
+| تست‌ها | TS هدف **۳۵۹** (۳۴۷ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰** + capability matrix با ۷ فیکسچر |
+| باندل | ۵ chunk؛ ورودی ۱۶۴٬۷۲۱ gzip؛ JS کل ۵۰۹٬۹۲۳ gzip (<۵۱۲٬۰۰۰)؛ CSS ۲۲٬۸۷۰ gzip؛ خام ۸۲۹٬۳۰۴ |
+| axe/اسکرین‌شات | ۲۴ صفحه ۰ blocking؛ **۶۴ PNG** |
+
