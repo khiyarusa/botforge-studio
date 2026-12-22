@@ -113,6 +113,7 @@ export async function launchStudioBrowser() {
 
 export const REDUCED_SETTINGS = {
   locale: "en",
+  mode: "pro",
   theme: "light",
   textSize: "normal",
   highContrast: false,

@@ -5334,3 +5334,40 @@ bdi {
   display: grid;
   gap: 0.8rem;
 }
+
+/* Stage 41: beginner-first home and toolbar */
+.home-primary-cta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: start;
+  padding: 1.4rem 1.6rem;
+  border-radius: 1.4rem;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  cursor: pointer;
+  margin-bottom: 1rem;
+}
+.home-primary-cta .card-title {
+  font-size: 1.5rem;
+}
+.home-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+.home-more-links {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-start;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+}
+.toolbar-button .toolbar-label {
+  font-size: 0.72rem;
+  display: none;
+}
+@media (min-width: 1100px) {
+  .toolbar-button .toolbar-label {
+    display: inline;
+  }
+}

@@ -12,6 +12,11 @@ import { validateIr } from "../ir/validate";
 import type { ProjectIr } from "../ir/types";
 import { demoStateMachine, type StateMachineDefinition } from "./model";
 
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
+
 function StateMachineHarness({ onApply }: { onApply: (ir: ProjectIr) => void }) {
   const [machine, setMachine] = useState<StateMachineDefinition>(() => demoStateMachine());
   return (

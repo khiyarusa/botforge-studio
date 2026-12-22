@@ -44,16 +44,16 @@ export function HomeView({
     onboardingProgress.completed !== true &&
     onboardingProgress.skipped !== true;
 
+  const primaryCard: HomeCard = {
+    id: "new",
+    title: t.cards.newTitle,
+    description: t.cards.newDescription,
+    icon: "new",
+    tone: "primary",
+    onClick: onNewProject,
+    primary: true,
+  };
   const cards: HomeCard[] = [
-    {
-      id: "new",
-      title: t.cards.newTitle,
-      description: t.cards.newDescription,
-      icon: "new",
-      tone: "primary",
-      onClick: onNewProject,
-      primary: true,
-    },
     {
       id: "firstTen",
       title: t.cards.firstTenTitle,
@@ -86,22 +86,6 @@ export function HomeView({
       tone: "variables-lists",
       onClick: onContinue,
     },
-    {
-      id: "learn",
-      title: t.cards.learnTitle,
-      description: t.cards.learnDescription,
-      icon: "learn",
-      tone: "ai",
-      onClick: onLearn,
-    },
-    {
-      id: "examples",
-      title: t.cards.examplesTitle,
-      description: t.cards.examplesDescription,
-      icon: "examples",
-      tone: "games-economy",
-      onClick: onExamples,
-    },
   ];
 
   return (
@@ -118,17 +102,33 @@ export function HomeView({
         </div>
       </section>
 
-      <nav className="card-grid" aria-label={t.app.homeTitle}>
+      <button type="button" className="home-primary-cta" onClick={primaryCard.onClick}>
+        <span className={`card-icon tone-${primaryCard.tone}`} aria-hidden="true">
+          <Icon name={primaryCard.icon} size={34} />
+        </span>
+        <span className="card-copy">
+          <span className="eyebrow">{t.home.primaryLabel}</span>
+          <span className="card-title">{primaryCard.title}</span>
+          <span className="card-description">
+            <bdi>{primaryCard.description}</bdi>
+          </span>
+        </span>
+        <span className="card-arrow" aria-hidden="true">
+          <Icon name="arrow" size={24} className="icon-forward" />
+        </span>
+      </button>
+
+      <nav className="card-grid home-card-grid" aria-label={t.app.homeTitle}>
         {cards.map((card, index) => (
           <button
             key={card.id}
             type="button"
-            className={`home-card${card.primary ? " home-card-primary" : ""}`}
+            className="home-card"
             onClick={card.onClick}
             style={{ "--card-index": index } as CSSProperties}
           >
             <span className={`card-icon tone-${card.tone}`} aria-hidden="true">
-              <Icon name={card.icon} size={30} />
+              <Icon name={card.icon} size={28} />
             </span>
             <span className="card-copy">
               <span className="card-title">{card.title}</span>
@@ -136,12 +136,20 @@ export function HomeView({
                 <bdi>{card.description}</bdi>
               </span>
             </span>
-            <span className="card-arrow" aria-hidden="true">
-              <Icon name="arrow" size={22} className="icon-forward" />
-            </span>
           </button>
         ))}
       </nav>
+
+      <div className="home-more-links" role="group" aria-label={t.home.moreWays}>
+        <button type="button" className="text-button" onClick={onLearn}>
+          <Icon name="learn" size={18} />
+          <span>{t.cards.learnTitle}</span>
+        </button>
+        <button type="button" className="text-button" onClick={onExamples}>
+          <Icon name="examples" size={18} />
+          <span>{t.cards.examplesTitle}</span>
+        </button>
+      </div>
     </div>
   );
 }

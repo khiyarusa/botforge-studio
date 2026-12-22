@@ -4,6 +4,8 @@ import type { CalendarMode } from "./format";
 export type BlockPalette = "default" | "colorblind";
 export type UpdateChannel = "stable" | "beta";
 
+import type { StudioMode } from "./v4/modes";
+
 export type Theme = "light" | "dark";
 export type TextSize = "normal" | "large" | "xlarge";
 export type FontChoice =
@@ -11,6 +13,7 @@ export type FontChoice =
 
 export interface AppSettings {
   locale: Locale;
+  mode: StudioMode;
   theme: Theme;
   textSize: TextSize;
   highContrast: boolean;
@@ -30,6 +33,7 @@ export const SETTINGS_STORAGE_KEY = "botforge.settings.v1";
 
 export const defaultSettings: AppSettings = {
   locale: "en",
+  mode: "beginner",
   theme: "light",
   textSize: "normal",
   highContrast: false,
@@ -62,12 +66,14 @@ export function normalizeSettings(raw: unknown): AppSettings {
 
   const record = raw as Record<string, unknown>;
 
+  const mode = record.mode === "creator" || record.mode === "pro" ? record.mode : "beginner";
   return {
     locale: pick(
       record.locale,
       ["en", "fa", "es", "de", "tr", "ar", "fr", "pt"] as const,
       defaultSettings.locale,
     ),
+    mode,
     theme: pick(record.theme, ["light", "dark"] as const, defaultSettings.theme),
     textSize: pick(
       record.textSize,

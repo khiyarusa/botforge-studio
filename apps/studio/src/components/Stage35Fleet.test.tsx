@@ -8,7 +8,10 @@ import fa from "../locales/fa.json";
 import { I18nProvider } from "../i18n";
 import { FleetDialog } from "./FleetDialog";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 describe("stage 35 fleet UI", () => {
   it("manages bots, roles, cross-bot routes and white-label", async () => {

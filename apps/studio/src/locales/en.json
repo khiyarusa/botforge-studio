@@ -14,8 +14,8 @@
     "skipToMain": "Skip to main content"
   },
   "cards": {
-    "newTitle": "New project",
-    "newDescription": "Start a fresh bot in one click",
+    "newTitle": "Make a bot",
+    "newDescription": "Start a new bot in one click",
     "templatesTitle": "From template",
     "templatesDescription": "Start with a friendly ready-made idea",
     "continueTitle": "Continue",
@@ -176,7 +176,14 @@
     "colorblind": "Color-safe block colors",
     "colorblindHint": "Add symbols and clearer colors so block families are easy to tell apart.",
     "today": "Today: {{date}}",
-    "colorblindDefault": "Cute classic colors"
+    "colorblindDefault": "Cute classic colors",
+    "studioMode": "How much should we show?",
+    "modeBeginner": "Beginner",
+    "modeCreator": "Creator",
+    "modePro": "Pro",
+    "modeHint": "Beginner keeps things simple. Nothing is deleted when you switch.",
+    "showMoreSettings": "Show more settings",
+    "hideMoreSettings": "Show fewer settings"
   },
   "blockCategories": {
     "events": "Events",
@@ -2897,5 +2904,9 @@
     "supportUrl": "Support URL (https)",
     "saveBrand": "Save brand",
     "brandSaved": "Brand saved. Tokens are never stored here."
+  },
+  "home": {
+    "moreWays": "More ways to learn",
+    "primaryLabel": "Start here"
   }
 }

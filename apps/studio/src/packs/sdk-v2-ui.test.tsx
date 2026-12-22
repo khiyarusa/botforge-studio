@@ -1,12 +1,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "../App";
 import en from "../locales/en.json";
 import { SETTINGS_STORAGE_KEY } from "../settings";
 import { PLUGINS_STORAGE_KEY } from "./registry";
 import fa from "../locales/fa.json";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 async function openPacks(user: ReturnType<typeof userEvent.setup>, locale: "en" | "fa" = "en") {
   const messages = locale === "en" ? en : fa;

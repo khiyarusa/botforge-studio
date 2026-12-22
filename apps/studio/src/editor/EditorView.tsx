@@ -1686,6 +1686,7 @@ export function EditorView({
           title={t.learning.explainBlock}
         >
           <Icon name="learn" size={21} />
+          <span className="toolbar-label">{t.learning.explainBlock}</span>
         </button>
         <button
           type="button"
@@ -1706,97 +1707,102 @@ export function EditorView({
           <Icon name="continue" size={21} />
         </button>
 
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setLibraryOpen(true)}
-          aria-label={t.libraries.button}
-          title={t.libraries.button}
-        >
-          <Icon name="folder" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setStateMachineOpen(true)}
-          aria-label={t.stateMachine.title}
-          title={t.stateMachine.title}
-        >
-          <Icon name="group" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setValidationToolsOpen(true)}
-          aria-label={t.validationTools.title}
-          title={t.validationTools.title}
-        >
-          <Icon name="check" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setKeyboardCanvasOpen((open) => !open)}
-          aria-label={t.accessibility.openKeyboardCanvas}
-          aria-pressed={keyboardCanvasOpen}
-          title={t.accessibility.openKeyboardCanvas}
-        >
-          <Icon name="group" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setAiMemoryOpen(true)}
-          aria-label={t.aiMemory.open}
-          title={t.aiMemory.open}
-        >
-          <Icon name="sparkles" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setShopBuilderOpen(true)}
-          aria-label={t.commerce.open}
-          title={t.commerce.open}
-        >
-          <Icon name="template" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setChannelOpsOpen(true)}
-          aria-label={t.channels.open}
-          title={t.channels.open}
-        >
-          <Icon name="globe" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setFleetOpen(true)}
-          aria-label={t.fleet.open}
-          title={t.fleet.open}
-        >
-          <Icon name="forge" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setBotProfilesOpen(true)}
-          aria-label={t.botProfiles.title}
-          title={t.botProfiles.title}
-        >
-          <Icon name="mascot" size={21} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => setAnalyticsOpen(true)}
-          aria-label={t.analytics.title}
-          title={t.analytics.title}
-        >
-          <Icon name="continue" size={21} />
-        </button>
+        {settings.mode !== "beginner" ? (
+          <>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setLibraryOpen(true)}
+              aria-label={t.libraries.button}
+              title={t.libraries.button}
+            >
+              <Icon name="folder" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setStateMachineOpen(true)}
+              aria-label={t.stateMachine.title}
+              title={t.stateMachine.title}
+            >
+              <Icon name="group" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setValidationToolsOpen(true)}
+              aria-label={t.validationTools.title}
+              title={t.validationTools.title}
+            >
+              <Icon name="check" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setKeyboardCanvasOpen((open) => !open)}
+              aria-label={t.accessibility.openKeyboardCanvas}
+              aria-pressed={keyboardCanvasOpen}
+              title={t.accessibility.openKeyboardCanvas}
+            >
+              <Icon name="group" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setAiMemoryOpen(true)}
+              aria-label={t.aiMemory.open}
+              title={t.aiMemory.open}
+            >
+              <Icon name="sparkles" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setShopBuilderOpen(true)}
+              aria-label={t.commerce.open}
+              title={t.commerce.open}
+            >
+              <Icon name="template" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setChannelOpsOpen(true)}
+              aria-label={t.channels.open}
+              title={t.channels.open}
+            >
+              <Icon name="globe" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setFleetOpen(true)}
+              aria-label={t.fleet.open}
+              title={t.fleet.open}
+            >
+              <Icon name="forge" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setBotProfilesOpen(true)}
+              aria-label={t.botProfiles.title}
+              title={t.botProfiles.title}
+            >
+              <Icon name="mascot" size={21} />
+            </button>
+            <button
+              type="button"
+              className="toolbar-button"
+              onClick={() => setAnalyticsOpen(true)}
+              aria-label={t.analytics.title}
+              title={t.analytics.title}
+            >
+              <Icon name="continue" size={21} />
+            </button>
+          </>
+        ) : null}
+
         <button
           type="button"
           className="toolbar-button"
@@ -1805,6 +1811,7 @@ export function EditorView({
           title={t.backup.title}
         >
           <Icon name="save" size={21} />
+          <span className="toolbar-label">{t.backup.title}</span>
         </button>
 
         {settings.showEditorTools ? (

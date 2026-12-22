@@ -14,8 +14,8 @@
     "skipToMain": "رفتن به محتوای اصلی"
   },
   "cards": {
-    "newTitle": "پروژه جدید",
-    "newDescription": "با یک کلیک یک ربات تازه بساز",
+    "newTitle": "ساخت ربات",
+    "newDescription": "در یک کلیک ربات تازه بساز",
     "templatesTitle": "از قالب آماده",
     "templatesDescription": "از یک ایده آماده و دوستانه شروع کن",
     "continueTitle": "ادامه بده",
@@ -176,7 +176,14 @@
     "colorblind": "رنگ‌های امن برای کوررنگی",
     "colorblindHint": "نمادها و رنگ‌های واضح‌تر اضافه می‌شوند تا خانواده بلوک‌ها راحت از هم تشخیص داده شوند.",
     "today": "امروز: {{date}}",
-    "colorblindDefault": "رنگ‌های کلاسیک بامزه"
+    "colorblindDefault": "رنگ‌های کلاسیک بامزه",
+    "studioMode": "چقدر از امکانات را نشان دهیم؟",
+    "modeBeginner": "مبتدی",
+    "modeCreator": "سازنده",
+    "modePro": "حرفه‌ای",
+    "modeHint": "حالت مبتدی ساده است. با تغییر حالت چیزی حذف نمی‌شود.",
+    "showMoreSettings": "نمایش تنظیمات بیشتر",
+    "hideMoreSettings": "نمایش تنظیمات کمتر"
   },
   "blockCategories": {
     "events": "رویدادها",
@@ -2897,5 +2904,9 @@
     "supportUrl": "نشانی پشتیبانی (https)",
     "saveBrand": "ذخیره برند",
     "brandSaved": "برند ذخیره شد. توکن‌ها هرگز اینجا ذخیره نمی‌شوند."
+  },
+  "home": {
+    "moreWays": "راه‌های بیشتر برای یادگیری",
+    "primaryLabel": "از اینجا شروع کن"
   }
 }

@@ -1,12 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./App";
 import en from "./locales/en.json";
 import fa from "./locales/fa.json";
 import { RECENT_PROJECTS_STORAGE_KEY } from "./projects";
 import { SETTINGS_STORAGE_KEY } from "./settings";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 function flattenEntries(value: unknown, prefix = ""): Array<[string, string]> {
   if (typeof value === "string") {

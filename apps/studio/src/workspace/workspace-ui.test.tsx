@@ -1,9 +1,14 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "../App";
 import en from "../locales/en.json";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 async function createProject(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole("button", { name: new RegExp(en.cards.newTitle) }));

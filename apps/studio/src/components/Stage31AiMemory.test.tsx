@@ -1,12 +1,17 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import { I18nProvider } from "../i18n";
 import en from "../locales/en.json";
 import fa from "../locales/fa.json";
 import { AiMemoryDialog } from "./AiMemoryDialog";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 describe("stage 31 AI memory designer", () => {
   it("validates keys and adds remember/recall blocks", async () => {

@@ -15,6 +15,7 @@ import type {
   UpdateChannel,
 } from "../settings";
 import type { CalendarMode } from "../format";
+import type { StudioMode } from "../v4/modes";
 import { RELEASES_PAGE_URL, checkForUpdates, type UpdateCheckResult } from "../updates";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { BugReportDialog } from "./BugReportDialog";
@@ -77,6 +78,8 @@ export function AdvancedPanel({
   const pluginThemes = plugins.flatMap((plugin) => plugin.themes ?? []);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   const [packsOpen, setPacksOpen] = useState(false);
+  const [showAll, setShowAll] = useState(settings.mode !== "beginner");
+  const showAdvanced = settings.mode !== "beginner" || showAll;
   const [updateChecking, setUpdateChecking] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -174,6 +177,31 @@ export function AdvancedPanel({
         </div>
 
         <div className="advanced-panel-body">
+          <section className="settings-group" aria-labelledby="settings-mode">
+            <h3 id="settings-mode">{t.advanced.studioMode}</h3>
+            <div className="settings-field">
+              <label htmlFor="studio-mode-select">{t.advanced.studioMode}</label>
+              <select
+                id="studio-mode-select"
+                value={settings.mode}
+                onChange={(event) => onChange({ mode: event.target.value as StudioMode })}
+              >
+                <option value="beginner">{t.advanced.modeBeginner}</option>
+                <option value="creator">{t.advanced.modeCreator}</option>
+                <option value="pro">{t.advanced.modePro}</option>
+              </select>
+              <small className="field-hint">{t.advanced.modeHint}</small>
+            </div>
+            {settings.mode === "beginner" ? (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setShowAll((value) => !value)}
+              >
+                {showAll ? t.advanced.hideMoreSettings : t.advanced.showMoreSettings}
+              </button>
+            ) : null}
+          </section>
           <section className="settings-group" aria-labelledby="settings-appearance">
             <h3 id="settings-appearance">{t.advanced.appearance}</h3>
 
@@ -211,7 +239,7 @@ export function AdvancedPanel({
               <small className="field-hint">{t.advanced.languageHint}</small>
             </div>
 
-            {pluginThemes.length > 0 ? (
+            {showAdvanced && pluginThemes.length > 0 ? (
               <div className="settings-field">
                 <label htmlFor="plugin-theme-select">{t.advanced.pluginTheme}</label>
                 <select
@@ -230,20 +258,22 @@ export function AdvancedPanel({
               </div>
             ) : null}
 
-            <div className="settings-field">
-              <label htmlFor="font-select">{t.advanced.font}</label>
-              <select
-                id="font-select"
-                value={settings.font}
-                onChange={(event) => onChange({ font: event.target.value as FontChoice })}
-              >
-                {fontOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {t.advanced[option.labelKey]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {showAdvanced ? (
+              <div className="settings-field">
+                <label htmlFor="font-select">{t.advanced.font}</label>
+                <select
+                  id="font-select"
+                  value={settings.font}
+                  onChange={(event) => onChange({ font: event.target.value as FontChoice })}
+                >
+                  {fontOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {t.advanced[option.labelKey]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
           </section>
 
           <section className="settings-group" aria-labelledby="settings-reading">
@@ -398,84 +428,88 @@ export function AdvancedPanel({
             </button>
           </section>
 
-          <section className="settings-group" aria-labelledby="settings-updates">
-            <div className="settings-label-row">
-              <h3 id="settings-updates">{t.updates.title}</h3>
-              <span className="status-pill status-neutral">
-                {interpolate(t.updates.currentVersion, { version: APP_VERSION })}
-              </span>
-            </div>
-            <p className="field-hint">{t.updates.safe}</p>
-            <div className="settings-field">
-              <label htmlFor="update-channel-select">{t.updates.channel}</label>
-              <select
-                id="update-channel-select"
-                value={settings.updateChannel}
-                onChange={(event) =>
-                  onChange({ updateChannel: event.target.value as UpdateChannel })
-                }
-              >
-                <option value="stable">{t.updates.channelStable}</option>
-                <option value="beta">{t.updates.channelBeta}</option>
-              </select>
-              <small className="field-hint">{t.updates.channelHint}</small>
-            </div>
-            <div className="update-actions">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => void handleCheckUpdates()}
-                disabled={updateChecking}
-              >
-                {updateChecking ? (
-                  <ProgressCreature decorative />
-                ) : (
-                  <Icon name="sparkles" size={18} />
-                )}
-                <span>{updateChecking ? t.updates.checking : t.updates.check}</span>
-              </button>
-              {updateResult?.status === "up-to-date" ? (
-                <p className="field-hint" role="status">
-                  {interpolate(t.updates.upToDate, {
-                    version: updateResult.latestVersion ?? APP_VERSION,
-                  })}
-                </p>
-              ) : null}
-              {updateResult?.status === "available" ? (
-                <div className="update-result" role="status">
-                  <p>
-                    {interpolate(t.updates.available, {
-                      version: updateResult.latestVersion ?? "",
+          {showAdvanced ? (
+            <section className="settings-group" aria-labelledby="settings-updates">
+              <div className="settings-label-row">
+                <h3 id="settings-updates">{t.updates.title}</h3>
+                <span className="status-pill status-neutral">
+                  {interpolate(t.updates.currentVersion, { version: APP_VERSION })}
+                </span>
+              </div>
+              <p className="field-hint">{t.updates.safe}</p>
+              <div className="settings-field">
+                <label htmlFor="update-channel-select">{t.updates.channel}</label>
+                <select
+                  id="update-channel-select"
+                  value={settings.updateChannel}
+                  onChange={(event) =>
+                    onChange({ updateChannel: event.target.value as UpdateChannel })
+                  }
+                >
+                  <option value="stable">{t.updates.channelStable}</option>
+                  <option value="beta">{t.updates.channelBeta}</option>
+                </select>
+                <small className="field-hint">{t.updates.channelHint}</small>
+              </div>
+              <div className="update-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void handleCheckUpdates()}
+                  disabled={updateChecking}
+                >
+                  {updateChecking ? (
+                    <ProgressCreature decorative />
+                  ) : (
+                    <Icon name="sparkles" size={18} />
+                  )}
+                  <span>{updateChecking ? t.updates.checking : t.updates.check}</span>
+                </button>
+                {updateResult?.status === "up-to-date" ? (
+                  <p className="field-hint" role="status">
+                    {interpolate(t.updates.upToDate, {
+                      version: updateResult.latestVersion ?? APP_VERSION,
                     })}
                   </p>
-                  <a
-                    className="secondary-button"
-                    href={updateResult.downloadUrl ?? updateResult.releaseUrl ?? RELEASES_PAGE_URL}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <Icon name="export" size={18} />
-                    <span>{t.updates.download}</span>
-                  </a>
-                </div>
-              ) : null}
-              {updateResult?.status === "error" ? (
-                <div className="update-result" role="status">
-                  <p>{t.updates.error}</p>
-                  <a
-                    className="secondary-button"
-                    href={RELEASES_PAGE_URL}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <Icon name="export" size={18} />
-                    <span>{t.updates.download}</span>
-                  </a>
-                </div>
-              ) : null}
-            </div>
-            <p className="field-hint">{t.updates.rollbackHint}</p>
-          </section>
+                ) : null}
+                {updateResult?.status === "available" ? (
+                  <div className="update-result" role="status">
+                    <p>
+                      {interpolate(t.updates.available, {
+                        version: updateResult.latestVersion ?? "",
+                      })}
+                    </p>
+                    <a
+                      className="secondary-button"
+                      href={
+                        updateResult.downloadUrl ?? updateResult.releaseUrl ?? RELEASES_PAGE_URL
+                      }
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <Icon name="export" size={18} />
+                      <span>{t.updates.download}</span>
+                    </a>
+                  </div>
+                ) : null}
+                {updateResult?.status === "error" ? (
+                  <div className="update-result" role="status">
+                    <p>{t.updates.error}</p>
+                    <a
+                      className="secondary-button"
+                      href={RELEASES_PAGE_URL}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <Icon name="export" size={18} />
+                      <span>{t.updates.download}</span>
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+              <p className="field-hint">{t.updates.rollbackHint}</p>
+            </section>
+          ) : null}
         </div>
 
         <div className="advanced-panel-footer">

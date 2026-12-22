@@ -9,7 +9,10 @@ import { I18nProvider } from "../i18n";
 import { loadCommerceStore, saveCommerceStore, COMMERCE_STORAGE_KEY } from "../commerce/model";
 import { ShopBuilderDialog } from "./ShopBuilderDialog";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 describe("stage 32 shop builder UI", () => {
   it("builds a catalogue, applies a coupon, creates an exact invoice and marks it paid", async () => {

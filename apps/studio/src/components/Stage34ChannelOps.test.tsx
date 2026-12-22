@@ -8,7 +8,10 @@ import fa from "../locales/fa.json";
 import { I18nProvider } from "../i18n";
 import { ChannelOpsDialog } from "./ChannelOpsDialog";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("botforge.settings.v1", JSON.stringify({ mode: "pro" }));
+});
 
 describe("stage 34 channels & groups ops UI", () => {
   it("checks spam, verifies captcha, schedules posts and quizzes in EN", async () => {
