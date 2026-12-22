@@ -56,7 +56,7 @@ describe("stage 40 v4 bug hunt", () => {
       "2026-12-22T00:00:00.000Z",
     );
     const parsed = parseProjectFile(serializeProjectFile(file));
-    expect(parsed.project.name).toBe("ربات فروشگاه 🛍️ mixed EN");
+    expect(parsed.name).toBe("ربات فروشگاه 🛍️ mixed EN");
     expect(parsed.ir.blocks.length).toBe(ir.blocks.length);
   });
 
@@ -66,8 +66,8 @@ describe("stage 40 v4 bug hunt", () => {
       const junk = Array.from({ length: rand() % 60 }, () =>
         String.fromCharCode(rand() % 256),
       ).join("");
-      expect(() => importBotFatherCommands(junk)).not.toThrow();
-      expect(() => importAiogramSkeleton(junk)).not.toThrow();
+      expect(() => importBotFatherCommands(junk, { name: "Audit" })).not.toThrow();
+      expect(() => importAiogramSkeleton(junk, { name: "Audit" })).not.toThrow();
       expect(() => importTemplateZip(new Uint8Array([rand() % 256, rand() % 256]))).not.toThrow();
       expect(() => parseProjectFile(junk)).toThrow();
       expect(normalizeSettings({ locale: junk, theme: junk, textSize: junk })).toMatchObject({
@@ -82,18 +82,19 @@ describe("stage 40 v4 bug hunt", () => {
 
   it("keeps undo/redo history bounded and deterministic under stress", () => {
     let snapshots: ReturnType<typeof loadHistory> = [];
+    window.localStorage.clear();
     for (let i = 0; i < 150; i += 1) {
       const ir = sampleIr([`/cmd${i}`]);
-      snapshots = addSnapshot(snapshots, {
+      snapshots = addSnapshot("audit", {
         label: `step ${i}`,
         ir: ir as never,
         workspace: {},
-      });
+      }).snapshots;
       expect(snapshots.length).toBeLessThanOrEqual(20);
-      expect(snapshotSignature(ir as never, {})).toBe(snapshots[0]?.signature);
+      expect(snapshotSignature(ir as never, {})).toBe(snapshots[snapshots.length - 1]?.signature);
     }
     saveHistory("audit", snapshots);
     expect(loadHistory("audit").length).toBe(20);
-    expect(loadHistory("audit")[0]?.label).toBe("step 149");
+    expect(loadHistory("audit").at(-1)?.label).toBe("step 149");
   });
 });
