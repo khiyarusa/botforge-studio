@@ -173,6 +173,11 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
     name: "Error rate percent",
     description: "Reads the error rate percentage",
   },
+  ai_rag_answer: { name: "Answer from bot data", description: "Answers from bot table rows" },
+  ai_moderate: { name: "Check message for spam", description: "Checks blocked words locally" },
+  ai_intent: { name: "Detect intent", description: "Matches simple intent list" },
+  memory_save: { name: "Remember for user", description: "Saves a note for the user" },
+  memory_recall: { name: "Recall user memory", description: "Reads a saved note or fallback" },
 };
 
 describe("@botforge/blocks catalog", () => {
