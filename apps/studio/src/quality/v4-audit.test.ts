@@ -55,6 +55,7 @@ describe("stage 40 v4 bug hunt", () => {
       [],
       "2026-12-22T00:00:00.000Z",
     );
+    file.ir = ir as never;
     const parsed = parseProjectFile(serializeProjectFile(file));
     expect(parsed.name).toBe("ربات فروشگاه 🛍️ mixed EN");
     expect(parsed.ir.blocks.length).toBe(ir.blocks.length);
