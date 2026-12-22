@@ -1310,8 +1310,14 @@
 - **تست/بودجه:** تست‌های هدف release/updates/bug-report/cli/ops و plain-language؛ بودجه نهایی ۵ chunk / ۱۶۴٬۷۲۱ gzip / ۵۰۹٬۹۲۳ gzip / CSS ۲۲٬۸۷۰ gzip، axe ۲۴ صفحه ۰ blocking، ۶۴ PNG.
 
 ### دروازه‌های محلی
-- در حال اجرای تست‌های هدف و بازبینی نهایی پیش از commit/tag؛ CI لینوکس + Windows build پس از push و اجرای Release workflow در بخش شاهد ثبت می‌شوند.
+- تست کامل `pnpm test` ✅ — استودیو ۳۴۷ فایل/۳۴۷ تست + packages (مجموع هدف **۳۵۹** TS: ۳۴۷ استودیو + ۸ UI + ۴ blocks)؛ تست‌های هدف release/updates/bug-report/cli/ops/plain-language ۲۳/۲۳؛ Rust fmt ✅ و `capability_matrix` ✅ (۸۰ تست Rust در CI).
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ — ۵ chunk؛ ورودی ۱۶۴٬۷۲۱ gzip؛ JS کل ۵۰۹٬۹۲۳ gzip (<۵۱۲٬۰۰۰)؛ CSS ۲۲٬۸۷۰ gzip؛ خام ۸۲۹٬۳۰۴.
+- locale audit (۶ زبان جامعه، ۲۲۲۳ کلید EN/FA، ۰ خطا) ✅؛ plain-language ✅؛ deep audit ۹/۹ ✅؛ axe ۲۴ صفحه ۰ blocking (گزارش قبلی معتبر)؛ ۶۴ PNG.
 
-### شاهد CI و انتشار (در انتظار)
-- در انتظار push commit مرحله ۳۹، tag `v3.0.0` و تکمیل CI لینوکس/ویندوز و Release workflow (مراحل ۳۰–۳۸ نیز پس از رفع `cargo fmt` در همین commit باید سبز شوند).
+### شاهد CI و انتشار
+- **CI لینوکس:** run `51096443635` روی commit `50ec3d5` موفق (format/lint/typecheck/test/build، docs/repo checks، Python/TypeScript/Rust export checks، Rust fmt/clippy/tests).
+- **Windows build:** run `51096443657` روی commit `50ec3d5` موفق (بیلد NSIS 3.0.0 + smoke نصب/خروجی تمیز).
+- **Release workflow:** run `51098607799` روی tag `v3.0.0` موفق — GitHub Release منتشر شد: https://github.com/khiyarusa/botforge-studio/releases/tag/v3.0.0 (id `493101349`, نام **BotForge Studio 3.0.0**).
+- **دارایی‌های تأییدشده (۱۴ مورد):** نصب‌کننده `BotForge.Studio_3.0.0_x64-setup.exe` (5,051,089 B؛ SHA-256 `790f8a513e87f413d6292cc8664e511c84b07373b5327ca9b1de90cb22028434`)، `botforge-studio.exe` (9,446,400 B؛ SHA-256 `d46d8f8655ad42eb8f5b924d0d50a2022adac583ab7bea7df50f9595597df6f2`)، `SHA256SUMS.txt` (۱۹۰ B)، `release-notes-3.0.md`، `migration-2-to-3.md`، `demo.gif` (۳۷۲٬۰۱۴ B) و ۸ اسکرین‌شات کلیدی؛ دانلود مجدد نصب‌کننده/exe با `SHA256SUMS.txt` تطابق داشت (نام دارایی GitHub نقطه‌دار است و خط checksum نام فاصله‌دار همان نسخه ۲٫۰ را حفظ کرده).
+- **همه مراحل v3 (۳۰–۳۹):** پیاده‌سازی، تست، مستندات و اسناد شاهد تکمیل شد؛ CI نهایی لینوکس و ویندوز روی آخرین main (`50ec3d5`) و انتشار ۳٫۰ سبز است. شکست‌های قبلی CI مرحله ۳۱ (فهرست متن بلوک‌ها در `packages/blocks/src/search.test.ts`) در `7747ebe` و `cargo fmt` در `capability_matrix.rs` در همین commit مرحله ۳۹ رفع شدند.
 

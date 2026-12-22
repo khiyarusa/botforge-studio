@@ -33,3 +33,17 @@ See `docs/migration-2-to-3.md` (EN/FA) for backup, install, workspace defaults,
 re-export/testing and rollback instructions. Release notes EN/FA are in
 `docs/release-notes-3.0.md`; launch and post-release monitoring steps are in
 `docs/launch-checklist-3.0.md`.
+
+## Published release evidence
+
+- Tag `v3.0.0` on commit `50ec3d5`; GitHub Release:
+  https://github.com/khiyarusa/botforge-studio/releases/tag/v3.0.0
+- Linux CI run `51096443635` and Windows build run `51096443657` succeeded.
+- Release workflow run `51098607799` succeeded; 14 assets published.
+- Installer `BotForge.Studio_3.0.0_x64-setup.exe`: 5,051,089 B, SHA-256
+  `790f8a513e87f413d6292cc8664e511c84b07373b5327ca9b1de90cb22028434`.
+- Executable `botforge-studio.exe`: 9,446,400 B, SHA-256
+  `d46d8f8655ad42eb8f5b924d0d50a2022adac583ab7bea7df50f9595597df6f2`.
+- Downloaded assets matched `SHA256SUMS.txt`; `demo.gif` 372,014 B; notes,
+  migration guide and 8 screenshots attached.
+
