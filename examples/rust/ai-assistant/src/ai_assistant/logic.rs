@@ -5,6 +5,8 @@ use crate::ai_assistant::runtime::{BotResult, IncomingMessage, SendOptions, Tran
 
 pub struct Logic {
     #[allow(dead_code)]
+    ai_calls: u32,
+    #[allow(dead_code)]
     api_ok: bool,
     #[allow(dead_code)]
     api_status: f64,
@@ -47,6 +49,7 @@ impl Logic {
             sender: current_user.clone(),
         };
         Self {
+            ai_calls: 0,
             api_ok: false,
             api_status: 0.0,
             api_response: String::new(),
@@ -278,6 +281,21 @@ impl Logic {
                 ),
             )
         };
+        let max_calls = std::env::var("BOTFORGE_AI_MAX_CALLS")
+            .ok()
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .unwrap_or(40)
+            .max(1);
+        if self.ai_calls >= max_calls {
+            self.set_external_result(
+                false,
+                0.0,
+                fallback.clone(),
+                "AI call cap reached. Try again later.".to_string(),
+            );
+            return fallback;
+        }
+        self.ai_calls += 1;
         let api_key = std::env::var("BOTFORGE_AI_API_KEY")
             .unwrap_or_default()
             .trim()
@@ -346,6 +364,104 @@ impl Logic {
                 fallback
             }
         }
+    }
+
+    #[allow(dead_code)]
+    async fn ai_rag_answer(&mut self, question: &str, max_chunks: &str, model: &str) -> String {
+        let tokens: Vec<String> = question
+            .to_lowercase()
+            .split_whitespace()
+            .map(|token| token.trim_matches(|c: char| !c.is_alphanumeric()).to_string())
+            .filter(|token| token.len() >= 2)
+            .collect();
+        let mut rows: Vec<(usize, String, String)> = self
+            .tables
+            .iter()
+            .filter(|(key, _)| key.starts_with("rag:") || key.starts_with("doc:"))
+            .filter_map(|(key, value)| {
+                let haystack = format!("{} {}", key, value).to_lowercase();
+                let score = tokens.iter().filter(|token| haystack.contains(token.as_str())).count();
+                if score > 0 {
+                    Some((score, key.clone(), value.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        let limit = max_chunks.trim().parse::<usize>().unwrap_or(3).clamp(1, 10);
+        rows.truncate(limit);
+        let context = rows.iter().map(|row| row.2.clone()).collect::<Vec<_>>().join(" | ");
+        let fallback = rows.first().map(|row| row.2.clone()).unwrap_or_else(|| "I could not find that yet.".to_string());
+        if context.is_empty() {
+            self.set_external_result(true, 200.0, fallback.clone(), String::new());
+            return fallback;
+        }
+        let prompt = format!(
+            "Answer using only this bot data. If missing, say you do not know.\nData: {}\nQuestion: {}",
+            context, question
+        );
+        let result = self.ai_call("chat", &prompt, model, "").await;
+        if !self.api_ok {
+            let status = self.api_status;
+            let error = self.api_error.clone();
+            self.set_external_result(false, status, fallback.clone(), error);
+            return fallback;
+        }
+        result
+    }
+
+    #[allow(dead_code)]
+    async fn ai_moderate(&mut self, text: &str, blocked_words: &str) {
+        let lowered = text.to_lowercase();
+        let words: Vec<String> = blocked_words
+            .split(',')
+            .map(|word| word.trim().to_lowercase())
+            .filter(|word| !word.is_empty())
+            .collect();
+        let blocked = words.iter().any(|word| lowered.contains(word));
+        self.set_external_result(
+            !blocked,
+            if blocked { 400.0 } else { 200.0 },
+            if blocked { "block" } else { "allow" }.to_string(),
+            if blocked { "Message blocked by moderation." } else { "" }.to_string(),
+        );
+    }
+
+    #[allow(dead_code)]
+    async fn ai_intent(&mut self, text: &str, intents: &str) {
+        let lowered = text.to_lowercase();
+        let labels: Vec<String> = intents
+            .split(',')
+            .map(|item| item.trim().to_lowercase())
+            .filter(|item| !item.is_empty())
+            .collect();
+        let mut matched = "other".to_string();
+        for intent in &labels {
+            let keywords: Vec<&str> = match intent.as_str() {
+                "greeting" => vec!["hi", "hello", "hey", "salam", "سلام", "درود"],
+                "help" => vec!["help", "support", "how", "کمک", "راهنما"],
+                "buy" => vec!["buy", "price", "order", "cart", "خرید", "قیمت", "سفارش"],
+                "bye" => vec!["bye", "goodbye", "خداحافظ"],
+                _ => vec![intent.as_str()],
+            };
+            if keywords.iter().any(|keyword| lowered.contains(keyword)) {
+                matched = intent.clone();
+                break;
+            }
+        }
+        self.set_external_result(true, 200.0, matched, String::new());
+    }
+
+    #[allow(dead_code)]
+    fn memory_save(&mut self, key: &str, value: &str) {
+        let normalized = key.trim().to_lowercase();
+        let storage_key = format!(
+            "memory:{}:{}",
+            self.current_user.id,
+            if normalized.is_empty() { "note" } else { normalized.as_str() }
+        );
+        self.tables.insert(storage_key, value.to_string());
     }
 
     #[allow(dead_code)]

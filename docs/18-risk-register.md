@@ -56,4 +56,6 @@
 | Spam reviews, review-bombing or abusive comments | 24h cooldown, 20-review cap, duplicate/unsafe rejection, 3 ratings/minute burst limit, moderation hide/block and runbook |
 | Stolen templates lose author credit or misuse licenses | Remix lineage metadata auto-attached from source, shown in cards/dialog/export, plain-language license picker EN/FA |
 | Showcase export leaks secrets or needs GitHub tokens | ZIP contains only template IR/safe metadata/README/LICENSE; no tokens requested; GitHub issue link uses public unauthenticated issue creation |
+| AI costs/keys leak or runaway spend | Keys only via `.env`; per-process `BOTFORGE_AI_MAX_CALLS` cap with fallback; mocked/offline tests; no key stored in IR/exports/localStorage |
+| Bot memory stores sensitive data or leaks between users | Memory keys scoped `memory:<user_id>:<key>`, designer warning against passwords/tokens, per-user recall tests |
 

@@ -125,6 +125,11 @@ pub fn supports_block(block_type: &str) -> bool {
             | "ai_summarize"
             | "ai_translate"
             | "ai_classify"
+            | "ai_rag_answer"
+            | "ai_moderate"
+            | "ai_intent"
+            | "memory_save"
+            | "memory_recall"
             | "rss_fetch"
             | "rss_latest"
             | "send_email"
@@ -496,6 +501,21 @@ const RUST_EXTERNAL_HELPERS: &str = r##"    #[allow(dead_code)]
                 ),
             )
         };
+        let max_calls = std::env::var("BOTFORGE_AI_MAX_CALLS")
+            .ok()
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .unwrap_or(40)
+            .max(1);
+        if self.ai_calls >= max_calls {
+            self.set_external_result(
+                false,
+                0.0,
+                fallback.clone(),
+                "AI call cap reached. Try again later.".to_string(),
+            );
+            return fallback;
+        }
+        self.ai_calls += 1;
         let api_key = std::env::var("BOTFORGE_AI_API_KEY")
             .unwrap_or_default()
             .trim()
@@ -564,6 +584,104 @@ const RUST_EXTERNAL_HELPERS: &str = r##"    #[allow(dead_code)]
                 fallback
             }
         }
+    }
+
+    #[allow(dead_code)]
+    async fn ai_rag_answer(&mut self, question: &str, max_chunks: &str, model: &str) -> String {
+        let tokens: Vec<String> = question
+            .to_lowercase()
+            .split_whitespace()
+            .map(|token| token.trim_matches(|c: char| !c.is_alphanumeric()).to_string())
+            .filter(|token| token.len() >= 2)
+            .collect();
+        let mut rows: Vec<(usize, String, String)> = self
+            .tables
+            .iter()
+            .filter(|(key, _)| key.starts_with("rag:") || key.starts_with("doc:"))
+            .filter_map(|(key, value)| {
+                let haystack = format!("{} {}", key, value).to_lowercase();
+                let score = tokens.iter().filter(|token| haystack.contains(token.as_str())).count();
+                if score > 0 {
+                    Some((score, key.clone(), value.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        let limit = max_chunks.trim().parse::<usize>().unwrap_or(3).clamp(1, 10);
+        rows.truncate(limit);
+        let context = rows.iter().map(|row| row.2.clone()).collect::<Vec<_>>().join(" | ");
+        let fallback = rows.first().map(|row| row.2.clone()).unwrap_or_else(|| "I could not find that yet.".to_string());
+        if context.is_empty() {
+            self.set_external_result(true, 200.0, fallback.clone(), String::new());
+            return fallback;
+        }
+        let prompt = format!(
+            "Answer using only this bot data. If missing, say you do not know.\nData: {}\nQuestion: {}",
+            context, question
+        );
+        let result = self.ai_call("chat", &prompt, model, "").await;
+        if !self.api_ok {
+            let status = self.api_status;
+            let error = self.api_error.clone();
+            self.set_external_result(false, status, fallback.clone(), error);
+            return fallback;
+        }
+        result
+    }
+
+    #[allow(dead_code)]
+    async fn ai_moderate(&mut self, text: &str, blocked_words: &str) {
+        let lowered = text.to_lowercase();
+        let words: Vec<String> = blocked_words
+            .split(',')
+            .map(|word| word.trim().to_lowercase())
+            .filter(|word| !word.is_empty())
+            .collect();
+        let blocked = words.iter().any(|word| lowered.contains(word));
+        self.set_external_result(
+            !blocked,
+            if blocked { 400.0 } else { 200.0 },
+            if blocked { "block" } else { "allow" }.to_string(),
+            if blocked { "Message blocked by moderation." } else { "" }.to_string(),
+        );
+    }
+
+    #[allow(dead_code)]
+    async fn ai_intent(&mut self, text: &str, intents: &str) {
+        let lowered = text.to_lowercase();
+        let labels: Vec<String> = intents
+            .split(',')
+            .map(|item| item.trim().to_lowercase())
+            .filter(|item| !item.is_empty())
+            .collect();
+        let mut matched = "other".to_string();
+        for intent in &labels {
+            let keywords: Vec<&str> = match intent.as_str() {
+                "greeting" => vec!["hi", "hello", "hey", "salam", "سلام", "درود"],
+                "help" => vec!["help", "support", "how", "کمک", "راهنما"],
+                "buy" => vec!["buy", "price", "order", "cart", "خرید", "قیمت", "سفارش"],
+                "bye" => vec!["bye", "goodbye", "خداحافظ"],
+                _ => vec![intent.as_str()],
+            };
+            if keywords.iter().any(|keyword| lowered.contains(keyword)) {
+                matched = intent.clone();
+                break;
+            }
+        }
+        self.set_external_result(true, 200.0, matched, String::new());
+    }
+
+    #[allow(dead_code)]
+    fn memory_save(&mut self, key: &str, value: &str) {
+        let normalized = key.trim().to_lowercase();
+        let storage_key = format!(
+            "memory:{}:{}",
+            self.current_user.id,
+            if normalized.is_empty() { "note" } else { normalized.as_str() }
+        );
+        self.tables.insert(storage_key, value.to_string());
     }
 
     #[allow(dead_code)]
@@ -2300,6 +2418,7 @@ impl Database {
             out.push_str("    last_purchase_ok: bool,\n");
         }
         if external {
+            out.push_str("    #[allow(dead_code)]\n    ai_calls: u32,\n");
             out.push_str("    #[allow(dead_code)]\n    api_ok: bool,\n");
             out.push_str("    #[allow(dead_code)]\n    api_status: f64,\n");
             out.push_str("    #[allow(dead_code)]\n    api_response: String,\n");
@@ -2359,6 +2478,7 @@ impl Database {
             out.push_str("            last_purchase_ok: false,\n");
         }
         if external {
+            out.push_str("            ai_calls: 0,\n");
             out.push_str("            api_ok: false,\n");
             out.push_str("            api_status: 0.0,\n");
             out.push_str("            api_response: String::new(),\n");
@@ -2733,6 +2853,16 @@ impl Database {
                     out,
                     "        *self.variables.get({}).unwrap_or(&0.0)",
                     rust_string(field_str(block, "name"))
+                );
+            }
+            "memory_recall" => {
+                let key = field_str(block, "key").trim().to_lowercase();
+                let fallback = field_str(block, "fallback");
+                let _ = writeln!(
+                    out,
+                    "        self.tables.get(&format!(\"memory:{{}}:{{}}\", self.current_user.id, {})).cloned().unwrap_or_else(|| {}.to_string())",
+                    rust_string(&key),
+                    rust_string(fallback)
                 );
             }
             "list_create" => {
@@ -3586,6 +3716,52 @@ impl Database {
                     "        let _ = self.ai_call(\"classify\", &text, {}, {}).await;",
                     rust_string(model),
                     rust_string(labels)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_rag_answer" => {
+                let model = field_str(block, "model");
+                let max_chunks = rust_number(field_number(block, "max_chunks"));
+                let question = self.value_call_or(block, "question", SocketType::Text);
+                let _ = writeln!(out, "        let question = {question};");
+                let _ = writeln!(
+                    out,
+                    "        let _ = self.ai_rag_answer(&question, {}, {}).await;",
+                    rust_string(&max_chunks),
+                    rust_string(model)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_moderate" => {
+                let words = field_str(block, "blocked_words");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        self.ai_moderate(&text, {}).await;",
+                    rust_string(words)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_intent" => {
+                let intents = field_str(block, "intents");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(out, "        let text = {text};");
+                let _ = writeln!(
+                    out,
+                    "        self.ai_intent(&text, {}).await;",
+                    rust_string(intents)
+                );
+                self.tail(block, out, "        ");
+            }
+            "memory_save" => {
+                let key = field_str(block, "key");
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "        let value = {value};");
+                let _ = writeln!(
+                    out,
+                    "        self.memory_save({}, &value);",
+                    rust_string(key)
                 );
                 self.tail(block, out, "        ");
             }
@@ -4917,6 +5093,10 @@ fn economy_is_atomic_and_replay_safe() {
                 | "ai_summarize"
                 | "ai_translate"
                 | "ai_classify"
+                | "ai_rag_answer"
+                | "ai_moderate"
+                | "ai_intent"
+                | "memory_save"
                 | "rss_fetch"
                 | "send_email"
                 | "discord_webhook"

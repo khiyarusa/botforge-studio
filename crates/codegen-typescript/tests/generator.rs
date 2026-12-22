@@ -403,3 +403,26 @@ fn stage_26_analytics_mysql_and_restore_generate_in_typescript() {
     assert!(migration.contains("ENGINE=InnoDB"));
     assert!(file(&mysql_files, "seeds/seed.sql").contains("Mina O''Neil"));
 }
+
+#[test]
+fn stage_31_ai_memory_and_cost_cap_generate_in_typescript() {
+    let ir = migrate_json(include_str!("../../../fixtures/ir/stage31-ai.json")).unwrap();
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.ts");
+    for needle in [
+        "aiRagAnswer",
+        "aiModerate",
+        "aiIntent",
+        "memorySave",
+        "memory:",
+        "BOTFORGE_AI_MAX_CALLS",
+        "AI call cap reached",
+        "this.tables[\"memory:\"",
+    ] {
+        assert!(
+            code.contains(needle),
+            "missing {needle} in stage31 TypeScript"
+        );
+    }
+}

@@ -64,3 +64,6 @@
 - Frontend stays within budgets after trust dialogs/reviews/moderation: 5 chunks, entry 150,980 B gzip, total JS 487,690 B gzip, CSS 22,661 B gzip, largest raw 829,304 B.
 - CI Linux runs the expanded 315-test TS suite, 17-screen axe scan (community included), 50-screenshot suite and keyboard-only build; Windows build/install stays green.
 
+## Stage 31 — AI/memory budgets
+- Frontend stays within budgets with 127 blocks and the AI memory dialog: 5 chunks, entry 152,801 B gzip, total JS 490,953 B gzip, CSS 22,689 B gzip, largest raw 829,304 B. CI includes the new simulator/Python behavior/TS/Rust codegen tests and axe scan of the memory dialog (18 screens).
+

@@ -933,3 +933,89 @@ asyncio.run(main())
     assert!(file(&mysql_map, "seeds/seed.sql").contains("INSERT INTO `players`"));
     assert!(file(&mysql_map, "seeds/seed.sql").contains("Mina O''Neil"));
 }
+
+#[test]
+fn stage_31_ai_blocks_memory_and_cost_cap_generate_and_run() {
+    let ir =
+        migrate_json(include_str!("../../../fixtures/ir/stage31-ai.json")).expect("ai fixture");
+    assert!(validate_project(&ir).valid);
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "bot.py");
+    for needle in [
+        "def _ai_rag_answer",
+        "def _ai_moderate",
+        "def _ai_intent",
+        "def _memory_save",
+        "BOTFORGE_AI_MAX_CALLS",
+        "AI call cap reached",
+        "return self.tables.get(\"memory:\"",
+    ] {
+        assert!(code.contains(needle), "missing {needle} in stage31 Python");
+    }
+    let dir = temp_dir("stage31-ai");
+    write_files(&dir, &files);
+    let script = r#"
+import asyncio
+import json
+import os
+import sys
+sys.path.insert(0, ".")
+import bot as app
+
+class FakeTransport:
+    def __init__(self): self.messages = []
+    async def send_message(self, text, buttons=None, reply_to=None): self.messages.append(text)
+    async def send_media(self, *args): pass
+    async def send_keyboard(self, *args): pass
+    async def edit_message(self, *args): pass
+    async def delete_message(self, *args): pass
+    async def pin_message(self, *args): pass
+    async def send_to_channel(self, *args): pass
+    async def send_mini_app(self, *args): pass
+    async def warn_user(self, *args): pass
+    async def mute_user(self, *args): pass
+    async def ban_user(self, *args): pass
+    async def set_role(self, *args): pass
+
+async def main():
+    logic = app.Logic()
+    user = app.User(id=1001, name="Mina", username="mina")
+    transport = FakeTransport()
+    await logic.handle_message("/hello", user, transport)
+    assert transport.messages == ["Hi friend"], transport.messages
+    await logic.handle_message("/remember", user, transport)
+    assert transport.messages == ["Hi friend", "Saved"], transport.messages
+    assert logic.tables["memory:1001:name"] == "Mina"
+    await logic.handle_message("/hello", user, transport)
+    assert transport.messages[-1] == "Hi Mina"
+    await logic.handle_message("/intent", user, transport)
+    assert transport.messages[-1] == "greeting"
+    await logic.handle_message("/moderate", user, transport)
+    assert transport.messages[-1] == "block"
+    logic.tables["rag:shipping"] = "Shipping takes 2 days."
+    await logic.handle_message("/rag", user, transport)
+    assert transport.messages[-1] == "Shipping takes 2 days.", transport.messages[-1]
+    assert not any("api_key" in key for key in logic.tables)
+
+    # Cost cap: fake key + mocked HTTP allow exactly one AI call.
+    os.environ["BOTFORGE_AI_API_KEY"] = "test-key"
+    os.environ["BOTFORGE_AI_MAX_CALLS"] = "1"
+    async def fake_http(self, method, url, body="", headers_text="", bearer_env="none"):
+        return True, 200, json.dumps({"choices": [{"message": {"content": "mocked answer"}}]}), ""
+    logic._external_http = fake_http.__get__(logic, app.Logic)
+    logic._ai_calls = 0
+    first = await logic._ai_call("chat", "hello", "gpt-4o-mini")
+    assert first == "mocked answer", first
+    second = await logic._ai_call("chat", "again", "gpt-4o-mini")
+    assert second == ""
+    assert "cap reached" in logic._api_error
+    os.environ.pop("BOTFORGE_AI_MAX_CALLS", None)
+    os.environ.pop("BOTFORGE_AI_API_KEY", None)
+
+asyncio.run(main())
+"#;
+    std::fs::write(dir.join("check_stage31.py"), script).unwrap();
+    run_command(&dir, "python3", &["check_stage31.py"]);
+    fs::remove_dir_all(dir).unwrap();
+}

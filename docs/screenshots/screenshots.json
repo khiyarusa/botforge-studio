@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T01:10:22.361Z",
+  "generatedAt": "2026-12-22T02:42:31.501Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -7,7 +7,7 @@
   "screenshots": [
     {
       "name": "en-home",
-      "bytes": 282030
+      "bytes": 280624
     },
     {
       "name": "en-templates",
@@ -39,7 +39,7 @@
     },
     {
       "name": "en-quest",
-      "bytes": 379578
+      "bytes": 379623
     },
     {
       "name": "en-advanced",
@@ -55,15 +55,19 @@
     },
     {
       "name": "en-onboarding",
-      "bytes": 334524
+      "bytes": 334572
     },
     {
       "name": "en-editor",
-      "bytes": 279985
+      "bytes": 280035
     },
     {
       "name": "en-keyboard-canvas",
-      "bytes": 433304
+      "bytes": 433346
+    },
+    {
+      "name": "en-ai-memory",
+      "bytes": 317813
     },
     {
       "name": "en-library",
@@ -79,7 +83,7 @@
     },
     {
       "name": "en-time-travel",
-      "bytes": 281692
+      "bytes": 281742
     },
     {
       "name": "en-migration-designer",
@@ -91,7 +95,7 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 277444
+      "bytes": 277433
     },
     {
       "name": "en-backup-center",
@@ -147,19 +151,23 @@
     },
     {
       "name": "fa-quest",
-      "bytes": 436510
+      "bytes": 436567
     },
     {
       "name": "fa-onboarding",
-      "bytes": 336152
+      "bytes": 336206
     },
     {
       "name": "fa-editor",
-      "bytes": 281626
+      "bytes": 281683
     },
     {
       "name": "fa-keyboard-canvas",
-      "bytes": 426006
+      "bytes": 426064
+    },
+    {
+      "name": "fa-ai-memory",
+      "bytes": 318771
     },
     {
       "name": "fa-library",
@@ -175,7 +183,7 @@
     },
     {
       "name": "fa-time-travel",
-      "bytes": 283761
+      "bytes": 283817
     },
     {
       "name": "fa-migration-designer",
@@ -207,11 +215,11 @@
     },
     {
       "name": "tr-home",
-      "bytes": 278149
+      "bytes": 280076
     },
     {
       "name": "ar-home",
-      "bytes": 259127
+      "bytes": 260265
     }
   ],
   "rtl": {

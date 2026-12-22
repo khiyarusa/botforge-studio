@@ -15,6 +15,7 @@ export class Logic {
   private recentErrors: string[] = [];
   private knownUsers = new Map<number, User>();
   private currentUser: User = { id: 0, name: "", username: "", isAdmin: false };
+  private aiCalls = 0;
   private incoming: IncomingMessage = { id: "", text: "", sender: this.currentUser };
   private messageCounter = 0;
   private setExternalResult(ok: boolean, status: number, response: string, error: string): void {
@@ -153,6 +154,15 @@ export class Logic {
       fallback = firstLabel || "unknown";
       prompt = `Classify into one of these labels: ${option}. Reply with only the label:\n${text}`;
     }
+    const maxCalls = Math.max(
+      1,
+      Number.parseInt(process.env["BOTFORGE_AI_MAX_CALLS"] ?? "40", 10) || 40,
+    );
+    if (this.aiCalls >= maxCalls) {
+      this.setExternalResult(false, 0, fallback, "AI call cap reached. Try again later.");
+      return fallback;
+    }
+    this.aiCalls += 1;
     const apiKey = (process.env["BOTFORGE_AI_API_KEY"] ?? "").trim();
     if (!apiKey || apiKey.startsWith("replace-me")) {
       this.setExternalResult(
@@ -205,6 +215,80 @@ export class Logic {
       );
       return fallback;
     }
+  }
+
+  private async aiRagAnswer(question: string, maxChunks: string, model: string): Promise<string> {
+    const tokens = question
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((token) => token.length >= 2);
+    const rows = Object.entries(this.tables)
+      .filter(([key]) => key.startsWith("rag:") || key.startsWith("doc:"))
+      .map(([key, value]) => {
+        const haystack = `${key} ${value}`.toLowerCase();
+        const score = tokens.filter((token) => haystack.includes(token)).length;
+        return { key, value, score };
+      })
+      .filter((row) => row.score > 0)
+      .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+    const limit = Math.max(1, Math.min(10, Number.parseInt(maxChunks || "3", 10) || 3));
+    const selected = rows.slice(0, limit);
+    const context = selected.map((row) => row.value).join(" | ");
+    const fallback = selected[0]?.value ?? "I could not find that yet.";
+    if (!context) {
+      this.setExternalResult(true, 200, fallback, "");
+      return fallback;
+    }
+    const result = await this.aiCall(
+      "chat",
+      `Answer using only this bot data. If missing, say you do not know.\nData: ${context}\nQuestion: ${question}`,
+      model,
+    );
+    if (!this.apiOk) {
+      this.setExternalResult(false, this.apiStatus, fallback, this.apiError);
+      return fallback;
+    }
+    return result;
+  }
+
+  private async aiModerate(text: string, blockedWords: string): Promise<void> {
+    const words = blockedWords
+      .split(",")
+      .map((word) => word.trim().toLowerCase())
+      .filter(Boolean);
+    const blocked = words.some((word) => text.toLowerCase().includes(word));
+    this.setExternalResult(
+      !blocked,
+      blocked ? 400 : 200,
+      blocked ? "block" : "allow",
+      blocked ? "Message blocked by moderation." : "",
+    );
+  }
+
+  private async aiIntent(text: string, intents: string): Promise<void> {
+    const labels = intents
+      .split(",")
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean);
+    const keywords: Record<string, string[]> = {
+      greeting: ["hi", "hello", "hey", "salam", "سلام", "درود"],
+      help: ["help", "support", "how", "کمک", "راهنما"],
+      buy: ["buy", "price", "order", "cart", "خرید", "قیمت", "سفارش"],
+      bye: ["bye", "goodbye", "خداحافظ"],
+    };
+    const lowered = text.toLowerCase();
+    let matched = "other";
+    for (const intent of labels) {
+      if ((keywords[intent] ?? [intent]).some((keyword) => lowered.includes(keyword))) {
+        matched = intent;
+        break;
+      }
+    }
+    this.setExternalResult(true, 200, matched, "");
+  }
+
+  private memorySave(key: string, value: string): void {
+    this.tables[`memory:${this.currentUser.id}:${(key || "note").trim().toLowerCase()}`] = value;
   }
 
   private async sendEmail(to: string, subject: string, bodyText: string): Promise<void> {

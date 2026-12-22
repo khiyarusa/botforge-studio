@@ -5218,3 +5218,18 @@ bdi {
   justify-content: space-between;
   gap: 0.5rem;
 }
+
+/* Stage 31: AI memory designer */
+.ai-memory-panel {
+  max-width: 42rem;
+  width: min(42rem, calc(100vw - 2rem));
+}
+
+.ai-memory-body {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.ai-memory-body h3 {
+  margin: 0 0 0.35rem;
+}

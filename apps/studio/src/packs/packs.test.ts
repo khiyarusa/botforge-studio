@@ -60,7 +60,7 @@ describe("extension packs and community plugins (stage 14)", () => {
         "mini_app_score",
       ]),
     );
-    expect(CORE_BLOCKS).toHaveLength(122);
+    expect(CORE_BLOCKS).toHaveLength(127);
   });
 
   it("validates the complete example plugin with localized block text", () => {

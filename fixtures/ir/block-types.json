@@ -1,6 +1,9 @@
 [
   "ai_chat",
   "ai_classify",
+  "ai_intent",
+  "ai_moderate",
+  "ai_rag_answer",
   "ai_summarize",
   "ai_translate",
   "analytics_count",
@@ -63,6 +66,8 @@
   "logic_if",
   "logic_not",
   "math_add",
+  "memory_recall",
+  "memory_save",
   "message_text",
   "mini_app_score",
   "mute_user",

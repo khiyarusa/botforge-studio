@@ -120,6 +120,11 @@ pub fn supports_block(block_type: &str) -> bool {
             | "ai_summarize"
             | "ai_translate"
             | "ai_classify"
+            | "ai_rag_answer"
+            | "ai_moderate"
+            | "ai_intent"
+            | "memory_save"
+            | "memory_recall"
             | "rss_fetch"
             | "rss_latest"
             | "send_email"
@@ -378,6 +383,15 @@ const TS_EXTERNAL_HELPERS: &str = r##"  private setExternalResult(ok: boolean, s
       fallback = firstLabel || "unknown";
       prompt = `Classify into one of these labels: ${option}. Reply with only the label:\n${text}`;
     }
+    const maxCalls = Math.max(
+      1,
+      Number.parseInt(process.env["BOTFORGE_AI_MAX_CALLS"] ?? "40", 10) || 40,
+    );
+    if (this.aiCalls >= maxCalls) {
+      this.setExternalResult(false, 0, fallback, "AI call cap reached. Try again later.");
+      return fallback;
+    }
+    this.aiCalls += 1;
     const apiKey = (process.env["BOTFORGE_AI_API_KEY"] ?? "").trim();
     if (!apiKey || apiKey.startsWith("replace-me")) {
       this.setExternalResult(
@@ -430,6 +444,80 @@ const TS_EXTERNAL_HELPERS: &str = r##"  private setExternalResult(ok: boolean, s
       );
       return fallback;
     }
+  }
+
+  private async aiRagAnswer(question: string, maxChunks: string, model: string): Promise<string> {
+    const tokens = question
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((token) => token.length >= 2);
+    const rows = Object.entries(this.tables)
+      .filter(([key]) => key.startsWith("rag:") || key.startsWith("doc:"))
+      .map(([key, value]) => {
+        const haystack = `${key} ${value}`.toLowerCase();
+        const score = tokens.filter((token) => haystack.includes(token)).length;
+        return { key, value, score };
+      })
+      .filter((row) => row.score > 0)
+      .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+    const limit = Math.max(1, Math.min(10, Number.parseInt(maxChunks || "3", 10) || 3));
+    const selected = rows.slice(0, limit);
+    const context = selected.map((row) => row.value).join(" | ");
+    const fallback = selected[0]?.value ?? "I could not find that yet.";
+    if (!context) {
+      this.setExternalResult(true, 200, fallback, "");
+      return fallback;
+    }
+    const result = await this.aiCall(
+      "chat",
+      `Answer using only this bot data. If missing, say you do not know.\nData: ${context}\nQuestion: ${question}`,
+      model,
+    );
+    if (!this.apiOk) {
+      this.setExternalResult(false, this.apiStatus, fallback, this.apiError);
+      return fallback;
+    }
+    return result;
+  }
+
+  private async aiModerate(text: string, blockedWords: string): Promise<void> {
+    const words = blockedWords
+      .split(",")
+      .map((word) => word.trim().toLowerCase())
+      .filter(Boolean);
+    const blocked = words.some((word) => text.toLowerCase().includes(word));
+    this.setExternalResult(
+      !blocked,
+      blocked ? 400 : 200,
+      blocked ? "block" : "allow",
+      blocked ? "Message blocked by moderation." : "",
+    );
+  }
+
+  private async aiIntent(text: string, intents: string): Promise<void> {
+    const labels = intents
+      .split(",")
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean);
+    const keywords: Record<string, string[]> = {
+      greeting: ["hi", "hello", "hey", "salam", "سلام", "درود"],
+      help: ["help", "support", "how", "کمک", "راهنما"],
+      buy: ["buy", "price", "order", "cart", "خرید", "قیمت", "سفارش"],
+      bye: ["bye", "goodbye", "خداحافظ"],
+    };
+    const lowered = text.toLowerCase();
+    let matched = "other";
+    for (const intent of labels) {
+      if ((keywords[intent] ?? [intent]).some((keyword) => lowered.includes(keyword))) {
+        matched = intent;
+        break;
+      }
+    }
+    this.setExternalResult(true, 200, matched, "");
+  }
+
+  private memorySave(key: string, value: string): void {
+    this.tables[`memory:${this.currentUser.id}:${(key || "note").trim().toLowerCase()}`] = value;
   }
 
   private async sendEmail(to: string, subject: string, bodyText: string): Promise<void> {
@@ -1214,6 +1302,9 @@ impl<'a> Generator<'a> {
             out.push_str("  }\n");
         }
         out.push_str("  private currentUser: User = { id: 0, name: \"\", username: \"\", isAdmin: false };\n");
+        if external {
+            out.push_str("  private aiCalls = 0;\n");
+        }
         out.push_str("  private incoming: IncomingMessage = { id: \"\", text: \"\", sender: this.currentUser };\n");
         out.push_str("  private messageCounter = 0;\n");
         if has_error_blocks(self.ir) {
@@ -1529,6 +1620,16 @@ impl<'a> Generator<'a> {
                     out,
                     "    return this.variables[{}] ?? 0;",
                     js_string(field_str(block, "name"))
+                );
+            }
+            "memory_recall" => {
+                let key = field_str(block, "key").trim().to_lowercase();
+                let fallback = field_str(block, "fallback");
+                let _ = writeln!(
+                    out,
+                    "    return this.tables[\"memory:\" + String(this.currentUser.id) + \":\" + {}] ?? {};",
+                    js_string(&key),
+                    js_string(fallback)
                 );
             }
             "list_create" => {
@@ -2319,6 +2420,44 @@ impl<'a> Generator<'a> {
                     js_string(model),
                     js_string(labels)
                 );
+                self.tail(block, out, "    ");
+            }
+            "ai_rag_answer" => {
+                let model = field_str(block, "model");
+                let max_chunks = format_number(field_number(block, "max_chunks"));
+                let question = self.value_call_or(block, "question", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    await this.aiRagAnswer({question}, {}, {});",
+                    js_string(&max_chunks),
+                    js_string(model)
+                );
+                self.tail(block, out, "    ");
+            }
+            "ai_moderate" => {
+                let words = field_str(block, "blocked_words");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    await this.aiModerate({text}, {});",
+                    js_string(words)
+                );
+                self.tail(block, out, "    ");
+            }
+            "ai_intent" => {
+                let intents = field_str(block, "intents");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "    await this.aiIntent({text}, {});",
+                    js_string(intents)
+                );
+                self.tail(block, out, "    ");
+            }
+            "memory_save" => {
+                let key = field_str(block, "key");
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "    this.memorySave({}, {value});", js_string(key));
                 self.tail(block, out, "    ");
             }
             "rss_fetch" => {
@@ -3859,6 +3998,10 @@ export function buildBot(token: string): Bot {
                 | "ai_summarize"
                 | "ai_translate"
                 | "ai_classify"
+                | "ai_rag_answer"
+                | "ai_moderate"
+                | "ai_intent"
+                | "memory_save"
                 | "rss_fetch"
                 | "send_email"
                 | "discord_webhook"

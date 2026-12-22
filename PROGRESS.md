@@ -1160,3 +1160,24 @@
 - بازبینی فقط ابزار/تست/CI است و سطح UI جدیدی ندارد؛ بنابراین quest/tutorial و اسکرین‌شات تازه‌ای اضافه نشد.
 - خطاهای اعتبارسنجی پروژه/دیتابیس همچنان کنترل‌شده throw می‌شوند (نه کرش)؛ مسیر localStorage آن‌ها را در try/catch می‌گیرد.
 
+## مرحله ۳۱ — هوش ربات (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **پنج بلوک (۱۲۷ بلوک):** `ai_rag_answer`، `ai_moderate`، `ai_intent`، `memory_save`، `memory_recall` در کاتالوگ/مدل Rust/شبیه‌ساز و codegen Python/TypeScript/Rust؛ EN/FA blocks + `fixtures/tutorials/stage31-snippets.json` + `fixtures/ir/stage31-ai.json` + capability matrix؛ docs/03.
+- **طراح حافظه AI:** `AiMemoryDialog.tsx` + دکمه sparkles در نوار ابزار EditorView؛ اعتبارسنجی کلید، افزودن Remember (با literal متصل) و Recall، فهرست کلیدهای پروژه، هشدار رمز/توکن؛ تست‌ها EN/FA و toolbar؛ axe ۱۸ صفحه ۰ blocking؛ اسکرین‌شات‌های `en/fa-ai-memory` (۵۴ PNG).
+- **هزینه/کلید/فالبک:** سقف `BOTFORGE_AI_MAX_CALLS` (پیش‌فرض ۴۰) در helperهای سه زبان با پیام cap؛ کلید فقط `.env`؛ `ai_moderate`/`ai_intent` محلی؛ RAG با بازیابی توکنی از `rag:`/`doc:` و فالبک بهترین تکه؛ ذخیره `memory:<user_id>:<key>`.
+- **باگ/تست/مستندات:** رفع BL-023 (Rust memory codegen)؛ تست‌های simulator/learning/Python behavior/TS-Rust generator؛ `docs/38-bot-intelligence.md`، به‌روزرسانی docs/03، docs/04، docs/09، docs/12، docs/18، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، BUGLOG، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های هدف ✅ — simulator/learning/UI/codegen/capability/Python behavior/TS-Rust fixture compile؛ هدف TS **۳۲۵** (۳۱۳ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰**.
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ — ۵ chunk؛ ورودی ۱۵۲٬۸۰۱ gzip؛ JS ۴۹۰٬۹۵۳ gzip؛ CSS ۲۲٬۶۸۹ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴.
+- axe ۱۸ صفحه ۰ blocking؛ ۵۴ اسکرین‌شات؛ locale/plain-language ✅؛ repo audit (پس از رفع literal سکرت‌مانند در fuzz-stage30) ✅.
+- فیکسچر stage31: Python behavior ✅، TS `tsc`+۹ تست ✅، Rust `cargo test --locked` ۸ تست ✅؛ committed examples tests ✅.
+
+### شاهد CI (در انتظار)
+- در انتظار commit و اجرای CI لینوکس + Windows build (شامل رفع CI مرحله ۳۰ در commit `f25713d`).
+
+### عمداً به مرحله بعد ماند
+- RAG از هم‌پوشانی توکن و جدول‌های ساده استفاده می‌کند (بدون vector DB)؛ سرویس واقعی AI در تست‌ها mock شده و کلید واقعی لازم نیست.
+- `ai_moderate`/`ai_intent` عمداً محلی‌اند تا بدون هزینه/شبکه و با حریم خصوصی کار کنند؛ کاربر می‌تواند برای موارد پیچیده‌تر از `ai_classify` استفاده کند.
+

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **مرحله ۳۱ — هوش ربات (بسط نسخه ۳):**
+  - **پنج بلوک جدید (۱۲۷ بلوک):** `ai_rag_answer` (بازیابی ردیف‌های `rag:`/`doc:` با امتیاز هم‌پوشانی توکن و پاسخ AI/جایگزین بهترین تکه)، `ai_moderate` (بررسی محلی کلمات مسدود با `api_ok`/`api_response`)، `ai_intent` (تطبیق محلی نیت با کلیدواژه‌های EN/FA و برچسب‌های دلخواه)، `memory_save` (ذخیره `memory:<user_id>:<key>`) و `memory_recall` (خواندن یا متن جایگزین) در کاتالوگ/مدل Rust/شبیه‌ساز/Python/TypeScript/Rust؛ متن کامل EN/FA و `fixtures/tutorials/stage31-snippets.json`؛ `fixtures/ir/stage31-ai.json` و افزودن به capability matrix.
+  - **طراح حافظه AI:** `AiMemoryDialog.tsx` از دکمه sparkles نوار ابزار: اعتبارسنجی کلید (۲–۴۰ حرف/عدد/زیرخط)، کلید و متن جایگزین، افزودن بلوک Remember (با `text_literal` پیش‌فرض متصل) و Recall به ورک‌اسپیس، فهرست کلیدهای استفاده‌شده و یادآوری عدم ذخیره رمز/توکن؛ تست‌های EN/FA و یکپارچگی toolbar؛ axe روی دیالوگ (۱۸ صفحه، ۰ blocking)؛ اسکرین‌شات‌های `en/fa-ai-memory` (۵۴ PNG).
+  - **کلید/سقف هزینه:** فقط `.env` (`BOTFORGE_AI_API_KEY`/`BASE_URL`) و سقف `BOTFORGE_AI_MAX_CALLS` (پیش‌فرض ۴۰) در helperهای `_ai_call`/`aiCall`/`ai_call` هر سه زبان با پیام «AI call cap reached. Try again later.»؛ تست Python با HTTP ماک و سقف ۱؛ فالبک‌های آفلاین محلی.
+  - **تست/باگ/مستندات:** رفع BL-023 (نقل‌قول/عمر موقت در Rust برای `memory_recall`/`memory_save`)؛ تست‌های simulator/learning/generator؛ `docs/38-bot-intelligence.md`، به‌روزرسانی docs/03، docs/04، docs/09، docs/12، docs/18، docs/24، README/fa، DECISIONS، BENCHMARKS، BUGLOG، PROGRESS؛ budget جدید ۱۵۲٬۸۰۱/۴۹۰٬۹۵۳/۲۲٬۶۸۹.
 - **مرحله ۳۰ — بازبینی عمیق و سخت‌سازی II (بسط نسخه ۳):**
   - **اسکریپت بازبینی:** `scripts/audit/deep_audit.mjs` با ۹ بررسی (صفر بودن P0/P1 در BUGLOG، ۳۶ SBOM، lockfileهای Python/TS/Rust/۸ قالب Rust، فاز شبانه ۱۰۰k، دروازه بودجه frontend، تست‌های کیفیت، گزارش‌های a11y/زبان ساده/کیبورد/OSV/release smoke) و خروجی `docs/bench/deep-audit-report.json`؛ گام CI در docs job هر دو `ci.yml`/`docs/templates/ci.yml`.
   - **فاز/ویژگی/ایمنی خرابی:** `quality/fuzz-stage30.test.ts` (۵ تست قطعی با ۴۰۰ تکرار قابل‌تنظیم) برای ورودی‌های جهش‌یافته پروژه/قالب/افزونه/دیتابیس، نرمال‌سازی مقادیر خصمانه settings/profile/onboarding، خرابی JSON در همه کلیدهای localStorage، ثابت‌های نظر/امتیاز و پاک‌سازی سکرت/ترتیب نسخه؛ افزودن به `nightly-fuzz.yml`.

@@ -16,3 +16,6 @@
 - Database exports include `seeds/seed.sql` (dialect-aware INSERTs from sample rows) alongside migrations; MySQL dialect is supported next to SQLite/PostgreSQL.
 - Generated bots expose `restoreBackupJson` / `restore_backup_json` and token-protected `POST /admin/api/restore`; `/admin/api/stats` includes privacy-safe `analytics` summary; `/admin` renders analytics cards and restore controls.
 
+## Stage 31 — AI/memory codegen and cost cap
+- New blocks `ai_rag_answer`, `ai_moderate`, `ai_intent`, `memory_save`, `memory_recall` generate in Python/TypeScript/Rust with local fallbacks and per-user table storage `memory:<user_id>:<key>`. Generated AI helpers enforce `BOTFORGE_AI_MAX_CALLS` (default 40) and return fallback + plain error when the cap is reached; `.env` remains the only credential source.
+

@@ -158,6 +158,11 @@ pub fn supports_block(block_type: &str) -> bool {
         "ai_summarize",
         "ai_translate",
         "ai_classify",
+        "ai_rag_answer",
+        "ai_moderate",
+        "ai_intent",
+        "memory_save",
+        "memory_recall",
         "rss_fetch",
         "rss_latest",
         "send_email",
@@ -344,6 +349,12 @@ const PYTHON_EXTERNAL_HELPERS: &str = r##"    def _set_external_result(self, ok:
         else:
             fallback = first_label or "unknown"
             prompt = f"Classify into one of these labels: {option}. Reply with only the label:\n{text}"
+        max_calls = int(os.environ.get("BOTFORGE_AI_MAX_CALLS", "40") or "40")
+        self._ai_calls = getattr(self, "_ai_calls", 0)
+        if self._ai_calls >= max(1, max_calls):
+            self._set_external_result(False, 0, fallback, "AI call cap reached. Try again later.")
+            return fallback
+        self._ai_calls += 1
         api_key = os.environ.get("BOTFORGE_AI_API_KEY", "").strip()
         if not api_key or api_key.startswith("replace-me"):
             self._set_external_result(
@@ -387,6 +398,65 @@ const PYTHON_EXTERNAL_HELPERS: &str = r##"    def _set_external_result(self, ok:
                 False, status, fallback, "AI returned an unexpected answer. Try again."
             )
             return fallback
+
+    async def _ai_rag_answer(self, question: str, max_chunks: str, model: str) -> str:
+        tokens = [token.strip(".,!?;:()[]{}\"'") for token in question.lower().split()]
+        tokens = [token for token in tokens if len(token) >= 2]
+        rows = []
+        for key, value in self.tables.items():
+            if not (key.startswith("rag:") or key.startswith("doc:")):
+                continue
+            haystack = f"{key} {value}".lower()
+            score = sum(1 for token in tokens if token in haystack)
+            if score > 0:
+                rows.append((score, key, value))
+        rows.sort(key=lambda item: (-item[0], item[1]))
+        try:
+            limit = max(1, min(10, int(float(max_chunks or "3"))))
+        except ValueError:
+            limit = 3
+        selected = rows[:limit]
+        context = " | ".join(value for _score, _key, value in selected)
+        fallback = selected[0][2] if selected else "I could not find that yet."
+        if not context:
+            self._set_external_result(True, 200, fallback, "")
+            return fallback
+        prompt = f"Answer using only this bot data. If missing, say you do not know.\nData: {context}\nQuestion: {question}"
+        result = await self._ai_call("chat", prompt, model)
+        if not self._api_ok:
+            self._set_external_result(False, self._api_status, fallback, self._api_error)
+            return fallback
+        return result
+
+    async def _ai_moderate(self, text: str, blocked_words: str) -> None:
+        words = [word.strip().lower() for word in blocked_words.split(",") if word.strip()]
+        blocked = any(word in text.lower() for word in words)
+        self._set_external_result(
+            not blocked,
+            400 if blocked else 200,
+            "block" if blocked else "allow",
+            "Message blocked by moderation." if blocked else "",
+        )
+
+    async def _ai_intent(self, text: str, intents: str) -> None:
+        labels = [item.strip().lower() for item in intents.split(",") if item.strip()]
+        keywords = {
+            "greeting": ["hi", "hello", "hey", "salam", "سلام", "درود"],
+            "help": ["help", "support", "how", "کمک", "راهنما"],
+            "buy": ["buy", "price", "order", "cart", "خرید", "قیمت", "سفارش"],
+            "bye": ["bye", "goodbye", "خداحافظ"],
+        }
+        lowered = text.lower()
+        matched = "other"
+        for intent in labels:
+            if any(keyword in lowered for keyword in keywords.get(intent, [intent])):
+                matched = intent
+                break
+        self._set_external_result(True, 200, matched, "")
+
+    def _memory_save(self, key: str, value: str) -> None:
+        storage_key = "memory:" + str(self._current_user.id) + ":" + (key or "note").strip().lower()
+        self.tables[storage_key] = value
 
     async def _send_email(self, to: str, subject: str, body_text: str) -> None:
         api_key = os.environ.get("BOTFORGE_EMAIL_API_KEY", "").strip()
@@ -1476,6 +1546,17 @@ impl<'a> Generator<'a> {
                 );
                 out.push('\n');
             }
+            "memory_recall" => {
+                let key = field_str(block, "key").trim().to_lowercase();
+                let fallback = field_str(block, "fallback");
+                let _ = writeln!(
+                    out,
+                    "        return self.tables.get(\"memory:\" + str(self._current_user.id) + \":\" + {}, {})",
+                    py_string(&key),
+                    py_string(fallback)
+                );
+                out.push('\n');
+            }
             "list_create" => {
                 let first = self.value_call_or(block, "first", SocketType::Text);
                 let second = self.value_call_or(block, "second", SocketType::Text);
@@ -2333,6 +2414,48 @@ impl<'a> Generator<'a> {
                     "        await self._ai_call(\"classify\", {text}, {}, {})",
                     py_string(model),
                     py_string(labels)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_rag_answer" => {
+                let model = field_str(block, "model");
+                let max_chunks = format_number(field_number(block, "max_chunks"));
+                let question = self.value_call_or(block, "question", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_rag_answer({question}, {}, {})",
+                    py_string(&max_chunks),
+                    py_string(model)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_moderate" => {
+                let words = field_str(block, "blocked_words");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_moderate({text}, {})",
+                    py_string(words)
+                );
+                self.tail(block, out, "        ");
+            }
+            "ai_intent" => {
+                let intents = field_str(block, "intents");
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        await self._ai_intent({text}, {})",
+                    py_string(intents)
+                );
+                self.tail(block, out, "        ");
+            }
+            "memory_save" => {
+                let key = field_str(block, "key");
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(
+                    out,
+                    "        self._memory_save({}, {value})",
+                    py_string(key)
                 );
                 self.tail(block, out, "        ");
             }
@@ -3916,6 +4039,10 @@ def build_aiogram_app(token: str):
                 | "ai_summarize"
                 | "ai_translate"
                 | "ai_classify"
+                | "ai_rag_answer"
+                | "ai_moderate"
+                | "ai_intent"
+                | "memory_save"
                 | "rss_fetch"
                 | "send_email"
                 | "discord_webhook"

@@ -248,3 +248,7 @@
 - **`analytics_dau`** — کاربران فعال امروز (تعداد هش‌های یکتا) — مثال: daily active users today
 - **`analytics_error_rate`** — درصد خطا از به‌روزرسانی‌ها — مثال: error rate percent
 
+
+## Stage 31 — AI intelligence and conversation memory (v3)
+
+New AI/memory blocks: `ai_rag_answer` (retrieves matching `rag:`/`doc:` rows from bot tables and answers with AI or the best snippet fallback), `ai_moderate` (local blocked-word moderation sets `api_ok`/`api_response`), `ai_intent` (lightweight intent match for greeting/help/buy/custom labels), `memory_save` (stores `memory:<user>:<key>` in bot tables) and `memory_recall` (reads a user memory or fallback). All keys stay in `.env` (`BOTFORGE_AI_API_KEY`, `BOTFORGE_AI_BASE_URL`) and generated bots cap AI calls with `BOTFORGE_AI_MAX_CALLS` (default 40). The visual **AI memory designer** adds remember/recall blocks and lists used keys. See `docs/38-bot-intelligence.md`.

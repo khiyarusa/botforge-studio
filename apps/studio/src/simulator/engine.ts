@@ -477,6 +477,15 @@ function evaluateBlock(blockId: string, context: EvalContext): SimValue | undefi
       recordStep();
       return { kind: "number", value: context.state.variables[name] ?? 0 };
     }
+    case "memory_recall": {
+      const key = (fieldText(block, "key") || "note").trim().toLowerCase();
+      const fallback = fieldText(block, "fallback") || "friend";
+      recordStep();
+      return {
+        kind: "text",
+        value: context.state.tables[`memory:${context.user.id}:${key}`] ?? fallback,
+      };
+    }
     case "list_create": {
       const first = asText(evaluateInput(block, "first", context));
       const second = asText(evaluateInput(block, "second", context));
@@ -1399,6 +1408,100 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
         service.error = "";
       }
       recordService(context, block, service);
+      break;
+    }
+    case "ai_rag_answer": {
+      const question = asText(evaluateInput(block, "question", context));
+      const maxChunks = Math.max(
+        1,
+        Math.min(10, Math.round(fieldNumber(block, "max_chunks") || 3)),
+      );
+      const tokens = question
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((token) => token.length >= 2);
+      const rows = Object.entries(context.state.tables)
+        .filter(([key]) => key.startsWith("rag:") || key.startsWith("doc:"))
+        .map(([key, value]) => {
+          const haystack = `${key} ${value}`.toLowerCase();
+          const score = tokens.filter((token) => haystack.includes(token)).length;
+          return { key, value, score };
+        })
+        .filter((row) => row.score > 0)
+        .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key))
+        .slice(0, maxChunks);
+      const contextText = rows.map((row) => row.value).join(" | ");
+      const fallback = rows[0]?.value ?? "I could not find that yet.";
+      const service = context.state.service;
+      service.requests += 1;
+      if (question.toLowerCase().includes("[offline]")) {
+        service.ok = false;
+        service.status = 0;
+        service.response = fallback;
+        service.error = "Could not reach the AI service. Please try again shortly.";
+      } else if (!contextText) {
+        service.ok = true;
+        service.status = 200;
+        service.response = fallback;
+        service.error = "";
+      } else {
+        service.ok = true;
+        service.status = 200;
+        service.response = `Answer from data: ${contextText}`;
+        service.error = "";
+      }
+      recordService(context, block, service);
+      break;
+    }
+    case "ai_moderate": {
+      const text = asText(evaluateInput(block, "text", context)).toLowerCase();
+      const words = fieldText(block, "blocked_words")
+        .split(",")
+        .map((word) => word.trim().toLowerCase())
+        .filter(Boolean);
+      const blocked = words.some((word) => text.includes(word));
+      const service = context.state.service;
+      service.requests += 1;
+      service.ok = !blocked;
+      service.status = blocked ? 400 : 200;
+      service.response = blocked ? "block" : "allow";
+      service.error = blocked ? "Message blocked by moderation." : "";
+      recordService(context, block, service);
+      break;
+    }
+    case "ai_intent": {
+      const text = asText(evaluateInput(block, "text", context)).toLowerCase();
+      const intents = fieldText(block, "intents")
+        .split(",")
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean);
+      const keywords: Record<string, string[]> = {
+        greeting: ["hi", "hello", "hey", "salam", "سلام", "درود"],
+        help: ["help", "support", "how", "کمک", "راهنما"],
+        buy: ["buy", "price", "order", "cart", "خرید", "قیمت", "سفارش"],
+        bye: ["bye", "goodbye", "خداحافظ"],
+      };
+      const matched =
+        intents.find((intent) =>
+          (keywords[intent] ?? [intent]).some((keyword) => text.includes(keyword)),
+        ) ??
+        intents.find((intent) => text.includes(intent)) ??
+        "other";
+      const service = context.state.service;
+      service.requests += 1;
+      service.ok = true;
+      service.status = 200;
+      service.response = matched;
+      service.error = "";
+      recordService(context, block, service);
+      break;
+    }
+    case "memory_save": {
+      const key = (fieldText(block, "key") || "note").trim().toLowerCase();
+      const value = asText(evaluateInput(block, "value", context));
+      const storageKey = `memory:${context.user.id}:${key}`;
+      context.state.tables[storageKey] = value;
+      context.steps.push({ blockId: block.id, table: { key: storageKey, value } });
       break;
     }
     case "discord_webhook": {

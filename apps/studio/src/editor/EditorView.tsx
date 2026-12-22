@@ -47,6 +47,7 @@ import { BackupCenterDialog } from "../components/BackupCenterDialog";
 import { BotProfilesDialog } from "../components/BotProfilesDialog";
 import { AnalyticsDashboardDialog } from "../components/AnalyticsDashboardDialog";
 import { KeyboardCanvasPanel } from "../components/KeyboardCanvasPanel";
+import { AiMemoryDialog } from "../components/AiMemoryDialog";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
@@ -224,6 +225,7 @@ export function EditorView({
   const [botProfilesOpen, setBotProfilesOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [keyboardCanvasOpen, setKeyboardCanvasOpen] = useState(false);
+  const [aiMemoryOpen, setAiMemoryOpen] = useState(false);
   const [editorAnnouncement, setEditorAnnouncement] = useState("");
   const [backupOpen, setBackupOpen] = useState(false);
   const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
@@ -1738,6 +1740,15 @@ export function EditorView({
         <button
           type="button"
           className="toolbar-button"
+          onClick={() => setAiMemoryOpen(true)}
+          aria-label={t.aiMemory.open}
+          title={t.aiMemory.open}
+        >
+          <Icon name="sparkles" size={21} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
           onClick={() => setBotProfilesOpen(true)}
           aria-label={t.botProfiles.title}
           title={t.botProfiles.title}
@@ -2105,6 +2116,55 @@ export function EditorView({
 
       {validationToolsOpen ? (
         <ValidationToolboxDialog onClose={() => setValidationToolsOpen(false)} />
+      ) : null}
+      {aiMemoryOpen ? (
+        <AiMemoryDialog
+          projectName={project.name}
+          usedKeys={Array.from(
+            new Set(
+              ir.blocks
+                .filter((block) => block.type === "memory_save" || block.type === "memory_recall")
+                .map((block) => String(block.fields?.key ?? ""))
+                .filter((key) => key.length > 0),
+            ),
+          )}
+          onAdd={(type, key, fallback) => {
+            withWorkspace((workspace) => {
+              const block = addBlockAtViewportCenter(workspace, type);
+              block.setFieldValue(key, "key");
+              if (type === "memory_recall") {
+                block.setFieldValue(fallback, "fallback");
+              } else {
+                const literal = workspace.newBlock("text_literal");
+                if (literal instanceof Blockly.BlockSvg) {
+                  literal.initSvg();
+                  literal.render();
+                  literal.setFieldValue(t.aiMemory.defaultValue, "value");
+                  literal.moveBy(40, 80);
+                  const target = block.inputList.find((input) => input.name === "value");
+                  if (
+                    target?.connection &&
+                    literal.outputConnection &&
+                    workspace.connectionChecker.canConnect(
+                      literal.outputConnection,
+                      target.connection,
+                      false,
+                    )
+                  ) {
+                    literal.outputConnection.connect(target.connection);
+                  }
+                }
+              }
+              if (block instanceof Blockly.BlockSvg) {
+                block.select();
+              }
+            });
+            const name =
+              type === "memory_save" ? t.blocks.memory_save.name : t.blocks.memory_recall.name;
+            setToast(interpolate(t.aiMemory.added, { name, key }));
+          }}
+          onClose={() => setAiMemoryOpen(false)}
+        />
       ) : null}
       {botProfilesOpen ? (
         <BotProfilesDialog

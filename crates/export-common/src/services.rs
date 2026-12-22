@@ -15,6 +15,11 @@ pub const EXTERNAL_BLOCKS: &[&str] = &[
     "ai_summarize",
     "ai_translate",
     "ai_classify",
+    "ai_rag_answer",
+    "ai_moderate",
+    "ai_intent",
+    "memory_save",
+    "memory_recall",
     "discord_webhook",
     "discord_embed",
 ];

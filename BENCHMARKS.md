@@ -361,3 +361,14 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 | اسکرین‌شات/axe | بدون تغییر UI: ۵۲ PNG؛ ۱۷ صفحه axe با ۰ blocking |
 | nightly fuzz | افزودن `fuzz-stage30.test.ts` به workflow با `BOTFORGE_FUZZ_ITERATIONS=100000` |
 
+## مرحله ۳۱ — هوش ربات (v3)
+
+| سنجه | نتیجه |
+|---|---:|
+| کاتالوگ | **۱۲۷ بلوک** (+۵ بلوک AI/حافظه) |
+| تست‌ها | TS هدف **۳۲۵** (۳۱۳ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰** (+۳ generator test مرحله ۳۱)؛ Python behavior برای `/remember`، `/hello`، `/intent`، `/moderate`، `/rag` و سقف هزینه ✅ |
+| assertion خروجی | TS fixture stage31 `tsc --noEmit` + ۹ تست ✅؛ Rust fixture `cargo test --locked` ۸ تست ✅ |
+| باندل | ۵ chunk؛ ورودی ۱۵۲٬۸۰۱ gzip؛ JS کل ۴۹۰٬۹۵۳ gzip؛ CSS ۲۲٬۶۸۹ gzip؛ بزرگ‌ترین خام ۸۲۹٬۳۰۴ (بودجه‌ها سبز) |
+| axe/اسکرین‌شات | ۱۸ صفحه ۰ blocking؛ **۵۴ PNG** شامل `en/fa-ai-memory` |
+| سقف هزینه | `BOTFORGE_AI_MAX_CALLS` پیش‌فرض ۴۰ در Python/TS/Rust؛ تست ماک Python با سقف ۱: یک فراخوانی موفق سپس خطای cap |
+

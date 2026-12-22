@@ -16,3 +16,6 @@
 - Unsigned/unknown-key packages require explicit user trust before import/publish/install/use. Reviews reject links/secrets/spam and are rate-limited; reports keep only item id/name, reason, short note and timestamps — never tokens, chats or personal data.
 - GitHub showcase export downloads a local ZIP and opens a prefilled issue link; the studio never asks for or stores a GitHub token.
 
+## Stage 31 — AI credentials, memory privacy and local moderation
+- AI keys stay in `.env` only; generated helpers enforce `BOTFORGE_AI_MAX_CALLS` cost caps and never store keys in projects/exports. `ai_moderate` and `ai_intent` run locally with no network. Conversation memory stores only user-provided notes under `memory:<user_id>:<key>` in bot tables; the memory designer warns never to store passwords/tokens.
+

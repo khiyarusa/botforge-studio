@@ -815,6 +815,56 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     ],
   },
   {
+    type: "ai_rag_answer",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "model", maxLength: 80 },
+      { kind: "field-number", name: "max_chunks", min: 1, max: 10 },
+      { kind: "input-value", name: "question", socket: "text" },
+    ],
+  },
+  {
+    type: "ai_moderate",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "blocked_words", maxLength: 300 },
+      { kind: "input-value", name: "text", socket: "text" },
+    ],
+  },
+  {
+    type: "ai_intent",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "intents", maxLength: 200 },
+      { kind: "input-value", name: "text", socket: "text" },
+    ],
+  },
+  {
+    type: "memory_save",
+    category: "ai",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "field-text", name: "key", maxLength: 40 },
+      { kind: "input-value", name: "value", socket: "text" },
+    ],
+  },
+  {
+    type: "memory_recall",
+    category: "ai",
+    output: "text",
+    parts: [
+      { kind: "field-text", name: "key", maxLength: 40 },
+      { kind: "field-text", name: "fallback", maxLength: 80 },
+    ],
+  },
+  {
     type: "discord_webhook",
     category: "discord",
     previousStatement: true,

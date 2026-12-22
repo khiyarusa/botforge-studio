@@ -1041,6 +1041,48 @@
       "sentence": "error rate percent",
       "options": {},
       "defaults": {}
+    },
+    "ai_rag_answer": {
+      "name": "Answer from bot data",
+      "description": "Finds matching rows from your bot tables and asks AI to answer using them. Falls back to the best stored snippet when AI is offline.",
+      "sentence": "Answer from bot data with model %1 using up to %2 chunks for %3",
+      "defaults": {
+        "model": "gpt-4o-mini",
+        "max_chunks": "3"
+      }
+    },
+    "ai_moderate": {
+      "name": "Check message for spam",
+      "description": "Checks text against blocked words. Sets api_ok to true when safe and false when blocked.",
+      "sentence": "Check message for spam words %1 in %2",
+      "defaults": {
+        "blocked_words": "spam, scam, insult"
+      }
+    },
+    "ai_intent": {
+      "name": "Detect intent",
+      "description": "Matches a message to a simple intent list like greeting, help, buy. Sets api_response to the best intent.",
+      "sentence": "Detect intent from %1 for %2",
+      "defaults": {
+        "intents": "greeting, help, buy"
+      }
+    },
+    "memory_save": {
+      "name": "Remember for user",
+      "description": "Saves a small note for the current user in the bot tables.",
+      "sentence": "Remember %1 for this user as %2",
+      "defaults": {
+        "key": "name"
+      }
+    },
+    "memory_recall": {
+      "name": "Recall user memory",
+      "description": "Reads a saved note for the current user, or returns the fallback text.",
+      "sentence": "Recall %1 for this user or say %2",
+      "defaults": {
+        "key": "name",
+        "fallback": "friend"
+      }
     }
   },
   "editor": {
@@ -2636,5 +2678,24 @@
     "applyError": "That value did not fit. Try another value.",
     "disconnected": "Disconnected {{name}}.",
     "moveUp": "Move up"
+  },
+  "aiMemory": {
+    "open": "AI memory designer",
+    "title": "Conversation memory",
+    "subtitle": "Give your bot a friendly memory for each user without storing personal chats in exports. Memories live in bot tables under memory:<user>:<key>.",
+    "hint": "Pick a short key such as name, city or favorite. Use Remember to save and Recall inside a message to read it.",
+    "keyLabel": "Memory key",
+    "keyPlaceholder": "name",
+    "fallbackLabel": "Fallback text",
+    "fallbackPlaceholder": "friend",
+    "addRemember": "Add remember block",
+    "addRecall": "Add recall block",
+    "usedTitle": "Memory keys in this project",
+    "usedEmpty": "No memory blocks yet. Add one above!",
+    "invalidKey": "Use 2 to 40 letters, numbers or underscores.",
+    "added": "Added {{name}} block for key {{key}}.",
+    "close": "Close",
+    "note": "Keys stay local to the current user; never store passwords or tokens.",
+    "defaultValue": "Mina"
   }
 }

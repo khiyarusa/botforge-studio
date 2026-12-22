@@ -347,6 +347,11 @@ pub struct BlockSpec {
 pub const ALL_BLOCK_TYPES: &[&str] = &[
     "ai_chat",
     "ai_classify",
+    "ai_rag_answer",
+    "ai_moderate",
+    "ai_intent",
+    "memory_save",
+    "memory_recall",
     "ai_summarize",
     "ai_translate",
     "analytics_count",
@@ -1479,6 +1484,86 @@ pub fn block_spec(block_type: &str) -> Option<BlockSpec> {
                 FieldSpec {
                     name: "labels",
                     kind: FieldKind::Text { max_len: 200 },
+                },
+            ],
+            is_event: false,
+        },
+        "ai_rag_answer" => BlockSpec {
+            type_name: "ai_rag_answer",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("question", SocketType::Text)],
+            statements: &[],
+            fields: &[
+                FieldSpec {
+                    name: "model",
+                    kind: FieldKind::Text { max_len: 80 },
+                },
+                FieldSpec {
+                    name: "max_chunks",
+                    kind: FieldKind::Number {
+                        min: 1.0,
+                        max: 10.0,
+                    },
+                },
+            ],
+            is_event: false,
+        },
+        "ai_moderate" => BlockSpec {
+            type_name: "ai_moderate",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("text", SocketType::Text)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "blocked_words",
+                kind: FieldKind::Text { max_len: 300 },
+            }],
+            is_event: false,
+        },
+        "ai_intent" => BlockSpec {
+            type_name: "ai_intent",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("text", SocketType::Text)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "intents",
+                kind: FieldKind::Text { max_len: 200 },
+            }],
+            is_event: false,
+        },
+        "memory_save" => BlockSpec {
+            type_name: "memory_save",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("value", SocketType::Text)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "key",
+                kind: FieldKind::Text { max_len: 40 },
+            }],
+            is_event: false,
+        },
+        "memory_recall" => BlockSpec {
+            type_name: "memory_recall",
+            output: Some(SocketType::Text),
+            previous_statement: false,
+            next_statement: false,
+            inputs: &[],
+            statements: &[],
+            fields: &[
+                FieldSpec {
+                    name: "key",
+                    kind: FieldKind::Text { max_len: 40 },
+                },
+                FieldSpec {
+                    name: "fallback",
+                    kind: FieldKind::Text { max_len: 80 },
                 },
             ],
             is_event: false,

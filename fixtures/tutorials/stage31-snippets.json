@@ -1,0 +1,56 @@
+{
+  "format": "botforge.stage31.snippets",
+  "schemaVersion": 1,
+  "blocks": {
+    "ai_rag_answer": {
+      "en": {
+        "title": "Answer from bot data",
+        "snippet": "answer from bot data «shipping» using rag rows"
+      },
+      "fa": {
+        "title": "پاسخ از داده ربات",
+        "snippet": "از داده ربات برای «ارسال» با ردیف‌های rag پاسخ بده"
+      }
+    },
+    "ai_moderate": {
+      "en": {
+        "title": "Check message for spam",
+        "snippet": "check message for spam words «spam, scam»"
+      },
+      "fa": {
+        "title": "بررسی پیام برای اسپم",
+        "snippet": "پیام را برای کلمات «spam, scam» بررسی کن"
+      }
+    },
+    "ai_intent": {
+      "en": {
+        "title": "Detect intent",
+        "snippet": "detect intent greeting, help, buy for «hello»"
+      },
+      "fa": {
+        "title": "تشخیص نیت",
+        "snippet": "نیت greeting, help, buy را برای «سلام» تشخیص بده"
+      }
+    },
+    "memory_save": {
+      "en": {
+        "title": "Remember for user",
+        "snippet": "remember «Mina» for this user as «name»"
+      },
+      "fa": {
+        "title": "ذخیره خاطره کاربر",
+        "snippet": "«مینا» را برای این کاربر با کلید «name» ذخیره کن"
+      }
+    },
+    "memory_recall": {
+      "en": {
+        "title": "Recall user memory",
+        "snippet": "recall «name» for this user or say «friend»"
+      },
+      "fa": {
+        "title": "یادآوری خاطره کاربر",
+        "snippet": "«name» را برای این کاربر یادآوری کن یا «friend» بگو"
+      }
+    }
+  }
+}

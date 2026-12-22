@@ -413,3 +413,23 @@ fn stage_26_analytics_mysql_and_restore_generate_in_rust() {
     assert!(migration.contains("ENGINE=InnoDB"));
     assert!(file(&mysql_files, "seeds/seed.sql").contains("Mina O''Neil"));
 }
+
+#[test]
+fn stage_31_ai_memory_and_cost_cap_generate_in_rust() {
+    let ir = migrate_json(include_str!("../../../fixtures/ir/stage31-ai.json")).unwrap();
+    let files = generate(&ir, &ExportOptions::default()).unwrap();
+    let map = file_map(&files);
+    let code = file(&map, "src/lib.rs");
+    for needle in [
+        "ai_rag_answer",
+        "ai_moderate",
+        "ai_intent",
+        "memory_save",
+        "memory:",
+        "BOTFORGE_AI_MAX_CALLS",
+        "AI call cap reached",
+        "self.tables.get(&format!(\"memory:",
+    ] {
+        assert!(code.contains(needle), "missing {needle} in stage31 Rust");
+    }
+}

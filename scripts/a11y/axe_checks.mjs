@@ -102,6 +102,11 @@ try {
   blocking += await scan(page, "en-keyboard-canvas", results);
   await page.getByRole("button", { name: en.accessibility.closeKeyboardCanvas }).click();
 
+  await page.getByRole("button", { name: en.aiMemory.open }).click();
+  await page.getByRole("dialog", { name: en.aiMemory.title }).waitFor();
+  blocking += await scan(page, "en-ai-memory", results);
+  await page.getByRole("button", { name: en.aiMemory.close }).last().click();
+
   await page.getByRole("button", { name: en.analytics.title }).click();
   await page.getByRole("dialog", { name: en.analytics.title }).waitFor();
   await page.getByRole("button", { name: en.analytics.loadSample }).click();

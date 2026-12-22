@@ -1259,3 +1259,88 @@ describe("stage 26 analytics, backup restore and migration blocks", () => {
     expect(afterError.finalState.errorsCount).toBe(1);
   });
 });
+
+describe("stage 31 AI intelligence and conversation memory", () => {
+  it("saves and recalls per-user memory, detects intent and moderates locally", () => {
+    const bot = project([
+      { id: "evt-remember", type: "event_command", fields: { command: "/remember" }, next: "save" },
+      {
+        id: "save",
+        type: "memory_save",
+        fields: { key: "name" },
+        inputs: { value: "save-value" },
+        next: "send-saved",
+      },
+      { id: "save-value", type: "text_literal", fields: { value: "Mina" } },
+      { id: "send-saved", type: "send_message", inputs: { text: "saved-text" } },
+      { id: "saved-text", type: "text_literal", fields: { value: "Saved" } },
+      { id: "evt-hello", type: "event_command", fields: { command: "/hello" }, next: "send-hello" },
+      { id: "send-hello", type: "send_message", inputs: { text: "hello-text" } },
+      {
+        id: "hello-text",
+        type: "text_join",
+        inputs: { a: "hello-prefix", b: "recall" },
+      },
+      { id: "hello-prefix", type: "text_literal", fields: { value: "Hi " } },
+      {
+        id: "recall",
+        type: "memory_recall",
+        fields: { key: "name", fallback: "friend" },
+      },
+      { id: "evt-intent", type: "event_command", fields: { command: "/intent" }, next: "intent" },
+      {
+        id: "intent",
+        type: "ai_intent",
+        fields: { intents: "greeting, help, buy" },
+        inputs: { text: "intent-text" },
+        next: "send-intent",
+      },
+      { id: "intent-text", type: "text_literal", fields: { value: "hello there" } },
+      { id: "send-intent", type: "send_message", inputs: { text: "intent-resp" } },
+      { id: "intent-resp", type: "api_response" },
+      { id: "evt-mod", type: "event_command", fields: { command: "/moderate" }, next: "mod" },
+      {
+        id: "mod",
+        type: "ai_moderate",
+        fields: { blocked_words: "spam, scam" },
+        inputs: { text: "mod-text" },
+        next: "send-mod",
+      },
+      { id: "mod-text", type: "text_literal", fields: { value: "buy cheap spam" } },
+      { id: "send-mod", type: "send_message", inputs: { text: "mod-resp" } },
+      { id: "mod-resp", type: "api_response" },
+      { id: "evt-rag", type: "event_command", fields: { command: "/rag" }, next: "rag" },
+      {
+        id: "rag",
+        type: "ai_rag_answer",
+        fields: { model: "gpt-4o-mini", max_chunks: 3 },
+        inputs: { question: "rag-question" },
+        next: "send-rag",
+      },
+      { id: "rag-question", type: "text_literal", fields: { value: "shipping" } },
+      { id: "send-rag", type: "send_message", inputs: { text: "rag-resp" } },
+      { id: "rag-resp", type: "api_response" },
+    ]);
+    const before = runSimulation(bot, { text: "/hello" });
+    expect(before.newMessages[0]?.text).toBe("Hi friend");
+    const saved = runSimulation(bot, { text: "/remember" });
+    expect(saved.newMessages[0]?.text).toBe("Saved");
+    expect(saved.finalState.tables["memory:1001:name"]).toBe("Mina");
+    const recalled = runSimulation(bot, { text: "/hello" }, { previousState: saved.finalState });
+    expect(recalled.newMessages[0]?.text).toBe("Hi Mina");
+    const intent = runSimulation(bot, { text: "/intent" }, { previousState: recalled.finalState });
+    expect(intent.newMessages[0]?.text).toBe("greeting");
+    const moderate = runSimulation(
+      bot,
+      { text: "/moderate" },
+      { previousState: intent.finalState },
+    );
+    expect(moderate.newMessages[0]?.text).toBe("block");
+    const withRagState = JSON.parse(
+      JSON.stringify(moderate.finalState),
+    ) as typeof moderate.finalState;
+    withRagState.tables["rag:shipping"] = "Shipping takes 2 days.";
+    const rag = runSimulation(bot, { text: "/rag" }, { previousState: withRagState });
+    expect(rag.newMessages[0]?.text).toBe("Answer from data: Shipping takes 2 days.");
+  });
+});

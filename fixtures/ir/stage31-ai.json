@@ -1,0 +1,197 @@
+{
+  "irVersion": 1,
+  "projectId": "stage31-ai",
+  "name": "Stage 31 AI",
+  "blocks": [
+    {
+      "id": "evt-remember",
+      "type": "event_command",
+      "fields": {
+        "command": "/remember"
+      },
+      "next": "mem-save"
+    },
+    {
+      "id": "mem-save",
+      "type": "memory_save",
+      "fields": {
+        "key": "name"
+      },
+      "inputs": {
+        "value": "mem-value"
+      },
+      "next": "send-saved"
+    },
+    {
+      "id": "mem-value",
+      "type": "text_literal",
+      "fields": {
+        "value": "Mina"
+      }
+    },
+    {
+      "id": "send-saved",
+      "type": "send_message",
+      "inputs": {
+        "text": "saved-text"
+      }
+    },
+    {
+      "id": "saved-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "Saved"
+      }
+    },
+    {
+      "id": "evt-hello",
+      "type": "event_command",
+      "fields": {
+        "command": "/hello"
+      },
+      "next": "send-hello"
+    },
+    {
+      "id": "send-hello",
+      "type": "send_message",
+      "inputs": {
+        "text": "hello-text"
+      }
+    },
+    {
+      "id": "hello-text",
+      "type": "text_join",
+      "inputs": {
+        "a": "hello-prefix",
+        "b": "hello-recall"
+      }
+    },
+    {
+      "id": "hello-prefix",
+      "type": "text_literal",
+      "fields": {
+        "value": "Hi "
+      }
+    },
+    {
+      "id": "hello-recall",
+      "type": "memory_recall",
+      "fields": {
+        "key": "name",
+        "fallback": "friend"
+      }
+    },
+    {
+      "id": "evt-intent",
+      "type": "event_command",
+      "fields": {
+        "command": "/intent"
+      },
+      "next": "ai-intent"
+    },
+    {
+      "id": "ai-intent",
+      "type": "ai_intent",
+      "fields": {
+        "intents": "greeting, help, buy"
+      },
+      "inputs": {
+        "text": "intent-text"
+      },
+      "next": "send-intent"
+    },
+    {
+      "id": "intent-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "hello there"
+      }
+    },
+    {
+      "id": "send-intent",
+      "type": "send_message",
+      "inputs": {
+        "text": "intent-resp"
+      }
+    },
+    {
+      "id": "intent-resp",
+      "type": "api_response"
+    },
+    {
+      "id": "evt-mod",
+      "type": "event_command",
+      "fields": {
+        "command": "/moderate"
+      },
+      "next": "ai-mod"
+    },
+    {
+      "id": "ai-mod",
+      "type": "ai_moderate",
+      "fields": {
+        "blocked_words": "spam, scam"
+      },
+      "inputs": {
+        "text": "mod-text"
+      },
+      "next": "send-mod"
+    },
+    {
+      "id": "mod-text",
+      "type": "text_literal",
+      "fields": {
+        "value": "buy cheap spam"
+      }
+    },
+    {
+      "id": "send-mod",
+      "type": "send_message",
+      "inputs": {
+        "text": "mod-resp"
+      }
+    },
+    {
+      "id": "mod-resp",
+      "type": "api_response"
+    },
+    {
+      "id": "evt-rag",
+      "type": "event_command",
+      "fields": {
+        "command": "/rag"
+      },
+      "next": "ai-rag"
+    },
+    {
+      "id": "ai-rag",
+      "type": "ai_rag_answer",
+      "fields": {
+        "model": "gpt-4o-mini",
+        "max_chunks": 3
+      },
+      "inputs": {
+        "question": "rag-question"
+      },
+      "next": "send-rag"
+    },
+    {
+      "id": "rag-question",
+      "type": "text_literal",
+      "fields": {
+        "value": "shipping"
+      }
+    },
+    {
+      "id": "send-rag",
+      "type": "send_message",
+      "inputs": {
+        "text": "rag-resp"
+      }
+    },
+    {
+      "id": "rag-resp",
+      "type": "api_response"
+    }
+  ]
+}
