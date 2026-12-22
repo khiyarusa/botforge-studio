@@ -11,6 +11,14 @@ import {
   type MiniAppIssue,
 } from "../miniapp/model";
 import { renderMiniAppPreviewHtml } from "../miniapp/preview";
+import {
+  MINIAPP_DEVICES,
+  MINIAPP_THEMES,
+  normalizeMiniAppDevice,
+  normalizeMiniAppTheme,
+  type MiniAppDeviceId,
+  type MiniAppThemeId,
+} from "../miniapp/pro";
 
 interface MiniAppDialogProps {
   miniApp?: ProjectMiniApp;
@@ -27,6 +35,8 @@ export function MiniAppDialog({ miniApp, onSave, onClose }: MiniAppDialogProps) 
   const [draft, setDraft] = useState<ProjectMiniApp>(() => {
     return normalizeMiniApp(miniApp ?? defaultMiniApp()) ?? defaultMiniApp();
   });
+  const [theme, setTheme] = useState<MiniAppThemeId>("classic");
+  const [device, setDevice] = useState<MiniAppDeviceId>("phone");
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -255,12 +265,63 @@ export function MiniAppDialog({ miniApp, onSave, onClose }: MiniAppDialogProps) 
 
           <section className="miniapp-preview-panel" aria-labelledby="miniapp-preview-title">
             <h3 id="miniapp-preview-title">{t.miniapp.previewTitle}</h3>
-            <iframe
-              className="miniapp-preview-frame"
-              title={t.miniapp.previewTitle}
-              sandbox="allow-scripts"
-              srcDoc={renderMiniAppPreviewHtml(draft)}
-            />
+            <div className="miniapp-pro-controls">
+              <div className="field">
+                <label htmlFor="miniapp-theme-select">{t.miniapp.themeLabel}</label>
+                <select
+                  id="miniapp-theme-select"
+                  value={theme}
+                  onChange={(event) => setTheme(normalizeMiniAppTheme(event.target.value))}
+                >
+                  {(Object.keys(MINIAPP_THEMES) as MiniAppThemeId[]).map((id) => (
+                    <option key={id} value={id}>
+                      {(t.miniapp as unknown as Record<string, string>)[
+                        `theme${id.charAt(0).toUpperCase()}${id.slice(1)}`
+                      ] ?? id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <span>{t.miniapp.deviceLabel}</span>
+                <div className="segmented" role="group" aria-label={t.miniapp.deviceLabel}>
+                  {(Object.keys(MINIAPP_DEVICES) as MiniAppDeviceId[]).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`segment${device === id ? " active" : ""}`}
+                      aria-pressed={device === id}
+                      onClick={() => setDevice(normalizeMiniAppDevice(id))}
+                    >
+                      {(t.miniapp as unknown as Record<string, string>)[
+                        MINIAPP_DEVICES[id].labelKey
+                      ] ?? id}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div
+              className="miniapp-device-stage"
+              data-device={device}
+              data-testid="miniapp-device-stage"
+            >
+              <iframe
+                className="miniapp-preview-frame"
+                title={t.miniapp.previewTitle}
+                data-device={device}
+                data-theme={theme}
+                sandbox="allow-scripts"
+                style={{
+                  width: `min(100%, ${MINIAPP_DEVICES[device].width}px)`,
+                  height: device === "phone" ? "560px" : "480px",
+                }}
+                srcDoc={renderMiniAppPreviewHtml(draft, { theme, device })}
+              />
+            </div>
+            <p className="field-hint">{t.miniapp.offlineNote}</p>
+            <p className="field-hint">{t.miniapp.authNote}</p>
+            <p className="field-hint">{t.miniapp.paymentNote}</p>
           </section>
         </div>
 

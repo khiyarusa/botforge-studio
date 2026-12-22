@@ -2169,7 +2169,19 @@
       "submitLabel": "Send button needs 1 to 40 characters.",
       "leaderboardSize": "Leaderboard spots must be a whole number from 1 to 20."
     },
-    "done": "Done"
+    "done": "Done",
+    "deviceLabel": "Preview device",
+    "devicePhone": "Phone",
+    "deviceTablet": "Tablet",
+    "deviceDesktop": "Desktop",
+    "themeLabel": "Theme",
+    "themeClassic": "Classic clay",
+    "themeDusk": "Dusk",
+    "themeNeon": "Neon",
+    "themePastel": "Pastel",
+    "offlineNote": "Offline cache keeps the leaderboard and last score on the device. No bot token is stored.",
+    "authNote": "Auth validation checks Telegram initData with HMAC-SHA256; the token never leaves your server.",
+    "paymentNote": "In-app payments use exact minor units and idempotent Telegram payment orders."
   },
   "deploy": {
     "button": "Deploy",

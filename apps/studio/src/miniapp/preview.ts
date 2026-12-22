@@ -1,6 +1,13 @@
 import type { ProjectMiniApp } from "../ir/types";
 
 import { isValidMiniAppColor } from "./model";
+import {
+  miniAppThemeCss,
+  normalizeMiniAppDevice,
+  normalizeMiniAppTheme,
+  type MiniAppDeviceId,
+  type MiniAppThemeId,
+} from "./pro";
 
 function escapeHtml(value: string): string {
   return value
@@ -23,7 +30,12 @@ function boundedNumber(value: number, fallback: number, min: number, max: number
  * loads remote scripts and never receives a bot token; real score submission
  * only happens in the exported Telegram Web App HTML.
  */
-export function renderMiniAppPreviewHtml(miniApp: ProjectMiniApp): string {
+export function renderMiniAppPreviewHtml(
+  miniApp: ProjectMiniApp,
+  options: { theme?: MiniAppThemeId | string; device?: MiniAppDeviceId | string } = {},
+): string {
+  const themeId = normalizeMiniAppTheme(options.theme);
+  const device = normalizeMiniAppDevice(options.device);
   const title = escapeHtml(miniApp.title.trim() || "Mini app");
   const heading = escapeHtml(miniApp.heading.trim() || "");
   const openButton = escapeHtml(miniApp.openButton.trim() || "Open mini app");
@@ -40,12 +52,12 @@ export function renderMiniAppPreviewHtml(miniApp: ProjectMiniApp): string {
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>${title}</title>
     <style>
-      :root { color-scheme: light; --accent: ${accent}; }
+      ${miniAppThemeCss(themeId, accent)}
       * { box-sizing: border-box; }
-      body { margin: 0; padding: 1rem; display: grid; place-items: center; min-height: 100vh; background: #fff8f2; color: #2b2140; font-family: "Segoe UI", system-ui, sans-serif; }
-      main { width: min(26rem, 100%); display: grid; gap: 0.65rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 1rem; background: #fff; }
+      body { margin: 0; padding: 1rem; display: grid; place-items: center; min-height: 100vh; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+      main { width: min(26rem, 100%); display: grid; gap: 0.65rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 1rem; background: var(--surface); }
       h1 { margin: 0; font-size: 1.3rem; }
-      p { margin: 0; color: #5e5275; font-size: 0.9rem; }
+      p { margin: 0; color: var(--muted); font-size: 0.9rem; }
       .status { min-height: 1.2rem; font-weight: 700; color: var(--accent); font-size: 0.82rem; }
       canvas { width: 100%; height: auto; border-radius: 0.75rem; background: color-mix(in srgb, var(--accent) 12%, #fff); cursor: pointer; touch-action: manipulation; }
       .hud { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.9rem; }
@@ -53,11 +65,11 @@ export function renderMiniAppPreviewHtml(miniApp: ProjectMiniApp): string {
       button { flex: 1; min-height: 2.5rem; border-radius: 999px; border: 1px solid #eadfd7; background: #fff; color: #2b2140; font: inherit; font-weight: 700; cursor: pointer; }
       button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
       button:disabled { opacity: 0.5; cursor: not-allowed; }
-      ol { margin: 0; padding-inline-start: 1.2rem; font-size: 0.85rem; color: #5e5275; }
-      small { color: #5e5275; }
+      ol { margin: 0; padding-inline-start: 1.2rem; font-size: 0.85rem; color: var(--muted); }
+      small { color: var(--muted); }
     </style>
   </head>
-  <body>
+  <body data-device="${device}" data-theme="${themeId}">
     <main>
       <h1>${title}</h1>
       <p>${heading}</p>

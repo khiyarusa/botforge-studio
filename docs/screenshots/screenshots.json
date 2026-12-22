@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T13:33:57.610Z",
+  "generatedAt": "2026-12-22T13:57:14.321Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -74,6 +74,10 @@
       "bytes": 267253
     },
     {
+      "name": "en-miniapp-pro",
+      "bytes": 288367
+    },
+    {
       "name": "en-library",
       "bytes": 298151
     },
@@ -99,7 +103,7 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 277444
+      "bytes": 277433
     },
     {
       "name": "en-backup-center",
@@ -143,15 +147,15 @@
     },
     {
       "name": "fa-advanced",
-      "bytes": 177643
+      "bytes": 177663
     },
     {
       "name": "fa-accessibility-settings",
-      "bytes": 183792
+      "bytes": 183721
     },
     {
       "name": "fa-updates-settings",
-      "bytes": 183644
+      "bytes": 183596
     },
     {
       "name": "fa-quest",
@@ -178,6 +182,10 @@
       "bytes": 268422
     },
     {
+      "name": "fa-miniapp-pro",
+      "bytes": 288887
+    },
+    {
       "name": "fa-library",
       "bytes": 295924
     },
@@ -191,7 +199,7 @@
     },
     {
       "name": "fa-time-travel",
-      "bytes": 284132
+      "bytes": 284135
     },
     {
       "name": "fa-migration-designer",
@@ -203,7 +211,7 @@
     },
     {
       "name": "fa-analytics-dashboard",
-      "bytes": 278096
+      "bytes": 278091
     },
     {
       "name": "fa-backup-center",
@@ -215,7 +223,7 @@
     },
     {
       "name": "es-home",
-      "bytes": 286224
+      "bytes": 284669
     },
     {
       "name": "de-home",

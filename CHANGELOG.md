@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **مرحله ۳۳ — مینی‌اپ حرفه‌ای (بسط نسخه ۳):**
+  - **پوسته/دستگاه/اعتبارسنجی/آفلاین/پرداخت:** `miniapp/pro.ts` با ۴ پوسته (`classic/dusk/neon/pastel`)، ۳ دستگاه (`phone/tablet/desktop`)، `verifyTelegramInitData` (HMAC-SHA256 مطابق spec، بررسی انقضا/auth_date، رد دستکاری/هش ناقص/توکن اشتباه بدون نگهداری توکن)، `writeMiniAppCache/readMiniAppCache` و manifest آفلاین، `createMiniAppPayment/applyMiniAppPayment` با سفارش idempotent تلگرام و واحد خرد؛ `renderMiniAppPreviewHtml` با پوسته/دستگاه و حفظ CSP/بدون توکن؛ `MiniAppDialog` با انتخاب پوسته/دستگاه و یادداشت‌های EN/FA.
+  - **تست/مستندات:** `miniapp/pro.test.ts` (۴) و `Stage33MiniAppPro.test.tsx` (۲، EN/FA)؛ axe روی ۲۰ صفحه ۰ blocking؛ ۵۸ اسکرین‌شات (`en/fa-miniapp-pro`)؛ `docs/40-miniapps-pro.md`، به‌روزرسانی docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ budget ۱۵۸٬۷۱۷/۴۹۹٬۳۷۲/۲۲٬۸۵۲.
 - **مرحله ۳۲ — فروشگاه و پرداخت (بسط نسخه ۳):**
   - **موتور تجارت دقیق:** `commerce/model.ts` با محاسبه minor-unit (سنت) صحیح، `parseMajorToMinor` از رشته بدون float، `formatMinor`، تخفیف درصدی با گرد کردن صحیح، محصول/موجودی، سبد خرید و merge خطوط، کوپن با حداقل/سقف استفاده، سفارش idempotent با کلید و کاهش موجودی/افزایش استفاده کوپن فقط یک‌بار، وب‌هوک پرداخت با dedupe رویداد و اعتبارسنجی درگاه/مبلغ/ارز، فاکتور، اشتراک ماهانه/سالانه با clamp تقویم (۳۱ ژانویه→۲۸/۲۹ فوریه)، تحلیل فروش/MRR و ذخیره localStorage با اعتبارسنجی.
   - **ساخت فروشگاه بصری:** `ShopBuilderDialog.tsx` از نوار ابزار با محصول/قیمت/موجودی، کوپن، سبد، پیش‌نمایش دقیق `$11.25` بعد از ۱۰٪ تخفیف، ثبت سفارش/فاکتور، شبیه‌سازی وب‌هوک paid/failed و replay، اشتراک و آمار درآمد؛ EN/FA + RTL.

@@ -1200,3 +1200,20 @@
 - درگاه‌های پرداخت واقعی (Telegram Payments/Stripe) در مدل provider/وب‌هوک شبیه‌سازی شده‌اند و کلید واقعی لازم نیست؛ اتصال شبکه‌ای واقعی به مرحله Live ops/استقرار موکول است.
 - محاسبه minor-unit در موتور استودیو و فیکسچر بلوک‌های shop سه زبان پوشش داده شد؛ افزودن بلوک‌های تجاری جدید به کاتالوگ به مرحله ۳۷ (Flexibility) موکول شد.
 
+## مرحله ۳۳ — مینی‌اپ حرفه‌ای (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **پوسته/پیش‌نمایش/اعتبارسنجی/آفلاین/پرداخت:** `miniapp/pro.ts` (۴ پوسته، ۳ دستگاه، `verifyTelegramInitData` HMAC-SHA256 با انقضا/دستکاری/توکن اشتباه، `writeMiniAppCache`/`readMiniAppCache`/manifest، `createMiniAppPayment`/`applyMiniAppPayment` idempotent)؛ `preview.ts` با theme/device و CSP حفظ‌شده؛ `MiniAppDialog` با انتخاب پوسته/دستگاه و یادداشت‌های EN/FA.
+- **تست/مستندات:** `miniapp/pro.test.ts` (۴) و `Stage33MiniAppPro.test.tsx` (۲)؛ axe ۲۰ صفحه ۰ blocking؛ ۵۸ اسکرین‌شات (`en/fa-miniapp-pro`)؛ `docs/40-miniapps-pro.md`، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های هدف ✅ — pro ۴/۴، UI ۲/۲، miniapp model قبلی سبز؛ هدف TS **۳۳۹** (۳۲۷ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰**.
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ — ۵ chunk؛ ورودی ۱۵۸٬۷۱۷ gzip؛ JS ۴۹۹٬۳۷۲ gzip؛ CSS ۲۲٬۸۵۲ gzip؛ خام ۸۲۹٬۳۰۴.
+- axe ۲۰ صفحه ۰ blocking؛ ۵۸ PNG؛ locale/plain-language ✅.
+
+### شاهد CI (در انتظار)
+- در انتظار commit و اجرای CI لینوکس + Windows build (CI مراحل ۳۰–۳۲ در حال تأیید).
+
+### عمداً به مرحله بعد ماند
+- Preview داخل استودیو همچنان sandbox/آفلاین است و پرداخت واقعی تلگرام فقط در وب‌هوک/سفارش مدل شده؛ اتصال واقعی به Telegram Payments به استقرار Live ops موکول است.
+

@@ -112,6 +112,11 @@ try {
   blocking += await scan(page, "en-shop-builder", results);
   await page.getByRole("button", { name: en.commerce.close }).last().click();
 
+  await page.getByRole("button", { name: en.miniapp.button }).first().click();
+  await page.getByRole("dialog", { name: en.miniapp.title }).waitFor();
+  blocking += await scan(page, "en-miniapp-pro", results);
+  await page.getByRole("button", { name: en.miniapp.close }).click();
+
   await page.getByRole("button", { name: en.analytics.title }).click();
   await page.getByRole("dialog", { name: en.analytics.title }).waitFor();
   await page.getByRole("button", { name: en.analytics.loadSample }).click();

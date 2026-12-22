@@ -5290,3 +5290,36 @@ bdi {
   font-size: 0.78rem;
   white-space: pre-wrap;
 }
+
+/* Stage 33: Mini Apps pro controls */
+.miniapp-pro-controls {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.miniapp-pro-controls .segment {
+  cursor: pointer;
+}
+
+.miniapp-pro-controls .segment.active {
+  border-color: var(--color-primary);
+  background: var(--color-surface-soft);
+  font-weight: 700;
+}
+
+.miniapp-device-stage {
+  display: grid;
+  justify-items: center;
+  overflow: auto;
+  padding: 0.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+  max-height: 38rem;
+}
+
+.miniapp-device-stage iframe {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
