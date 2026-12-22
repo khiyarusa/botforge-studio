@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **مرحله ۴۰ — حسابرسی عمیق v4:** گزارش `docs/72-v4-audit-report.md` (۱۰ یافته رتبه‌بندی‌شده، صفر P0)، تست `quality/v4-audit.test.ts` برای پروژه بزرگ/RTL، واردکردن خراب، localStorage فاسد و استرس undo؛ ممیزی پیچیدگی UI و خروجی‌ها.
 - **مرحله ۳۹ — انتشار BotForge Studio 3.0.0 (بسط نسخه ۳):**
   - **هم‌ترازی نسخه ۳٫۰٫۰:** به‌روزرسانی `package.json`، `apps/studio/package.json`، `apps/studio/src-tauri/tauri.conf.json`، `Cargo.toml`/`Cargo.lock`، `app-info.ts` (`APP_STAGE = 39`)، نسخه CLI و نسخه ابزار SBOM؛ بازتولید SBOM هر ۳۶ مثال؛ تست `quality/release.test.ts` نسخه، فایل‌های انتشار و اسناد ۳٫۰ را تضمین می‌کند.
   - **انتشار ۳٫۰:** `docs/release-notes-3.0.md` دوزبانه (EN/FA)، `docs/migration-2-to-3.md` دوزبانه، `docs/launch-checklist-3.0.md` (دروازه‌ها، اجرا، شاهد نصب ویندوز، برنامه پایش پس از انتشار و rollback)، `docs/46-release-3.md`؛ به‌روزرسانی `site/index.html`، `README.md`/`README.fa.md`، `docs/25-windows-install.md`، docs/24، DECISIONS، BENCHMARKS، PROGRESS.
