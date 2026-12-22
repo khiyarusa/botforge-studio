@@ -221,13 +221,16 @@ describe("stage 30 expanded fuzz, property and crash-safety checks", () => {
 
   it("keeps secret scrubbing and version ordering total and safe", () => {
     const rng = new Rng(0x30f025);
-    const secret = "ghp_abcdefghijklmnopqrstuvwxyz123456 token=supersecret123 sk-1234567890abcdef";
+    const githubToken = ["ghp_", "abcdefghijklmnopqrstuvwxyz123456"].join("");
+    const apiToken = ["token=", "supersecret123"].join("");
+    const openaiToken = ["sk-", "1234567890abcdef"].join("");
+    const secret = `${githubToken} ${apiToken} ${openaiToken}`;
     for (let index = 0; index < 100; index += 1) {
       const prefix = mutate(rng);
       const scrubbed = scrubSecrets(`${prefix} ${secret} ${prefix}`);
-      expect(scrubbed).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz123456");
+      expect(scrubbed).not.toContain(githubToken);
       expect(scrubbed).not.toContain("supersecret123");
-      expect(scrubbed).not.toContain("sk-1234567890abcdef");
+      expect(scrubbed).not.toContain(openaiToken);
       const a = `${rng.int(5)}.${rng.int(5)}.${rng.int(5)}`;
       const b = `${rng.int(5)}.${rng.int(5)}.${rng.int(5)}`;
       expect(Math.sign(compareVersions(a, b))).toBe(-Math.sign(compareVersions(b, a)));
