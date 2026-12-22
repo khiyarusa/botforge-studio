@@ -31,7 +31,7 @@ describe("stage 27 accessibility settings", () => {
     const language = within(dialog).getByLabelText(en.advanced.language);
     expect(
       Array.from((language as HTMLSelectElement).options).map((option) => option.value),
-    ).toEqual(["en", "fa", "es", "de", "tr", "ar"]);
+    ).toEqual(["en", "fa", "es", "de", "tr", "ar", "fr", "pt"]);
     await user.selectOptions(language, "es");
     expect(onChange).toHaveBeenCalledWith({ locale: "es" });
 

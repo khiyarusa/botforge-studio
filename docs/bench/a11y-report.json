@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T14:37:44.998Z",
+  "generatedAt": "2026-12-22T15:02:17.446Z",
   "blocking": 0,
   "screens": [
     {
@@ -416,6 +416,14 @@
     },
     {
       "screen": "de-home",
+      "violations": []
+    },
+    {
+      "screen": "fr-home",
+      "violations": []
+    },
+    {
+      "screen": "pt-home",
       "violations": []
     }
   ]

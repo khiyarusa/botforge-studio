@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **مرحله ۳۸ — دسترسی‌پذیری و بین‌المللی‌سازی عمیق (بسط نسخه ۳):**
+  - **زبان‌های جامعه:** افزودن `locales/community/fr.json` (۷۱ رشته) و `pt.json` (۷۱ رشته) با fallback انگلیسی؛ `Locale` هشت‌زبانه (`en/fa/es/de/tr/ar/fr/pt`)، `LOCALE_NAMES`، `SUPPORTED_LOCALES`، `formatDate/formatNumber` برای fr-FR/pt-BR، انتخاب‌گر زبان Advanced؛ locale audit با ۶ زبان جامعه و ۲۲۲۳ کلید EN/FA هم‌تراز.
+  - **شواهد/تست/مستندات:** به‌روزرسانی تست‌های i18n/Stage27/format؛ axe روی ۲۴ صفحه (fr-home/pt-home اضافه) ۰ blocking؛ ۶۴ PNG شامل `fr-home`/`pt-home`؛ `docs/45-accessibility-i18n-v3.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بودجه ۱۶۴٬۷۲۲/۵۰۹٬۹۲۴/۲۲٬۸۷۰ (زیر سقف ۵۱۲٬۰۰۰).
 - **مرحله ۳۷ — موتور انعطاف (بسط نسخه ۳):**
   - **بلوک سفارشی/escape hatch/فریمورک/اتوماسیون:** `flexibility/engine.ts` با `validateCustomBlock`/`renderCustomBlockTemplate` (ورودی‌های نوع‌دار، placeholderهای معتبر، رد script/سکرت، برش bindings)، `validateEscapeHatch`/`instantiateEscapeHatch` (importهای مجاز Python/TS/Rust، رد eval/exec/shell/network/env/سکرت)، رجیستری `EXPORT_FRAMEWORKS` (+پیش‌نمایش `fastapi-webhook`/`hono-worker`)، `importOtherBuilderWorkflow` و `parseAutomationCommand` امن در برابر path traversal/تزریق.
   - **تست/مستندات:** `flexibility/engine.test.ts` (۴)؛ `docs/44-flexibility-engine.md`، docs/24، README/fa، DECISIONS، BENCHMARKS، PROGRESS؛ بدون UI/لوکیل جدید و بدون افزایش باندل (۵۰۸٬۱۳۴ gzip).

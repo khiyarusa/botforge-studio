@@ -6,6 +6,8 @@ import es from "./locales/community/es.json";
 import de from "./locales/community/de.json";
 import tr from "./locales/community/tr.json";
 import ar from "./locales/community/ar.json";
+import fr from "./locales/community/fr.json";
+import pt from "./locales/community/pt.json";
 import {
   I18nProvider,
   LOCALE_NAMES,
@@ -42,14 +44,16 @@ function lookup(value: unknown, path: string): unknown {
 
 describe("stage 27 community locales and mixed direction", () => {
   it("ships four community languages with valid keys and English fallback", () => {
-    expect(SUPPORTED_LOCALES).toEqual(["en", "fa", "es", "de", "tr", "ar"]);
-    expect(Object.keys(LOCALE_NAMES)).toHaveLength(6);
+    expect(SUPPORTED_LOCALES).toEqual(["en", "fa", "es", "de", "tr", "ar", "fr", "pt"]);
+    expect(Object.keys(LOCALE_NAMES)).toHaveLength(8);
     const enKeys = new Set(collectKeys(en));
     for (const [code, dictionary] of [
       ["es", es],
       ["de", de],
       ["tr", tr],
       ["ar", ar],
+      ["fr", fr],
+      ["pt", pt],
     ] as const) {
       const keys = collectKeys(dictionary);
       expect(keys.length, code).toBeGreaterThan(40);
@@ -125,6 +129,15 @@ describe("stage 27 community locales and mixed direction", () => {
 
   it("lists every locale in its own language", () => {
     const names = SUPPORTED_LOCALES.map((locale: Locale) => LOCALE_NAMES[locale]);
-    expect(names).toEqual(["English", "فارسی", "Español", "Deutsch", "Türkçe", "العربية"]);
+    expect(names).toEqual([
+      "English",
+      "فارسی",
+      "Español",
+      "Deutsch",
+      "Türkçe",
+      "العربية",
+      "Français",
+      "Português",
+    ]);
   });
 });

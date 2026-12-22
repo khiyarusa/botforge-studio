@@ -36,7 +36,7 @@ describe("settings normalization", () => {
     expect(normalizeSettings(null)).toEqual(defaultSettings);
     expect(
       normalizeSettings({
-        locale: "fr",
+        locale: "zz",
         theme: "neon",
         textSize: "huge",
         highContrast: "yes",
@@ -80,6 +80,8 @@ describe("project storage helpers", () => {
 describe("stage 27 settings additions", () => {
   it("accepts community locales, calendars and the color-safe block palette", () => {
     expect(normalizeSettings({ locale: "ar" }).locale).toBe("ar");
+    expect(normalizeSettings({ locale: "fr" }).locale).toBe("fr");
+    expect(normalizeSettings({ locale: "pt" }).locale).toBe("pt");
     expect(normalizeSettings({ locale: "es" }).locale).toBe("es");
     expect(normalizeSettings({ locale: "de" }).locale).toBe("de");
     expect(normalizeSettings({ locale: "tr" }).locale).toBe("tr");

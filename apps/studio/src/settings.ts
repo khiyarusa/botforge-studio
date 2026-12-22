@@ -65,7 +65,7 @@ export function normalizeSettings(raw: unknown): AppSettings {
   return {
     locale: pick(
       record.locale,
-      ["en", "fa", "es", "de", "tr", "ar"] as const,
+      ["en", "fa", "es", "de", "tr", "ar", "fr", "pt"] as const,
       defaultSettings.locale,
     ),
     theme: pick(record.theme, ["light", "dark"] as const, defaultSettings.theme),

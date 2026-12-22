@@ -1285,3 +1285,20 @@
 ### عمداً به مرحله بعد ماند
 - مولد کامل خروجی FastAPI/Hono و ویرایشگر بصری بلوک سفارشی به نسخه‌های بعدی موکول شد؛ این مرحله مدل/اعتبارسنجی/امنیت/تست و رجیستری را می‌دهد.
 
+## مرحله ۳۸ — دسترسی‌پذیری و بین‌المللی‌سازی عمیق (بسط نسخه ۳)
+
+### کارهای انجام‌شده
+- **زبان‌های جدید جامعه:** افزودن `fr.json` و `pt.json` (۷۱ رشته هر کدام) با بازگشت انگلیسی؛ ۸ زبان‌هٔ رابط در i18n/settings/locales؛ پشتیبانی `fr-FR`/`pt-BR` در formatDate/formatNumber؛ toLocale audit با ۶ فایل جامعه و ۲۲۲۳ کلید EN/FA.
+- **تست/شواهد/مستندات:** به‌روزرسانی تست‌های i18n/Stage27/format؛ axe ۲۴ صفحه ۰ blocking؛ ۶۴ PNG شامل `fr-home`/`pt-home`؛ `docs/45-accessibility-i18n-v3.md`، docs/24، README/fa، CHANGELOG، DECISIONS، BENCHMARKS، PROGRESS.
+
+### دروازه‌های محلی
+- تست‌های هدف ✅ — i18n community/Stage27/format/plain-language؛ هدف TS **۳۵۹** (۳۴۷ استودیو + ۸ UI + ۴ blocks)؛ Rust **۸۰**.
+- `pnpm format:check` / `lint` / `typecheck` / `build` / budgets ✅ — ۵ chunk؛ ورودی ۱۶۴٬۷۲۲ gzip؛ JS ۵۰۹٬۹۲۴ gzip؛ CSS ۲۲٬۸۷۰ gzip؛ خام ۸۲۹٬۳۰۴.
+- axe ۲۴ صفحه ۰ blocking؛ ۶۴ PNG؛ locale audit ✅.
+
+### شاهد CI (در انتظار)
+- در انتظار commit و اجرای CI لینوکس + Windows build (مراحل ۳۰–۳۷ نیز در صف/تأیید نهایی).
+
+### عمداً به مرحله بعد ماند
+- ترجمه کامل ۲۲۲۳ کلید برای fr/pt به مشارکت جامعه واگذار شد (الگوی ۷۱ رشته هسته فعلی)؛ هیچ صفحه‌ای بدون ترجمه هسته رها نشد.
+

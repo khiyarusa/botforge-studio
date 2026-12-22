@@ -25,6 +25,8 @@ const en = readLocale(root, "en");
 const fa = readLocale(root, "fa");
 const es = readLocale(root, "es");
 const de = readLocale(root, "de");
+const fr = readLocale(root, "fr");
+const pt = readLocale(root, "pt");
 const ar = readLocale(root, "ar");
 
 async function scan(page, label, results) {
@@ -195,6 +197,12 @@ try {
   await setSettings(page, { locale: "de" });
   await page.getByRole("heading", { name: de.app.homeTitle }).waitFor();
   blocking += await scan(page, "de-home", results);
+  await setSettings(page, { locale: "fr" });
+  await page.getByRole("heading", { name: fr.app.homeTitle }).waitFor();
+  blocking += await scan(page, "fr-home", results);
+  await setSettings(page, { locale: "pt" });
+  await page.getByRole("heading", { name: pt.app.homeTitle }).waitFor();
+  blocking += await scan(page, "pt-home", results);
 } finally {
   await browser.close();
   await server.close();

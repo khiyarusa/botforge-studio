@@ -16,7 +16,11 @@ export function formatNumber(value: number, locale: string, persianNumerals: boo
             ? "de-DE"
             : locale === "tr"
               ? "tr-TR"
-              : "en-US";
+              : locale === "fr"
+                ? "fr-FR"
+                : locale === "pt"
+                  ? "pt-BR"
+                  : "en-US";
 
   try {
     return new Intl.NumberFormat(tag).format(value);
@@ -52,7 +56,11 @@ export function formatDate(
             ? "de-DE"
             : locale === "tr"
               ? "tr-TR"
-              : "en-US";
+              : locale === "fr"
+                ? "fr-FR"
+                : locale === "pt"
+                  ? "pt-BR"
+                  : "en-US";
   const digits = persianNumerals ? (locale === "ar" ? "arab" : "arabext") : "latn";
   const jalali = usesJalaliCalendar(locale, calendar);
   const tag = `${baseLocale}-u-ca-${jalali ? "persian" : "gregory"}-nu-${digits}`;

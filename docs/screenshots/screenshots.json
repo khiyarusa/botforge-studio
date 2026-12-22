@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T14:39:28.147Z",
+  "generatedAt": "2026-12-22T15:04:04.275Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -79,7 +79,7 @@
     },
     {
       "name": "en-channel-ops",
-      "bytes": 277911
+      "bytes": 277730
     },
     {
       "name": "en-fleet",
@@ -111,7 +111,7 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 277444
+      "bytes": 277433
     },
     {
       "name": "en-backup-center",
@@ -195,7 +195,7 @@
     },
     {
       "name": "fa-channel-ops",
-      "bytes": 269936
+      "bytes": 270124
     },
     {
       "name": "fa-fleet",
@@ -227,7 +227,7 @@
     },
     {
       "name": "fa-analytics-dashboard",
-      "bytes": 278091
+      "bytes": 278096
     },
     {
       "name": "fa-backup-center",
@@ -243,15 +243,23 @@
     },
     {
       "name": "de-home",
-      "bytes": 286443
+      "bytes": 284658
     },
     {
       "name": "tr-home",
-      "bytes": 280076
+      "bytes": 278149
     },
     {
       "name": "ar-home",
-      "bytes": 260265
+      "bytes": 259127
+    },
+    {
+      "name": "fr-home",
+      "bytes": 292636
+    },
+    {
+      "name": "pt-home",
+      "bytes": 286722
     }
   ],
   "rtl": {

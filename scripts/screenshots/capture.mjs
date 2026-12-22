@@ -27,6 +27,8 @@ const communityLocales = {
   de: readLocale(root, "de"),
   tr: readLocale(root, "tr"),
   ar: readLocale(root, "ar"),
+  fr: readLocale(root, "fr"),
+  pt: readLocale(root, "pt"),
 };
 
 async function capture(page, name) {

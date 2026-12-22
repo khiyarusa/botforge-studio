@@ -8,11 +8,22 @@ import ar from "./locales/community/ar.json";
 import de from "./locales/community/de.json";
 import es from "./locales/community/es.json";
 import tr from "./locales/community/tr.json";
+import fr from "./locales/community/fr.json";
+import pt from "./locales/community/pt.json";
 
-export type Locale = "en" | "fa" | "es" | "de" | "tr" | "ar";
+export type Locale = "en" | "fa" | "es" | "de" | "tr" | "ar" | "fr" | "pt";
 export type Messages = typeof en;
 
-export const SUPPORTED_LOCALES: readonly Locale[] = ["en", "fa", "es", "de", "tr", "ar"];
+export const SUPPORTED_LOCALES: readonly Locale[] = [
+  "en",
+  "fa",
+  "es",
+  "de",
+  "tr",
+  "ar",
+  "fr",
+  "pt",
+];
 export const LOCALE_NAMES: Record<Locale, string> = {
   en: "English",
   fa: "فارسی",
@@ -20,6 +31,8 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   de: "Deutsch",
   tr: "Türkçe",
   ar: "العربية",
+  fr: "Français",
+  pt: "Português",
 };
 export const RTL_LOCALES: readonly Locale[] = ["fa", "ar"];
 
@@ -58,9 +71,11 @@ const dictionaries: Record<Locale, Messages> = {
   de: mergeMessages(en, de as PartialMessages),
   tr: mergeMessages(en, tr as PartialMessages),
   ar: mergeMessages(en, ar as PartialMessages),
+  fr: mergeMessages(en, fr as PartialMessages),
+  pt: mergeMessages(en, pt as PartialMessages),
 };
 
-export const communityDictionaries = { es, de, tr, ar } as const;
+export const communityDictionaries = { es, de, tr, ar, fr, pt } as const;
 
 export function messagesFor(locale: Locale): Messages {
   return dictionaries[locale];

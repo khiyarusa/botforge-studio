@@ -52,3 +52,4 @@
 - [ ] **Multi-bot empire (v3 stage 35):** fleet roles/permissions, env-only bot profiles, cross-bot event routing, white-label validation, EN/FA Fleet dialog, axe/screenshots; CI green.
 - [ ] **Live Ops (v3 stage 36):** deploy/zero-downtime/rollback plans, health/alert evaluation, redacted log filtering and backup/restore plan tests green; docs updated; CI green.
 - [ ] **Flexibility engine (v3 stage 37):** custom block/escape hatch validation, framework registry, other-builder import and safe automation command parser tests green; docs updated; CI green.
+- [ ] **Accessibility & i18n deep (v3 stage 38):** fr/pt community locales audited, locale/date tests green, 24 axe screens and 64 screenshots updated; RTL/keyboard/plain-language gates green; CI green.
