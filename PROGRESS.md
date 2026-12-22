@@ -1103,8 +1103,9 @@
 - locale/plain-language ✅ — ۱۹۸۷ کلید EN/FA هم‌تراز، ۴ زبان جامعه × ۸۶ رشته، ۰ واژه ممنوع/۰ رشته >۳۰ کلمه/۰ اختلاف placeholder.
 - keyboard-only build ✅ (۳ بار)، restores drill ✅، repo audit ✅.
 
-### شاهد CI (commit `در انتظار`)
-- در انتظار commit و اجرای CI لینوکس + Windows build.
+### شاهد CI (commit `ad7f6c1`)
+- CI لینوکس ✅ — run `50935530467` (Docs، Frontend با ۳۱۴ تست TS + build + budgets + keyboard build + axe-core روی ۱۷ صفحه + ۵۰ اسکرین‌شات + walkthrough/quest، Rust fmt/clippy/tests، Python/TypeScript/Rust exports).
+- Windows build ✅ — run `50935530494`.
 
 ### عمداً به مرحله بعد ماند
 - مدیریت و صف گزارش‌ها محلی است (آفلاین)؛ همگام‌سازی چندنگه‌دارنده/سرور مدیریت خارج از محدوده این مرحله است و `docs/moderation-runbook.md` مسیر انتقال به GitHub Issues را پوشش می‌دهد.
