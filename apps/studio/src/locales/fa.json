@@ -12,7 +12,8 @@
     "backHome": "بازگشت به خانه",
     "skipToMain": "رفتن به محتوای اصلی",
     "themeLabelLight": "روشن",
-    "themeLabelDark": "تیره"
+    "themeLabelDark": "تیره",
+    "languageSwitchTo": "English"
   },
   "cards": {
     "newTitle": "ساخت ربات",
@@ -28,7 +29,8 @@
     "examplesDescription": "نگاهی به ربات‌های بامزه بینداز",
     "firstTenTitle": "۱۰ دقیقه اول",
     "firstTenDescription": "ساخت، خراب‌کردن امن، اصلاح، شبیه‌سازی و خروجی ربات با راهنمای کوچک",
-    "firstTenResume": "ادامه تور — قدم {{current}} از {{total}}"
+    "firstTenResume": "ادامه تور — قدم {{current}} از {{total}}",
+    "continueDescription": "پروژه اخیرت را باز کن"
   },
   "newProject": {
     "eyebrow": "شروع تازه",

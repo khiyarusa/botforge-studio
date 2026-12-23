@@ -12,7 +12,8 @@
     "backHome": "Back to home",
     "skipToMain": "Skip to main content",
     "themeLabelLight": "Light",
-    "themeLabelDark": "Dark"
+    "themeLabelDark": "Dark",
+    "languageSwitchTo": "فارسی"
   },
   "cards": {
     "newTitle": "Make a bot",
@@ -28,7 +29,8 @@
     "examplesDescription": "Peek at cute bots you can try",
     "firstTenTitle": "First 10 minutes",
     "firstTenDescription": "Make, break, fix, simulate and export a bot with a tiny guide",
-    "firstTenResume": "Continue your tour — step {{current}} of {{total}}"
+    "firstTenResume": "Continue your tour — step {{current}} of {{total}}",
+    "continueDescription": "Open your recent project"
   },
   "newProject": {
     "eyebrow": "Fresh start",
