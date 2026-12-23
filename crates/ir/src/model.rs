@@ -436,6 +436,7 @@ pub const ALL_BLOCK_TYPES: &[&str] = &[
     "scene_set_background",
     "schedule_job",
     "schedule_post",
+    "schedule_reminder",
     "send_buttons",
     "send_channel_post",
     "send_email",
@@ -472,6 +473,7 @@ pub const ALL_BLOCK_TYPES: &[&str] = &[
     "user_name",
     "user_sender",
     "warn_user",
+    "webapp_data_save",
 ];
 
 const COMPARE_OPTIONS: &[&str] = &[">", "<", "="];
@@ -1976,6 +1978,29 @@ pub fn block_spec(block_type: &str) -> Option<BlockSpec> {
                 name: "mode",
                 kind: FieldKind::Dropdown(MASK_OPTIONS),
             }],
+            is_event: false,
+        },
+        "schedule_reminder" => BlockSpec {
+            type_name: "schedule_reminder",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("text", SocketType::Text)],
+            statements: &[],
+            fields: &[FieldSpec {
+                name: "when",
+                kind: FieldKind::Dropdown(SCHEDULE_OPTIONS),
+            }],
+            is_event: false,
+        },
+        "webapp_data_save" => BlockSpec {
+            type_name: "webapp_data_save",
+            output: None,
+            previous_statement: true,
+            next_statement: true,
+            inputs: &[("key", SocketType::Text), ("value", SocketType::Text)],
+            statements: &[],
+            fields: &[],
             is_event: false,
         },
         "schedule_job" => BlockSpec {

@@ -1421,9 +1421,17 @@
 - **شاهد CI (سبز):** کامیت `6df1bec` (شامل رفع‌های `0a1a73e` و `6df1bec`) روی main؛ CI run `51320403436` همه جاب‌ها موفق و Windows build `51320403231` موفق.
 
 
-## مرحله ۵۲ — آموزش زنده و مأموریت‌ها ۲ (شاهد CI در انتظار)
+## مرحله ۵۲ — آموزش زنده و مأموریت‌ها ۲ (تکمیل شد)
 
 - **زنجیره‌های چهارگانه:** `fixtures/tutorials/v5-quest-chains.json` + `v5/living-tutorials.ts` + `LivingQuestPanel.tsx` برای فروشگاه/گروه/کوییز/نوبت با ذخیره محلی، نقطه‌ها، ادامه بعد از بستن، برگشت یک‌قدمی و پاداش ربات آماده؛ یکپارچه در صفحه یادگیری.
 - **مفهوم‌های تصویری:** شش مفهوم با انیمیشن CSS، توضیح یک‌جمله‌ای، سه فریم و تمرین EN/FA در `fixtures/tutorials/v5-concepts.json`؛ دکمه «نشانم بده» در `QuestCoach`.
 - **جعبه تمرین و پیشرفت خصوصی:** `v5/sandbox.ts` کپی جدا با ۲۰ snapshot و undo/redo بدون دست‌زدن به پروژه اصلی؛ پیشرفت فقط localStorage و تست ممنوعیت `fetch`.
 - **گیت و تست:** `scripts/audit/check_tutorial_steps.mjs` در CI برای قدم خراب/زبان ساده/برابری EN-FA؛ `quality/v5-living-tutorials.test.tsx` (۴ تست)؛ `docs/57-living-tutorials.md`.
+- **شاهد CI (سبز):** کامیت `9236ef6` روی main؛ CI run `51322537829` همه جاب‌ها موفق و Windows build `51322537940` موفق.
+
+
+## مرحله ۵۳ — گسترش قدرت بلوک‌ها و ابزار بازآرایی (شاهد CI در انتظار)
+
+- **بلوک‌های تازه:** `schedule_reminder` و `webapp_data_save` با کاتالوگ TS/مدل Rust/سه مولد/شبیه‌ساز/زبان EN-FA/آموزش؛ فیکسچر `v5-block-power.json` و تست Rust `crates/core/tests/v5_blocks.rs` + تست TS.
+- **سوکت/بازآرایی/دیتابیس/جست‌وجو:** `v5/socket-converters.ts` + اقدام یک‌کلیکی در ویرایشگر؛ `v5/refactor.ts` (تغییر نام/کاربرد/کپی/تابع قابل‌استفاده با رفتار یکسان شبیه‌ساز)؛ `v5/database-pro.ts` (گراف رابطه، پرس‌وجوی پارامتری امن، هشدار از دست رفتن داده، اعتبارسنجی seed) و اتصال هشدار/پیش‌نمایش در DatabaseDesigner؛ `v5/block-intent.ts` (قصد فارسی/انگلیسی، اخیر/موردعلاقه، درج کیبوردی) و اتصال به جست‌وجوی ویرایشگر.
+- **بودجه/تست/مستندات:** `quality/v5-block-power.test.ts` (۵ تست)؛ بودجه JS 511,896 gzip زیر 512,000؛ `docs/58-block-power.md`؛ CHANGELOG/DECISIONS.

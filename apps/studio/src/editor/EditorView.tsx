@@ -81,6 +81,8 @@ import {
   updateBlockCulling,
 } from "./canvas-feel";
 import { searchExistingBlocks } from "./existing-search";
+import { intentAliases, recordRecentBlock } from "../v5/block-intent";
+import { converterForIssue } from "../v5/socket-converters";
 import {
   addBlockLibrary,
   captureBlockState,
@@ -763,12 +765,24 @@ export function EditorView({
     const issueText = describeConnectionIssue(connectionIssue, t);
     if (connectionIssue.kind === "wrong-type") {
       const socketLabel = localizedSocket(connectionIssue.wanted, t);
+      const converter = converterForIssue(connectionIssue);
       offerContextualHint({
         mood: "hint",
         message: `${issueText.message} ${t.hints.connectionDetail}`,
-        actionLabel: interpolate(t.hints.connectionFix, { socket: socketLabel }),
-        action: () =>
-          executeHintPlanRef.current({ kind: "add_helper_block", socket: connectionIssue.wanted }),
+        actionLabel: converter
+          ? locale === "fa"
+            ? converter.title.fa
+            : converter.title.en
+          : interpolate(t.hints.connectionFix, { socket: socketLabel }),
+        action: () => {
+          if (converter) {
+            withWorkspace((workspace) => {
+              addBlockAtViewportCenter(workspace, converter.blockType);
+            });
+            return;
+          }
+          executeHintPlanRef.current({ kind: "add_helper_block", socket: connectionIssue.wanted });
+        },
       });
     } else {
       offerContextualHint({
@@ -782,7 +796,7 @@ export function EditorView({
         },
       });
     }
-  }, [connectionIssue, selectedBlocklyType, t]);
+  }, [connectionIssue, locale, selectedBlocklyType, t]);
 
   const tutorialLesson = tutorial ? getLesson(tutorial.lessonId) : null;
   const tutorialStep = tutorialLesson
@@ -867,6 +881,7 @@ export function EditorView({
       return {
         name: text?.name ?? block.type,
         description: text?.description ?? "",
+        keywords: [block.type, block.category, ...intentAliases(block.type)].join(" "),
       };
     }).slice(0, 8);
   }, [allBlockDefinitions, blockLocale, searchQuery]);
@@ -898,6 +913,7 @@ export function EditorView({
     withWorkspace((workspace) => {
       addBlockAtViewportCenter(workspace, type);
     });
+    recordRecentBlock(type);
     setSearchQuery("");
   }
 

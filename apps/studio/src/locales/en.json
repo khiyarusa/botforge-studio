@@ -43,8 +43,7 @@
     "create": "Create my bot",
     "tip": "One click is enough. No forms, no scary settings.",
     "intentTitle": "What do you want to make?",
-    "intentSubtitle": "Pick one idea. We build a working starter for you.",
-    "intentBlank": "Or start with a blank bot below."
+    "intentSubtitle": "Pick one idea. We build a working starter for you."
   },
   "templates": {
     "eyebrow": "Ready ideas",
@@ -2957,7 +2956,6 @@
     "primaryLabel": "Start here",
     "moreChoices": "More ways",
     "hideMore": "Hide more ways",
-    "moreHint": "Templates, examples and the first tour",
     "searchButton": "Search everything",
     "searchLabel": "Search blocks, settings, lessons and files",
     "searchHint": "Ctrl+K"
@@ -2989,11 +2987,6 @@
     "noLogs": "No logs yet.",
     "beginnerHint": "A short summary is copied. Secrets are hidden.",
     "proHint": "Pro mode shows recent logs here."
-  },
-  "intents": {
-    "eyebrow": "Fast start",
-    "title": "Pick a goal, get a working bot",
-    "subtitle": "These start with real blocks you can run and change."
   },
   "palette": {
     "title": "Search everything",

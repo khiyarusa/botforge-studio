@@ -90,6 +90,7 @@
   "scene_set_background",
   "schedule_job",
   "schedule_post",
+  "schedule_reminder",
   "send_buttons",
   "send_channel_post",
   "send_email",
@@ -125,5 +126,6 @@
   "user_is_admin",
   "user_name",
   "user_sender",
-  "warn_user"
+  "warn_user",
+  "webapp_data_save"
 ]

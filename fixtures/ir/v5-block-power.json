@@ -1,0 +1,23 @@
+{
+  "irVersion": 5,
+  "projectId": "v5-block-power",
+  "name": "New power blocks",
+  "blocks": [
+    { "id": "evt", "type": "event_command", "fields": { "command": "/start" }, "next": "remind" },
+    {
+      "id": "remind",
+      "type": "schedule_reminder",
+      "fields": { "when": "day" },
+      "inputs": { "text": "txt-remind" },
+      "next": "store"
+    },
+    {
+      "id": "store",
+      "type": "webapp_data_save",
+      "inputs": { "key": "txt-key", "value": "txt-val" }
+    },
+    { "id": "txt-remind", "type": "text_literal", "fields": { "value": "سلام یادآوری 🙂" } },
+    { "id": "txt-key", "type": "text_literal", "fields": { "value": "mini:" } },
+    { "id": "txt-val", "type": "text_literal", "fields": { "value": "score=10" } }
+  ]
+}

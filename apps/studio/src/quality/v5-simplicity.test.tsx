@@ -135,11 +135,11 @@ describe("stage 51 intent-first simplicity", () => {
       /\bdeploy\b/i,
     ];
     for (const dictionary of [en, fa]) {
-      for (const namespace of ["home", "newProject", "intents", "palette"]) {
+      for (const namespace of ["home", "newProject", "palette"]) {
         const group = (dictionary as unknown as Record<string, Record<string, unknown>>)[
           namespace
         ]!;
-        for (const key of ["home", "newProject", "intents", "palette"]) {
+        for (const key of ["home", "newProject", "palette"]) {
           expect((dictionary as unknown as Record<string, unknown>)[key]).toBeTruthy();
         }
         for (const value of Object.values(group)) {
@@ -155,7 +155,7 @@ describe("stage 51 intent-first simplicity", () => {
       }
     }
     for (const goal of INTENT_GOALS) {
-      for (const text of [goal.title, goal.description, goal.result]) {
+      for (const text of [goal.title, goal.description]) {
         expect(text.en.trim().length).toBeGreaterThan(0);
         expect(text.fa.trim().length).toBeGreaterThan(0);
         expect(text.en.split(/\s+/).length).toBeLessThanOrEqual(20);

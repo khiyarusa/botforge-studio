@@ -1,0 +1,27 @@
+{
+  "format": "botforge.block-snippets.v1",
+  "blocks": {
+    "schedule_reminder": {
+      "title": { "en": "Send a reminder", "fa": "یادآوری بفرست" },
+      "snippet": {
+        "en": "Add a reminder after a welcome message so the bot follows up.",
+        "fa": "بعد از پیام خوش‌آمد یک یادآوری اضافه کن تا ربات پیگیری کند."
+      },
+      "steps": [
+        { "en": "Connect a text to remind.", "fa": "یک متن برای یادآوری وصل کن." },
+        { "en": "Pick minute, hour or day.", "fa": "دقیقه، ساعت یا روز را انتخاب کن." }
+      ]
+    },
+    "webapp_data_save": {
+      "title": { "en": "Save web app data", "fa": "ذخیره داده وب‌اپ" },
+      "snippet": {
+        "en": "Save a mini app key and value in the bot database.",
+        "fa": "یک کلید و مقدار مینی‌اپ را در دیتابیس ربات ذخیره کن."
+      },
+      "steps": [
+        { "en": "Connect the key text.", "fa": "متن کلید را وصل کن." },
+        { "en": "Connect the value text.", "fa": "متن مقدار را وصل کن." }
+      ]
+    }
+  }
+}

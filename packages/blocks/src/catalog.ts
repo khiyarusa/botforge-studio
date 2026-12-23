@@ -1122,6 +1122,34 @@ export const CORE_BLOCKS: readonly BlockDefinition[] = [
     ],
   },
   {
+    type: "schedule_reminder",
+    category: "automation",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "text", socket: "text" },
+      {
+        kind: "field-dropdown",
+        name: "when",
+        options: [
+          { value: "minute", labelKey: "reminderMinute" },
+          { value: "hour", labelKey: "reminderHour" },
+          { value: "day", labelKey: "reminderDay" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "webapp_data_save",
+    category: "database",
+    previousStatement: true,
+    nextStatement: true,
+    parts: [
+      { kind: "input-value", name: "key", socket: "text" },
+      { kind: "input-value", name: "value", socket: "text" },
+    ],
+  },
+  {
     type: "analytics_track",
     category: "automation",
     previousStatement: true,

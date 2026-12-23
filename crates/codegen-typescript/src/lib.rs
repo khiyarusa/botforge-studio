@@ -145,6 +145,8 @@ pub fn supports_block(block_type: &str) -> bool {
             | "dead_letter"
             | "delay_ms"
             | "schedule_job"
+            | "schedule_reminder"
+            | "webapp_data_save"
             | "rate_limit"
             | "debounce"
             | "per_user_lock"
@@ -2003,6 +2005,28 @@ impl<'a> Generator<'a> {
                     "    await new Promise((resolve) => setTimeout(resolve, {}));",
                     format_number(ms)
                 );
+                self.tail(block, out, "    ");
+            }
+            "schedule_reminder" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let when = field_str(block, "when").trim().to_string();
+                let delay_ms: i64 = match when.as_str() {
+                    "minute" => 60_000,
+                    "day" => 86_400_000,
+                    _ => 3_600_000,
+                };
+                let _ = writeln!(out, "    const reminderText = {text};");
+                out.push_str("    const reminderCount = Object.keys(this.tables).filter((key) => key.startsWith(\"reminder:\")).length;\n");
+                let _ = writeln!(out, "    const reminderDue = Date.now() + {delay_ms};");
+                out.push_str("    this.tables[`reminder:${reminderCount + 1}`] = `${reminderDue}|${reminderText}`;\n");
+                self.tail(block, out, "    ");
+            }
+            "webapp_data_save" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "    const webappKey = {key};");
+                let _ = writeln!(out, "    const webappValue = {value};");
+                out.push_str("    if (webappKey !== undefined && webappKey !== null) this.tables[String(webappKey)] = String(webappValue ?? \"\");\n");
                 self.tail(block, out, "    ");
             }
             "schedule_job" => {

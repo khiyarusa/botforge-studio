@@ -187,7 +187,6 @@ export function HomeView({
 
       {moreOpen ? (
         <section id="home-more-panel" className="home-more-panel" aria-label={t.home.moreChoices}>
-          <p className="field-hint">{t.home.moreHint}</p>
           <nav className="card-grid home-card-grid" aria-label={t.home.moreChoices}>
             {moreCards.map((card, index) => (
               <button

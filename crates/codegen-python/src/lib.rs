@@ -183,6 +183,8 @@ pub fn supports_block(block_type: &str) -> bool {
         "dead_letter",
         "delay_ms",
         "schedule_job",
+        "schedule_reminder",
+        "webapp_data_save",
         "rate_limit",
         "debounce",
         "per_user_lock",
@@ -1973,6 +1975,31 @@ impl<'a> Generator<'a> {
             "delay_ms" => {
                 let ms = field_number(block, "ms").clamp(0.0, 60000.0);
                 let _ = writeln!(out, "        await asyncio.sleep({:.3})", ms / 1000.0);
+                self.tail(block, out, "        ");
+            }
+            "schedule_reminder" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let when = field_str(block, "when").trim().to_string();
+                let delay_ms: i64 = match when.as_str() {
+                    "minute" => 60_000,
+                    "day" => 86_400_000,
+                    _ => 3_600_000,
+                };
+                let _ = writeln!(out, "        reminder_text = {text}");
+                out.push_str("        reminder_count = sum(1 for key in self.tables if key.startswith(\"reminder:\"))\n");
+                let _ = writeln!(
+                    out,
+                    "        reminder_due = int(time.time() * 1000) + {delay_ms}"
+                );
+                out.push_str("        self.tables[f\"reminder:{reminder_count + 1}\"] = f\"{reminder_due}|{reminder_text}\"\n");
+                self.tail(block, out, "        ");
+            }
+            "webapp_data_save" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "        webapp_key = {key}");
+                let _ = writeln!(out, "        webapp_value = {value}");
+                out.push_str("        if webapp_key is not None and webapp_value is not None:\n            self.tables[str(webapp_key)] = str(webapp_value)\n");
                 self.tail(block, out, "        ");
             }
             "schedule_job" => {

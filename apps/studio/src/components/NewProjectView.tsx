@@ -55,7 +55,7 @@ export function NewProjectView({
       />
 
       <section className="panel intent-panel" aria-labelledby="intent-title">
-        <p className="eyebrow">{t.intents.eyebrow}</p>
+        <p className="eyebrow">{locale === "fa" ? "شروع سریع" : "Fast start"}</p>
         <h2 id="intent-title">{t.newProject.intentTitle}</h2>
         <p className="panel-subtitle">{t.newProject.intentSubtitle}</p>
         <div className="intent-grid">
@@ -80,7 +80,6 @@ export function NewProjectView({
             );
           })}
         </div>
-        <p className="field-hint">{t.newProject.intentBlank}</p>
       </section>
 
       <section className="panel narrow-panel">

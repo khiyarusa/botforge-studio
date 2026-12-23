@@ -901,6 +901,27 @@ function executeStatementBlock(block: IrBlock, context: EvalContext): void {
       context.steps.push({ blockId: block.id, virtualTime: context.state.virtualNow });
       break;
     }
+    case "schedule_reminder": {
+      const text = asText(evaluateInput(block, "text", context));
+      const when = fieldText(block, "when");
+      const delay = when === "minute" ? 60_000 : when === "day" ? 86_400_000 : 3_600_000;
+      const due = context.state.virtualNow + delay;
+      const count = Object.keys(context.state.tables).filter((key) =>
+        key.startsWith("reminder:"),
+      ).length;
+      const key = `reminder:${count + 1}`;
+      const value = `${due}|${text}`;
+      context.state.tables[key] = value;
+      context.steps.push({ blockId: block.id, table: { key, value }, virtualTime: due });
+      break;
+    }
+    case "webapp_data_save": {
+      const key = asText(evaluateInput(block, "key", context));
+      const value = asText(evaluateInput(block, "value", context));
+      context.state.tables[key] = value;
+      context.steps.push({ blockId: block.id, table: { key, value } });
+      break;
+    }
     case "schedule_job": {
       const payload = asText(evaluateInput(block, "payload", context));
       const delayMs = Math.min(3600000, Math.max(0, fieldNumber(block, "delay_ms")));

@@ -150,6 +150,8 @@ pub fn supports_block(block_type: &str) -> bool {
             | "dead_letter"
             | "delay_ms"
             | "schedule_job"
+            | "schedule_reminder"
+            | "webapp_data_save"
             | "rate_limit"
             | "debounce"
             | "per_user_lock"
@@ -3257,6 +3259,32 @@ impl Database {
                     "        tokio::time::sleep(std::time::Duration::from_secs_f64({:.3})).await;",
                     ms / 1000.0
                 );
+                self.tail(block, out, "        ");
+            }
+            "schedule_reminder" => {
+                let text = self.value_call_or(block, "text", SocketType::Text);
+                let when = field_str(block, "when").trim().to_string();
+                let delay_ms: i64 = match when.as_str() {
+                    "minute" => 60_000,
+                    "day" => 86_400_000,
+                    _ => 3_600_000,
+                };
+                let _ = writeln!(out, "        let reminder_text = {text};");
+                out.push_str("        let reminder_count = self.tables.keys().filter(|key| key.starts_with(\"reminder:\")).count();\n");
+                out.push_str("        let reminder_now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as i64;\n");
+                let _ = writeln!(
+                    out,
+                    "        let reminder_due = reminder_now + {delay_ms}i64;"
+                );
+                out.push_str("        self.tables.insert(format!(\"reminder:{}\", reminder_count + 1), format!(\"{}|{}\", reminder_due, reminder_text));\n");
+                self.tail(block, out, "        ");
+            }
+            "webapp_data_save" => {
+                let key = self.value_call_or(block, "key", SocketType::Text);
+                let value = self.value_call_or(block, "value", SocketType::Text);
+                let _ = writeln!(out, "        let webapp_key = {key};");
+                let _ = writeln!(out, "        let webapp_value = {value};");
+                out.push_str("        self.tables.insert(webapp_key, webapp_value);\n");
                 self.tail(block, out, "        ");
             }
             "schedule_job" => {

@@ -60,7 +60,6 @@ export function CommandPalette({
         id: "action-new",
         kind: "action",
         title: t.cards.newTitle,
-        subtitle: t.cards.newDescription,
         keywords: ["new", "create", "ساخت", "جدید"],
         run: onNewProject,
       },
@@ -68,7 +67,6 @@ export function CommandPalette({
         id: "action-templates",
         kind: "action",
         title: t.cards.templatesTitle,
-        subtitle: t.cards.templatesDescription,
         keywords: ["template", "قالب"],
         run: onTemplates,
       },
@@ -76,7 +74,6 @@ export function CommandPalette({
         id: "action-examples",
         kind: "action",
         title: t.cards.examplesTitle,
-        subtitle: t.cards.examplesDescription,
         keywords: ["examples", "نمونه"],
         run: onExamples,
       },
@@ -84,7 +81,6 @@ export function CommandPalette({
         id: "action-learn",
         kind: "action",
         title: t.cards.learnTitle,
-        subtitle: t.cards.learnDescription,
         keywords: ["learn", "tutorial", "یادگیری", "آموزش"],
         run: onLearn,
       },
@@ -92,7 +88,6 @@ export function CommandPalette({
         id: "action-tour",
         kind: "action",
         title: t.cards.firstTenTitle,
-        subtitle: t.cards.firstTenDescription,
         keywords: ["tour", "start", "تور", "شروع"],
         run: () => onStartTour(t.onboarding.projectName),
       },
@@ -100,7 +95,6 @@ export function CommandPalette({
         id: "setting-advanced",
         kind: "setting",
         title: t.app.advanced,
-        subtitle: t.home.searchLabel,
         keywords: ["settings", "options", "تنظیمات", "گزینه"],
         run: onOpenAdvanced,
       },
@@ -125,7 +119,6 @@ export function CommandPalette({
         id: `tutorial-${lesson.id}`,
         kind: "tutorial",
         title: text.title,
-        subtitle: text.summary,
         keywords: ["lesson", "tutorial", "درس", "آموزش", lesson.id],
         run: () => onStartLesson(lesson.id, text.title),
       });
@@ -135,7 +128,6 @@ export function CommandPalette({
         id: `file-${project.id}`,
         kind: "file",
         title: project.name,
-        subtitle: t.cards.continueTitle,
         keywords: ["project", "file", "پروژه", "فایل"],
         run: () => onOpenProject(project.id),
       });
@@ -146,7 +138,6 @@ export function CommandPalette({
         id: `block-${block.type}`,
         kind: "block",
         title: label,
-        subtitle: blockTexts[block.type]?.description ?? block.type,
         keywords: [block.type, block.category, ...(PALETTE_BLOCK_ALIASES[block.type] ?? [])],
         run: () => {
           window.dispatchEvent(
@@ -258,7 +249,6 @@ export function CommandPalette({
                   <span className="command-palette-kind">{t.palette.kinds[command.kind]}</span>
                   <span>
                     <strong>{command.title}</strong>
-                    {command.subtitle ? <small>{command.subtitle}</small> : null}
                   </span>
                 </button>
               </li>

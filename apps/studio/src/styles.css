@@ -5744,3 +5744,17 @@ bdi {
     animation: none;
   }
 }
+
+/* Stage 53: database relation visual map */
+.relation-map {
+  width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.migration-data-loss {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  font-size: 0.9rem;
+}
