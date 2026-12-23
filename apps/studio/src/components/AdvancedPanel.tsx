@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@botforge/ui";
 
 import { APP_VERSION } from "../app-info";
+import { PRIVACY_SECTIONS } from "../v5/privacy";
 import { LOCALE_NAMES, SUPPORTED_LOCALES, interpolate, useI18n, type Locale } from "../i18n";
 import { localizedPluginText, type PluginManifest } from "@botforge/blocks";
 
@@ -436,6 +437,15 @@ export function AdvancedPanel({
               <Icon name="bug" size={18} />
               <span>{t.advanced.bugBundle}</span>
             </button>
+            <details className="privacy-page-details">
+              <summary>{locale === "fa" ? "صفحه حریم خصوصی" : "Privacy page"}</summary>
+              {PRIVACY_SECTIONS.map((section) => (
+                <div key={section.id} className="privacy-section">
+                  <strong>{section.title[locale === "fa" ? "fa" : "en"]}</strong>
+                  <p>{section.body[locale === "fa" ? "fa" : "en"]}</p>
+                </div>
+              ))}
+            </details>
           </section>
 
           {showAdvanced ? (

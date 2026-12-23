@@ -1458,8 +1458,15 @@
 - **شاهد CI (سبز):** کامیت `2afef63` روی main؛ CI run `51340418789` همه جاب‌ها موفق (شامل پروفایل ضعیف و بودجه‌های v5) و Windows build `51340418745` موفق.
 
 
-## مرحله ۵۷ — دیزاین‌سیستم زنده، دسترسی‌پذیری و RTL (شاهد CI در انتظار)
+## مرحله ۵۷ — دیزاین‌سیستم زنده، دسترسی‌پذیری و RTL (تکمیل شد)
 
 - **طراحی/RTL/CSS:** `v5/design.ts` (تم/حرکت/آینه آیکون/چک‌لیست) + استایل‌های تایپوگرافی عدد هم‌عرض، `focus-visible`، حداقل ۴۴px، `overflow-wrap`، `min-width:0`، قرینه RTL و شبکه‌های بزرگ‌نمایی.
 - **a11y/مقیاس/بصری:** اصلاح ARIA فرمان‌یاب و افزودن اسکن `en-command-palette`/`en-intent-wizard`/`fa-command-palette`/`fa-intent-wizard` به axe (۳۰ صفحه، ۰ blocking، `docs/bench/a11y-report.json`)؛ `scripts/a11y/scale_check.mjs` (۱۲۵٪/۱۵۰٪ EN/FA بدون بریدگی، `docs/bench/v5-scale-report.json`)؛ `scripts/screenshots/visual_review.mjs` + بسته تازه ۶۴ تصویری `docs/screenshots` + مانیفست هش و چک‌لیست امضاشده در `docs/review/v5/`.
 - **تست/مستندات:** `quality/v5-design-a11y.test.tsx` (۲ تست)؛ `docs/62-accessibility-rtl.md`؛ CHANGELOG/DECISIONS.
+- **شاهد CI (سبز):** کامیت `112c028` روی main؛ CI run `51343130752` همه جاب‌ها موفق (شامل axe ۳۰ صفحه، مقیاس ۱۲۵/۱۵۰، مانیفست بصری) و Windows build `51343130708` موفق.
+
+
+## مرحله ۵۸ — قابلیت اطمینان، امنیت، حریم خصوصی و باگ‌گیری (شاهد CI در انتظار)
+
+- **ژورنال/پشتیبان/امنیت/حریم خصوصی:** `v5/journal.ts` + `scripts/audit/kill_test.mjs` (SIGKILL واقعی، ۱۰ اجرا، `docs/bench/v5-kill-test-report.json`)؛ `v5/backup-pro.ts`؛ CSP سخت‌گیرانه در `tauri.conf.json` + `v5/security.ts` + `docs/security-review-v5.md`؛ `v5/privacy.ts` + صفحه حریم خصوصی EN/FA داخل AdvancedPanel؛ بسته پشتیبانی شفاف با redact.
+- **تست/مستندات:** `quality/v5-reliability.test.tsx` (۵ تست شامل sweep نهایی اسپم/دسترسی/ورودی خراب)؛ `docs/63-reliability-security-privacy.md`؛ CHANGELOG/DECISIONS؛ بودجه JS 510,735 gzip زیر 510,976.

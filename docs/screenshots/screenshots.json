@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T12:56:16.902Z",
+  "generatedAt": "2026-12-23T13:31:32.536Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -47,39 +47,39 @@
     },
     {
       "name": "en-accessibility-settings",
-      "bytes": 164189
+      "bytes": 158214
     },
     {
       "name": "en-updates-settings",
-      "bytes": 163505
+      "bytes": 159533
     },
     {
       "name": "en-onboarding",
-      "bytes": 338531
+      "bytes": 347261
     },
     {
       "name": "en-editor",
-      "bytes": 270611
+      "bytes": 279799
     },
     {
       "name": "en-keyboard-canvas",
-      "bytes": 417723
+      "bytes": 417307
     },
     {
       "name": "en-ai-memory",
-      "bytes": 310786
+      "bytes": 310738
     },
     {
       "name": "en-shop-builder",
-      "bytes": 272273
+      "bytes": 271333
     },
     {
       "name": "en-miniapp-pro",
-      "bytes": 287180
+      "bytes": 287225
     },
     {
       "name": "en-channel-ops",
-      "bytes": 273047
+      "bytes": 273191
     },
     {
       "name": "en-fleet",
@@ -87,7 +87,7 @@
     },
     {
       "name": "en-library",
-      "bytes": 293396
+      "bytes": 293517
     },
     {
       "name": "en-state-machine",
@@ -99,7 +99,7 @@
     },
     {
       "name": "en-time-travel",
-      "bytes": 270864
+      "bytes": 270889
     },
     {
       "name": "en-migration-designer",
@@ -115,7 +115,7 @@
     },
     {
       "name": "en-backup-center",
-      "bytes": 281528
+      "bytes": 281377
     },
     {
       "name": "en-dark-home",
@@ -159,11 +159,11 @@
     },
     {
       "name": "fa-accessibility-settings",
-      "bytes": 162224
+      "bytes": 157402
     },
     {
       "name": "fa-updates-settings",
-      "bytes": 163463
+      "bytes": 161812
     },
     {
       "name": "fa-quest",
@@ -183,23 +183,23 @@
     },
     {
       "name": "fa-ai-memory",
-      "bytes": 314821
+      "bytes": 314832
     },
     {
       "name": "fa-shop-builder",
-      "bytes": 271178
+      "bytes": 266760
     },
     {
       "name": "fa-miniapp-pro",
-      "bytes": 284966
+      "bytes": 285073
     },
     {
       "name": "fa-channel-ops",
-      "bytes": 270003
+      "bytes": 270018
     },
     {
       "name": "fa-fleet",
-      "bytes": 260512
+      "bytes": 260594
     },
     {
       "name": "fa-library",
@@ -211,7 +211,7 @@
     },
     {
       "name": "fa-validation-tools",
-      "bytes": 270757
+      "bytes": 270845
     },
     {
       "name": "fa-time-travel",
@@ -219,19 +219,19 @@
     },
     {
       "name": "fa-migration-designer",
-      "bytes": 250385
+      "bytes": 250304
     },
     {
       "name": "fa-bot-profiles",
-      "bytes": 288378
+      "bytes": 288475
     },
     {
       "name": "fa-analytics-dashboard",
-      "bytes": 281788
+      "bytes": 281708
     },
     {
       "name": "fa-backup-center",
-      "bytes": 278973
+      "bytes": 279067
     },
     {
       "name": "fa-dark-home",
@@ -247,7 +247,7 @@
     },
     {
       "name": "tr-home",
-      "bytes": 205156
+      "bytes": 208401
     },
     {
       "name": "ar-home",
@@ -255,11 +255,11 @@
     },
     {
       "name": "fr-home",
-      "bytes": 216223
+      "bytes": 220112
     },
     {
       "name": "pt-home",
-      "bytes": 213795
+      "bytes": 217153
     }
   ],
   "rtl": {

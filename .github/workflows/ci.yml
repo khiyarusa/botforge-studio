@@ -52,6 +52,8 @@ jobs:
         run: node scripts/audit/check_tutorial_steps.mjs
       - name: Visual screenshot review manifest check
         run: node scripts/screenshots/visual_review.mjs
+      - name: Real SIGKILL autosave recovery test
+        run: node scripts/audit/kill_test.mjs
       - name: Plain-language audit (EN/FA)
         run: node scripts/audit/plain_language.mjs | tee docs/bench/plain-language-report.json
       - name: V5 findings register and IR v5 gate

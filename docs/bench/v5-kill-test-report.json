@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-23T13:29:22.444Z",
+  "passed": true,
+  "runs": 10,
+  "method": "SIGKILL at random delays between write-ahead journal and main saves",
+  "results": [
+    {
+      "run": 0,
+      "ok": true,
+      "source": "main",
+      "version": 3
+    },
+    {
+      "run": 1,
+      "ok": true,
+      "source": "main",
+      "version": 5
+    },
+    {
+      "run": 2,
+      "ok": true,
+      "source": "main",
+      "version": 5
+    },
+    {
+      "run": 3,
+      "ok": true,
+      "source": "main",
+      "version": 7
+    },
+    {
+      "run": 4,
+      "ok": true,
+      "source": "main",
+      "version": 9
+    },
+    {
+      "run": 5,
+      "ok": true,
+      "source": "journal",
+      "version": 3
+    },
+    {
+      "run": 6,
+      "ok": true,
+      "source": "main",
+      "version": 2
+    },
+    {
+      "run": 7,
+      "ok": true,
+      "source": "main",
+      "version": 6
+    },
+    {
+      "run": 8,
+      "ok": true,
+      "source": "main",
+      "version": 7
+    },
+    {
+      "run": 9,
+      "ok": true,
+      "source": "journal",
+      "version": 9
+    }
+  ]
+}

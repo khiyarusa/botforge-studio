@@ -7,7 +7,6 @@
     "homeSubtitle": "Pick a big card to start. No code, no stress — just blocks.",
     "advanced": "Advanced",
     "languageSwitchLabel": "Switch to Persian (فارسی)",
-    "languageSwitchTo": "فارسی",
     "themeToLight": "Switch to light mode",
     "themeToDark": "Switch to dark mode",
     "backHome": "Back to home",
@@ -21,7 +20,6 @@
     "templatesTitle": "From template",
     "templatesDescription": "Start with a friendly ready-made idea",
     "continueTitle": "Continue",
-    "continueDescription": "Open your recent project",
     "continueLast": "Last: {{name}}",
     "continueEmptyDescription": "No projects yet — start one!",
     "learnTitle": "Learn",
@@ -96,26 +94,12 @@
     "title": "Cute examples",
     "subtitle": "Try a ready example and see how a bot feels.",
     "try": "Try this example",
-    "tryLabel": "Try {{name}}",
-    "echoName": "Echo bot",
-    "echoDescription": "Repeats your message with a smile.",
-    "reminderName": "Daily reminder",
-    "reminderDescription": "Sends a gentle nudge every morning.",
-    "miniShopName": "Mini shop",
-    "miniShopDescription": "A tiny shop with three products."
+    "tryLabel": "Try {{name}}"
   },
   "learn": {
     "eyebrow": "Learn gently",
     "title": "Your first bot in four tiny steps",
     "subtitle": "No experience needed. Each step is short and friendly.",
-    "step1Title": "Pick a card",
-    "step1Text": "Start from a template or a blank new project.",
-    "step2Title": "Snap blocks",
-    "step2Text": "Connect colorful blocks like toys — wrong shapes simply won't fit.",
-    "step3Title": "Try it safely",
-    "step3Text": "Test your bot inside the studio without a real token.",
-    "step4Title": "Share your bot",
-    "step4Text": "Export clean code when it feels ready.",
     "start": "Start step 1: Make a bot"
   },
   "recent": {
@@ -1125,7 +1109,6 @@
     "searchResults": "Block results",
     "searchNoResults": "No blocks match “{{query}}”. Try simpler words.",
     "searchHint": "Type a word like send, number or user.",
-    "toolboxLabel": "Block toolbox",
     "workspaceLabel": "Block workspace",
     "emptyTitle": "Let's snap your first block",
     "emptyText": "Drag a block from the toolbox, or add a friendly starter block.",
@@ -1150,8 +1133,6 @@
     "connectionUnknown": "That connection didn't work. Try another socket that matches the block's color and shape.",
     "dismiss": "Got it",
     "saveFileSuccess": "Project file saved as {{name}}",
-    "openFileErrorTitle": "We couldn't open that file",
-    "loadedFile": "Opened {{name}}",
     "projectErrors": {
       "invalid-json": "This file isn't valid JSON. Pick a .botforge file saved by BotForge Studio.",
       "wrong-format": "This isn't a BotForge project file. Please pick a .botforge file.",
@@ -1183,7 +1164,6 @@
     "allGood": "Everything looks good!",
     "checking": "Checking your project…",
     "errorsCount": "{{count}} to fix",
-    "warningsCount": "{{count}} heads-up",
     "readyWithWarnings": "Ready with {{count}} gentle heads-up",
     "clickToFind": "Click to find this block",
     "terms": {
@@ -1515,12 +1495,6 @@
     },
     "goalTitle": "What do you want to do?",
     "goalHint": "Pick one. We choose the best settings for you.",
-    "goalPc": "Run on my computer",
-    "goalPcDesc": "The easiest way. One file and a simple guide.",
-    "goalOnline": "Put it online",
-    "goalOnlineDesc": "Ready for a server with a webhook.",
-    "goalDev": "Give to a developer",
-    "goalDevDesc": "Full project files in any language.",
     "checklistTitle": "Before you export",
     "checklistOk": "All ready!",
     "advancedOptions": "Advanced options",
@@ -1634,7 +1608,6 @@
     "pauseLesson": "Save & back to lessons",
     "coachTitle": "Guided lesson",
     "focusBlock": "Look for this block",
-    "focusHint": "It glows on your canvas. Tap Explain block to learn more.",
     "explain": "Explain",
     "hideExplain": "Hide",
     "explainBlock": "Explain block",
@@ -1906,8 +1879,6 @@
     "deprecatedV1": "This plugin uses the older v1 format. It still works; ask the author to update to botforge.plugin.v2.",
     "confirmInstall": "Allow and install",
     "cancelInstall": "Cancel",
-    "themeCount": "{{count}} themes",
-    "tutorialPackCount": "{{count}} tutorial packs",
     "pluginPermissions": "Permissions: {{list}}",
     "pluginThemes": "Themes: {{list}}",
     "pluginTutorials": "Tutorial packs: {{list}}",
@@ -2228,10 +2199,6 @@
     "deviceTablet": "Tablet",
     "deviceDesktop": "Desktop",
     "themeLabel": "Theme",
-    "themeClassic": "Classic clay",
-    "themeDusk": "Dusk",
-    "themeNeon": "Neon",
-    "themePastel": "Pastel",
     "offlineNote": "Offline cache keeps the leaderboard and last score on the device. No bot token is stored.",
     "authNote": "Auth validation checks Telegram initData with HMAC-SHA256; the token never leaves your server.",
     "paymentNote": "In-app payments use exact minor units and idempotent Telegram payment orders."
@@ -2324,9 +2291,7 @@
   "crash": {
     "recoveredTitle": "Recovered latest autosave",
     "recoveredMessage": "The last change was recovered after an unsafe close.",
-    "dismiss": "Got it",
-    "openFileFix": "Open another file",
-    "restoreBackupFix": "Restore backup"
+    "dismiss": "Got it"
   },
   "mascot": {
     "close": "Dismiss mascot",
@@ -2364,10 +2329,7 @@
       "simulate": "Run /start in the pretend chat to see your bot answer.",
       "export": "Open Export and choose a folder. Your code is ready when you are."
     },
-    "completedTitle": "Tour complete!",
-    "completedMessage": "You renamed, fixed, simulated and exported your first bot.",
-    "projectName": "My first bot",
-    "fixedText": "This is my first bot!"
+    "projectName": "My first bot"
   },
   "tutorials": {
     "questsTitle": "Mini quests",
@@ -2388,9 +2350,6 @@
     "practiceQuest": "Play again",
     "startQuestLabel": "Start quest: {{name}}",
     "continueQuestLabel": "Continue quest: {{name}}",
-    "questDoneTitle": "Quest complete!",
-    "questDoneBody": "You earned {{xp}} XP and the {{badge}} badge.",
-    "tourCompleteBody": "You earned {{xp}} XP. Keep exploring!",
     "waiting": "Waiting for you to try it…",
     "stepDone": "Nice! Step complete.",
     "skipTour": "Skip tour",
@@ -2442,7 +2401,6 @@
     "missingEvent": "Your bot has no start block yet, so it doesn't know when to run. Add one and it will wake up!",
     "connectionFix": "Add a {{socket}} block",
     "connectionDetail": "I can add the right block for that socket. You can drag it into place yourself too.",
-    "unexpectedField": "Let me pick a valid value for this field.",
     "fixed": "Fixed! Project check is looking again."
   },
   "importers": {

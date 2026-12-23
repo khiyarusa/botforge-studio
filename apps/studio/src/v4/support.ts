@@ -11,6 +11,8 @@ export function redactSecrets(text: string): string {
   return text
     .replace(/\b\d{6,}:[A-Za-z0-9_-]{20,}\b/g, "[redacted-token]")
     .replace(/\b(?:sk|pk|ghp|gho|xoxb)-[A-Za-z0-9_-]{12,}\b/g, "[redacted-key]")
+    .replace(/\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{12,}\b/g, "[redacted-key]")
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, "[redacted-key]")
     .replace(/(BOT_TOKEN\s*=\s*)\S+/gi, "$1[redacted]");
 }
 

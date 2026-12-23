@@ -7,7 +7,6 @@
     "homeSubtitle": "یک کارت بزرگ را انتخاب کن. بدون کد، بدون استرس — فقط بلوک.",
     "advanced": "حرفه‌ای",
     "languageSwitchLabel": "تغییر به انگلیسی (English)",
-    "languageSwitchTo": "English",
     "themeToLight": "تغییر به حالت روشن",
     "themeToDark": "تغییر به حالت تیره",
     "backHome": "بازگشت به خانه",
@@ -21,7 +20,6 @@
     "templatesTitle": "از قالب آماده",
     "templatesDescription": "از یک ایده آماده و دوستانه شروع کن",
     "continueTitle": "ادامه بده",
-    "continueDescription": "پروژه اخیرت را باز کن",
     "continueLast": "آخرین: {{name}}",
     "continueEmptyDescription": "هنوز پروژه‌ای نیست — یکی بساز!",
     "learnTitle": "یاد بگیر",
@@ -96,26 +94,12 @@
     "title": "نمونه‌های بامزه",
     "subtitle": "یک نمونه آماده را امتحان کن و حالت یک ربات را ببین.",
     "try": "این نمونه را امتحان کن",
-    "tryLabel": "امتحان {{name}}",
-    "echoName": "ربات اکو",
-    "echoDescription": "پیامت را با یک لبخند تکرار می‌کند.",
-    "reminderName": "یادآور روزانه",
-    "reminderDescription": "هر صبح یک یادآوری مهربان می‌فرستد.",
-    "miniShopName": "فروشگاه کوچک",
-    "miniShopDescription": "یک فروشگاه کوچک با سه محصول."
+    "tryLabel": "امتحان {{name}}"
   },
   "learn": {
     "eyebrow": "آرام یاد بگیر",
     "title": "اولین رباتت در چهار قدم کوچک",
     "subtitle": "به تجربه نیاز نیست. هر قدم کوتاه و دوستانه است.",
-    "step1Title": "یک کارت انتخاب کن",
-    "step1Text": "از یک قالب یا پروژه خالی تازه شروع کن.",
-    "step2Title": "بلوک‌ها را بچسبان",
-    "step2Text": "بلوک‌های رنگی را مثل اسباب‌بازی وصل کن — شکل اشتباه اصلاً جا نمی‌رود.",
-    "step3Title": "بی‌خطر امتحان کن",
-    "step3Text": "رباتت را داخل استودیو و بدون توکن واقعی تست کن.",
-    "step4Title": "رباتت را به اشتراک بگذار",
-    "step4Text": "وقتی آماده شد، کد تمیز خروجی بگیر.",
     "start": "شروع قدم ۱: ساخت ربات"
   },
   "recent": {
@@ -1125,7 +1109,6 @@
     "searchResults": "نتیجه‌های بلوک",
     "searchNoResults": "بلوکی با «{{query}}» پیدا نشد. کلمه ساده‌تری امتحان کن.",
     "searchHint": "کلمه‌ای مثل پیام، عدد یا کاربر را تایپ کن.",
-    "toolboxLabel": "جعبه‌ابزار بلوک",
     "workspaceLabel": "بوم بلوک‌ها",
     "emptyTitle": "اولین بلوکت را بچسبان",
     "emptyText": "یک بلوک از جعبه‌ابزار بکش، یا یک بلوک شروع دوستانه اضافه کن.",
@@ -1150,8 +1133,6 @@
     "connectionUnknown": "این اتصال نشد. سوکت دیگری را امتحان کن که رنگ و شکل بلوک را بخواهد.",
     "dismiss": "فهمیدم",
     "saveFileSuccess": "فایل پروژه با نام {{name}} ذخیره شد",
-    "openFileErrorTitle": "این فایل باز نشد",
-    "loadedFile": "پروژه {{name}} باز شد",
     "projectErrors": {
       "invalid-json": "این فایل JSON معتبر نیست. یک فایل .botforge که BotForge Studio ذخیره کرده انتخاب کن.",
       "wrong-format": "این فایل پروژه BotForge نیست. لطفاً یک فایل .botforge انتخاب کن.",
@@ -1183,7 +1164,6 @@
     "allGood": "همه‌چیز خوب است!",
     "checking": "در حال بررسی پروژه…",
     "errorsCount": "{{count}} مورد برای درست‌کردن",
-    "warningsCount": "{{count}} نکته",
     "readyWithWarnings": "آماده با {{count}} نکته کوچک",
     "clickToFind": "برای پیدا کردن بلوک کلیک کن",
     "terms": {
@@ -1515,12 +1495,6 @@
     },
     "goalTitle": "چه کار می‌خواهی بکنی؟",
     "goalHint": "یکی را انتخاب کن. تنظیمات بهترین را ما انتخاب می‌کنیم.",
-    "goalPc": "اجرا روی رایانه من",
-    "goalPcDesc": "ساده‌ترین راه. یک فایل و یک راهنمای ساده.",
-    "goalOnline": "گذاشتن روی اینترنت",
-    "goalOnlineDesc": "آماده برای سرور با وب‌هوک.",
-    "goalDev": "دادن به برنامه‌نویس",
-    "goalDevDesc": "همه فایل‌های پروژه با هر زبانی.",
     "checklistTitle": "قبل از خروجی",
     "checklistOk": "همه‌چیز آماده است!",
     "advancedOptions": "تنظیمات پیشرفته",
@@ -1634,7 +1608,6 @@
     "pauseLesson": "ذخیره و بازگشت به درس‌ها",
     "coachTitle": "درس همراه",
     "focusBlock": "دنبال این بلوک بگرد",
-    "focusHint": "روی بوم می‌درخشد. برای یادگیری بیشتر دکمه توضیح بلوک را بزن.",
     "explain": "توضیح بده",
     "hideExplain": "بستن توضیح",
     "explainBlock": "توضیح بلوک",
@@ -1906,8 +1879,6 @@
     "deprecatedV1": "این افزونه از قالب قدیمی v1 استفاده می‌کند. هنوز کار می‌کند؛ از نویسنده بخواه به botforge.plugin.v2 به‌روز کند.",
     "confirmInstall": "اجازه بده و نصب کن",
     "cancelInstall": "لغو",
-    "themeCount": "{{count}} پوسته",
-    "tutorialPackCount": "{{count}} بسته آموزشی",
     "pluginPermissions": "دسترسی‌ها: {{list}}",
     "pluginThemes": "پوسته‌ها: {{list}}",
     "pluginTutorials": "بسته‌های آموزشی: {{list}}",
@@ -2228,10 +2199,6 @@
     "deviceTablet": "تبلت",
     "deviceDesktop": "دسکتاپ",
     "themeLabel": "پوسته",
-    "themeClassic": "کلاسیک",
-    "themeDusk": "غروب",
-    "themeNeon": "نئون",
-    "themePastel": "پاستل",
     "offlineNote": "حافظه آفلاین جدول امتیاز و آخرین امتیاز را روی دستگاه نگه می‌دارد. هیچ توکن رباتی ذخیره نمی‌شود.",
     "authNote": "اعتبارسنجی initData تلگرام را با HMAC-SHA256 بررسی می‌کند؛ توکن هرگز از سرور خارج نمی‌شود.",
     "paymentNote": "پرداخت داخل مینی‌اپ از واحد خرد دقیق و سفارش‌های idempotent تلگرام استفاده می‌کند."
@@ -2324,9 +2291,7 @@
   "crash": {
     "recoveredTitle": "آخرین ذخیره خودکار بازیابی شد",
     "recoveredMessage": "آخرین تغییر پس از بسته‌شدن ناامن بازیابی شد.",
-    "dismiss": "فهمیدم",
-    "openFileFix": "بازکردن فایل دیگر",
-    "restoreBackupFix": "بازگرداندن پشتیبان"
+    "dismiss": "فهمیدم"
   },
   "mascot": {
     "close": "بستن ماسکوت",
@@ -2364,10 +2329,7 @@
       "simulate": "در چت نمایشی /start را اجرا کن تا جواب ربات را ببینی.",
       "export": "خروجی را باز کن و پوشه را انتخاب کن. کدت آماده است."
     },
-    "completedTitle": "تور تمام شد!",
-    "completedMessage": "اسم عوض کردی، درستش کردی، امتحان کردی و اولین رباتت را خروجی گرفتی.",
-    "projectName": "اولین ربات من",
-    "fixedText": "این اولین ربات من است!"
+    "projectName": "اولین ربات من"
   },
   "tutorials": {
     "questsTitle": "مأموریت‌های کوچک",
@@ -2388,9 +2350,6 @@
     "practiceQuest": "بازی دوباره",
     "startQuestLabel": "شروع مأموریت: {{name}}",
     "continueQuestLabel": "ادامه مأموریت: {{name}}",
-    "questDoneTitle": "مأموریت کامل شد!",
-    "questDoneBody": "{{xp}} XP و نشان {{badge}} گرفتی.",
-    "tourCompleteBody": "{{xp}} XP گرفتی. به کاوش ادامه بده!",
     "waiting": "منتظریم امتحانش کنی…",
     "stepDone": "عالی! این قدم کامل شد.",
     "skipTour": "رد کردن تور",
@@ -2442,7 +2401,6 @@
     "missingEvent": "رباتت هنوز بلوک شروع ندارد، برای همین نمی‌داند کِی بیدار شود. یکی اضافه کن تا بیدار شود!",
     "connectionFix": "افزودن بلوک {{socket}}",
     "connectionDetail": "می‌توانم بلوک درست این سوکت را اضافه کنم. خودت هم می‌توانی بکشی و وصلش کنی.",
-    "unexpectedField": "بگذار یک مقدار درست برای این فیلد انتخاب کنم.",
     "fixed": "درست شد! بررسی پروژه دوباره نگاه می‌کند."
   },
   "importers": {
