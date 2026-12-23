@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-23T13:15:02.896Z",
+  "passed": true,
+  "rows": [
+    {
+      "locale": "en",
+      "scale": 125,
+      "width": 1152,
+      "home": {
+        "scrollWidth": 1152,
+        "innerWidth": 1152
+      },
+      "wizard": {
+        "scrollWidth": 1152,
+        "innerWidth": 1152
+      },
+      "ok": true
+    },
+    {
+      "locale": "en",
+      "scale": 150,
+      "width": 960,
+      "home": {
+        "scrollWidth": 960,
+        "innerWidth": 960
+      },
+      "wizard": {
+        "scrollWidth": 960,
+        "innerWidth": 960
+      },
+      "ok": true
+    },
+    {
+      "locale": "fa",
+      "scale": 125,
+      "width": 1152,
+      "home": {
+        "scrollWidth": 1152,
+        "innerWidth": 1152
+      },
+      "wizard": {
+        "scrollWidth": 1152,
+        "innerWidth": 1152
+      },
+      "ok": true
+    },
+    {
+      "locale": "fa",
+      "scale": 150,
+      "width": 960,
+      "home": {
+        "scrollWidth": 960,
+        "innerWidth": 960
+      },
+      "wizard": {
+        "scrollWidth": 960,
+        "innerWidth": 960
+      },
+      "ok": true
+    }
+  ]
+}

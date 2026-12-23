@@ -1,9 +1,17 @@
 {
-  "generatedAt": "2026-12-22T15:02:17.446Z",
+  "generatedAt": "2026-12-23T12:59:05.513Z",
   "blocking": 0,
   "screens": [
     {
       "screen": "en-home",
+      "violations": []
+    },
+    {
+      "screen": "en-command-palette",
+      "violations": []
+    },
+    {
+      "screen": "en-intent-wizard",
       "violations": []
     },
     {
@@ -16,7 +24,7 @@
           "nodes": [
             {
               "target": [
-                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(3)"
+                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(4)"
               ]
             }
           ]
@@ -54,6 +62,35 @@
     },
     {
       "screen": "en-editor",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "skip-link",
+          "impact": "moderate",
+          "help": "The skip-link target should exist and be focusable",
+          "nodes": [
+            {
+              "target": [
+                ".editor-skip-link"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "en-export-wizard",
       "violations": [
         {
           "id": "region",
@@ -331,6 +368,23 @@
       ]
     },
     {
+      "screen": "en-learn-quests",
+      "violations": [
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "canvas"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "screen": "en-community-trust",
       "violations": [
         {
@@ -369,6 +423,14 @@
       "violations": []
     },
     {
+      "screen": "fa-command-palette",
+      "violations": []
+    },
+    {
+      "screen": "fa-intent-wizard",
+      "violations": []
+    },
+    {
       "screen": "fa-accessibility-settings",
       "violations": [
         {
@@ -378,7 +440,7 @@
           "nodes": [
             {
               "target": [
-                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(3)"
+                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(4)"
               ]
             }
           ]
@@ -403,7 +465,7 @@
           "nodes": [
             {
               "target": [
-                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(3)"
+                ".settings-group[aria-labelledby=\"settings-motion\"]:nth-child(4)"
               ]
             }
           ]

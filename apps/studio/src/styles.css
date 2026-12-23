@@ -5758,3 +5758,94 @@ bdi {
   padding-inline-start: 18px;
   font-size: 0.9rem;
 }
+
+/* Stage 57: typography, focus, RTL-first and scaling safety */
+:root {
+  --font-ui: "Inter Variable", "Vazirmatn Variable", system-ui, sans-serif;
+  --font-number: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+body {
+  overflow-wrap: anywhere;
+}
+button,
+input,
+select,
+textarea,
+summary {
+  min-height: 44px;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--accent, #5b8def);
+  outline-offset: 2px;
+}
+.card-copy,
+.panel,
+.side-card,
+.chain-card,
+.concept-card,
+.intent-card,
+.home-card,
+.home-primary-cta {
+  min-width: 0;
+}
+.numeric,
+.progress-bar,
+.status-pill,
+kbd,
+code,
+pre,
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+pre,
+code,
+kbd {
+  font-family: var(--font-number);
+}
+[dir="rtl"] .icon-forward,
+[dir="rtl"] .card-arrow svg,
+[dir="rtl"] .concept-demo {
+  transform: scaleX(-1);
+}
+[dir="rtl"] .progress-fill {
+  transform-origin: right center;
+}
+@media (max-width: 960px) {
+  .home-two-choices,
+  .intent-grid,
+  .chain-grid,
+  .concept-grid {
+    grid-template-columns: 1fr;
+  }
+  .home-primary-cta,
+  .home-card {
+    max-width: 100%;
+  }
+}
+@media (min-resolution: 1.25dppx) {
+  .page-subtitle,
+  .card-description,
+  .field-hint {
+    line-height: 1.55;
+  }
+}
+
+/* Stage 58: in-app privacy details */
+.privacy-page-details {
+  margin-top: 8px;
+}
+.privacy-page-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.privacy-section {
+  margin-top: 8px;
+}
+.privacy-section p {
+  margin: 4px 0 0;
+  opacity: 0.9;
+}

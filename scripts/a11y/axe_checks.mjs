@@ -87,6 +87,17 @@ try {
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
   blocking += await scan(page, "en-home", results);
 
+  await page.keyboard.press("Control+K");
+  await page.getByRole("dialog", { name: en.palette.title }).waitFor();
+  blocking += await scan(page, "en-command-palette", results);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: new RegExp(en.cards.newTitle) }).click();
+  await page.getByRole("heading", { name: en.newProject.intentTitle }).waitFor();
+  blocking += await scan(page, "en-intent-wizard", results);
+  await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
+
   await page.getByRole("button", { name: en.app.advanced }).click();
   await page.getByRole("dialog", { name: en.advanced.title }).waitFor();
   blocking += await scan(page, "en-accessibility-settings", results);
@@ -177,6 +188,17 @@ try {
   await setSettings(page, { locale: "fa", blockPalette: "colorblind" });
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
   blocking += await scan(page, "fa-home-rtl", results);
+
+  await page.keyboard.press("Control+K");
+  await page.getByRole("dialog", { name: fa.palette.title }).waitFor();
+  blocking += await scan(page, "fa-command-palette", results);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: new RegExp(fa.cards.newTitle) }).click();
+  await page.getByRole("heading", { name: fa.newProject.intentTitle }).waitFor();
+  blocking += await scan(page, "fa-intent-wizard", results);
+  await page.getByRole("button", { name: fa.app.backHome }).click();
+  await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
 
   await page.getByRole("button", { name: fa.app.advanced }).click();
   await page.getByRole("dialog", { name: fa.advanced.title }).waitFor();

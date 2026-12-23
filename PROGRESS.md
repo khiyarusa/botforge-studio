@@ -1451,7 +1451,15 @@
 - **شاهد CI (سبز):** کامیت‌های `bfb7f17`، `a35cba5` و `0ff490a` روی main؛ CI run `51338731758` همه جاب‌ها موفق و Windows build `51338731884` موفق.
 
 
-## مرحله ۵۶ — کارایی و سبکی برای سیستم‌های ضعیف (شاهد CI در انتظار)
+## مرحله ۵۶ — کارایی و سبکی برای سیستم‌های ضعیف (تکمیل شد)
 
 - **بودجه/بنچمارک/پروفایل:** `v5/performance.ts` + `scripts/bench/check_v5_performance.mjs` + `v5/offline.ts`؛ گزارش `docs/bench/v5-performance-report.json` (۲۰۰۱ بلوک/۵۰ جدول، open500=4.55ms، open2000=7.07ms، validate=44.42ms، virtualization=0.67ms، visible=188)؛ `scripts/bench/weak_profile.mjs` با ۴x CPU/۱۲۸MB/آفلاین (۵٫۴۵۸s، ۱۱٫۴MB heap، `docs/bench/v5-weak-profile-report.json`)؛ کاهش بسته به 510,686 gzip (<510,976) و ورودی 164,285 (<165,888).
 - **تست/مستندات:** `quality/v5-performance.test.ts` (۳ تست)؛ `docs/61-performance-lightness.md`؛ CHANGELOG/DECISIONS.
+- **شاهد CI (سبز):** کامیت `2afef63` روی main؛ CI run `51340418789` همه جاب‌ها موفق (شامل پروفایل ضعیف و بودجه‌های v5) و Windows build `51340418745` موفق.
+
+
+## مرحله ۵۷ — دیزاین‌سیستم زنده، دسترسی‌پذیری و RTL (شاهد CI در انتظار)
+
+- **طراحی/RTL/CSS:** `v5/design.ts` (تم/حرکت/آینه آیکون/چک‌لیست) + استایل‌های تایپوگرافی عدد هم‌عرض، `focus-visible`، حداقل ۴۴px، `overflow-wrap`، `min-width:0`، قرینه RTL و شبکه‌های بزرگ‌نمایی.
+- **a11y/مقیاس/بصری:** اصلاح ARIA فرمان‌یاب و افزودن اسکن `en-command-palette`/`en-intent-wizard`/`fa-command-palette`/`fa-intent-wizard` به axe (۳۰ صفحه، ۰ blocking، `docs/bench/a11y-report.json`)؛ `scripts/a11y/scale_check.mjs` (۱۲۵٪/۱۵۰٪ EN/FA بدون بریدگی، `docs/bench/v5-scale-report.json`)؛ `scripts/screenshots/visual_review.mjs` + بسته تازه ۶۴ تصویری `docs/screenshots` + مانیفست هش و چک‌لیست امضاشده در `docs/review/v5/`.
+- **تست/مستندات:** `quality/v5-design-a11y.test.tsx` (۲ تست)؛ `docs/62-accessibility-rtl.md`؛ CHANGELOG/DECISIONS.
