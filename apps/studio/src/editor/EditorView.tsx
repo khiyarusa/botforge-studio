@@ -81,7 +81,6 @@ import {
   updateBlockCulling,
 } from "./canvas-feel";
 import { searchExistingBlocks } from "./existing-search";
-import { intentAliases, recordRecentBlock } from "../v5/block-intent";
 import { converterForIssue } from "../v5/socket-converters";
 import {
   addBlockLibrary,
@@ -881,7 +880,7 @@ export function EditorView({
       return {
         name: text?.name ?? block.type,
         description: text?.description ?? "",
-        keywords: [block.type, block.category, ...intentAliases(block.type)].join(" "),
+        keywords: [block.type, block.category].join(" "),
       };
     }).slice(0, 8);
   }, [allBlockDefinitions, blockLocale, searchQuery]);
@@ -913,7 +912,6 @@ export function EditorView({
     withWorkspace((workspace) => {
       addBlockAtViewportCenter(workspace, type);
     });
-    recordRecentBlock(type);
     setSearchQuery("");
   }
 

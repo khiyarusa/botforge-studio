@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-23T12:46:36.137Z",
+  "passed": true,
+  "offline": true,
+  "cpuThrottle": 4,
+  "jsHeapLimitMb": 128,
+  "durationMs": 5458,
+  "idleRamMb": 11.4,
+  "checks": [
+    "create welcome bot",
+    "simulate /start",
+    "open export wizard",
+    "offline mode",
+    "reduced motion"
+  ]
+}

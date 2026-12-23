@@ -1448,3 +1448,10 @@
 
 - **اسکنر/گاوصندوق/استقرار/راهنما:** `v5/secret-scanner.ts` + گیت توکن در ExportDialog/DeployDialog و الگوهای گسترده‌شده `clarity.ts`؛ `v5/token-vault.ts` روی کی‌چین Tauri بدون localStorage؛ `v5/deploy-safety.ts` (پشتیبان قبل استقرار، dry-run مهاجرت، برگشت)؛ `v5/operate.ts` (راهنمای کپی‌پیست سه هدف/سه زبان + گزارش زنده‌بودن)؛ `scripts/release/clean_machine_smoke.mjs` و گام CI.
 - **تست/مستندات:** `quality/v5-export-deploy.test.ts` (۵ تست)؛ `docs/60-export-deploy-operate.md`؛ CHANGELOG/DECISIONS؛ بودجه JS 511,735 gzip زیر 512,000.
+- **شاهد CI (سبز):** کامیت‌های `bfb7f17`، `a35cba5` و `0ff490a` روی main؛ CI run `51338731758` همه جاب‌ها موفق و Windows build `51338731884` موفق.
+
+
+## مرحله ۵۶ — کارایی و سبکی برای سیستم‌های ضعیف (شاهد CI در انتظار)
+
+- **بودجه/بنچمارک/پروفایل:** `v5/performance.ts` + `scripts/bench/check_v5_performance.mjs` + `v5/offline.ts`؛ گزارش `docs/bench/v5-performance-report.json` (۲۰۰۱ بلوک/۵۰ جدول، open500=4.55ms، open2000=7.07ms، validate=44.42ms، virtualization=0.67ms، visible=188)؛ `scripts/bench/weak_profile.mjs` با ۴x CPU/۱۲۸MB/آفلاین (۵٫۴۵۸s، ۱۱٫۴MB heap، `docs/bench/v5-weak-profile-report.json`)؛ کاهش بسته به 510,686 gzip (<510,976) و ورودی 164,285 (<165,888).
+- **تست/مستندات:** `quality/v5-performance.test.ts` (۳ تست)؛ `docs/61-performance-lightness.md`؛ CHANGELOG/DECISIONS.

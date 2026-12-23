@@ -96,6 +96,10 @@ jobs:
         run: pnpm exec playwright-core install chromium
       - name: Accessible keyboard-only welcome bot build
         run: node scripts/a11y/keyboard_build.mjs --out artifacts/keyboard-build-report.json
+      - name: Weak-system offline profile (4x CPU throttle, 128 MB heap)
+        run: node scripts/bench/weak_profile.mjs
+      - name: V5 tightened performance budgets
+        run: node scripts/bench/check_v5_performance.mjs
       - name: Accessibility checks (axe-core, EN/FA/community languages)
         run: node scripts/a11y/axe_checks.mjs --out artifacts/a11y-report.json
       - name: English, Persian RTL and community language screenshot tests

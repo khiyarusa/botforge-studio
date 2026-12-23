@@ -13,7 +13,6 @@ import {
   searchPaletteCommands,
   type PaletteCommand,
 } from "../v5/command-palette";
-import { getEmptyState } from "../v5/empty-states";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -163,10 +162,7 @@ export function CommandPalette({
     t,
   ]);
   const matches = useMemo(() => searchPaletteCommands(commands, query), [commands, query]);
-  const empty = getEmptyState("palette")!;
-  const emptyTitle = locale === "fa" ? empty.title.fa : empty.title.en;
-  const emptyExample = locale === "fa" ? empty.example.fa : empty.example.en;
-  const emptyAction = locale === "fa" ? empty.action.fa : empty.action.en;
+  const fa = locale === "fa";
 
   useEffect(() => {
     if (!open) return;
@@ -236,12 +232,19 @@ export function CommandPalette({
           <kbd>Esc</kbd>
         </div>
         {matches.length > 0 ? (
-          <ul id="command-palette-results" className="command-palette-list" role="listbox">
+          <ul
+            id="command-palette-results"
+            className="command-palette-list"
+            role="listbox"
+            aria-label={t.palette.title}
+          >
             {matches.map((command, index) => (
-              <li key={command.id} role="option" aria-selected={index === activeIndex}>
+              <li key={command.id} role="presentation">
                 <button
                   id={`palette-${command.id}`}
                   type="button"
+                  role="option"
+                  aria-selected={index === activeIndex}
                   className={`command-palette-item${index === activeIndex ? " active" : ""}`}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => runCommand(command)}
@@ -256,10 +259,14 @@ export function CommandPalette({
           </ul>
         ) : (
           <div className="empty-state command-palette-empty" role="status">
-            <strong>{emptyTitle}</strong>
-            <p>{emptyExample}</p>
+            <strong>{fa ? "چیزی پیدا نشد" : "Nothing matched"}</strong>
+            <p>
+              {fa
+                ? "مثال: کلمه کوتاه مثل shop یا ایمیل را امتحان کن."
+                : "Example: try a short word like shop or email."}
+            </p>
             <button type="button" className="secondary-button" onClick={() => setQuery("")}>
-              {emptyAction}
+              {fa ? "همه گزینه‌ها را نشان بده" : "Show all choices"}
             </button>
           </div>
         )}
