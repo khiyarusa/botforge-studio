@@ -27,7 +27,7 @@ pub fn render_sbom(project_name: &str, components: &[(String, String, String)]) 
             "tools": [{
                 "vendor": "BotForge",
                 "name": "BotForge Studio",
-                "version": "3.0.0"
+                "version": "4.0.0"
             }],
             "component": {
                 "type": "application",

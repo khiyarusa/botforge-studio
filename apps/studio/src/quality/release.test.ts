@@ -19,8 +19,8 @@ function repoFile(relativePath: string): string {
   return readFileSync(found, "utf8");
 }
 
-describe("Windows 3.0 release packaging (stage 39)", () => {
-  it("keeps app, Tauri, package and Cargo versions aligned at 3.0.0", () => {
+describe("Windows 4.0 release packaging (stage 49)", () => {
+  it("keeps app, Tauri, package and Cargo versions aligned at 4.0.0", () => {
     const rootPackage = JSON.parse(repoFile("package.json")) as { version: string };
     const studioPackage = JSON.parse(repoFile("apps/studio/package.json")) as { version: string };
     const tauri = JSON.parse(repoFile("apps/studio/src-tauri/tauri.conf.json")) as {
@@ -34,11 +34,11 @@ describe("Windows 3.0 release packaging (stage 39)", () => {
       };
     };
     const cargo = repoFile("Cargo.toml");
-    expect(APP_VERSION).toBe("3.0.0");
-    expect(rootPackage.version).toBe("3.0.0");
-    expect(studioPackage.version).toBe("3.0.0");
-    expect(tauri.version).toBe("3.0.0");
-    expect(cargo).toContain('version = "3.0.0"');
+    expect(APP_VERSION).toBe("4.0.0");
+    expect(rootPackage.version).toBe("4.0.0");
+    expect(studioPackage.version).toBe("4.0.0");
+    expect(tauri.version).toBe("4.0.0");
+    expect(cargo).toContain('version = "4.0.0"');
     expect(tauri.bundle.targets).toContain("nsis");
     expect(tauri.bundle.windows.webviewInstallMode).toEqual({
       type: "embedBootstrapper",
@@ -68,8 +68,8 @@ describe("Windows 3.0 release packaging (stage 39)", () => {
     expect(site).toContain("https://github.com/khiyarusa/botforge-studio/releases/latest");
     expect(site).toContain("SmartScreen");
     expect(site).toContain("demo.svg");
-    expect(site).toContain("Version 3.0");
-    expect(site).toContain("release-notes-3.0.md");
+    expect(site).toContain("Version 4.0");
+    expect(site).toContain("release-notes-4.0.md");
     expect(repoFile("site/demo.svg")).toContain("<animate");
     expect(repoFile("site/styles.css")).toContain("--primary");
     const notes = repoFile("docs/release-notes-1.0.md");
@@ -99,8 +99,12 @@ describe("Windows 3.0 release packaging (stage 39)", () => {
     expect(gif.slice(0, 6)).toBe("GIF89a");
     expect(repoFile(".github/workflows/release.yml")).toContain("docs/release/demo.gif");
     expect(repoFile(".github/workflows/release.yml")).toContain(
-      "body_path: release-files/release-notes-3.0.md",
+      "body_path: release-files/release-notes-4.0.md",
     );
+    expect(repoFile("docs/release-notes-4.0.md")).toContain("BotForge Studio 4.0");
+    expect(repoFile("docs/migration-3-to-4.md")).toContain("Rollback");
+    expect(repoFile("docs/launch-checklist-4.0.md")).toContain("Post-release monitoring");
+    expect(repoFile("docs/release-notes-4.0.md")).toContain("۴٫۰");
     expect(repoFile(".github/workflows/windows-build.yml")).toContain("release_smoke.mjs");
     const guide = repoFile("docs/25-windows-install.md");
     expect(guide).toContain("Advanced → Updates");
@@ -108,11 +112,40 @@ describe("Windows 3.0 release packaging (stage 39)", () => {
     expect(repoFile("docs/24-release-checklist.md")).toContain("Windows build green");
   });
 
-  it("keeps old project files on the 1.0 migration path", () => {
+  it("keeps old project files on the 1.0 migration path and v3 projects unchanged in v4", () => {
     expect(PROJECT_FILE_VERSION).toBe(3);
     const legacy = readFixture("project/v1-editor-only.botforge");
     const parsed = parseProjectFile(legacy);
     expect(parsed.formatVersion).toBe(3);
     expect(parsed.ir.blocks.length).toBeGreaterThan(0);
+
+    const welcome = JSON.parse(readFixture("templates/welcome.json")) as {
+      irVersion: number;
+      projectId: string;
+      name: string;
+      blocks: unknown[];
+    };
+    const v3 = JSON.stringify({
+      format: "botforge-project",
+      formatVersion: 3,
+      id: "v3-welcome",
+      name: "V3 welcome",
+      createdAt: "2026-12-22T00:00:00.000Z",
+      updatedAt: "2026-12-22T00:00:00.000Z",
+      sourceKind: "template",
+      sourceId: "welcome",
+      ir: welcome,
+      tests: {
+        scenarios: [
+          { id: "s", name: "Start", steps: [{ id: "1", input: "/start", expect: "Welcome" }] },
+        ],
+      },
+      editor: { kind: "blockly", workspace: { blocks: { languageVersion: 0, blocks: [] } } },
+    });
+    const opened = parseProjectFile(v3);
+    expect(opened.formatVersion).toBe(3);
+    expect(opened.ir.blocks.length).toBe(welcome.blocks.length);
+    expect(opened.tests.scenarios[0]?.name).toBe("Start");
+    expect(JSON.stringify(opened.ir)).toBe(JSON.stringify(welcome));
   });
 });

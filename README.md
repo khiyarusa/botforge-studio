@@ -1,6 +1,6 @@
 # BotForge Studio
 
-[![Release 3.0.0](https://img.shields.io/github/v/release/khiyarusa/botforge-studio)](https://github.com/khiyarusa/botforge-studio/releases/tag/v3.0.0) [![CI](https://github.com/khiyarusa/botforge-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/khiyarusa/botforge-studio/actions/workflows/ci.yml)
+[![Release 4.0.0](https://img.shields.io/github/v/release/khiyarusa/botforge-studio)](https://github.com/khiyarusa/botforge-studio/releases/tag/v4.0.0) [![CI](https://github.com/khiyarusa/botforge-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/khiyarusa/botforge-studio/actions/workflows/ci.yml)
 
 [فارسی](README.fa.md) · English (primary)
 
@@ -13,14 +13,23 @@
 4. **English first, Persian fully at home.** Complete RTL Persian UI with proper fonts (Vazirmatn, IBM Plex Sans Arabic, Noto Naskh Arabic), Persian numerals option and Jalali calendar support.
 5. **Your code is yours.** Single-file or multi-file export, your database, your hosting, readable generated code a human can continue.
 
-## Download for Windows (version 3.0)
+## Download for Windows (version 4.0)
 
 1. Open the [download page](site/index.html) or [GitHub Releases](https://github.com/khiyarusa/botforge-studio/releases/latest).
-2. Download `BotForge Studio_3.0.0_x64-setup.exe` (and `SHA256SUMS.txt` if you want to verify it).
+2. Download `BotForge Studio_4.0.0_x64-setup.exe` (and `SHA256SUMS.txt` if you want to verify it).
 3. Run the NSIS installer — it installs for the current user without Administrator and installs WebView2 automatically when missing. Unsigned builds may show SmartScreen: choose **More info → Run anyway**; the hash can be checked against `SHA256SUMS.txt`.
-4. **Advanced → Updates → Check for updates** checks GitHub Releases and links to the newest installer; upgrades keep local projects and migration backups intact. Old v1/v2 `.botforge` files migrate to v3 with a backup and restore button.
+4. **Advanced → Updates → Check for updates** checks GitHub Releases and links to the newest installer; upgrades keep local projects and migration backups intact. Old v1/v2/v3 `.botforge` files open in v4 with a backup and restore button.
 
-See [docs/25-windows-install.md](docs/25-windows-install.md), [docs/release-notes-3.0.md](docs/release-notes-3.0.md) and [docs/migration-2-to-3.md](docs/migration-2-to-3.md) for install, SmartScreen, update channels, rollback and migration details.
+See [docs/25-windows-install.md](docs/25-windows-install.md), [docs/release-notes-4.0.md](docs/release-notes-4.0.md) and [docs/migration-3-to-4.md](docs/migration-3-to-4.md) for install, SmartScreen, update channels, rollback and migration details.
+
+## Start here in 4.0 (beginner-first)
+
+1. Open the app and press **Make a bot** (the only big action).
+2. Follow **Learn → Your first bot in 5 minutes** — create, reply to `/start`, test in the simulator, then export. Hints appear if you get stuck; **Do it for me** is one click away.
+3. In **Export**, choose *Run on my computer*. The folder includes `README-BEGINNER.md` (English + Persian) explaining every file, 3 run steps, how to stop and where the token goes; press **Run my bot** to check the runtime without a terminal.
+4. Stuck on a red check? Press **Fix it** — validation says what happened, why, and repairs simple problems for you.
+
+V4 docs: [release notes 4.0](docs/release-notes-4.0.md) · [migration 3.x → 4.0](docs/migration-3-to-4.md) · [proper tutorials](docs/47-proper-tutorials.md) · [export clarity](docs/48-export-clarity.md) · [human errors + fix-it](docs/52-human-errors-fixit.md) · [screenshot review pack](docs/review/v4/README.md).
 
 ## How work is organized
 The project is built in numbered stages in [docs/stages](docs/stages). Continuous autonomous mode is the default: when every acceptance criterion, quality gate and CI check for a stage is green, the agent records the report in [PROGRESS.md](PROGRESS.md), commits, pushes, and starts the next stage automatically. Stages stay separate checkpoints and are never merged or skipped. The agent stops to ask the owner only on a real blocker, an irreversible choice, a needed secret/account, a direction change, or when all stages are complete. See [AGENTS.md](AGENTS.md).
@@ -81,7 +90,7 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicat
 - **Commerce & payments (stage 32 / v3):** exact minor-unit commerce engine (children safe integer cents, `parseMajorToMinor`, coupons, stock, idempotent orders, payment webhook replay/dedupe, invoices, month-clamped subscriptions, sales analytics) + visual **Shop builder** dialog in EN/FA; stage32 commerce fixture in capability matrix. See `docs/39-commerce-payments.md`.
 - **Bot intelligence (stage 31 / v3):** five new visual AI/memory blocks (`ai_rag_answer`, `ai_moderate`, `ai_intent`, `memory_save`, `memory_recall`) with EN/FA docs/snippets, local fallbacks and per-user `memory:<user>:<key>` storage; visual **AI memory designer** in the editor toolbar; `.env`-only credentials with `BOTFORGE_AI_MAX_CALLS` (default 40) cost caps across Python/TypeScript/Rust; simulator + generated Python behavior + TS/Rust codegen tests. Toolbox now 127 blocks. See `docs/38-bot-intelligence.md`.
 - **Deep audit & hardening II (stage 30 / v3):** repeatable offline deep audit (`scripts/audit/deep_audit.mjs` + `docs/bench/deep-audit-report.json`) enforcing BUGLOG P0/P1 zero, 36 SBOMs/lockfile inventory, nightly fuzz wiring and budget/report gates; expanded deterministic fuzz/property/crash-safety suite (`fuzz-stage30.test.ts`) over mutated projects, templates, plugins, databases, settings, corrupt localStorage and review/rating invariants. See `docs/37-v3-deep-audit.md`.
-- **Release 3.0.0 (stage 39):** Windows installer `BotForge Studio_3.0.0_x64-setup.exe` with SHA-256 checksums, Stable/Beta update channels with documented rollback, EN/FA release notes and 2.x→3.0 migration guide, launch checklist and post-release monitoring plan, animated demo GIF, and 359-test / 24-screen axe / 64-screenshot release gates. See `docs/release-notes-3.0.md`, `docs/migration-2-to-3.md` and `docs/launch-checklist-3.0.md`.
+- **Release 4.0.0 (stage 39):** Windows installer `BotForge Studio_4.0.0_x64-setup.exe` with SHA-256 checksums, Stable/Beta update channels with documented rollback, EN/FA release notes and 2.x→3.0 migration guide, launch checklist and post-release monitoring plan, animated demo GIF, and 359-test / 24-screen axe / 64-screenshot release gates. See `docs/release-notes-3.0.md`, `docs/migration-2-to-3.md` and `docs/launch-checklist-3.0.md`.
 - **Release 2.0.0 (stage 29):** Windows installer `BotForge Studio_2.0.0_x64-setup.exe` with SHA-256 checksums, Stable/Beta update channels with documented rollback, EN/FA release notes and 1.x→2.0 migration guide, launch checklist and post-release monitoring plan, animated demo GIF, and 315-test / 17-screen axe / 50-screenshot release gates. See `docs/release-notes-2.0.md`, `docs/migration-1-to-2.md` and `docs/launch-checklist-2.0.md`.
 - **Community & marketplace trust (stage 28 / v2):** signed template/plugin verification (ECDSA P-256 trusted keys + signed fixture), expanded malware/obfuscation scanner, mandatory pre-install/use trust dialog with scan result, signature status and derived permissions (unsigned packages require explicit trust), anti-spam reviews and rating bursts, report/moderation queue with hide/block actions and committed **moderation runbook**, remix lineage credit + plain-language license picker (MIT/Apache/CC BY), featured monthly spotlight and one-click **Export to GitHub** showcase ZIP + issue link. See `docs/36-community-marketplace-trust.md` and `docs/moderation-runbook.md`.
 - **Accessibility & i18n deep pass (stage 27 / v2):** **keyboard canvas** (add, edit fields, connect, disconnect, delete and navigate blocks with Tab/Enter/arrows + live-region announcements), skip-to-canvas, solid focus/high-contrast/reduced-motion behavior, **color-safe block colors** with family symbols, **four community UI languages** (Español, Deutsch, Türkçe, العربية with English fallback), RTL/LTR mixed-content isolation, **Jalali + Gregorian calendar** setting with live preview, 46 EN/FA/community screenshots, CI **axe-core** checks and an automated keyboard-only welcome-bot build. See `docs/35-accessibility-i18n-deep.md`.
