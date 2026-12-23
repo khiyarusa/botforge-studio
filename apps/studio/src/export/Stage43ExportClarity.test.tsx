@@ -43,7 +43,7 @@ describe("stage 43 export clarity", () => {
     const welcome = preExportChecklist(templateIr("welcome")!);
     expect(welcome.ok).toBe(true);
     const empty = preExportChecklist({
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "Empty",
       blocks: [],
@@ -51,7 +51,7 @@ describe("stage 43 export clarity", () => {
     expect(empty.ok).toBe(false);
     expect(empty.items.find((item) => item.id === "events")?.ok).toBe(false);
     const withSecret = preExportChecklist({
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "Leak",
       blocks: [

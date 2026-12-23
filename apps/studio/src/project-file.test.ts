@@ -94,7 +94,7 @@ describe("BotForge project file v3", () => {
 
     expect(parsed).toEqual(file);
     expect(parsed.editor.workspace).toEqual(workspace);
-    expect(parsed.ir.irVersion).toBe(1);
+    expect(parsed.ir.irVersion).toBe(5);
     expect(parsed.ir.blocks.map((block) => block.id)).toEqual(["block-1", "block-2", "block-3"]);
     expect(parsed.ir.blocks[0]?.next).toBe("block-2");
     expect(parsed.ir.blocks[1]?.inputs?.text).toBe("block-3");
@@ -261,7 +261,7 @@ describe("BotForge project file v3", () => {
             updatedAt: "now",
             sourceKind: "blank",
             sourceId: null,
-            ir: { irVersion: 1, projectId: "x", name: "Bot", blocks: [] },
+            ir: { irVersion: 5, projectId: "x", name: "Bot", blocks: [] },
             tests: { scenarios: "nope" },
             editor: { kind: "blockly", workspace: {} },
           }),
@@ -281,7 +281,7 @@ describe("BotForge project file v3", () => {
       sourceKind: "blank",
       sourceId: null,
       ir: {
-        irVersion: 1,
+        irVersion: 5,
         projectId: "v2-project",
         name: "Version two",
         blocks: [{ id: "evt", type: "event_command", fields: { command: "/start" } }],

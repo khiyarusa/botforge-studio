@@ -168,7 +168,7 @@ export function importAiogramSkeleton(
     );
   });
   const ir: ProjectIr = {
-    irVersion: 1,
+    irVersion: 5,
     projectId: `import-aiogram-${slugId(name)}`,
     name,
     blocks,

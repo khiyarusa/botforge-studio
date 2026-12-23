@@ -229,7 +229,7 @@ describe("extension packs and community plugins (stage 14)", () => {
       { id: "done", type: "text_literal", fields: { value: "Done!" } },
     ];
     const raw: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "plugin-project",
       name: "Plugin project",
       blocks,
@@ -259,7 +259,7 @@ describe("extension packs and community plugins (stage 14)", () => {
       ],
     };
     const raw: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "broken-plugin",
       name: "Broken plugin",
       blocks: [

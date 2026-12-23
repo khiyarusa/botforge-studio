@@ -6,7 +6,7 @@ import { createScenario, createScenarioStep, runScenario } from "./scenario";
 import { findMatchingEvents, runSimulation, type SimulatorState } from "./engine";
 
 function project(blocks: ProjectIr["blocks"]): ProjectIr {
-  return { irVersion: 1, projectId: "sim-project", name: "Sim bot", blocks };
+  return { irVersion: 5, projectId: "sim-project", name: "Sim bot", blocks };
 }
 
 const welcomeBot = project([
@@ -750,7 +750,7 @@ describe("scenario runner", () => {
 
     const missing = runSimulation(
       {
-        irVersion: 1,
+        irVersion: 5,
         projectId: "discord-missing",
         name: "Discord missing",
         blocks: [

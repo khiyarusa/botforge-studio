@@ -10,7 +10,7 @@ import { normalizeSettings, SETTINGS_STORAGE_KEY } from "../settings";
 
 function sampleIr(names: readonly string[]) {
   return {
-    irVersion: 1,
+    irVersion: 5,
     projectId: "audit",
     name: "Audit bot",
     blocks: names.flatMap((command, index) => [

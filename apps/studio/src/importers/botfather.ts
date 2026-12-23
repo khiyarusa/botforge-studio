@@ -100,7 +100,7 @@ export function botFatherCommandsToIr(
     );
   });
   return {
-    irVersion: 1,
+    irVersion: 5,
     projectId: project.id,
     name: project.name,
     blocks,

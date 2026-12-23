@@ -8,7 +8,7 @@
   "sourceKind": "template",
   "sourceId": "score-game",
   "ir": {
-    "irVersion": 1,
+    "irVersion": 5,
     "projectId": "v2-database-project",
     "name": "Version two database bot",
     "blocks": [

@@ -83,7 +83,7 @@ describe("versioned IR and migrations", () => {
     expect(future.diagnostics[0]).toMatchObject({
       code: "ir.unsupported_version",
       severity: "error",
-      expected: "1",
+      expected: "5",
       found: "9",
     });
     expect(validateIrJson("{ nope").diagnostics[0]?.code).toBe("ir.invalid_json");
@@ -207,7 +207,7 @@ describe("IR validation rules", () => {
 
   it("emits friendly warnings without blocking valid projects", () => {
     const warningProject = validateIr({
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "Warnings",
       blocks: [

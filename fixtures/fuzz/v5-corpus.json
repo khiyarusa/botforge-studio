@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "input": ""
+    },
+    {
+      "name": "truncated-json",
+      "input": "{\"irVersion\":5,\"projectId\":\"p\""
+    },
+    {
+      "name": "not-object",
+      "input": "[]"
+    },
+    {
+      "name": "missing-version",
+      "input": "{\"projectId\":\"p\",\"name\":\"P\",\"blocks\":[]}"
+    },
+    {
+      "name": "future-version",
+      "input": "{\"irVersion\":99,\"projectId\":\"p\",\"name\":\"P\",\"blocks\":[]}"
+    },
+    {
+      "name": "blocks-not-array",
+      "input": "{\"irVersion\":5,\"projectId\":\"p\",\"name\":\"P\",\"blocks\":\"oops\"}"
+    },
+    {
+      "name": "null-block",
+      "input": "{\"irVersion\":5,\"projectId\":\"p\",\"name\":\"P\",\"blocks\":[null]}"
+    },
+    {
+      "name": "field-not-scalar",
+      "input": "{\"irVersion\":1,\"projectId\":\"p\",\"name\":\"P\",\"blocks\":[{\"id\":\"a\",\"type\":\"text_literal\",\"fields\":{\"value\":{\"bad\":true}}}]}"
+    }
+  ]
+}

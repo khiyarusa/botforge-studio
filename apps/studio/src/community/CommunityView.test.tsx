@@ -78,7 +78,7 @@ describe("community gallery UI (stage 15)", () => {
       license: "MIT",
       tags: [],
       ir: {
-        irVersion: 1,
+        irVersion: 5,
         projectId: "evil",
         name: "Evil",
         blocks: [

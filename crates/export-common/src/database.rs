@@ -385,7 +385,7 @@ mod tests {
             ],
         };
         let ir = ProjectIr {
-            ir_version: 1,
+            ir_version: 5,
             project_id: "p".to_string(),
             name: "Db".to_string(),
             mini_app: None,
@@ -489,7 +489,7 @@ mod tests {
                 )]),
             };
             let ir = ProjectIr {
-                ir_version: 1,
+                ir_version: 5,
                 project_id: "p".to_string(),
                 name: "Db".to_string(),
                 mini_app: None,

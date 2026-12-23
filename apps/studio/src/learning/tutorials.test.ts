@@ -297,7 +297,7 @@ describe("stage 22 quest progress", () => {
   });
 
   it("builds exact one-click contextual hints for broken blocks and incomplete flows", () => {
-    const blank: ProjectIr = { irVersion: 1, projectId: "p", name: "P", blocks: [] };
+    const blank: ProjectIr = { irVersion: 5, projectId: "p", name: "P", blocks: [] };
     const blankReport = validateIr(blank);
     const startHint = buildDiagnosticHint(blankReport.diagnostics, blank, en as Messages);
     expect(startHint).toMatchObject({
@@ -311,7 +311,7 @@ describe("stage 22 quest progress", () => {
     );
 
     const brokenInput: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "P",
       blocks: [
@@ -330,7 +330,7 @@ describe("stage 22 quest progress", () => {
     expect(inputHint?.actionLabel).toContain(localizedSocket("text", en as Messages));
 
     const emptyField: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "P",
       blocks: [{ id: "evt", type: "event_command", fields: { command: "/start" } }],
@@ -346,7 +346,7 @@ describe("stage 22 quest progress", () => {
     expect((fieldHint?.plan as { value?: string } | undefined)?.value).toBe("/start");
 
     const badCommand: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "P",
       blocks: [{ id: "evt", type: "event_command", fields: { command: "start" } }],
@@ -364,7 +364,7 @@ describe("stage 22 quest progress", () => {
     expect(
       buildDiagnosticHint(
         [],
-        { irVersion: 1, projectId: "p", name: "P", blocks: [] },
+        { irVersion: 5, projectId: "p", name: "P", blocks: [] },
         en as Messages,
       ),
     ).toBeNull();

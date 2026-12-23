@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-pub const IR_VERSION: u32 = 1;
+pub const IR_VERSION: u32 = 5;
 
 fn default_database_engine() -> String {
     "sqlite".to_string()
@@ -2093,6 +2093,9 @@ pub fn migrate_value_to_latest(value: Value) -> Result<Value, MigrationError> {
 
     if version == 0 {
         migrate_v0_to_v1(&mut object)?;
+    } else if version < u64::from(IR_VERSION) {
+        // v1-v4 migrate forward to v5 without dropping unknown fields.
+        object.insert("irVersion".to_string(), Value::from(IR_VERSION));
     } else if version != u64::from(IR_VERSION) {
         return Err(MigrationError::InvalidVersion);
     }

@@ -390,7 +390,9 @@ export function validateTemplatePackage(raw: unknown): {
       package: {
         format: TEMPLATE_SHARE_FORMAT,
         ...meta,
-        ir,
+        // Signed packages keep their original IR bytes/version so the
+        // signature remains verifiable; migration happens when a project is made.
+        ir: isRecord(raw.ir) && raw.signature !== undefined ? (raw.ir as unknown as ProjectIr) : ir,
       },
     };
   } catch {

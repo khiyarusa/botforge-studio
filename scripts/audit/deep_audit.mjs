@@ -64,6 +64,7 @@ const qualityTests = [
   "apps/studio/src/quality/fuzz-stage30.test.ts",
   "apps/studio/src/quality/property.test.ts",
   "apps/studio/src/quality/crash-safety.test.ts",
+  "apps/studio/src/quality/v5-ir-v5.test.ts",
 ];
 const missingQualityTests = qualityTests.filter((file) => !existsSync(join(root, file)));
 const nightly = readFileSync(join(root, ".github/workflows/nightly-fuzz.yml"), "utf8");

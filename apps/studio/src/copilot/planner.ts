@@ -151,7 +151,7 @@ export function planBlocksFromText(rawText: string): PlannerResult {
   });
 
   const ir: ProjectIr = {
-    irVersion: 1,
+    irVersion: 5,
     projectId: "copilot-preview",
     name: "Copilot preview",
     blocks,

@@ -11,7 +11,7 @@ import {
 } from "./api";
 
 const ir: ProjectIr = {
-  irVersion: 1,
+  irVersion: 5,
   projectId: "p1",
   name: "Demo Bot",
   blocks: [],

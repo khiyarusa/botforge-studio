@@ -21,7 +21,7 @@ import {
   showLogsForMode,
 } from "../v4/support";
 
-const emptyIr: ProjectIr = { irVersion: 1, projectId: "p", name: "P", blocks: [] };
+const emptyIr: ProjectIr = { irVersion: 5, projectId: "p", name: "P", blocks: [] };
 
 describe("stage 47 human error messages and fix-it", () => {
   it("repairs missing event, disconnected blocks, fields and secrets", () => {
@@ -32,7 +32,7 @@ describe("stage 47 human error messages and fix-it", () => {
     expect(fixed.blocks.some((block) => block.type === "send_message")).toBe(true);
 
     const withOrphan: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "P",
       blocks: [
@@ -50,7 +50,7 @@ describe("stage 47 human error messages and fix-it", () => {
     );
 
     const missingField: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "P",
       blocks: [{ id: "evt", type: "event_command", fields: {} }],
@@ -62,7 +62,7 @@ describe("stage 47 human error messages and fix-it", () => {
     expect(filled.blocks[0]?.fields?.command).toBe("/start");
 
     const leaked: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "p",
       name: "P",
       blocks: [

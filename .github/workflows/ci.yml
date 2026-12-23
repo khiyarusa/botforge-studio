@@ -48,6 +48,10 @@ jobs:
         run: node scripts/i18n/check_locales.mjs > locale-audit-report.json
       - name: Plain-language audit (EN/FA)
         run: node scripts/audit/plain_language.mjs | tee docs/bench/plain-language-report.json
+      - name: V5 findings register and IR v5 gate
+        run: node scripts/audit/v5_audit.mjs
+      - name: Dependency and supply-chain inventory
+        run: node scripts/audit/dependency_audit.mjs | tee docs/bench/dependency-audit-report.json
 
   frontend:
     name: Format, lint, typecheck, test and build (Node)

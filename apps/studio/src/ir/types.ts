@@ -1,6 +1,6 @@
 import type { SocketType } from "@botforge/blocks";
 
-export const IR_VERSION = 1;
+export const IR_VERSION = 5;
 
 export type IrFieldValue = string | number | boolean;
 

@@ -80,7 +80,7 @@ fn migrates_v0_legacy_json_to_latest_fixture() {
 
     let value: Value = serde_json::from_str(V0_LEGACY).unwrap();
     let migrated_value = migrate_value_to_latest(value).expect("value migration");
-    assert_eq!(migrated_value["irVersion"], json!(1));
+    assert_eq!(migrated_value["irVersion"], json!(5));
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn reports_json_and_format_errors() {
 #[test]
 fn detects_duplicate_ids_unknown_types_and_multiple_parents() {
     let project = ProjectIr {
-        ir_version: 1,
+        ir_version: 5,
         project_id: "p".to_string(),
         name: "Broken".to_string(),
         database: None,
@@ -169,7 +169,7 @@ fn detects_duplicate_ids_unknown_types_and_multiple_parents() {
 #[test]
 fn reports_cycles_and_invalid_fields() {
     let project = ProjectIr {
-        ir_version: 1,
+        ir_version: 5,
         project_id: "p".to_string(),
         name: "Cycle".to_string(),
         database: None,
@@ -212,7 +212,7 @@ fn reports_cycles_and_invalid_fields() {
 #[test]
 fn emits_friendly_warnings_for_missing_event_and_disconnected_stack() {
     let project = ProjectIr {
-        ir_version: 1,
+        ir_version: 5,
         project_id: "p".to_string(),
         name: "Warnings".to_string(),
         database: None,
@@ -251,7 +251,7 @@ fn emits_friendly_warnings_for_missing_event_and_disconnected_stack() {
 #[test]
 fn validates_statement_inputs_and_next_targets() {
     let project = ProjectIr {
-        ir_version: 1,
+        ir_version: 5,
         project_id: "p".to_string(),
         name: "Statements".to_string(),
         database: None,

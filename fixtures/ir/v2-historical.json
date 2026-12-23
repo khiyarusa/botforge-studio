@@ -1,0 +1,29 @@
+{
+  "irVersion": 2,
+  "projectId": "demo-project",
+  "name": "Welcome bot",
+  "blocks": [
+    {
+      "id": "evt-1",
+      "type": "event_command",
+      "fields": {
+        "command": "/start"
+      },
+      "next": "send-1"
+    },
+    {
+      "id": "send-1",
+      "type": "send_message",
+      "inputs": {
+        "text": "txt-1"
+      }
+    },
+    {
+      "id": "txt-1",
+      "type": "text_literal",
+      "fields": {
+        "value": "Hello!"
+      }
+    }
+  ]
+}

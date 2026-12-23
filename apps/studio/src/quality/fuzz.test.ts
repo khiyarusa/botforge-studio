@@ -217,7 +217,7 @@ describe("fuzzing IR and project files (stage 12)", () => {
       expect(Array.isArray(report.diagnostics)).toBe(true);
       try {
         const migrated = migrateIrObject(JSON.parse(raw) as unknown);
-        expect(migrated.irVersion).toBe(1);
+        expect(migrated.irVersion).toBe(5);
       } catch (error) {
         expect(error).toBeInstanceOf(Error);
       }
@@ -228,7 +228,7 @@ describe("fuzzing IR and project files (stage 12)", () => {
     const rng = new Rng(0x0badf00d);
     for (let iteration = 0; iteration < 120; iteration += 1) {
       const ir = blocklyStateToIr(randomValue(rng), { id: "fuzz", name: "Fuzz" });
-      expect(ir.irVersion).toBe(1);
+      expect(ir.irVersion).toBe(5);
       expect(Array.isArray(ir.blocks)).toBe(true);
     }
 

@@ -38,7 +38,7 @@ describe("stage 21 settings, progress and motion", () => {
         <ValidationPanel
           report={null}
           checking
-          ir={{ irVersion: 1, projectId: "p", name: "P", blocks: [] }}
+          ir={{ irVersion: 5, projectId: "p", name: "P", blocks: [] }}
           onFocusBlock={() => undefined}
         />
       </I18nProvider>,

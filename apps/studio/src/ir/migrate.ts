@@ -85,7 +85,13 @@ function normalizeBlock(raw: unknown): IrBlock {
     next = raw.next;
   }
 
-  const block: IrBlock = { id, type };
+  // Preserve unknown schema fields from newer/plugin-aware files instead of
+  // silently dropping them. Known fields are normalized and sorted.
+  const block: IrBlock = { ...raw, id, type };
+  delete block.fields;
+  delete block.inputs;
+  delete block.statements;
+  delete block.next;
   if (Object.keys(fields).length > 0) {
     block.fields = fields;
   }
@@ -155,6 +161,10 @@ export function migrateIrObject(value: unknown): ProjectIr {
   let record: Record<string, unknown> = value;
   if (rawVersion === 0) {
     record = migrateV0ToV1(value);
+  } else if (rawVersion < IR_VERSION) {
+    // v1-v4 are historical schemas; v5 only adds explicit version metadata and
+    // keeps every existing block/database field byte-compatible.
+    record = { ...value, irVersion: IR_VERSION };
   } else if (rawVersion !== IR_VERSION) {
     throw new IrError("ir.invalid_version");
   }
@@ -166,7 +176,9 @@ export function migrateIrObject(value: unknown): ProjectIr {
     throw new IrError("ir.invalid_format", { message: "projectId, name and blocks are required" });
   }
 
+  // Keep unknown top-level fields (forward-compatible plugin metadata) intact.
   const project: ProjectIr = {
+    ...record,
     irVersion: IR_VERSION,
     projectId,
     name,
@@ -174,7 +186,11 @@ export function migrateIrObject(value: unknown): ProjectIr {
   };
   if (record.database !== undefined) {
     try {
-      project.database = normalizeProjectDatabase(record.database);
+      const normalized = normalizeProjectDatabase(record.database);
+      project.database =
+        isRecord(record.database) && isRecord(normalized)
+          ? ({ ...record.database, ...normalized } as typeof normalized)
+          : normalized;
     } catch (error) {
       throw new IrError("ir.invalid_format", {
         message: error instanceof Error ? error.message : "Invalid database",
@@ -186,7 +202,8 @@ export function migrateIrObject(value: unknown): ProjectIr {
     if (!miniApp) {
       throw new IrError("ir.invalid_format", { message: "miniApp must be an object" });
     }
-    project.miniApp = miniApp;
+    const rawMiniApp = isRecord(record.miniApp) ? record.miniApp : {};
+    project.miniApp = { ...rawMiniApp, ...miniApp } as typeof miniApp;
   }
   return project;
 }
@@ -199,4 +216,12 @@ export function migrateIrJson(raw: string): ProjectIr {
     throw new IrError("ir.invalid_json");
   }
   return migrateIrObject(parsed);
+}
+
+export function readIrVersion(value: unknown): number | undefined {
+  if (!isRecord(value)) return undefined;
+  const version = value.irVersion;
+  return typeof version === "number" && Number.isInteger(version) && version >= 0
+    ? version
+    : undefined;
 }

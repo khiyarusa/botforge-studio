@@ -1,0 +1,17 @@
+{
+  "fixture": "fixtures/ir/valid-welcome.json",
+  "hashes": {
+    "python": {
+      "files": 10,
+      "fnv1a64": "b6041bb78f737993"
+    },
+    "typescript": {
+      "files": 11,
+      "fnv1a64": "b090630684faf967"
+    },
+    "rust": {
+      "files": 11,
+      "fnv1a64": "8d11edec7caffd9d"
+    }
+  }
+}

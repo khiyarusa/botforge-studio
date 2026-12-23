@@ -8,7 +8,7 @@ import {
   validateDeployOptions,
 } from "./api";
 
-const ir: ProjectIr = { irVersion: 1, projectId: "p1", name: "Demo Bot", blocks: [] };
+const ir: ProjectIr = { irVersion: 5, projectId: "p1", name: "Demo Bot", blocks: [] };
 const exportOptions = {
   outputMode: "multi_file" as const,
   structure: "package" as const,

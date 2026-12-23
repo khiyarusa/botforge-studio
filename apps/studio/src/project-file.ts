@@ -1,6 +1,6 @@
 import { blocklyStateToIr } from "./ir/from-blockly";
-import { IrError, migrateIrObject } from "./ir/migrate";
-import type { ProjectIr, ProjectDatabase, ProjectMiniApp } from "./ir/types";
+import { IrError, migrateIrObject, readIrVersion } from "./ir/migrate";
+import { IR_VERSION, type ProjectIr, type ProjectDatabase, type ProjectMiniApp } from "./ir/types";
 import type { PluginManifest } from "@botforge/blocks";
 
 import { expandPluginMacros } from "./packs/macro";
@@ -228,7 +228,9 @@ function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile 
     };
   }
 
+  const rawIrVersion = readIrVersion(record.ir);
   const ir = parseIrForFile(record.ir);
+  const migratedIr = rawIrVersion !== undefined && rawIrVersion < IR_VERSION;
   if (!isRecord(record.tests)) {
     throw new ProjectFileError("invalid-fields", "Missing project tests");
   }
@@ -245,7 +247,7 @@ function parseProjectRecord(record: Record<string, unknown>): ParsedProjectFile 
       ...(stateMachine ? { stateMachine } : {}),
       editor,
     },
-    ...(version === 2 ? { migratedFrom: 2 } : {}),
+    ...(version === 2 ? { migratedFrom: 2 } : migratedIr ? { migratedFrom: rawIrVersion } : {}),
   };
 }
 

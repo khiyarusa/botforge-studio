@@ -119,7 +119,7 @@ describe(`deep fuzzing of every untrusted parser (${ITERATIONS} inputs)`, () => 
         name: "Fuzz",
       });
       expect(Array.isArray(ir.blocks)).toBe(true);
-      expect(ir.irVersion).toBe(1);
+      expect(ir.irVersion).toBe(5);
     }
     for (let index = 0; index < perTarget; index += 1) {
       const value = index % 2 === 0 ? randomValue(rng) : randomText(rng, 160);

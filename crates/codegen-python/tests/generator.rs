@@ -647,7 +647,7 @@ fn generated_logic_handles_buttons_variables_tables_and_conditions() {
         },
     ];
     let ir = ProjectIr {
-        ir_version: 1,
+        ir_version: 5,
         project_id: "behavior".into(),
         name: "Behavior bot".into(),
         database: None,

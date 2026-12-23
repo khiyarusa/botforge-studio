@@ -141,7 +141,7 @@ describe("plugin SDK v2: sample package, signatures, values, themes and tutorial
   it("expands value and statement macros into valid core IR and simulates identically", () => {
     const plugin = sampleV2();
     const raw: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "sdk-v2-project",
       name: "SDK v2 project",
       blocks: [

@@ -35,7 +35,7 @@ function elapsed(start: number): number {
 describe("stage 45 performance and lightness", () => {
   it("opens a typical 500-block project and validates 1000 blocks within budget", () => {
     const ir: ProjectIr = {
-      irVersion: 1,
+      irVersion: 5,
       projectId: "perf",
       name: "Perf bot",
       blocks: blocks(500),

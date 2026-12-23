@@ -18,7 +18,7 @@ import {
 } from "./history";
 
 function ir(blocks: ProjectIr["blocks"]): ProjectIr {
-  return { irVersion: 1, projectId: "p1", name: "Project", blocks };
+  return { irVersion: 5, projectId: "p1", name: "Project", blocks };
 }
 
 afterEach(() => {

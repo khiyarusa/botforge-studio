@@ -8,7 +8,7 @@
   "sourceKind": "template",
   "sourceId": "welcome",
   "ir": {
-    "irVersion": 1,
+    "irVersion": 5,
     "projectId": "demo-project",
     "name": "Welcome bot",
     "blocks": [

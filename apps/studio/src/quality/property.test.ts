@@ -37,7 +37,7 @@ function randomProgram(
     { id: "text", type: "text_literal", fields: { value: message } },
   ];
   return {
-    ir: { irVersion: 1, projectId: `prop-${index}`, name: `Property ${index}`, blocks },
+    ir: { irVersion: 5, projectId: `prop-${index}`, name: `Property ${index}`, blocks },
     input: kind === 0 ? `/p${suffix}` : kind === 1 ? "anything" : "[join]",
     expected: message,
   };
@@ -69,7 +69,7 @@ describe("property-based simulator and IR invariants (stage 20)", () => {
         ...(rng.int(2) === 0 ? { fields: { command: 42, value: { bad: true } } } : {}),
         ...(rng.int(2) === 0 ? { next: "missing-target" } : {}),
       })) as unknown as IrBlock[];
-      const ir = { irVersion: 1, projectId: "bad", name: "Bad", blocks } as unknown as ProjectIr;
+      const ir = { irVersion: 5, projectId: "bad", name: "Bad", blocks } as unknown as ProjectIr;
       const report = validateIr(ir);
       expect(typeof report.valid).toBe("boolean");
       expect(Array.isArray(report.diagnostics)).toBe(true);

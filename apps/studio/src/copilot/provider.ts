@@ -96,7 +96,7 @@ export async function suggestBlocksWithAi(
     let ir: ProjectIr;
     try {
       ir = migrateIrObject({
-        irVersion: 1,
+        irVersion: 5,
         projectId: "ai-preview",
         name:
           typeof candidate.name === "string" && candidate.name.trim().length > 0

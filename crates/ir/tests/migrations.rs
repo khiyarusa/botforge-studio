@@ -23,9 +23,20 @@ fn every_past_ir_version_migrates_forward_and_current_version_round_trips() {
     let expected: Value = serde_json::from_str(V0_EXPECTED).unwrap();
     assert_eq!(migrated_v0, expected);
 
-    let v1_value: Value = serde_json::from_str(VALID_WELCOME).unwrap();
-    let migrated_v1 = migrate_value_to_latest(v1_value.clone()).unwrap();
-    assert_eq!(migrated_v1, v1_value);
+    let latest: Value = serde_json::from_str(VALID_WELCOME).unwrap();
+    assert_eq!(latest["irVersion"], serde_json::json!(IR_VERSION));
+    for version in 1..=4 {
+        let mut historical = latest.clone();
+        historical["irVersion"] = serde_json::json!(version);
+        historical["pluginMeta"] = serde_json::json!({"owner": "سلام 🙂"});
+        let migrated = migrate_value_to_latest(historical).unwrap();
+        assert_eq!(migrated["irVersion"], serde_json::json!(IR_VERSION));
+        assert_eq!(
+            migrated["pluginMeta"],
+            serde_json::json!({"owner": "سلام 🙂"})
+        );
+        assert_eq!(migrated["blocks"], latest["blocks"]);
+    }
     assert!(migrate_json(VALID_WELCOME).is_ok());
 }
 

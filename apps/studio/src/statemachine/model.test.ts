@@ -19,7 +19,7 @@ import {
 
 function blockVersionBot(): ProjectIr {
   return {
-    irVersion: 1,
+    irVersion: 5,
     projectId: "state-machine-demo",
     name: "Welcome flow",
     blocks: [

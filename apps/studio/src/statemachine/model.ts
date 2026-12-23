@@ -371,7 +371,7 @@ export function compileStateMachineToIr(
   }
 
   return {
-    irVersion: 1,
+    irVersion: 5,
     projectId: project.id,
     name: project.name,
     ...(extras.database ? { database: extras.database } : {}),
