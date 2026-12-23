@@ -73,6 +73,7 @@ describe("AI copilot confirmation, history, diffs and comments (stage 16)", () =
   it("adds, resolves and deletes block comments locally and shows offline keychain state", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
     await user.click(screen.getByRole("button", { name: "Use Welcome bot" }));
     await user.click(screen.getByRole("button", { name: en.newProject.create }));

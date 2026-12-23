@@ -35,6 +35,8 @@ try {
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
   mark("home opens in English");
 
+  await page.getByRole("button", { name: en.home.moreChoices }).click();
+
   await page.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) }).click();
   await page.getByRole("heading", { name: en.onboarding.title }).waitFor();
   await page.getByText(en.onboarding.stepName.template).waitFor();

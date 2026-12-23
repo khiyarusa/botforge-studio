@@ -1403,3 +1403,18 @@
 - **گیت محلی/CI:** `pnpm test` محلی **۳۸۳/۳۸۳** تست سبز (۹۸ فایل)؛ رفع ۴ تست قدیمیِ خروجی/جامعه/statemachine و اضافه‌شدن lazy-load رؤیت‌ها. CI `51270270789` روی `04467bf` تمام ۶ job سبز: Docs، Node (format/lint/typecheck/383 تست/CLI/release smoke/build/بودجه‌ها/a11y/اسکرین‌شات‌ها/walkthrough/quest/drag)، Rust، Python/TS/Rust export. Windows build `51270270793` نیز روی همان کامیت سبز شد (شامل نصب/خروجی/حذف تمیز).
 - **بودجه باندل:** با حذف تکرار کاتالوگ‌های زبان Blockly (alias مستقیم به CJS و حذف wrapper تکراری) و هدف `es2022`، خروجی **۷ چانک JS / ورودی ۱۵۸٬۸۱۷ gzip / کل ۵۰۹٬۹۹۰ gzip / CSS ۲۳٬۳۹۵ gzip / خام ۱٬۸۲۸٬۹۷۶** شد؛ دروازه‌های `check_frontend_budgets` و `check_v4_performance` هر دو سبز.
 - **انتشار ۴٫۰٫۰:** tag `v4.0.0` روی `04467bf` پوش شد؛ Release workflow `51271178853` موفق شد: https://github.com/khiyarusa/botforge-studio/releases/tag/v4.0.0 با ۱۶ دارایی شامل `BotForge.Studio_4.0.0_x64-setup.exe` (۵٬۰۷۷٬۶۶۲ بایت؛ SHA-256 `c97dc7b396f4ee08d160e00f4e2644e38858fb77cc8b3d634d5d4f1702788138`)، `botforge-studio.exe` (۹٬۵۲۵٬۷۶۰ بایت؛ SHA-256 `3510ec50d77d816bb97b0d9197abcb7ab59d014169d638490fb3f9a6dccbd229`)، `SHA256SUMS.txt`، یادداشت انتشار/مهاجرت ۴٫۰، `demo.gif` و ۱۰ اسکرین‌شات. دانلود مجدد و `sha256sum -c` با نام دارایی GitHub تطابق داشت (checksum ابتدا نام فاصله‌دار داشت و به نام نقطه‌دار واقعی GitHub اصلاح شد؛ workflow نیز اصلاح شد).
+
+## مرحله ۵۰ — ممیزی عمیق، IR نسخه ۵ و سخت‌سازی معماری (تکمیل شد)
+
+- **ممیزی:** `docs/audit/v5-findings.md` با ۹ یافته (P0/P1/P2 باز = ۰؛ P3 امضای ویندوز مالک مرحله ۵۹) و گیت `scripts/audit/v5_audit.mjs`؛ ممیزی وابستگی/مجوز `dependency_audit.mjs` و گیت OSV موجود.
+- **IR v5:** `IR_VERSION=5` در TS/Rust؛ مهاجرت v0..v4 با حفظ فیلدهای ناشناس، پیش‌نمایش diff، پشتیبان خام و برگشت در `ir/v5-migration.ts`؛ فیکسچرهای v1..v4 با شبیه‌سازی یکسان؛ کورپوس خرابی و پروژه ۲۵۰۰ بلوکی.
+- **خروجی قطعی:** تست طلایی Rust `crates/core/tests/codegen_golden.rs` + `fixtures/golden/codegen-hashes.json` و اسکریپت `codegen_goldens.mjs` برای Python/TypeScript/Rust (بایت‌به‌بایت، بدون زمان خروجی).
+- **شاهد CI (سبز):** کامیت `99a5eaf` روی main؛ CI run `51310343452` تمام جاب‌ها موفق (Docs، Node، Python، TypeScript، Rust، Rust export) و Windows build `51310343485` موفق.
+- **مستندات:** `docs/55-audit-ir-v5.md` دوزبانه، CHANGELOG/DECISIONS.
+
+## مرحله ۵۱ — سادگی رادیکال ۲: خانه‌ی قصد‌محور (شاهد CI در انتظار)
+
+- **خانه ۳ انتخابی:** ساخت ربات/ادامه/یاد بگیر؛ قالب‌ها، نمونه‌ها و تور اول زیر «راه‌های بیشتر»؛ دکمه جست‌وجوی همه‌چیز در هدر/خانه؛ فشرده‌سازی localeها با `packed-locales.ts` و بررسی تازگی در CI برای حفظ بودجه (506,889 gzip < 512,000).
+- **جادوگر هدف:** ۶ هدف ساده روی صفحه ساخت پروژه → قالب واقعی (فروشگاه/گروه/کوییز/نوبت/کانال/بازی) با EN/FA و RTL.
+- **فرمان‌یاب Ctrl+K:** `v5/command-palette.ts` + `CommandPalette.tsx` با جست‌وجوی فازی/لقب فارسی و انگلیسی روی بلوک/تنظیم/درس/فایل؛ انتخاب بلوک در ویرایشگر اضافه می‌شود؛ حالت خالی آموزنده.
+- **تست/مستندات:** `quality/v5-simplicity.test.tsx` (۶ تست)، به‌روزرسانی تست‌ها/اسکریپت‌ها برای افشای تدریجی؛ `docs/56-intent-first-home.md`؛ plain-language/locale/pack audits ✅.

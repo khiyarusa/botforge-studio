@@ -2,8 +2,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { formatDate, formatNumber, type CalendarMode } from "./format";
-import en from "./locales/en.json";
-import fa from "./locales/fa.json";
+import { en, fa, type Messages } from "./locales/messages";
 import ar from "./locales/community/ar.json";
 import de from "./locales/community/de.json";
 import es from "./locales/community/es.json";
@@ -12,7 +11,7 @@ import fr from "./locales/community/fr.json";
 import pt from "./locales/community/pt.json";
 
 export type Locale = "en" | "fa" | "es" | "de" | "tr" | "ar" | "fr" | "pt";
-export type Messages = typeof en;
+export type { Messages };
 
 export const SUPPORTED_LOCALES: readonly Locale[] = [
   "en",

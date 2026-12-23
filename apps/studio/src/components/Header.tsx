@@ -12,6 +12,7 @@ interface HeaderProps {
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
   onOpenAdvanced: () => void;
+  onOpenSearch?: () => void;
 }
 
 export function Header({
@@ -21,6 +22,7 @@ export function Header({
   onToggleLanguage,
   onToggleTheme,
   onOpenAdvanced,
+  onOpenSearch,
 }: HeaderProps) {
   const { t } = useI18n();
 
@@ -34,6 +36,18 @@ export function Header({
       </div>
 
       <div className="header-actions">
+        {onOpenSearch ? (
+          <button
+            type="button"
+            className="header-button header-search-button"
+            onClick={onOpenSearch}
+            aria-label={t.home.searchLabel}
+          >
+            <Icon name="search" size={19} />
+            <span>{t.home.searchButton}</span>
+          </button>
+        ) : null}
+
         <button
           type="button"
           className="header-button"

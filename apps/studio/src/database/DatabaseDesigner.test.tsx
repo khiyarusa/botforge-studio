@@ -119,6 +119,7 @@ describe("database designer UI (stage 08)", () => {
   it("opens the score game template with its database, sample rows and migrations", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
     const label = en.templates.useLabel.replace("{{name}}", en.templates.scoreName);
     await user.click(screen.getByRole("button", { name: label }));

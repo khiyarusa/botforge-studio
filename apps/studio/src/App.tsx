@@ -19,9 +19,12 @@ const examplesLoader = () =>
   import("./components/ExamplesView").then((module) => ({ default: module.ExamplesView }));
 const learnLoader = () =>
   import("./components/LearnView").then((module) => ({ default: module.LearnView }));
+const commandPaletteLoader = () =>
+  import("./components/CommandPalette").then((module) => ({ default: module.CommandPalette }));
 const CommunityView = lazy(communityLoader);
 const ExamplesView = lazy(examplesLoader);
 const LearnView = lazy(learnLoader);
+const CommandPalette = lazy(commandPaletteLoader);
 // Start fetching secondary views after the first paint; they stay out of the entry chunk.
 if (typeof window !== "undefined") {
   scheduleIdleTask(() => {
@@ -152,6 +155,7 @@ interface StudioFrameProps {
   openBackup: () => void;
   onHome: () => void;
   onNewProject: () => void;
+  onOpenSearch: () => void;
   onTemplates: () => void;
   onCommunity: () => void;
   onUseCommunityTemplate: (pkg: TemplatePackage) => void;
@@ -215,6 +219,19 @@ function StudioFrame({
   onImportProject,
 }: StudioFrameProps) {
   const { t, dir } = useI18n();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    function handlePaletteKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((current) => !current);
+      }
+    }
+    document.addEventListener("keydown", handlePaletteKey);
+    return () => document.removeEventListener("keydown", handlePaletteKey);
+  }, []);
+
   const activeProject =
     view.name === "workspace"
       ? projects.find((project) => project.id === view.projectId)
@@ -249,6 +266,7 @@ function StudioFrame({
           onUpdateSettings({ theme: settings.theme === "light" ? "dark" : "light" })
         }
         onOpenAdvanced={onOpenAdvanced}
+        onOpenSearch={() => setPaletteOpen(true)}
       />
 
       <main id="main-content" className="app-main" tabIndex={-1} dir={dir}>
@@ -265,6 +283,7 @@ function StudioFrame({
               onboardingProgress={onboardingProgress}
               onStartTour={onStartTour}
               onNewProject={onNewProject}
+              onOpenSearch={() => setPaletteOpen(true)}
               onTemplates={onTemplates}
               onContinue={onContinue}
               onLearn={onLearn}
@@ -276,7 +295,7 @@ function StudioFrame({
             <NewProjectView
               source={view.source}
               onBack={onHome}
-              onCreate={(name) => onCreateProject(name, view.source)}
+              onCreate={(name, source) => onCreateProject(name, source ?? view.source)}
               onImportTemplate={onUseCommunityTemplate}
             />
           ) : null}
@@ -357,6 +376,25 @@ function StudioFrame({
           ) : null}
         </Suspense>
       </main>
+      {paletteOpen ? (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            settings={settings}
+            projects={projects}
+            onNewProject={onNewProject}
+            onTemplates={onTemplates}
+            onExamples={onExamples}
+            onLearn={onLearn}
+            onStartTour={onStartTour}
+            onOpenAdvanced={onOpenAdvanced}
+            onUpdateSettings={onUpdateSettings}
+            onStartLesson={onStartLesson}
+            onOpenProject={onOpenProject}
+          />
+        </Suspense>
+      ) : null}
 
       {advancedOpen ? (
         <AdvancedPanel
@@ -861,6 +899,7 @@ export function App() {
         }}
         onHome={() => setView({ name: "home" })}
         onNewProject={() => setView({ name: "new" })}
+        onOpenSearch={() => undefined}
         onTemplates={() => setView({ name: "templates" })}
         onCommunity={() => setView({ name: "community" })}
         onUseCommunityTemplate={handleUseCommunityTemplate}

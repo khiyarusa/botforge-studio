@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { Icon, type IconName } from "@botforge/ui";
 
@@ -15,6 +15,7 @@ interface HomeViewProps {
   onContinue: () => void;
   onLearn: () => void;
   onExamples: () => void;
+  onOpenSearch?: () => void;
 }
 
 interface HomeCard {
@@ -24,7 +25,6 @@ interface HomeCard {
   icon: IconName;
   tone: string;
   onClick: () => void;
-  primary?: boolean;
 }
 
 export function HomeView({
@@ -36,8 +36,10 @@ export function HomeView({
   onContinue,
   onLearn,
   onExamples,
+  onOpenSearch,
 }: HomeViewProps) {
   const { t, number } = useI18n();
+  const [moreOpen, setMoreOpen] = useState(false);
   const lastProject = projects[0];
   const tourActive =
     onboardingProgress?.active === true &&
@@ -51,9 +53,28 @@ export function HomeView({
     icon: "new",
     tone: "primary",
     onClick: onNewProject,
-    primary: true,
   };
-  const cards: HomeCard[] = [
+  const choices: HomeCard[] = [
+    {
+      id: "continue",
+      title: t.cards.continueTitle,
+      description: lastProject
+        ? interpolate(t.cards.continueLast, { name: lastProject.name })
+        : t.cards.continueEmptyDescription,
+      icon: "continue",
+      tone: "variables-lists",
+      onClick: onContinue,
+    },
+    {
+      id: "learn",
+      title: t.cards.learnTitle,
+      description: t.cards.learnDescription,
+      icon: "learn",
+      tone: "messages",
+      onClick: onLearn,
+    },
+  ];
+  const moreCards: HomeCard[] = [
     {
       id: "firstTen",
       title: t.cards.firstTenTitle,
@@ -66,7 +87,6 @@ export function HomeView({
       icon: "sparkles",
       tone: "variables-lists",
       onClick: () => onStartTour(t.onboarding.projectName),
-      primary: false,
     },
     {
       id: "templates",
@@ -77,14 +97,12 @@ export function HomeView({
       onClick: onTemplates,
     },
     {
-      id: "continue",
-      title: t.cards.continueTitle,
-      description: lastProject
-        ? interpolate(t.cards.continueLast, { name: lastProject.name })
-        : t.cards.continueEmptyDescription,
-      icon: "continue",
-      tone: "variables-lists",
-      onClick: onContinue,
+      id: "examples",
+      title: t.cards.examplesTitle,
+      description: t.cards.examplesDescription,
+      icon: "examples",
+      tone: "game2d",
+      onClick: onExamples,
     },
   ];
 
@@ -102,54 +120,97 @@ export function HomeView({
         </div>
       </section>
 
-      <button type="button" className="home-primary-cta" onClick={primaryCard.onClick}>
-        <span className={`card-icon tone-${primaryCard.tone}`} aria-hidden="true">
-          <Icon name={primaryCard.icon} size={34} />
-        </span>
-        <span className="card-copy">
-          <span className="eyebrow">{t.home.primaryLabel}</span>
-          <span className="card-title">{primaryCard.title}</span>
-          <span className="card-description">
-            <bdi>{primaryCard.description}</bdi>
+      <div className="home-choice-grid">
+        <button type="button" className="home-primary-cta" onClick={primaryCard.onClick}>
+          <span className={`card-icon tone-${primaryCard.tone}`} aria-hidden="true">
+            <Icon name={primaryCard.icon} size={34} />
           </span>
-        </span>
-        <span className="card-arrow" aria-hidden="true">
-          <Icon name="arrow" size={24} className="icon-forward" />
-        </span>
-      </button>
-
-      <nav className="card-grid home-card-grid" aria-label={t.app.homeTitle}>
-        {cards.map((card, index) => (
-          <button
-            key={card.id}
-            type="button"
-            className="home-card"
-            onClick={card.onClick}
-            style={{ "--card-index": index } as CSSProperties}
-          >
-            <span className={`card-icon tone-${card.tone}`} aria-hidden="true">
-              <Icon name={card.icon} size={28} />
+          <span className="card-copy">
+            <span className="eyebrow">{t.home.primaryLabel}</span>
+            <span className="card-title">{primaryCard.title}</span>
+            <span className="card-description">
+              <bdi>{primaryCard.description}</bdi>
             </span>
-            <span className="card-copy">
-              <span className="card-title">{card.title}</span>
-              <span className="card-description">
-                <bdi>{card.description}</bdi>
-              </span>
-            </span>
-          </button>
-        ))}
-      </nav>
-
-      <div className="home-more-links" role="group" aria-label={t.home.moreWays}>
-        <button type="button" className="text-button" onClick={onLearn}>
-          <Icon name="learn" size={18} />
-          <span>{t.cards.learnTitle}</span>
+          </span>
+          <span className="card-arrow" aria-hidden="true">
+            <Icon name="arrow" size={24} className="icon-forward" />
+          </span>
         </button>
-        <button type="button" className="text-button" onClick={onExamples}>
-          <Icon name="examples" size={18} />
-          <span>{t.cards.examplesTitle}</span>
+
+        <div className="home-two-choices">
+          {choices.map((card, index) => (
+            <button
+              key={card.id}
+              type="button"
+              className="home-card home-choice-card"
+              onClick={card.onClick}
+              style={{ "--card-index": index } as CSSProperties}
+            >
+              <span className={`card-icon tone-${card.tone}`} aria-hidden="true">
+                <Icon name={card.icon} size={28} />
+              </span>
+              <span className="card-copy">
+                <span className="card-title">{card.title}</span>
+                <span className="card-description">
+                  <bdi>{card.description}</bdi>
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="home-tools-row">
+        {onOpenSearch ? (
+          <button
+            type="button"
+            className="secondary-button home-search-button"
+            onClick={onOpenSearch}
+            aria-label={t.home.searchLabel}
+          >
+            <Icon name="search" size={18} />
+            <span>{t.home.searchButton}</span>
+            <kbd>{t.home.searchHint}</kbd>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="text-button"
+          aria-expanded={moreOpen}
+          aria-controls="home-more-panel"
+          onClick={() => setMoreOpen((current) => !current)}
+        >
+          <Icon name="sparkles" size={17} />
+          <span>{moreOpen ? t.home.hideMore : t.home.moreChoices}</span>
         </button>
       </div>
+
+      {moreOpen ? (
+        <section id="home-more-panel" className="home-more-panel" aria-label={t.home.moreChoices}>
+          <p className="field-hint">{t.home.moreHint}</p>
+          <nav className="card-grid home-card-grid" aria-label={t.home.moreChoices}>
+            {moreCards.map((card, index) => (
+              <button
+                key={card.id}
+                type="button"
+                className="home-card"
+                onClick={card.onClick}
+                style={{ "--card-index": index } as CSSProperties}
+              >
+                <span className={`card-icon tone-${card.tone}`} aria-hidden="true">
+                  <Icon name={card.icon} size={28} />
+                </span>
+                <span className="card-copy">
+                  <span className="card-title">{card.title}</span>
+                  <span className="card-description">
+                    <bdi>{card.description}</bdi>
+                  </span>
+                </span>
+              </button>
+            ))}
+          </nav>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,4 @@
-import en from "../locales/en.json";
-import fa from "../locales/fa.json";
+import { en, fa } from "../locales/messages";
 
 export type ErrorAction =
   | "openFile"

@@ -41,7 +41,10 @@
     "templateNote": "Starting from template: {{name}}",
     "exampleNote": "Starting from example: {{name}}",
     "create": "Create my bot",
-    "tip": "One click is enough. No forms, no scary settings."
+    "tip": "One click is enough. No forms, no scary settings.",
+    "intentTitle": "What do you want to make?",
+    "intentSubtitle": "Pick one idea. We build a working starter for you.",
+    "intentBlank": "Or start with a blank bot below."
   },
   "templates": {
     "eyebrow": "Ready ideas",
@@ -2932,8 +2935,13 @@
     "brandSaved": "Brand saved. Tokens are never stored here."
   },
   "home": {
-    "moreWays": "More ways to learn",
-    "primaryLabel": "Start here"
+    "primaryLabel": "Start here",
+    "moreChoices": "More ways",
+    "hideMore": "Hide more ways",
+    "moreHint": "Templates, examples and the first tour",
+    "searchButton": "Search everything",
+    "searchLabel": "Search blocks, settings, lessons and files",
+    "searchHint": "Ctrl+K"
   },
   "v4quest": {
     "title": "Quests",
@@ -2962,5 +2970,22 @@
     "noLogs": "No logs yet.",
     "beginnerHint": "A short summary is copied. Secrets are hidden.",
     "proHint": "Pro mode shows recent logs here."
+  },
+  "intents": {
+    "eyebrow": "Fast start",
+    "title": "Pick a goal, get a working bot",
+    "subtitle": "These start with real blocks you can run and change."
+  },
+  "palette": {
+    "title": "Search everything",
+    "placeholder": "Search blocks, settings, lessons and files",
+    "hint": "Type to search. Use arrow keys and Enter to pick. Esc closes.",
+    "kinds": {
+      "block": "Block",
+      "setting": "Setting",
+      "tutorial": "Lesson",
+      "file": "File",
+      "action": "Action"
+    }
   }
 }

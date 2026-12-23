@@ -9,3 +9,5 @@ apps/studio/src-tauri/gen
 examples/typescript
 examples/python
 examples/rust
+
+apps/studio/src/locales/packed-locales.ts

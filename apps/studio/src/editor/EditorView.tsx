@@ -901,6 +901,17 @@ export function EditorView({
     setSearchQuery("");
   }
 
+  useEffect(() => {
+    function handlePaletteBlock(event: Event) {
+      const type = (event as CustomEvent<{ type?: string }>).detail?.type;
+      if (type && getBlockDefinition(type)) {
+        handleAddBlockFromSearch(type);
+      }
+    }
+    window.addEventListener("botforge:palette-block", handlePaletteBlock);
+    return () => window.removeEventListener("botforge:palette-block", handlePaletteBlock);
+  }, [handleAddBlockFromSearch]);
+
   function handleSaveFile() {
     const workspace = workspaceRef.current;
     if (!workspace) {

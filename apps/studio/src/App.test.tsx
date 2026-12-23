@@ -32,19 +32,24 @@ function uniqueSorted(items: readonly string[]): string[] {
 }
 
 describe("BotForge Studio stage 01 shell", () => {
-  it("opens on a calm English home with big cards and no advanced panel", () => {
+  it("opens on a calm English home with big cards and no advanced panel", async () => {
+    const user = userEvent.setup();
     render(<App />);
 
     expect(screen.getByRole("heading", { name: en.app.homeTitle })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: new RegExp(en.cards.newTitle) })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole("button", { name: new RegExp(en.cards.continueTitle) }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: new RegExp(en.cards.learnTitle) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: new RegExp(en.cards.templatesTitle) }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
+    expect(
+      screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }),
@@ -88,6 +93,8 @@ describe("BotForge Studio stage 01 shell", () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
+
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
     expect(screen.getByRole("heading", { name: en.templates.title })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Use Welcome bot" }));
@@ -99,6 +106,7 @@ describe("BotForge Studio stage 01 shell", () => {
     expect(screen.getByRole("heading", { name: en.templates.welcomeName })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: en.app.backHome }));
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }));
     expect(await screen.findByRole("heading", { name: en.examples.title })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try Echo bot" }));

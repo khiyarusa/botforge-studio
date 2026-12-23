@@ -535,6 +535,7 @@ describe("block editor (stage 02)", () => {
   it("opens a ready-made template built from blocks and warns about its dangerous block", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
     const contestLabel = en.templates.useLabel.replace("{{name}}", en.templates.contestName);
     await user.click(screen.getByRole("button", { name: contestLabel }));

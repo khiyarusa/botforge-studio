@@ -92,6 +92,8 @@ try {
   blocking += await scan(page, "en-accessibility-settings", results);
   await page.getByRole("button", { name: en.advanced.close }).click();
 
+  await page.getByRole("button", { name: en.home.moreChoices }).click();
+
   await page.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) }).click();
   await page.getByRole("heading", { name: en.onboarding.title }).waitFor();
   blocking += await scan(page, "en-onboarding", results);
@@ -157,6 +159,7 @@ try {
   await page.getByRole("heading", { name: en.learn.title }).waitFor();
   blocking += await scan(page, "en-learn-quests", results);
   await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("button", { name: en.home.moreChoices }).click();
   await page.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }).click();
   await page.getByRole("button", { name: en.templates.communityButton }).click();
   await page.getByRole("heading", { name: en.community.title }).waitFor();
@@ -179,6 +182,8 @@ try {
   await page.getByRole("dialog", { name: fa.advanced.title }).waitFor();
   blocking += await scan(page, "fa-accessibility-settings", results);
   await page.getByRole("button", { name: fa.advanced.close }).click();
+
+  await page.getByRole("button", { name: fa.home.moreChoices }).click();
 
   await page.getByRole("button", { name: new RegExp(fa.cards.templatesTitle) }).click();
   await page.getByRole("button", { name: fa.templates.communityButton }).click();

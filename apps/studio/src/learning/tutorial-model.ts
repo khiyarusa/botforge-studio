@@ -1,7 +1,6 @@
 import rawTutorials from "../../../../fixtures/tutorials/tutorials.v1.json";
 
-import enLocale from "../locales/en.json";
-import faLocale from "../locales/fa.json";
+import { en as enLocale, fa as faLocale } from "../locales/messages";
 import { baseLocale, type Locale } from "../i18n";
 
 export interface LocalizedText {

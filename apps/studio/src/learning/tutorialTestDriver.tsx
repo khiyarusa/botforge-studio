@@ -3,8 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect } from "vitest";
 
 import { App } from "../App";
-import en from "../locales/en.json";
-import fa from "../locales/fa.json";
+import { en, fa } from "../locales/messages";
 import type { Messages } from "../i18n";
 import { LESSONS, getLessonText } from "./lessons";
 import { QUEST_PROGRESS_STORAGE_KEY } from "./quest-progress";

@@ -9,6 +9,7 @@ import en from "../locales/en.json";
 import { ONBOARDING_STORAGE_KEY, loadOnboardingProgress } from "./onboarding";
 
 async function startTour(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
   await user.click(screen.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) }));
   await screen.findByRole("heading", { name: en.onboarding.title });
 }
@@ -75,6 +76,7 @@ describe("first 10 minutes onboarding flow", () => {
     first.unmount();
 
     render(<App />);
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     const resumeCard = screen.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) });
     expect(resumeCard).toHaveTextContent("Continue your tour");
     expect(resumeCard).toHaveTextContent("step 2 of 6");

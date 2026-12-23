@@ -108,6 +108,7 @@ describe("mini app designer and simulator (stage 17)", () => {
   it("opens the mini app template, sends a validated score in the simulator and blocks spoofed text", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
     const label = en.templates.useLabel.replace("{{name}}", en.templates.miniAppDemoName);
     await user.click(screen.getByRole("button", { name: label }));

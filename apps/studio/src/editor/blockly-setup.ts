@@ -14,7 +14,7 @@ import {
   type BlockFamilyId,
 } from "@botforge/ui";
 
-import en from "../locales/en.json";
+import { en } from "../locales/messages";
 import type { Locale, Messages } from "../i18n";
 import type { AppSettings, FontChoice } from "../settings";
 import { Blockly } from "./blockly-runtime";

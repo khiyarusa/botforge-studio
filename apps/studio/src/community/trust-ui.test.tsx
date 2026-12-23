@@ -21,6 +21,7 @@ afterEach(() => {
 });
 
 async function openCommunity(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
   await user.click(screen.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }));
   await user.click(screen.getByRole("button", { name: en.templates.communityButton }));
 }

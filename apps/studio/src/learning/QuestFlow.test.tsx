@@ -211,6 +211,7 @@ describe("stage 22 live quests and contextual hints", () => {
   it("opens and remixes gallery bots with a guided tour attached", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByRole("button", { name: en.home.moreChoices }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }));
     expect(await screen.findByRole("heading", { name: en.examples.title })).toBeInTheDocument();
     expect(screen.getAllByRole("article").length).toBeGreaterThanOrEqual(20);

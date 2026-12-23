@@ -75,6 +75,8 @@ try {
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
   results.push(await capture(page, "en-home"));
 
+  await page.getByRole("button", { name: en.home.moreChoices }).click();
+
   await page.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }).click();
   await page.getByRole("heading", { name: en.templates.title }).waitFor();
   results.push(await capture(page, "en-templates"));
@@ -97,6 +99,8 @@ try {
   results.push(await capture(page, "en-learn"));
   await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("heading", { name: en.app.homeTitle }).waitFor();
+
+  await page.getByRole("button", { name: en.home.moreChoices }).click();
 
   await page.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }).click();
   await page.getByRole("heading", { name: en.examples.title }).waitFor();
@@ -133,6 +137,8 @@ try {
   await page.locator("#update-channel-select").scrollIntoViewIfNeeded();
   results.push(await capture(page, "en-updates-settings"));
   await page.getByRole("button", { name: en.advanced.close }).click();
+
+  await page.getByRole("button", { name: en.home.moreChoices }).click();
 
   await page.getByRole("button", { name: new RegExp(en.cards.firstTenTitle) }).click();
   await page.getByRole("heading", { name: en.onboarding.title }).waitFor();
@@ -233,6 +239,8 @@ try {
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
   results.push(await capture(page, "fa-home"));
 
+  await page.getByRole("button", { name: fa.home.moreChoices }).click();
+
   await page.getByRole("button", { name: new RegExp(fa.cards.templatesTitle) }).click();
   await page.getByRole("heading", { name: fa.templates.title }).waitFor();
   results.push(await capture(page, "fa-templates"));
@@ -257,6 +265,8 @@ try {
   results.push(await capture(page, "fa-learn"));
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
+
+  await page.getByRole("button", { name: fa.home.moreChoices }).click();
 
   await page.getByRole("button", { name: new RegExp(fa.cards.examplesTitle) }).click();
   await page.getByRole("heading", { name: fa.examples.title }).waitFor();
@@ -298,6 +308,8 @@ try {
   await page.getByRole("heading", { name: fa.learn.title }).waitFor();
   await page.getByRole("button", { name: fa.app.backHome }).click();
   await page.getByRole("heading", { name: fa.app.homeTitle }).waitFor();
+
+  await page.getByRole("button", { name: fa.home.moreChoices }).click();
 
   await page.getByRole("button", { name: new RegExp(fa.cards.firstTenTitle) }).click();
   await page.getByRole("heading", { name: fa.onboarding.title }).waitFor();
