@@ -302,9 +302,50 @@ fn write_export_files_inner(
     Ok((files.len(), folder))
 }
 
+/// Checks that the runtime for an exported bot is installed so the desktop app
+/// can offer one-click running without showing a terminal to the user.
+pub fn run_export_runtime_check(language: &str) -> String {
+    let candidates: &[&str] = match language {
+        "python" => &["python3", "python"],
+        "typescript" => &["node", "npm"],
+        "rust" => &["cargo"],
+        _ => return json!({"ok": false, "error": "unknown-language"}).to_string(),
+    };
+    for candidate in candidates {
+        if let Ok(output) = std::process::Command::new(candidate)
+            .arg("--version")
+            .output()
+        {
+            if output.status.success() {
+                let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                return json!({
+                    "ok": true,
+                    "runtime": candidate,
+                    "version": version,
+                })
+                .to_string();
+            }
+        }
+    }
+    json!({
+        "ok": false,
+        "error": "runtime-missing",
+        "runtime": candidates.first().copied().unwrap_or(""),
+        "missing": candidates,
+    })
+    .to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runtime_check_reports_unknown_language() {
+        let report: Value = serde_json::from_str(&run_export_runtime_check("cobol")).unwrap();
+        assert_eq!(report["ok"], Value::Bool(false));
+        assert_eq!(report["error"], "unknown-language");
+    }
     use serde_json::Value;
 
     const VALID_WELCOME: &str = include_str!("../../../fixtures/ir/valid-welcome.json");

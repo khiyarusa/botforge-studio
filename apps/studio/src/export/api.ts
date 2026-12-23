@@ -110,6 +110,22 @@ export async function defaultExportDestination(projectName: string): Promise<str
   return `BotForgeExports/${slug}`;
 }
 
+export type RunExportResponse =
+  | { ok: true; runtime: string; version?: string }
+  | { ok: false; error: string; runtime?: string; missing?: string[] };
+
+export async function runExportedBot(language: ExportLanguage): Promise<RunExportResponse> {
+  if (!isTauriRuntime()) {
+    return { ok: false, error: "desktop-only" };
+  }
+  try {
+    const raw = await invoke<string>("run_export_runtime_check", { language });
+    return JSON.parse(raw) as RunExportResponse;
+  } catch {
+    return { ok: false, error: "invoke-failed" };
+  }
+}
+
 export function exportErrorMessage(error: string): string {
   const mapping: Record<string, string> = {
     "destination-not-empty": "destinationNotEmpty",

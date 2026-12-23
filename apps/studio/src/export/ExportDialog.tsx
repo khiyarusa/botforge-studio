@@ -11,6 +11,7 @@ import {
   exportErrorMessage,
   generateExport,
   isTauriRuntime,
+  runExportedBot,
   writeExportFiles,
   type CommentsLanguage,
   type ExportFile,
@@ -23,6 +24,15 @@ import {
 } from "../export/api";
 import { ProgressCreature } from "../components/ProgressCreature";
 import { EXPORT_LANGUAGES, blockSupportRow } from "./compatibility";
+import {
+  EXPORT_GOALS,
+  envExampleFile,
+  explainExportFile,
+  partitionExportFiles,
+  preExportChecklist,
+  withBeginnerGuide,
+  type ExportGoal,
+} from "./clarity";
 
 interface ExportDialogProps {
   projectName: string;
@@ -40,8 +50,12 @@ const defaultOptions: ExportOptions = {
 };
 
 export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps) {
-  const { t, number } = useI18n();
+  const { t, number, locale } = useI18n();
   const [language, setLanguage] = useState<ExportLanguage>("python");
+  const [goal, setGoal] = useState<ExportGoal>("pc");
+  const [fixNotice, setFixNotice] = useState<string | null>(null);
+  const [runBusy, setRunBusy] = useState(false);
+  const [runMessage, setRunMessage] = useState<string | null>(null);
   const [options, setOptions] = useState<ExportOptions>(defaultOptions);
   const [files, setFiles] = useState<ExportFile[] | null>(null);
   const [selectedPath, setSelectedPath] = useState<string>("");
@@ -111,6 +125,78 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
     setSavedMessage(null);
   }
 
+  const checklist = preExportChecklist(getIr());
+  const bi = (text: { en: string; fa: string }) => (locale === "fa" ? text.fa : text.en);
+
+  function chooseGoal(next: ExportGoal) {
+    setGoal(next);
+    const option = EXPORT_GOALS.find((item) => item.id === next);
+    if (!option) return;
+    setLanguage(option.language);
+    setOptions((current) => ({
+      ...current,
+      outputMode: option.outputMode,
+      transport: option.transport,
+      docker: option.docker,
+    }));
+    setFiles(null);
+    setSelectedPath("");
+    setMessage(null);
+    setSavedMessage(null);
+  }
+
+  function handleFix(fix: string | undefined, itemId: string) {
+    if (!fix) return;
+    if (fix === "open-editor") {
+      setFixNotice(t.export.fixOpenEditor);
+      onClose();
+      return;
+    }
+    if (fix === "add-welcome") {
+      setFixNotice(t.export.fixShowMe);
+      return;
+    }
+    if (fix === "remove-token") {
+      setFixNotice(t.export.fixRemoveToken);
+      return;
+    }
+    if (fix === "add-env") {
+      const example = envExampleFile();
+      setFiles((current) => {
+        const base = current ?? [];
+        return base.some((file) => file.path === example.path) ? base : [...base, example];
+      });
+      setFixNotice(t.export.envAdded);
+      return;
+    }
+    setFixNotice(itemId);
+  }
+
+  async function handleRun() {
+    setRunMessage(null);
+    setRunBusy(true);
+    try {
+      const response = await runExportedBot(language);
+      if (response.ok) {
+        setRunMessage(
+          interpolate(t.export.runOk, {
+            runtime: response.runtime || t.export.langNames[language],
+          }),
+        );
+      } else if (response.error === "desktop-only") {
+        setRunMessage(t.export.desktopOnly);
+      } else {
+        setRunMessage(
+          interpolate(t.export.runMissing, {
+            runtime: response.runtime || t.export.langNames[language],
+          }),
+        );
+      }
+    } finally {
+      setRunBusy(false);
+    }
+  }
+
   async function handleGenerate() {
     setMessage(null);
     setSavedMessage(null);
@@ -130,8 +216,12 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
         setFiles(null);
         return;
       }
-      setFiles(response.files);
-      setSelectedPath(response.files[0]?.path ?? "");
+      const extras = withBeginnerGuide(response.files, projectName, language);
+      const withEnv = extras.some((file) => file.path === ".env.example")
+        ? extras
+        : [...extras, envExampleFile()];
+      setFiles(withEnv);
+      setSelectedPath(withEnv[0]?.path ?? "");
     } finally {
       setBusy(false);
     }
@@ -194,6 +284,8 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
 
   const blockNames = t.blocks as unknown as Record<string, { name: string }>;
   const selectedFile = files?.find((file) => file.path === selectedPath) ?? files?.[0];
+  const selectedExplanation = selectedFile ? explainExportFile(selectedFile.path) : null;
+  const partitioned = files ? partitionExportFiles(files) : { simple: [], advanced: [] };
   const desktopHint = !isTauriRuntime() ? t.export.desktopOnly : null;
 
   return (
@@ -240,154 +332,221 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
             </div>
           ) : null}
 
-          <section className="settings-group" aria-labelledby="export-language">
-            <h3 id="export-language">{t.export.language}</h3>
-            <div className="settings-field">
-              <div className="settings-label-row">
-                <label htmlFor="export-language-select">{t.export.language}</label>
-                {helpButton("language", t.export.language)}
-              </div>
-              <select
-                id="export-language-select"
-                value={language}
-                onChange={(event) => {
-                  setLanguage(event.target.value as ExportLanguage);
-                  setFiles(null);
-                  setSelectedPath("");
-                  setMessage(null);
-                  setSavedMessage(null);
-                }}
-              >
-                <option value="python">{t.export.python}</option>
-                <option value="typescript">{t.export.typescript}</option>
-                <option value="rust">{t.export.rust}</option>
-              </select>
-              <small className="field-hint">{t.export.languageHint}</small>
-              {helpText("language")}
+          <section className="settings-group" aria-labelledby="export-goal">
+            <h3 id="export-goal">{t.export.goalTitle}</h3>
+            <p className="field-hint">{t.export.goalHint}</p>
+            <div
+              className="segmented v4-export-goals"
+              role="radiogroup"
+              aria-labelledby="export-goal"
+            >
+              {EXPORT_GOALS.map((option) => (
+                <label key={option.id} className="segment">
+                  <input
+                    type="radio"
+                    name="export-goal"
+                    value={option.id}
+                    checked={goal === option.id}
+                    onChange={() => chooseGoal(option.id)}
+                  />
+                  <span>
+                    <strong>{bi(option.title)}</strong>
+                    <small>{bi(option.description)}</small>
+                  </span>
+                </label>
+              ))}
             </div>
           </section>
 
-          <section className="settings-group" aria-labelledby="export-layout">
-            <div className="settings-label-row">
-              <h3 id="export-layout">{t.export.layout}</h3>
-              {helpButton("outputMode", t.export.layout)}
-            </div>
-            <fieldset className="settings-field">
-              <legend className="visually-hidden">{t.export.layout}</legend>
-              <div className="segmented">
-                {(["single_file", "multi_file"] as OutputMode[]).map((mode) => (
-                  <label key={mode} className="segment">
-                    <input
-                      type="radio"
-                      name="output-mode"
-                      value={mode}
-                      checked={options.outputMode === mode}
-                      onChange={() => updateOptions({ outputMode: mode })}
-                    />
-                    <span>{mode === "single_file" ? t.export.singleFile : t.export.multiFile}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {helpText("outputMode")}
-
-            <div className="settings-field">
-              <div className="settings-label-row">
-                <label htmlFor="export-structure">{t.export.structure}</label>
-                {helpButton("structure", t.export.structure)}
-              </div>
-              <select
-                id="export-structure"
-                value={options.structure}
-                disabled={options.outputMode === "single_file"}
-                onChange={(event) =>
-                  updateOptions({ structure: event.target.value as FolderStructure })
-                }
-              >
-                <option value="package">{t.export.package}</option>
-                <option value="flat">{t.export.flat}</option>
-              </select>
-              {helpText("structure")}
-            </div>
+          <section className="settings-group" aria-labelledby="export-checklist">
+            <h3 id="export-checklist">{t.export.checklistTitle}</h3>
+            {checklist.ok ? (
+              <p className="backup-status backup-ok">{t.export.checklistOk}</p>
+            ) : null}
+            <ul className="export-checklist">
+              {checklist.items.map((item) => (
+                <li key={item.id} className={item.ok ? "is-ok" : "is-problem"}>
+                  <span aria-hidden="true">{item.ok ? "✓" : "!"}</span>
+                  <span>
+                    <strong>{bi(item.title)}</strong>
+                    <small>{bi(item.detail)}</small>
+                  </span>
+                  {!item.ok && item.fix ? (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => handleFix(item.fix, item.id)}
+                    >
+                      {item.fix === "remove-token"
+                        ? t.export.fixRemoveToken
+                        : item.fix === "add-welcome"
+                          ? bi(item.fixLabel)
+                          : bi(item.fixLabel)}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            {fixNotice ? (
+              <p className="setting-help" role="note">
+                {fixNotice}
+              </p>
+            ) : null}
           </section>
 
-          <section className="settings-group" aria-labelledby="export-runtime">
-            <div className="settings-label-row">
-              <h3 id="export-runtime">{t.export.transport}</h3>
-              {helpButton("transport", t.export.transport)}
-            </div>
-            <fieldset className="settings-field">
-              <legend className="visually-hidden">{t.export.transport}</legend>
-              <div className="segmented">
-                {(["polling", "webhook"] as TransportMode[]).map((mode) => (
-                  <label key={mode} className="segment">
-                    <input
-                      type="radio"
-                      name="transport-mode"
-                      value={mode}
-                      checked={options.transport === mode}
-                      onChange={() => updateOptions({ transport: mode })}
-                    />
-                    <span>{mode === "polling" ? t.export.polling : t.export.webhook}</span>
-                  </label>
-                ))}
+          <details className="export-advanced-options">
+            <summary>{t.export.advancedOptions}</summary>
+            <section className="settings-group" aria-labelledby="export-language">
+              <h3 id="export-language">{t.export.language}</h3>
+              <div className="settings-field">
+                <div className="settings-label-row">
+                  <label htmlFor="export-language-select">{t.export.language}</label>
+                  {helpButton("language", t.export.language)}
+                </div>
+                <select
+                  id="export-language-select"
+                  value={language}
+                  onChange={(event) => {
+                    setLanguage(event.target.value as ExportLanguage);
+                    setFiles(null);
+                    setSelectedPath("");
+                    setMessage(null);
+                    setSavedMessage(null);
+                  }}
+                >
+                  <option value="python">{t.export.python}</option>
+                  <option value="typescript">{t.export.typescript}</option>
+                  <option value="rust">{t.export.rust}</option>
+                </select>
+                <small className="field-hint">{t.export.languageHint}</small>
+                {helpText("language")}
               </div>
-            </fieldset>
-            {helpText("transport")}
+            </section>
 
-            <div className="settings-field">
+            <section className="settings-group" aria-labelledby="export-layout">
               <div className="settings-label-row">
-                <label htmlFor="export-readme">{t.export.readmeLanguage}</label>
-                {helpButton("readmeLanguage", t.export.readmeLanguage)}
+                <h3 id="export-layout">{t.export.layout}</h3>
+                {helpButton("outputMode", t.export.layout)}
               </div>
-              <select
-                id="export-readme"
-                value={options.readmeLanguage}
-                onChange={(event) =>
-                  updateOptions({ readmeLanguage: event.target.value as ReadmeLanguage })
-                }
-              >
-                <option value="both">{t.export.langBoth}</option>
-                <option value="en">{t.export.langEn}</option>
-                <option value="fa">{t.export.langFa}</option>
-              </select>
-              {helpText("readmeLanguage")}
-            </div>
+              <fieldset className="settings-field">
+                <legend className="visually-hidden">{t.export.layout}</legend>
+                <div className="segmented">
+                  {(["single_file", "multi_file"] as OutputMode[]).map((mode) => (
+                    <label key={mode} className="segment">
+                      <input
+                        type="radio"
+                        name="output-mode"
+                        value={mode}
+                        checked={options.outputMode === mode}
+                        onChange={() => updateOptions({ outputMode: mode })}
+                      />
+                      <span>
+                        {mode === "single_file" ? t.export.singleFile : t.export.multiFile}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {helpText("outputMode")}
 
-            <div className="settings-field">
+              <div className="settings-field">
+                <div className="settings-label-row">
+                  <label htmlFor="export-structure">{t.export.structure}</label>
+                  {helpButton("structure", t.export.structure)}
+                </div>
+                <select
+                  id="export-structure"
+                  value={options.structure}
+                  disabled={options.outputMode === "single_file"}
+                  onChange={(event) =>
+                    updateOptions({ structure: event.target.value as FolderStructure })
+                  }
+                >
+                  <option value="package">{t.export.package}</option>
+                  <option value="flat">{t.export.flat}</option>
+                </select>
+                {helpText("structure")}
+              </div>
+            </section>
+
+            <section className="settings-group" aria-labelledby="export-runtime">
               <div className="settings-label-row">
-                <label htmlFor="export-comments">{t.export.commentsLanguage}</label>
-                {helpButton("commentsLanguage", t.export.commentsLanguage)}
+                <h3 id="export-runtime">{t.export.transport}</h3>
+                {helpButton("transport", t.export.transport)}
               </div>
-              <select
-                id="export-comments"
-                value={options.commentsLanguage}
-                onChange={(event) =>
-                  updateOptions({ commentsLanguage: event.target.value as CommentsLanguage })
-                }
-              >
-                <option value="en">{t.export.langEn}</option>
-                <option value="fa">{t.export.langFa}</option>
-              </select>
-              {helpText("commentsLanguage")}
-            </div>
+              <fieldset className="settings-field">
+                <legend className="visually-hidden">{t.export.transport}</legend>
+                <div className="segmented">
+                  {(["polling", "webhook"] as TransportMode[]).map((mode) => (
+                    <label key={mode} className="segment">
+                      <input
+                        type="radio"
+                        name="transport-mode"
+                        value={mode}
+                        checked={options.transport === mode}
+                        onChange={() => updateOptions({ transport: mode })}
+                      />
+                      <span>{mode === "polling" ? t.export.polling : t.export.webhook}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {helpText("transport")}
 
-            <div className="settings-label-row">
-              <span className="toggle-label">{t.export.docker}</span>
-              {helpButton("docker", t.export.docker)}
-            </div>
-            <label className="toggle-row">
-              <input
-                type="checkbox"
-                checked={options.docker}
-                onChange={(event) => updateOptions({ docker: event.target.checked })}
-              />
-              <span>
-                <strong>{t.export.docker}</strong>
-              </span>
-            </label>
-            {helpText("docker")}
-          </section>
+              <div className="settings-field">
+                <div className="settings-label-row">
+                  <label htmlFor="export-readme">{t.export.readmeLanguage}</label>
+                  {helpButton("readmeLanguage", t.export.readmeLanguage)}
+                </div>
+                <select
+                  id="export-readme"
+                  value={options.readmeLanguage}
+                  onChange={(event) =>
+                    updateOptions({ readmeLanguage: event.target.value as ReadmeLanguage })
+                  }
+                >
+                  <option value="both">{t.export.langBoth}</option>
+                  <option value="en">{t.export.langEn}</option>
+                  <option value="fa">{t.export.langFa}</option>
+                </select>
+                {helpText("readmeLanguage")}
+              </div>
+
+              <div className="settings-field">
+                <div className="settings-label-row">
+                  <label htmlFor="export-comments">{t.export.commentsLanguage}</label>
+                  {helpButton("commentsLanguage", t.export.commentsLanguage)}
+                </div>
+                <select
+                  id="export-comments"
+                  value={options.commentsLanguage}
+                  onChange={(event) =>
+                    updateOptions({ commentsLanguage: event.target.value as CommentsLanguage })
+                  }
+                >
+                  <option value="en">{t.export.langEn}</option>
+                  <option value="fa">{t.export.langFa}</option>
+                </select>
+                {helpText("commentsLanguage")}
+              </div>
+
+              <div className="settings-label-row">
+                <span className="toggle-label">{t.export.docker}</span>
+                {helpButton("docker", t.export.docker)}
+              </div>
+              <label className="toggle-row">
+                <input
+                  type="checkbox"
+                  checked={options.docker}
+                  onChange={(event) => updateOptions({ docker: event.target.checked })}
+                />
+                <span>
+                  <strong>{t.export.docker}</strong>
+                </span>
+              </label>
+              {helpText("docker")}
+            </section>
+          </details>
         </div>
 
         <details className="compatibility-details">
@@ -460,25 +619,52 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
               <p className="field-hint">{t.export.previewHint}</p>
             </div>
             <div className="export-preview-grid">
-              <ul
-                className="export-file-list"
-                aria-label={t.export.files.replace("{{count}}", number(files.length))}
-              >
-                {files.map((file) => (
-                  <li key={file.path}>
-                    <button
-                      type="button"
-                      className={`export-file-button${file.path === selectedFile?.path ? " active" : ""}`}
-                      onClick={() => setSelectedPath(file.path)}
-                    >
-                      {file.path}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <ul
+                  className="export-file-list"
+                  aria-label={t.export.files.replace("{{count}}", number(files.length))}
+                >
+                  {partitioned.simple.map((file) => (
+                    <li key={file.path}>
+                      <button
+                        type="button"
+                        className={`export-file-button${file.path === selectedFile?.path ? " active" : ""}`}
+                        onClick={() => setSelectedPath(file.path)}
+                      >
+                        {file.path}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {partitioned.advanced.length > 0 ? (
+                  <details className="export-advanced-files">
+                    <summary>
+                      {t.export.advancedOptions} ({number(partitioned.advanced.length)})
+                    </summary>
+                    <ul className="export-file-list">
+                      {partitioned.advanced.map((file) => (
+                        <li key={file.path}>
+                          <button
+                            type="button"
+                            className={`export-file-button${file.path === selectedFile?.path ? " active" : ""}`}
+                            onClick={() => setSelectedPath(file.path)}
+                          >
+                            {file.path}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+              </div>
               <div className="export-file-preview">
                 <h4>{t.export.previewTitle}</h4>
                 <p className="export-file-path">{selectedFile?.path}</p>
+                {selectedExplanation ? (
+                  <p className="setting-help">
+                    <strong>{t.export.fileGuide}</strong> {bi(selectedExplanation)}
+                  </p>
+                ) : null}
                 <pre>{selectedFile?.content}</pre>
               </div>
             </div>
@@ -508,7 +694,22 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
                 <Icon name="save" size={19} />
                 <span>{saving ? t.export.saving : t.export.save}</span>
               </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => void handleRun()}
+                disabled={runBusy}
+              >
+                <Icon name="arrow" size={19} />
+                <span>{runBusy ? t.export.runChecking : t.export.run}</span>
+              </button>
             </div>
+            <p className="field-hint">{t.export.runHelp}</p>
+            {runMessage ? (
+              <p role="status" className="backup-status">
+                {runMessage}
+              </p>
+            ) : null}
             {savedMessage ? (
               <div className="editor-toast" role="status">
                 <Icon name="check" size={18} />

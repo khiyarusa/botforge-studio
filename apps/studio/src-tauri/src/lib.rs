@@ -33,6 +33,11 @@ fn write_export_files(destination: String, files_json: String) -> String {
     botforge_core::write_export_files(&destination, &files_json)
 }
 
+#[tauri::command]
+fn run_export_runtime_check(language: String) -> String {
+    botforge_core::run_export_runtime_check(&language)
+}
+
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 const COPILOT_SERVICE: &str = "BotForge Studio Copilot";
 #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -211,6 +216,7 @@ pub fn run() {
             generate_rust_export,
             generate_deploy_bundle,
             write_export_files,
+            run_export_runtime_check,
             copilot_keychain_available,
             copilot_save_key,
             copilot_load_key,

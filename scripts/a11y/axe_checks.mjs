@@ -99,6 +99,11 @@ try {
   await page.locator(".editor-header").waitFor();
   blocking += await scan(page, "en-editor", results);
 
+  await page.getByRole("button", { name: en.export.button }).first().click();
+  await page.getByRole("dialog", { name: en.export.title }).waitFor();
+  blocking += await scan(page, "en-export-wizard", results);
+  await page.getByRole("button", { name: en.export.close }).click();
+
   await page.getByRole("button", { name: en.accessibility.openKeyboardCanvas }).click();
   await page.getByTestId("keyboard-canvas").waitFor();
   blocking += await scan(page, "en-keyboard-canvas", results);
