@@ -1,10 +1,21 @@
+import { createRequire } from "node:module";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+const require = createRequire(import.meta.url);
+
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      "blockly/msg/en": require.resolve("blockly/msg/en"),
+      "blockly/msg/fa": require.resolve("blockly/msg/fa"),
+    },
+  },
   clearScreen: false,
   build: {
+    target: "es2022",
     rollupOptions: {
       output: {
         manualChunks(id) {

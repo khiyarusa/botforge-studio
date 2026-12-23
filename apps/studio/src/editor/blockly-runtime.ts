@@ -1,6 +1,6 @@
 import * as BlocklyCore from "blockly/core";
-import * as BlocklyEn from "blockly/msg/en";
-import * as BlocklyFa from "blockly/msg/fa";
+import BlocklyEn from "blockly/msg/en";
+import BlocklyFa from "blockly/msg/fa";
 
 import { baseLocale, type Locale } from "../i18n";
 
