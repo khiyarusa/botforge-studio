@@ -4,7 +4,7 @@
 
 1. **Backup first.** In 3.x open Settings → Backup center and save a backup
    (or copy your `.botforge` files). Nothing in 4.0 deletes projects or blocks.
-2. **Install 4.0.0.** Run `BotForge Studio_4.0.0_x64-setup.exe`. It installs
+2. **Install 4.0.0.** Run `BotForge.Studio_4.0.0_x64-setup.exe`. It installs
    for the current user; no admin rights needed.
 3. **Open your project.** Existing v1, v2 and v3 `.botforge` files open directly.
    A raw migration backup is kept automatically the first time an old file is
@@ -30,7 +30,7 @@ loss. Local settings stay compatible; new 4.0-only fields are ignored by 3.0.
 
 ۱. **اول پشتیبان بگیر.** در نسخه ۳ از تنظیمات ← مرکز پشتیبان یک پشتیبان ذخیره
 کن (یا فایل‌های `.botforge` را کپی کن). نسخه ۴ هیچ پروژه یا بلوکی را حذف نمی‌کند.
-۲. **نسخه ۴٫۰٫۰ را نصب کن.** فایل `BotForge Studio_4.0.0_x64-setup.exe` را
+۲. **نسخه ۴٫۰٫۰ را نصب کن.** فایل `BotForge.Studio_4.0.0_x64-setup.exe` را
 اجرا کن. برای کاربر فعلی نصب می‌شود؛ دسترسی مدیر لازم نیست.
 ۳. **پروژه‌ات را باز کن.** فایل‌های نسخه‌های ۱، ۲ و ۳ مستقیم باز می‌شوند. اولین
 بار که فایل قدیمی باز شود، یک پشتیبان خام مهاجرت خودکار نگه داشته می‌شود.

@@ -47,7 +47,7 @@ removed: advanced power is tucked away until you want it.
 
 ### Install
 
-1. Download `BotForge Studio_4.0.0_x64-setup.exe` from the GitHub Release.
+1. Download `BotForge.Studio_4.0.0_x64-setup.exe` from the GitHub Release.
 2. Double-click it. No admin rights needed. SmartScreen may ask; choose
    *More info → Run anyway* only for this official page.
 3. Open BotForge Studio and press **Make a bot**.
@@ -97,7 +97,7 @@ BotForge Studio 4.0 نسخه دوستانه‌تر است. بلوک‌ها، پ�
 
 ### نصب
 
-۱. فایل `BotForge Studio_4.0.0_x64-setup.exe` را از GitHub Release بگیر.
+۱. فایل `BotForge.Studio_4.0.0_x64-setup.exe` را از GitHub Release بگیر.
 ۲. دوبار کلیک کن. دسترسی مدیر لازم نیست. اگر SmartScreen پرسید فقط برای همین
 صفحه رسمی «More info ← Run anyway» را بزن.
 ۳. BotForge Studio را باز کن و «ساخت ربات» را بزن.

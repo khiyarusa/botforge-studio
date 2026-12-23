@@ -49,10 +49,11 @@ jobs:
           $installers = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse -ErrorAction SilentlyContinue
           if (-not $installers) { throw "NSIS installer not found" }
           $installer = $installers | Sort-Object Length -Descending | Select-Object -First 1
-          Copy-Item $installer.FullName "release-files/$($installer.Name)"
+          $installerName = $installer.Name -replace ' ', '.'
+          Copy-Item $installer.FullName "release-files/$installerName"
           Copy-Item target/release/botforge-studio.exe release-files/botforge-studio.exe
           $lines = @()
-          foreach ($file in @("release-files/$($installer.Name)", "release-files/botforge-studio.exe")) {
+          foreach ($file in @("release-files/$installerName", "release-files/botforge-studio.exe")) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
             $lines += "$hash  $(Split-Path $file -Leaf)"
           }
