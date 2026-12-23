@@ -178,6 +178,8 @@ const catalogTexts: Record<string, { name: string; description: string; keywords
   ai_intent: { name: "Detect intent", description: "Matches simple intent list" },
   memory_save: { name: "Remember for user", description: "Saves a note for the user" },
   memory_recall: { name: "Recall user memory", description: "Reads a saved note or fallback" },
+  schedule_reminder: { name: "Send reminder", description: "Saves a reminder for later" },
+  webapp_data_save: { name: "Save web app data", description: "Saves mini app data" },
 };
 
 describe("@botforge/blocks catalog", () => {
