@@ -1,19 +1,35 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from "react";
 
 import { AdvancedPanel } from "./components/AdvancedPanel";
 import { BackupCenterDialog } from "./components/BackupCenterDialog";
 import { isBackupDue, loadBackupSchedule, runScheduledBackup } from "./backup/backup";
-import { CommunityView } from "./components/CommunityView";
-import { ExamplesView } from "./components/ExamplesView";
 import { Header } from "./components/Header";
 import { MascotHost } from "./components/Mascot";
 import { HomeView } from "./components/HomeView";
-import { LearnView } from "./components/LearnView";
 import { NewProjectView } from "./components/NewProjectView";
 import { RecentView } from "./components/RecentView";
 import { TemplatesView } from "./components/TemplatesView";
 import { WorkspaceTabs } from "./components/WorkspaceTabs";
 import { EditorView } from "./editor/EditorView";
+import { lazyPanelFallbackLabel, scheduleIdleTask } from "./v4/performance";
+
+const communityLoader = () =>
+  import("./components/CommunityView").then((module) => ({ default: module.CommunityView }));
+const examplesLoader = () =>
+  import("./components/ExamplesView").then((module) => ({ default: module.ExamplesView }));
+const learnLoader = () =>
+  import("./components/LearnView").then((module) => ({ default: module.LearnView }));
+const CommunityView = lazy(communityLoader);
+const ExamplesView = lazy(examplesLoader);
+const LearnView = lazy(learnLoader);
+// Start fetching secondary views after the first paint; they stay out of the entry chunk.
+if (typeof window !== "undefined") {
+  scheduleIdleTask(() => {
+    void communityLoader();
+    void examplesLoader();
+    void learnLoader();
+  });
+}
 import { I18nProvider, isRtlLocale, useI18n } from "./i18n";
 import {
   createProjectFile,
@@ -236,102 +252,110 @@ function StudioFrame({
       />
 
       <main id="main-content" className="app-main" tabIndex={-1} dir={dir}>
-        {view.name === "home" ? (
-          <HomeView
-            projects={projects}
-            onboardingProgress={onboardingProgress}
-            onStartTour={onStartTour}
-            onNewProject={onNewProject}
-            onTemplates={onTemplates}
-            onContinue={onContinue}
-            onLearn={onLearn}
-            onExamples={onExamples}
-          />
-        ) : null}
+        <Suspense
+          fallback={
+            <p role="status" className="panel">
+              {lazyPanelFallbackLabel(settings.locale)}
+            </p>
+          }
+        >
+          {view.name === "home" ? (
+            <HomeView
+              projects={projects}
+              onboardingProgress={onboardingProgress}
+              onStartTour={onStartTour}
+              onNewProject={onNewProject}
+              onTemplates={onTemplates}
+              onContinue={onContinue}
+              onLearn={onLearn}
+              onExamples={onExamples}
+            />
+          ) : null}
 
-        {view.name === "new" ? (
-          <NewProjectView
-            source={view.source}
-            onBack={onHome}
-            onCreate={(name) => onCreateProject(name, view.source)}
-            onImportTemplate={onUseCommunityTemplate}
-          />
-        ) : null}
+          {view.name === "new" ? (
+            <NewProjectView
+              source={view.source}
+              onBack={onHome}
+              onCreate={(name) => onCreateProject(name, view.source)}
+              onImportTemplate={onUseCommunityTemplate}
+            />
+          ) : null}
 
-        {view.name === "templates" ? (
-          <TemplatesView onBack={onHome} onUse={onUseStarter} onCommunity={onCommunity} />
-        ) : null}
+          {view.name === "templates" ? (
+            <TemplatesView onBack={onHome} onUse={onUseStarter} onCommunity={onCommunity} />
+          ) : null}
 
-        {view.name === "community" ? (
-          <CommunityView
-            onBack={onHome}
-            projects={projects}
-            onUseTemplate={onUseCommunityTemplate}
-            onInstallPlugin={onInstallPlugin}
-          />
-        ) : null}
+          {view.name === "community" ? (
+            <CommunityView
+              onBack={onHome}
+              projects={projects}
+              onUseTemplate={onUseCommunityTemplate}
+              onInstallPlugin={onInstallPlugin}
+            />
+          ) : null}
 
-        {view.name === "examples" ? (
-          <ExamplesView
-            onBack={onHome}
-            questProgress={questProgress}
-            onUse={(source) => onUseStarter({ ...source, kind: "example" })}
-          />
-        ) : null}
+          {view.name === "examples" ? (
+            <ExamplesView
+              onBack={onHome}
+              questProgress={questProgress}
+              onUse={(source) => onUseStarter({ ...source, kind: "example" })}
+            />
+          ) : null}
 
-        {view.name === "learn" ? (
-          <LearnView
-            onBack={onHome}
-            progress={learningProgress}
-            questProgress={questProgress}
-            plugins={plugins}
-            onStartLesson={onStartLesson}
-            onContinueLesson={onContinueLesson}
-            onStartQuest={onStartQuest}
-            onContinueQuest={onContinueQuest}
-            onStartPluginPack={onStartPluginPack}
-          />
-        ) : null}
+          {view.name === "learn" ? (
+            <LearnView
+              onBack={onHome}
+              progress={learningProgress}
+              questProgress={questProgress}
+              plugins={plugins}
+              onStartLesson={onStartLesson}
+              onContinueLesson={onContinueLesson}
+              onStartQuest={onStartQuest}
+              onContinueQuest={onContinueQuest}
+              onStartPluginPack={onStartPluginPack}
+            />
+          ) : null}
 
-        {view.name === "recent" ? (
-          <RecentView
-            projects={projects}
-            onBack={onHome}
-            onNewProject={onNewProject}
-            onOpenProject={onOpenProject}
-          />
-        ) : null}
+          {view.name === "recent" ? (
+            <RecentView
+              projects={projects}
+              onBack={onHome}
+              onNewProject={onNewProject}
+              onOpenProject={onOpenProject}
+            />
+          ) : null}
 
-        {view.name === "workspace" && activeProject ? (
-          <WorkspaceTabs
-            projects={projects}
-            openIds={openTabs}
-            activeId={activeProject.id}
-            onSwitchTab={onSwitchTab}
-            onCloseTab={onCloseTab}
-          />
-        ) : null}
+          {view.name === "workspace" && activeProject ? (
+            <WorkspaceTabs
+              projects={projects}
+              openIds={openTabs}
+              activeId={activeProject.id}
+              onSwitchTab={onSwitchTab}
+              onCloseTab={onCloseTab}
+            />
+          ) : null}
 
-        {view.name === "workspace" && activeProject ? (
-          <EditorView
-            key={`${activeProject.id}:${view.session}`}
-            project={activeProject}
-            settings={settings}
-            plugins={plugins}
-            tutorial={activeTutorial}
-            onboardingProgress={onboardingProgress}
-            onOnboardingAdvance={onOnboardingAdvance}
-            onOnboardingComplete={onOnboardingComplete}
-            onOnboardingSkip={onOnboardingSkip}
-            questProgress={questProgress}
-            onTourStep={onTourStep}
-            onTourComplete={onTourComplete}
-            onTourSkip={onTourSkip}
-            onBackHome={onHome}
-            onProjectSaved={onProjectSaved}
-            onImportProject={onImportProject}
-          />
-        ) : null}
+          {view.name === "workspace" && activeProject ? (
+            <EditorView
+              key={`${activeProject.id}:${view.session}`}
+              project={activeProject}
+              settings={settings}
+              plugins={plugins}
+              tutorial={activeTutorial}
+              onboardingProgress={onboardingProgress}
+              onOnboardingAdvance={onOnboardingAdvance}
+              onOnboardingComplete={onOnboardingComplete}
+              onOnboardingSkip={onOnboardingSkip}
+              questProgress={questProgress}
+              onTourStep={onTourStep}
+              onTourComplete={onTourComplete}
+              onTourSkip={onTourSkip}
+              onBackHome={onHome}
+              onProjectSaved={onProjectSaved}
+              onImportProject={onImportProject}
+            />
+          ) : null}
+        </Suspense>
       </main>
 
       {advancedOpen ? (
@@ -397,10 +421,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const schedule = loadBackupSchedule();
-    if (isBackupDue(schedule)) {
-      void runScheduledBackup().catch(() => undefined);
-    }
+    return scheduleIdleTask(() => {
+      const schedule = loadBackupSchedule();
+      if (isBackupDue(schedule)) {
+        void runScheduledBackup().catch(() => undefined);
+      }
+    });
   }, []);
 
   useEffect(() => {

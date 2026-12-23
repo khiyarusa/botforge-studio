@@ -1,0 +1,16 @@
+{
+  "generatedAt": "1970-01-01T00:00:04.008Z",
+  "projectOpenMs": 6.24,
+  "validate1000Ms": 22.07,
+  "snapshotDiff500Ms": 5.47,
+  "budgets": {
+    "coldStartMs": 2000,
+    "projectOpenMs": 1000,
+    "idleRamMb": 180,
+    "installerMb": 15,
+    "interactionFrameMs": 16.7,
+    "totalJsGzipBytes": 512000,
+    "entryJsGzipBytes": 204800
+  },
+  "withinBudget": true
+}

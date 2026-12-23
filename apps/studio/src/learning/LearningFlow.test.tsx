@@ -12,7 +12,7 @@ function coachSection(): HTMLElement {
 
 async function startFirstLesson(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: new RegExp(en.cards.learnTitle) }));
-  await user.click(screen.getByRole("button", { name: en.learn.start }));
+  await user.click(await screen.findByRole("button", { name: en.learn.start }));
 }
 
 describe("interactive lessons and learning path (stage 11)", () => {
@@ -20,7 +20,7 @@ describe("interactive lessons and learning path (stage 11)", () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.learnTitle) }));
-    expect(screen.getByText("0 of 6 lessons complete")).toBeInTheDocument();
+    expect(await screen.findByText("0 of 6 lessons complete")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: en.learning.lessons.group.title }),
     ).toBeInTheDocument();

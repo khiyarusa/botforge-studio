@@ -80,6 +80,8 @@ jobs:
         run: pnpm build
       - name: Frontend performance budgets
         run: node scripts/bench/check_frontend_budgets.mjs
+      - name: V4 performance budgets (lazy panels, open/validate time)
+        run: node scripts/bench/check_v4_performance.mjs
       - name: Install Chromium for screenshot tests
         run: pnpm exec playwright-core install chromium
       - name: Accessible keyboard-only welcome bot build

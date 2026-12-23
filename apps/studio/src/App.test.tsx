@@ -100,7 +100,7 @@ describe("BotForge Studio stage 01 shell", () => {
 
     await user.click(screen.getByRole("button", { name: en.app.backHome }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.examplesTitle) }));
-    expect(screen.getByRole("heading", { name: en.examples.title })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: en.examples.title })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try Echo bot" }));
     expect(screen.getByRole("heading", { name: "Echo bot" })).toBeInTheDocument();
     const savedProjects = JSON.parse(
@@ -124,7 +124,7 @@ describe("BotForge Studio stage 01 shell", () => {
 
     await user.click(screen.getByRole("button", { name: en.app.backHome }));
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.learnTitle) }));
-    expect(screen.getByRole("heading", { name: en.learn.title })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: en.learn.title })).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: en.learn.start }));
     expect(
