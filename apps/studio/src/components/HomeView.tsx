@@ -166,7 +166,7 @@ export function HomeView({
             type="button"
             className="secondary-button home-search-button"
             onClick={onOpenSearch}
-            aria-label={t.home.searchLabel}
+            title={t.home.searchLabel}
           >
             <Icon name="search" size={18} />
             <span>{t.home.searchButton}</span>

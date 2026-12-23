@@ -41,7 +41,7 @@ export function Header({
             type="button"
             className="header-button header-search-button"
             onClick={onOpenSearch}
-            aria-label={t.home.searchLabel}
+            title={t.home.searchLabel}
           >
             <Icon name="search" size={19} />
             <span>{t.home.searchButton}</span>
