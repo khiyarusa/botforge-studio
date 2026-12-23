@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-23T10:21:51.099Z",
+  "generatedAt": "2026-12-23T13:39:08.110Z",
   "ok": true,
   "lockfilePresent": true,
   "workspacePackages": [
     {
       "manifest": "package.json",
       "name": "botforge-studio",
-      "version": "4.0.0",
+      "version": "5.0.0",
       "license": "MIT OR Apache-2.0"
     },
     {
       "manifest": "apps/studio/package.json",
       "name": "@botforge/studio",
-      "version": "4.0.0",
+      "version": "5.0.0",
       "license": "MIT OR Apache-2.0"
     },
     {

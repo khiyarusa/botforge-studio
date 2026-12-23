@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T13:31:32.536Z",
+  "generatedAt": "2026-12-23T13:46:55.411Z",
   "viewport": {
     "width": 1440,
     "height": 960
@@ -39,7 +39,7 @@
     },
     {
       "name": "en-quest",
-      "bytes": 469815
+      "bytes": 460635
     },
     {
       "name": "en-advanced",
@@ -51,7 +51,7 @@
     },
     {
       "name": "en-updates-settings",
-      "bytes": 159533
+      "bytes": 159590
     },
     {
       "name": "en-onboarding",
@@ -63,15 +63,15 @@
     },
     {
       "name": "en-keyboard-canvas",
-      "bytes": 417307
+      "bytes": 430309
     },
     {
       "name": "en-ai-memory",
-      "bytes": 310738
+      "bytes": 315982
     },
     {
       "name": "en-shop-builder",
-      "bytes": 271333
+      "bytes": 267685
     },
     {
       "name": "en-miniapp-pro",
@@ -79,23 +79,23 @@
     },
     {
       "name": "en-channel-ops",
-      "bytes": 273191
+      "bytes": 273038
     },
     {
       "name": "en-fleet",
-      "bytes": 262676
+      "bytes": 262517
     },
     {
       "name": "en-library",
-      "bytes": 293517
+      "bytes": 293482
     },
     {
       "name": "en-state-machine",
-      "bytes": 243688
+      "bytes": 243602
     },
     {
       "name": "en-validation-tools",
-      "bytes": 275968
+      "bytes": 276056
     },
     {
       "name": "en-time-travel",
@@ -111,11 +111,11 @@
     },
     {
       "name": "en-analytics-dashboard",
-      "bytes": 284680
+      "bytes": 284569
     },
     {
       "name": "en-backup-center",
-      "bytes": 281377
+      "bytes": 281528
     },
     {
       "name": "en-dark-home",
@@ -163,7 +163,7 @@
     },
     {
       "name": "fa-updates-settings",
-      "bytes": 161812
+      "bytes": 161875
     },
     {
       "name": "fa-quest",
@@ -183,7 +183,7 @@
     },
     {
       "name": "fa-ai-memory",
-      "bytes": 314832
+      "bytes": 314821
     },
     {
       "name": "fa-shop-builder",
@@ -195,11 +195,11 @@
     },
     {
       "name": "fa-channel-ops",
-      "bytes": 270018
+      "bytes": 270132
     },
     {
       "name": "fa-fleet",
-      "bytes": 260594
+      "bytes": 260512
     },
     {
       "name": "fa-library",
@@ -207,7 +207,7 @@
     },
     {
       "name": "fa-state-machine",
-      "bytes": 236208
+      "bytes": 236207
     },
     {
       "name": "fa-validation-tools",
@@ -223,11 +223,11 @@
     },
     {
       "name": "fa-bot-profiles",
-      "bytes": 288475
+      "bytes": 288378
     },
     {
       "name": "fa-analytics-dashboard",
-      "bytes": 281708
+      "bytes": 281788
     },
     {
       "name": "fa-backup-center",
@@ -239,7 +239,7 @@
     },
     {
       "name": "es-home",
-      "bytes": 214501
+      "bytes": 211544
     },
     {
       "name": "de-home",
@@ -259,7 +259,7 @@
     },
     {
       "name": "pt-home",
-      "bytes": 217153
+      "bytes": 213795
     }
   ],
   "rtl": {

@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             className="secondary-button"
             onClick={() => {
               const summary = buildSupportSummary({
-                appVersion: "4.0.0",
+                appVersion: "5.0.0",
                 locale,
                 mode: loadSettings().mode,
                 userReport: `${text.title} — ${text.message} — ${text.cause}`,

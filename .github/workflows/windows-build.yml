@@ -76,6 +76,16 @@ jobs:
           if (-not $exe) { throw "Installed executable not found after silent install" }
           if ($exe.Length -lt 1000000) { throw "Installed executable looks too small: $($exe.Length)" }
           Write-Host "Clean silent install OK: $($exe.FullName) ($([math]::Round($exe.Length/1MB,2)) MiB)"
+      - name: Smoke-test reinstall/upgrade over existing install
+        shell: pwsh
+        run: |
+          $installers = Get-ChildItem -Path target/release/bundle/nsis -Filter *.exe -Recurse -ErrorAction SilentlyContinue
+          if (-not $installers) { throw "NSIS installer not found" }
+          $installer = $installers | Sort-Object Length -Descending | Select-Object -First 1
+          $installDir = Join-Path $env:RUNNER_TEMP "BotForgeStudioSmoke"
+          $proc = Start-Process -FilePath $installer.FullName -ArgumentList "/S", "/D=$installDir" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Reinstall/upgrade exited with code $($proc.ExitCode)" }
+          Write-Host "Reinstall/upgrade over existing install OK"
       - name: Smoke-test uninstall and remove app data
         shell: pwsh
         run: |

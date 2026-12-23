@@ -1466,7 +1466,14 @@
 - **شاهد CI (سبز):** کامیت `112c028` روی main؛ CI run `51343130752` همه جاب‌ها موفق (شامل axe ۳۰ صفحه، مقیاس ۱۲۵/۱۵۰، مانیفست بصری) و Windows build `51343130708` موفق.
 
 
-## مرحله ۵۸ — قابلیت اطمینان، امنیت، حریم خصوصی و باگ‌گیری (شاهد CI در انتظار)
+## مرحله ۵۸ — قابلیت اطمینان، امنیت، حریم خصوصی و باگ‌گیری (تکمیل شد)
 
 - **ژورنال/پشتیبان/امنیت/حریم خصوصی:** `v5/journal.ts` + `scripts/audit/kill_test.mjs` (SIGKILL واقعی، ۱۰ اجرا، `docs/bench/v5-kill-test-report.json`)؛ `v5/backup-pro.ts`؛ CSP سخت‌گیرانه در `tauri.conf.json` + `v5/security.ts` + `docs/security-review-v5.md`؛ `v5/privacy.ts` + صفحه حریم خصوصی EN/FA داخل AdvancedPanel؛ بسته پشتیبانی شفاف با redact.
-- **تست/مستندات:** `quality/v5-reliability.test.tsx` (۵ تست شامل sweep نهایی اسپم/دسترسی/ورودی خراب)؛ `docs/63-reliability-security-privacy.md`؛ CHANGELOG/DECISIONS؛ بودجه JS 510,735 gzip زیر 510,976.
+- **تست/مستندات:** `quality/v5-reliability.test.tsx` (۵ تست شامل sweep نهایی اسپم/دسترسی/ورودی خراب)؛ `docs/63-reliability-security-privacy.md`؛ CHANGELOG/DECISIONS؛ بودجه JS 510,819 gzip زیر 510,976.
+- **شاهد CI (سبز):** کامیت‌های `90496dd` و رفع `3d60d76` روی main؛ CI run `51346729893` همه جاب‌ها موفق و Windows build `51346729899` موفق.
+
+
+## مرحله ۵۹ — انتشار BotForge Studio 5.0.0 (شاهد CI/انتشار در انتظار)
+
+- **هم‌ترازی نسخه ۵٫۰٫۰:** package/studio/Tauri/Cargo/Cargo.lock/app-info(stage 59)/CLI/ops/ErrorBoundary/قرارداد ۴ کریت/۳۶ SBOM؛ `quality/release.test.ts` نسخه و اسناد ۵٫۰ را بررسی می‌کند.
+- **اسناد و ورک‌فلو:** `docs/release-notes-5.0.md` دوزبانه، `docs/migration-4-to-5.md` (با برگشت و پشتیبان IR خام)، `docs/launch-checklist-5.0.md` (شامل پایش پس از انتشار و محدودیت امضای مالک)، `docs/64-release-5.md`؛ `release.yml` برای نام دارایی‌های ۵٫۰ + smoke ماشین تمیز؛ `windows-build.yml` با smoke نصب/نصب مجدد-ارتقا/حذف؛ `site/index.html`، README/fa، docs/25، CHANGELOG/DECISIONS، مانیفست بصری ۶۴ اسکرین‌شات تازه.
