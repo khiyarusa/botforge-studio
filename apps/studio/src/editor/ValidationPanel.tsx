@@ -8,20 +8,29 @@ import { useI18n, interpolate } from "../i18n";
 import { describeDiagnostic } from "../ir/diagnostics";
 import type { ProjectIr, ValidationReport } from "../ir/types";
 import { explainBlock } from "../learning/block-explain";
+import { canRepairDiagnostic, inlineValidationHints, repairProjectIr } from "../v4/errors";
 
 interface ValidationPanelProps {
   report: ValidationReport | null;
   checking: boolean;
   ir: ProjectIr;
   onFocusBlock: (blockId: string) => void;
+  onApplyFix?: (nextIr: ProjectIr) => void;
 }
 
-export function ValidationPanel({ report, checking, ir, onFocusBlock }: ValidationPanelProps) {
-  const { t, number } = useI18n();
+export function ValidationPanel({
+  report,
+  checking,
+  ir,
+  onFocusBlock,
+  onApplyFix,
+}: ValidationPanelProps) {
+  const { t, number, locale } = useI18n();
   const [explainedKey, setExplainedKey] = useState<string | null>(null);
   const diagnostics = report?.diagnostics ?? [];
   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error");
   const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === "warning");
+  const hints = inlineValidationHints(ir);
 
   let summary = t.validation.checking;
   let summaryTone = "neutral";
@@ -90,6 +99,18 @@ export function ValidationPanel({ report, checking, ir, onFocusBlock }: Validati
                   </div>
                 )}
                 <div className="diagnostic-actions">
+                  {onApplyFix && canRepairDiagnostic(diagnostic) ? (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => {
+                        const repaired = repairProjectIr(ir, diagnostic, locale);
+                        if (repaired) onApplyFix(repaired);
+                      }}
+                    >
+                      {t.validation.fixThis}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="text-button"
@@ -126,6 +147,15 @@ export function ValidationPanel({ report, checking, ir, onFocusBlock }: Validati
           <Icon name="check" size={18} />
           <span>{t.validation.allGood}</span>
         </p>
+      ) : null}
+      {hints.length > 0 ? (
+        <ul className="inline-hints" aria-label={t.validation.title}>
+          {hints.map((hint) => (
+            <li key={hint.id} className="field-hint" role="note">
+              {locale === "fa" ? hint.fa : hint.en}
+            </li>
+          ))}
+        </ul>
       ) : null}
     </section>
   );

@@ -21,6 +21,13 @@ import { downloadBugBundle } from "../errors/crash-reports";
 import { BugReportDialog } from "./BugReportDialog";
 import { ProgressCreature } from "./ProgressCreature";
 import { PackManagerDialog } from "./PackManagerDialog";
+import {
+  buildSupportSummary,
+  clearSupportLogs,
+  loadSupportLogs,
+  showLogsForMode,
+  type SupportLogEntry,
+} from "../v4/support";
 
 interface AdvancedPanelProps {
   settings: AppSettings;
@@ -82,6 +89,9 @@ export function AdvancedPanel({
   const showAdvanced = settings.mode !== "beginner" || showAll;
   const [updateChecking, setUpdateChecking] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [supportNotice, setSupportNotice] = useState<string | null>(null);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [logs, setLogs] = useState<SupportLogEntry[]>([]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -510,6 +520,75 @@ export function AdvancedPanel({
               <p className="field-hint">{t.updates.rollbackHint}</p>
             </section>
           ) : null}
+          <section className="settings-group" aria-labelledby="support-logs-title">
+            <h3 id="support-logs-title">{t.support.title}</h3>
+            <p className="field-hint">
+              {showLogsForMode(settings.mode) ? t.support.proHint : t.support.beginnerHint}
+            </p>
+            <div className="backup-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  const summary = buildSupportSummary({
+                    appVersion: APP_VERSION,
+                    locale: settings.locale,
+                    mode: settings.mode,
+                    userReport: "support request",
+                    logs: loadSupportLogs(),
+                  });
+                  void navigator.clipboard?.writeText(summary).then(
+                    () => setSupportNotice(t.support.copied),
+                    () => setSupportNotice(t.support.copied),
+                  );
+                }}
+              >
+                {t.support.copyDetails}
+              </button>
+              {showLogsForMode(settings.mode) ? (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setLogs(loadSupportLogs());
+                    setLogsOpen((current) => !current);
+                  }}
+                >
+                  {logsOpen ? t.support.hideLogs : t.support.showLogs}
+                </button>
+              ) : null}
+            </div>
+            {supportNotice ? (
+              <p role="status" className="field-hint">
+                {supportNotice}
+              </p>
+            ) : null}
+            {logsOpen && showLogsForMode(settings.mode) ? (
+              <div className="support-logs">
+                {logs.length === 0 ? (
+                  <p className="field-hint">{t.support.noLogs}</p>
+                ) : (
+                  <ul>
+                    {logs.slice(-10).map((entry, index) => (
+                      <li key={`${entry.at}-${index}`}>
+                        <code>{entry.code}</code> {entry.detail}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    clearSupportLogs();
+                    setLogs([]);
+                  }}
+                >
+                  {t.support.clearLogs}
+                </button>
+              </div>
+            ) : null}
+          </section>
         </div>
 
         <div className="advanced-panel-footer">

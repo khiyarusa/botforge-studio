@@ -1328,7 +1328,9 @@
         "fix": "Remove the real key from headers and put only its variable name in the key-from-.env field."
       }
     },
-    "title": "Project check"
+    "title": "Project check",
+    "fixThis": "Fix it",
+    "repaired": "Fixed for you!"
   },
   "simulator": {
     "title": "Try your bot",
@@ -2949,5 +2951,16 @@
     "lessonsTitle": "60-second lessons",
     "tryIt": "Try it",
     "tryAgain": "Not yet, try again."
+  },
+  "support": {
+    "title": "Help and logs",
+    "copyDetails": "Copy details for support",
+    "copied": "Copied!",
+    "showLogs": "Show logs",
+    "hideLogs": "Hide logs",
+    "clearLogs": "Clear logs",
+    "noLogs": "No logs yet.",
+    "beginnerHint": "A short summary is copied. Secrets are hidden.",
+    "proHint": "Pro mode shows recent logs here."
   }
 }

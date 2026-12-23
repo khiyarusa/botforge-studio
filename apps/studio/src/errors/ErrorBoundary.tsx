@@ -4,6 +4,7 @@ import { loadSettings } from "../settings";
 import { isRtlLocale } from "../i18n";
 import { localizedError } from "./catalog";
 import { downloadBugBundle, recordAnonymousCrash } from "./crash-reports";
+import { buildSupportSummary, loadSupportLogs } from "../v4/support";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -11,13 +12,14 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  copied: boolean;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false };
+  state: ErrorBoundaryState = { hasError: false, copied: false };
 
   static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+    return { hasError: true, copied: false };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -44,6 +46,31 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="alert-actions">
           <button type="button" className="primary-button" onClick={() => window.location.reload()}>
             {text.fix}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              const summary = buildSupportSummary({
+                appVersion: "4.0.0",
+                locale,
+                mode: loadSettings().mode,
+                userReport: `${text.title} — ${text.message} — ${text.cause}`,
+                logs: loadSupportLogs(),
+              });
+              void navigator.clipboard?.writeText(summary).then(
+                () => this.setState({ copied: true }),
+                () => undefined,
+              );
+            }}
+          >
+            {this.state.copied
+              ? locale === "fa"
+                ? "کپی شد!"
+                : "Copied!"
+              : locale === "fa"
+                ? "کپی جزئیات برای پشتیبانی"
+                : "Copy details for support"}
           </button>
           <button
             type="button"

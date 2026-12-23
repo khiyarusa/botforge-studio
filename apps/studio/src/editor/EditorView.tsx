@@ -1010,6 +1010,31 @@ export function EditorView({
     }
   }
 
+  function handleRepairIr(candidate: ProjectIr) {
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const current = currentSnapshot();
+    addSnapshot(projectRef.current.id, {
+      label: t.validation.repaired,
+      ir: current.ir,
+      workspace: current.workspace,
+    });
+    try {
+      Blockly.serialization.workspaces.load(irToWorkspaceState(candidate), workspace);
+      workspace.clearUndo();
+      setBlockCount(workspace.getAllBlocks(false).length);
+      setSelectedBlockId(null);
+      setSelectedBlocklyType(null);
+      refreshAnalysisRef.current();
+      schedulePersistRef.current();
+      showToast(t.validation.repaired);
+    } catch {
+      showToast(t.copilot.errors.invalidIr);
+    }
+  }
+
   function handleRestoreSnapshot(snapshotWorkspace: Record<string, unknown>) {
     const workspace = workspaceRef.current;
     if (!workspace) {
@@ -2076,6 +2101,7 @@ export function EditorView({
             checking={analysisChecking}
             ir={ir}
             onFocusBlock={handleFocusBlock}
+            onApplyFix={handleRepairIr}
           />
           <SimulatorPanel
             getIr={resolveCurrentIr}
