@@ -107,6 +107,7 @@ export async function completeEveryTutorial(locale: "en" | "fa"): Promise<void> 
 
   // 3) All 22 gallery bots, each with its own guided tour.
   await user.click(screen.getByRole("button", { name: messages.app.backHome }));
+  await user.click(screen.getByRole("button", { name: messages.home.moreChoices }));
   await user.click(screen.getByRole("button", { name: new RegExp(messages.cards.examplesTitle) }));
   await screen.findByRole("heading", { name: messages.examples.title });
   for (const item of GALLERY_ITEMS) {
