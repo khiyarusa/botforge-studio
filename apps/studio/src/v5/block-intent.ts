@@ -8,14 +8,14 @@ import {
 export const INTENT_ALIASES: Record<string, readonly string[]> = {
   send_media: ["send photo", "send picture", "send video", "ارسال عکس", "عکس بفرست", "ارسال ویدیو"],
   send_message: ["send message", "reply", "پیام بفرست", "جواب بده"],
-  send_buttons: ["buttons", "keyboard", "menu", "دکمه", "منو"],
-  event_command: ["command", "start", "trigger", "دستور", "شروع"],
-  event_join: ["new member", "welcome group", "عضو جدید", "خوش‌آمد گروه"],
+  send_buttons: ["buttons", "keyboard", "دکمه"],
+  event_command: ["command", "start", "دستور", "شروع"],
+  event_join: ["new member", "عضو جدید"],
   schedule_reminder: ["remind me", "reminder", "یادآوری", "یادم بنداز"],
   webapp_data_save: ["save web app data", "mini app data", "ذخیره داده وب‌اپ", "داده مینی‌اپ"],
   db_set: ["save data", "database", "ذخیره اطلاعات", "دیتابیس"],
-  shop_buy: ["buy", "purchase", "checkout", "خرید", "پرداخت"],
-  http_get: ["api", "web request", "درخواست وب", "ای‌پی‌آی"],
+  shop_buy: ["buy", "checkout", "خرید"],
+  http_get: ["api", "ای‌پی‌آی"],
 };
 
 export interface BlockSearchState {

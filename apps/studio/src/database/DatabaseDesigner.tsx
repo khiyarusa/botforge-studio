@@ -25,7 +25,6 @@ import {
   previewPendingDiff,
   rollbackLastMigration,
 } from "./migration-designer";
-import { previewMigrationDataLoss } from "../v5/database-pro";
 
 interface DatabaseDesignerProps {
   projectId: string;
@@ -52,7 +51,7 @@ export function DatabaseDesigner({
   onChange,
   onClose,
 }: DatabaseDesignerProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [draft, setDraft] = useState<ProjectDatabase>(() =>
     cloneDatabase(database ?? emptyDatabase()),
   );
@@ -272,7 +271,6 @@ export function DatabaseDesigner({
   const applied = database ?? emptyDatabase();
   const pendingOps = diffSchema(applied.tables, draft.tables);
   const pending = previewPendingDiff(applied.tables, draft.tables, pendingOps);
-  const pendingLoss = previewMigrationDataLoss(applied, pending.ops);
   const history = migrationHistory(draft);
   const seedSql = generateSeedSql(draft);
   const lastRollbackSafe = history[0]?.safe ?? false;
@@ -723,18 +721,6 @@ export function DatabaseDesigner({
                         ? t.database.safeMigration
                         : t.database.destructiveMigration}
                     </p>
-                    {pendingLoss.warnings.length > 0 ? (
-                      <ul className="migration-data-loss">
-                        {pendingLoss.warnings.map((warning, index) => (
-                          <li
-                            key={index}
-                            className={pendingLoss.destructive ? "migration-destructive" : ""}
-                          >
-                            {locale === "fa" ? warning.fa : warning.en}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
                   </>
                 )}
               </div>
