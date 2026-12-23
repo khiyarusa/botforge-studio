@@ -8,7 +8,7 @@
 - [x] Kill-test recovery, secret scanner, CSP/capability review, privacy bundle redaction and cheat-case sweep green.
 - [x] Windows clean-profile workflow: install, first bot, export, run, reinstall/upgrade check, uninstall green.
 - [x] Release tag `v5.0.0` pushes Windows Release workflow: NSIS installer, exe, SHA256SUMS.txt, release-notes-5.0.md, migration-4-to-5.md, demo.gif and key screenshots.
-- [x] Verify downloaded installer and exe SHA-256 against SHA256SUMS.txt.
+- [x] Verify downloaded installer and exe SHA-256 against SHA256SUMS.txt (verified: both OK; installer `3bc96d52…`, exe `e57fafca…`).
 - [x] **Signing note (owner-only, unsigned):** code signing needs a Windows code-signing certificate/secret that is not in the repo or CI; publish unsigned with SmartScreen guidance, never fake signing. Updater signing secret remains an owner-only post-release item.
 - [x] Post-release monitoring plan: watch GitHub issues, SmartScreen reports, crash reports (`render-crash`), update-channel feedback, and rollback to 4.0 / raw IR backup if a blocker appears.
 

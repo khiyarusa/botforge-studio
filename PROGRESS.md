@@ -1473,7 +1473,13 @@
 - **شاهد CI (سبز):** کامیت‌های `90496dd` و رفع `3d60d76` روی main؛ CI run `51346729893` همه جاب‌ها موفق و Windows build `51346729899` موفق.
 
 
-## مرحله ۵۹ — انتشار BotForge Studio 5.0.0 (شاهد CI/انتشار در انتظار)
+## مرحله ۵۹ — انتشار BotForge Studio 5.0.0 (تکمیل شد)
 
 - **هم‌ترازی نسخه ۵٫۰٫۰:** package/studio/Tauri/Cargo/Cargo.lock/app-info(stage 59)/CLI/ops/ErrorBoundary/قرارداد ۴ کریت/۳۶ SBOM؛ `quality/release.test.ts` نسخه و اسناد ۵٫۰ را بررسی می‌کند.
 - **اسناد و ورک‌فلو:** `docs/release-notes-5.0.md` دوزبانه، `docs/migration-4-to-5.md` (با برگشت و پشتیبان IR خام)، `docs/launch-checklist-5.0.md` (شامل پایش پس از انتشار و محدودیت امضای مالک)، `docs/64-release-5.md`؛ `release.yml` برای نام دارایی‌های ۵٫۰ + smoke ماشین تمیز؛ `windows-build.yml` با smoke نصب/نصب مجدد-ارتقا/حذف؛ `site/index.html`، README/fa، docs/25، CHANGELOG/DECISIONS، مانیفست بصری ۶۴ اسکرین‌شات تازه.
+
+### شاهد نهایی انتشار ۵٫۰٫۰
+- **شاهد CI و تگ:** کامیت `4e1411e` روی main و تگ `v5.0.0`؛ CI run `51351073404` همه جاب‌ها موفق؛ Windows build `51351073369` موفق (نصب/نصب مجدد-ارتقا/حذف تمیز + release smoke). Release workflow run `51352467863` موفق.
+- **GitHub Release:** https://github.com/khiyarusa/botforge-studio/releases/tag/v5.0.0 — نام **BotForge Studio 5.0.0**؛ دارایی‌ها شامل `BotForge.Studio_5.0.0_x64-setup.exe` (۵٬۰۸۷٬۰۵۳ بایت؛ SHA-256 `3bc96d5240ac6002638bc51b4392b860763ad95a7cee58fcbaa87c00f9cf8d7c`)، `botforge-studio.exe` (۹٬۵۴۰٬۰۹۶ بایت؛ SHA-256 `e57fafcac583ab54876c8c11d7e29c418bb3993389dccd33275bdad0f2a66e03`)، `SHA256SUMS.txt`، `release-notes-5.0.md`، `migration-4-to-5.md`، `demo.gif` و ۱۰ اسکرین‌شات. دانلود مجدد و `sha256sum -c SHA256SUMS.txt` مطابقت کامل داشت.
+- **محدودیت‌های صادقانه:** نصب‌کننده و updater بدون امضا هستند (گواهی/سکرت فقط در اختیار مالک)؛ راهنمای SmartScreen و بررسی SHA-256 در یادداشت/سایت/چک‌لیست ثبت شد و هیچ امضای جعلی ادعا نشد.
+- **جمع‌بندی v5:** مراحل ۵۰ تا ۵۹ با کامیت‌های جداگانه پوش‌شده و CI سبز ثبت شدند؛ IR v5 و خروجی قطعی، خانه سه‌انتخابی/جادوگر هدف، آموزش زنده/زنجیره‌ها، بلوک‌ها و بازآرایی، دیباگر حرفه‌ای، خروجی/استقرار امن، کارایی ضعیف، دیزاین/RTL/a11y، امنیت/حریم خصوصی و انتشار ۵٫۰٫۰ همه با تست و شاهد مستند شدند.
