@@ -5371,3 +5371,53 @@ bdi {
     display: inline;
   }
 }
+
+.v4-quest-steps {
+  margin: 8px 0;
+}
+.v4-quest-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.v4-quest-step.is-active {
+  background: var(--accent-soft, rgba(120, 170, 255, 0.18));
+  outline: 2px solid var(--accent, #5b8def);
+}
+.v4-quest-spotlight {
+  width: 1.2em;
+  text-align: center;
+}
+.v4-quest-pointer {
+  display: inline-block;
+  animation: v4-pointer-bob 1s ease-in-out infinite alternate;
+}
+.v4-quest-hint {
+  opacity: 0.85;
+  margin: 4px 0;
+}
+.v4-lessons {
+  margin-top: 16px;
+  border-top: 1px solid var(--border, #ccc);
+  padding-top: 12px;
+}
+@keyframes v4-pointer-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+[data-reduced-motion="true"] .v4-quest-pointer,
+[data-reduced-motion="true"] .v4-quest-spotlight {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4-quest-pointer,
+  .v4-quest-spotlight {
+    animation: none;
+  }
+}

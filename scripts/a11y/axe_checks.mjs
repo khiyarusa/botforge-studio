@@ -148,6 +148,10 @@ try {
   await page.getByRole("button", { name: en.botProfiles.close }).last().click();
 
   await page.getByRole("button", { name: en.app.backHome }).click();
+  await page.getByRole("button", { name: new RegExp(en.cards.learnTitle) }).click();
+  await page.getByRole("heading", { name: en.learn.title }).waitFor();
+  blocking += await scan(page, "en-learn-quests", results);
+  await page.getByRole("button", { name: en.app.backHome }).click();
   await page.getByRole("button", { name: new RegExp(en.cards.templatesTitle) }).click();
   await page.getByRole("button", { name: en.templates.communityButton }).click();
   await page.getByRole("heading", { name: en.community.title }).waitFor();

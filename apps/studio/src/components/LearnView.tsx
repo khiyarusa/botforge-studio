@@ -17,6 +17,7 @@ import {
 import { QUEST_DEFINITIONS, localizedText } from "../learning/tutorial-model";
 import type { LearningProgress } from "../learning/progress";
 import { PageHeader } from "./PageHeader";
+import { V4QuestPanel } from "./V4QuestPanel";
 
 interface LearnViewProps {
   onBack: () => void;
@@ -72,6 +73,8 @@ export function LearnView({
         title={t.learn.title}
         subtitle={t.learn.subtitle}
       />
+
+      <V4QuestPanel />
 
       <section className="panel learning-summary" aria-labelledby="learning-path-title">
         <div className="learning-summary-head">
