@@ -219,7 +219,8 @@ export interface PreExportChecklist {
   items: ChecklistItem[];
 }
 
-const TOKEN_PATTERN = /\b\d{6,}:[A-Za-z0-9_-]{20,}\b/;
+const TOKEN_PATTERN =
+  /\b(?:\d{6,}:[A-Za-z0-9_-]{20,}|(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)\b/;
 
 export function preExportChecklist(ir: ProjectIr): PreExportChecklist {
   const report = validateIr(ir);

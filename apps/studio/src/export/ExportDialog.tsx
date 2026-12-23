@@ -201,6 +201,14 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
     setMessage(null);
     setSavedMessage(null);
     const ir = getIr();
+    const secretItem = preExportChecklist(ir).items.find((item) => item.id === "token");
+    if (secretItem && !secretItem.ok) {
+      setMessage(
+        `${secretItem.detail[locale === "fa" ? "fa" : "en"]} ${secretItem.fixLabel[locale === "fa" ? "fa" : "en"]}`,
+      );
+      setFiles(null);
+      return;
+    }
     const report = validateIr(ir);
     if (!report.valid) {
       setMessage(t.export.invalidIr);

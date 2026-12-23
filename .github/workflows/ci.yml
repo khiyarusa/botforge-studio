@@ -84,6 +84,8 @@ jobs:
           node scripts/cli/botforge.mjs test fixtures/project/welcome-tests.botforge > /dev/null
       - name: Release 2.0 onboarding, simulate and export smoke
         run: node scripts/release/release_smoke.mjs --out artifacts/release-smoke-report.json
+      - name: Clean-machine export instructions smoke (Python/TypeScript/Rust)
+        run: node scripts/release/clean_machine_smoke.mjs --out artifacts/clean-machine-report.json
       - name: Build frontend
         run: pnpm build
       - name: Frontend performance budgets

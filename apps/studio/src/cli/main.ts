@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 
 import { PROJECT_FILE_FORMAT, parseProjectFileDetailed } from "../project-file";
 import { migrateIrObject } from "../ir/migrate";
+import { buildBeginnerReadme, envExampleFile } from "../export/clarity";
 import type { ProjectIr } from "../ir/types";
 import { validateIr } from "../ir/validate";
 import { runSimulation, type ChatMessage } from "../simulator/engine";
@@ -303,6 +304,20 @@ export async function runCli(
           count?: number;
           folder?: string;
         };
+        let extraCount = 0;
+        if (written.ok === true) {
+          const folder = resolve(out);
+          const readmePath = join(folder, "README-BEGINNER.md");
+          if (!existsSync(readmePath)) {
+            writeFileSync(readmePath, buildBeginnerReadme(loaded.ir.name, language));
+            extraCount += 1;
+          }
+          const envPath = join(folder, ".env.example");
+          if (!existsSync(envPath)) {
+            writeFileSync(envPath, envExampleFile().content);
+            extraCount += 1;
+          }
+        }
         return {
           exitCode: written.ok ? 0 : 1,
           stdout: `${JSON.stringify(
@@ -312,7 +327,7 @@ export async function runCli(
               source: file,
               language,
               output: out,
-              count: written.count ?? 0,
+              count: (written.count ?? 0) + extraCount,
               folder: written.folder ?? out,
             },
             null,

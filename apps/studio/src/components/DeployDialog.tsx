@@ -5,6 +5,7 @@ import { Icon } from "@botforge/ui";
 import { interpolate, useI18n } from "../i18n";
 import type { ProjectIr } from "../ir/types";
 import { validateIr } from "../ir/validate";
+import { preExportChecklist } from "../export/clarity";
 import {
   defaultExportDestination,
   writeExportFiles,
@@ -42,7 +43,7 @@ interface DeployDialogProps {
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
 export function DeployDialog({ projectName, getIr, onClose, fetchImpl }: DeployDialogProps) {
-  const { t, number } = useI18n();
+  const { t, number, locale } = useI18n();
   const [language, setLanguage] = useState<ExportLanguage>("python");
   const [target, setTarget] = useState<DeployTarget>("local");
   const [provider, setProvider] = useState<PaasProvider>("render");
@@ -210,6 +211,14 @@ export function DeployDialog({ projectName, getIr, onClose, fetchImpl }: DeployD
       return;
     }
     const ir = getIr();
+    const secretItem = preExportChecklist(ir).items.find((item) => item.id === "token");
+    if (secretItem && !secretItem.ok) {
+      setMessage(
+        `${secretItem.detail[locale === "fa" ? "fa" : "en"]} ${secretItem.fixLabel[locale === "fa" ? "fa" : "en"]}`,
+      );
+      setFiles(null);
+      return;
+    }
     const report = validateIr(ir);
     if (!report.valid) {
       setMessage(t.deploy.errors.invalidIr);
