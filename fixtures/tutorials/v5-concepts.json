@@ -1,0 +1,107 @@
+{
+  "format": "botforge.concepts.v1",
+  "concepts": [
+    {
+      "id": "event",
+      "blockType": "event_command",
+      "title": { "en": "When something happens", "fa": "وقتی چیزی اتفاق می‌افتد" },
+      "explanation": {
+        "en": "An event block starts a job when a command or message arrives.",
+        "fa": "بلوک رویداد وقتی دستور یا پیام می‌رسد یک کار را شروع می‌کند."
+      },
+      "frames": [
+        { "en": "A user sends /start.", "fa": "کاربر /start می‌فرستد." },
+        { "en": "The event block wakes up.", "fa": "بلوک رویداد بیدار می‌شود." },
+        { "en": "The next block runs.", "fa": "بلوک بعدی اجرا می‌شود." }
+      ],
+      "tryIt": {
+        "en": "Add a When /start block and connect one reply.",
+        "fa": "بلوک وقتی /start را اضافه کن و یک پاسخ وصل کن."
+      }
+    },
+    {
+      "id": "message",
+      "blockType": "send_message",
+      "title": { "en": "Send a message", "fa": "پیام بفرست" },
+      "explanation": {
+        "en": "This block sends a friendly reply to the person.",
+        "fa": "این بلوک یک پاسخ مهربان برای شخص می‌فرستد."
+      },
+      "frames": [
+        { "en": "Pick your text.", "fa": "متنت را انتخاب کن." },
+        { "en": "Connect it to the event.", "fa": "به رویداد وصلش کن." },
+        { "en": "The chat shows your reply.", "fa": "چت جوابت را نشان می‌دهد." }
+      ],
+      "tryIt": { "en": "Send a message that says hello.", "fa": "یک پیام بفرست که سلام کند." }
+    },
+    {
+      "id": "button",
+      "blockType": "send_buttons",
+      "title": { "en": "Add buttons", "fa": "دکمه اضافه کن" },
+      "explanation": {
+        "en": "Buttons let people pick an answer with one tap.",
+        "fa": "دکمه‌ها می‌گذارند مردم با یک لمس جواب را انتخاب کنند."
+      },
+      "frames": [
+        { "en": "Two labels appear.", "fa": "دو برچسب ظاهر می‌شوند." },
+        { "en": "The user taps one.", "fa": "کاربر یکی را می‌زند." },
+        { "en": "Your button event runs.", "fa": "رویداد دکمه‌ات اجرا می‌شود." }
+      ],
+      "tryIt": {
+        "en": "Add a button and test it in the simulator.",
+        "fa": "یک دکمه اضافه کن و در شبیه‌ساز تست کن."
+      }
+    },
+    {
+      "id": "variable",
+      "blockType": "number_set",
+      "title": { "en": "Remember a number", "fa": "یک عدد را یادت بماند" },
+      "explanation": {
+        "en": "A variable is a small named box that keeps a value.",
+        "fa": "متغیر یک جعبه کوچک با اسم است که یک مقدار را نگه می‌دارد."
+      },
+      "frames": [
+        { "en": "Give the box a name.", "fa": "به جعبه یک اسم بده." },
+        { "en": "Put a number inside.", "fa": "یک عدد داخلش بگذار." },
+        { "en": "Read it later by name.", "fa": "بعداً با اسمش بخوانش." }
+      ],
+      "tryIt": {
+        "en": "Save a score and show it after /start.",
+        "fa": "یک امتیاز ذخیره کن و بعد از /start نشانش بده."
+      }
+    },
+    {
+      "id": "condition",
+      "blockType": "logic_if",
+      "title": { "en": "Choose a path", "fa": "یک مسیر انتخاب کن" },
+      "explanation": {
+        "en": "An if block runs inside blocks only when a test is true.",
+        "fa": "بلوک اگر فقط وقتی آزمایش درست باشد بلوک‌های داخلش را اجرا می‌کند."
+      },
+      "frames": [
+        { "en": "Ask a yes or no question.", "fa": "یک سؤال بله یا خیر بپرس." },
+        { "en": "If true, run the inside.", "fa": "اگر درست بود، داخلش را اجرا کن." },
+        { "en": "If false, skip it.", "fa": "اگر غلط بود، رد شو." }
+      ],
+      "tryIt": { "en": "Check if a number is above ten.", "fa": "بررسی کن عددی از ده بیشتر است." }
+    },
+    {
+      "id": "database",
+      "blockType": "db_set",
+      "title": { "en": "Save data", "fa": "اطلاعات را ذخیره کن" },
+      "explanation": {
+        "en": "Database blocks keep data after the bot restarts.",
+        "fa": "بلوک‌های دیتابیس اطلاعات را بعد از روشن شدن دوباره نگه می‌دارند."
+      },
+      "frames": [
+        { "en": "Choose a key name.", "fa": "یک اسم کلید انتخاب کن." },
+        { "en": "Save the value.", "fa": "مقدار را ذخیره کن." },
+        { "en": "Find it later.", "fa": "بعداً پیدایش کن." }
+      ],
+      "tryIt": {
+        "en": "Save a note and read it back.",
+        "fa": "یک یادداشت ذخیره کن و دوباره بخوانش."
+      }
+    }
+  ]
+}

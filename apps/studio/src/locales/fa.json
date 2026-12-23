@@ -1095,6 +1095,24 @@
         "key": "name",
         "fallback": "friend"
       }
+    },
+    "schedule_reminder": {
+      "name": "یادآوری بفرست",
+      "description": "یک یادآوری برای بعد ذخیره می‌کند. دقیقه، ساعت یا روز را انتخاب کن.",
+      "sentence": "یادآوری %1 %2",
+      "defaults": {
+        "when": "hour"
+      },
+      "options": {
+        "reminderMinute": "در یک دقیقه",
+        "reminderHour": "در یک ساعت",
+        "reminderDay": "در یک روز"
+      }
+    },
+    "webapp_data_save": {
+      "name": "ذخیره داده وب‌اپ",
+      "description": "یک کلید و متن از مینی‌اپ را در دیتابیس ربات ذخیره می‌کند.",
+      "sentence": "ذخیره داده وب %1 = %2"
     }
   },
   "editor": {
@@ -2412,7 +2430,8 @@
     "startPack": "بازکردن قالب بسته",
     "startPackLabel": "بازکردن بسته آموزشی: {{name}}",
     "packSteps": "{{count}} قدم",
-    "installedPlugin": "افزونه: {{name}}"
+    "installedPlugin": "افزونه: {{name}}",
+    "showMe": "نشانم بده"
   },
   "hints": {
     "fixIt": "اصلاح خودکار",

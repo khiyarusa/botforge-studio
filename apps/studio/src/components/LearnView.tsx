@@ -18,6 +18,7 @@ import { QUEST_DEFINITIONS, localizedText } from "../learning/tutorial-model";
 import type { LearningProgress } from "../learning/progress";
 import { PageHeader } from "./PageHeader";
 import { V4QuestPanel } from "./V4QuestPanel";
+import { LivingQuestPanel } from "./LivingQuestPanel";
 
 interface LearnViewProps {
   onBack: () => void;
@@ -29,6 +30,7 @@ interface LearnViewProps {
   onStartQuest: (questId: string) => void;
   onContinueQuest: () => void;
   onStartPluginPack: (pack: PluginTutorialPack, projectName: string) => void;
+  onStartQuestChain?: (chainId: string) => void;
 }
 
 export function LearnView({
@@ -41,6 +43,7 @@ export function LearnView({
   onStartQuest,
   onContinueQuest,
   onStartPluginPack,
+  onStartQuestChain,
 }: LearnViewProps) {
   const { t, locale, number } = useI18n();
   const activeLesson = getLesson(progress.activeLessonId);
@@ -75,6 +78,8 @@ export function LearnView({
       />
 
       <V4QuestPanel />
+
+      <LivingQuestPanel onStartChain={onStartQuestChain} />
 
       <section className="panel learning-summary" aria-labelledby="learning-path-title">
         <div className="learning-summary-head">

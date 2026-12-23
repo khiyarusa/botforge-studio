@@ -5656,3 +5656,91 @@ bdi {
 .command-palette-hint {
   margin: 0;
 }
+
+/* Stage 52: living quest chains and concept demos */
+.chain-grid,
+.concept-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.chain-card,
+.concept-card {
+  border: 1px solid var(--border, #ddd);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chain-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.chain-steps,
+.concept-frames {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+}
+.chain-steps {
+  list-style: none;
+  padding: 0;
+}
+.chain-steps li.done {
+  opacity: 0.75;
+}
+.chain-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chain-reward {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+}
+.concept-demo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 18px;
+}
+.concept-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent, #5b8def);
+  animation: v5-concept-bounce 1.2s ease-in-out infinite alternate;
+}
+.concept-dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+.concept-dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes v5-concept-bounce {
+  from {
+    transform: translateY(3px);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+[data-reduced-motion="true"] .concept-dot,
+:root[data-reduced-motion="true"] .concept-dot {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .concept-dot {
+    animation: none;
+  }
+}

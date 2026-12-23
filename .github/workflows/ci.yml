@@ -48,6 +48,8 @@ jobs:
         run: node scripts/i18n/check_locales.mjs > locale-audit-report.json
       - name: Packed locale freshness check
         run: node scripts/i18n/pack_locales.mjs --check
+      - name: Tutorial steps and concept parity gate
+        run: node scripts/audit/check_tutorial_steps.mjs
       - name: Plain-language audit (EN/FA)
         run: node scripts/audit/plain_language.mjs | tee docs/bench/plain-language-report.json
       - name: V5 findings register and IR v5 gate

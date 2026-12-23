@@ -283,6 +283,21 @@ export function QuestCoach({
               {t.tutorials.backStep}
             </button>
           ) : null}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              if (step.focusBlock) {
+                onExplainBlock(step.focusBlock);
+              } else {
+                setAdaptMessage(
+                  localizedText(step.adaptHint ?? step.waitHint ?? step.body, locale),
+                );
+              }
+            }}
+          >
+            {t.tutorials.showMe ?? "Show me"}
+          </button>
           {isWait ? (
             <button type="button" className="primary-button" onClick={() => onAssist(step)}>
               <Icon name="sparkles" size={18} />

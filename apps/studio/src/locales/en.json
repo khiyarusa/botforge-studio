@@ -1095,6 +1095,24 @@
         "key": "name",
         "fallback": "friend"
       }
+    },
+    "schedule_reminder": {
+      "name": "Send reminder",
+      "description": "Saves a reminder for later. Pick a minute, hour or day.",
+      "sentence": "remind %1 %2",
+      "defaults": {
+        "when": "hour"
+      },
+      "options": {
+        "reminderMinute": "in a minute",
+        "reminderHour": "in an hour",
+        "reminderDay": "in a day"
+      }
+    },
+    "webapp_data_save": {
+      "name": "Save web app data",
+      "description": "Saves a key and text from a mini app in the bot database.",
+      "sentence": "save web data %1 = %2"
     }
   },
   "editor": {
@@ -2412,7 +2430,8 @@
     "startPack": "Open pack template",
     "startPackLabel": "Open tutorial pack: {{name}}",
     "packSteps": "{{count}} steps",
-    "installedPlugin": "Plugin: {{name}}"
+    "installedPlugin": "Plugin: {{name}}",
+    "showMe": "Show me"
   },
   "hints": {
     "fixIt": "Auto-fix",

@@ -93,6 +93,7 @@ import {
   type OnboardingProgress,
 } from "./onboarding/onboarding";
 import type { TemplatePackage } from "./community/model";
+import { getQuestChain, loadChainProgress, startChain } from "./v5/living-tutorials";
 import {
   addWorkspaceTab,
   loadWorkspaceTabs,
@@ -136,6 +137,7 @@ interface StudioFrameProps {
   onStartQuest: (questId: string) => void;
   onContinueQuest: () => void;
   onStartPluginPack: (pack: PluginTutorialPack, projectName: string) => void;
+  onStartQuestChain: (chainId: string) => void;
   onSwitchTab: (projectId: string) => void;
   onCloseTab: (projectId: string) => void;
   onTourStep: (stepIndex: number) => void;
@@ -187,6 +189,7 @@ function StudioFrame({
   onStartQuest,
   onContinueQuest,
   onStartPluginPack,
+  onStartQuestChain,
   onSwitchTab,
   onCloseTab,
   onTourStep,
@@ -332,6 +335,7 @@ function StudioFrame({
               onStartQuest={onStartQuest}
               onContinueQuest={onContinueQuest}
               onStartPluginPack={onStartPluginPack}
+              onStartQuestChain={onStartQuestChain}
             />
           ) : null}
 
@@ -645,6 +649,22 @@ export function App() {
     setView({ name: "learn" });
   }
 
+  function handleStartQuestChain(chainId: string) {
+    const chain = getQuestChain(chainId);
+    if (!chain) return;
+    const saved = loadChainProgress()[chainId];
+    if (saved && projects.some((project) => project.id === saved.projectId)) {
+      handleOpenProject(saved.projectId);
+      return;
+    }
+    const name = chain.title[settings.locale === "fa" ? "fa" : "en"];
+    const source: StarterSource = { kind: "template", id: chain.templateId, name };
+    const project = buildProject(name, source);
+    startChain(chainId, project.id);
+    rememberTab(project.id);
+    setView({ name: "workspace", projectId: project.id, session: 0 });
+  }
+
   function handleStartPluginPack(pack: PluginTutorialPack, projectName: string) {
     pauseActiveLesson();
     const source: StarterSource | undefined =
@@ -877,6 +897,7 @@ export function App() {
         onStartQuest={handleStartQuest}
         onContinueQuest={handleContinueQuest}
         onStartPluginPack={handleStartPluginPack}
+        onStartQuestChain={handleStartQuestChain}
         onSwitchTab={handleSwitchTab}
         onCloseTab={handleCloseTab}
         onTourStep={handleTourStep}

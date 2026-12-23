@@ -1,0 +1,100 @@
+{
+  "format": "botforge.quest-chains.v1",
+  "chains": [
+    {
+      "id": "shop-chain",
+      "templateId": "shop-store",
+      "title": { "en": "Shop bot chain", "fa": "زنجیره ربات فروشگاه" },
+      "reward": {
+        "en": "A working shop bot with products and coins.",
+        "fa": "یک ربات فروشگاه آماده با کالا و سکه."
+      },
+      "steps": [
+        {
+          "id": "start",
+          "title": { "en": "Open your shop bot", "fa": "ربات فروشگاهت را باز کن" },
+          "check": { "en": "The starter is ready to run.", "fa": "شروع آماده اجراست." }
+        },
+        {
+          "id": "products",
+          "title": { "en": "Check the products", "fa": "کالاها را بررسی کن" },
+          "check": { "en": "You saw the product list.", "fa": "فهرست کالاها را دیدی." }
+        },
+        {
+          "id": "test",
+          "title": { "en": "Try /start", "fa": "/start را امتحان کن" },
+          "check": { "en": "The shop answered you.", "fa": "فروشگاه جواب داد." }
+        }
+      ]
+    },
+    {
+      "id": "group-chain",
+      "templateId": "group",
+      "title": { "en": "Group helper chain", "fa": "زنجیره مدیر گروه" },
+      "reward": { "en": "A working group welcome bot.", "fa": "یک ربات خوش‌آمد گروه آماده." },
+      "steps": [
+        {
+          "id": "start",
+          "title": { "en": "Open your group bot", "fa": "ربات گروهت را باز کن" },
+          "check": { "en": "The starter is ready.", "fa": "شروع آماده است." }
+        },
+        {
+          "id": "rules",
+          "title": { "en": "Read the welcome rule", "fa": "قانون خوش‌آمد را بخوان" },
+          "check": { "en": "You checked the rule.", "fa": "قانون را بررسی کردی." }
+        },
+        {
+          "id": "test",
+          "title": { "en": "Try a new member", "fa": "عضو تازه را امتحان کن" },
+          "check": { "en": "The bot welcomed them.", "fa": "ربات خوش‌آمد گفت." }
+        }
+      ]
+    },
+    {
+      "id": "quiz-chain",
+      "templateId": "quiz-game",
+      "title": { "en": "Quiz bot chain", "fa": "زنجیره ربات کوییز" },
+      "reward": { "en": "A working quiz bot with scores.", "fa": "یک ربات کوییز آماده با امتیاز." },
+      "steps": [
+        {
+          "id": "start",
+          "title": { "en": "Open your quiz bot", "fa": "ربات کوییزت را باز کن" },
+          "check": { "en": "The quiz starter is ready.", "fa": "شروع کوییز آماده است." }
+        },
+        {
+          "id": "question",
+          "title": { "en": "Check a question", "fa": "یک سؤال را ببین" },
+          "check": { "en": "You saw the question.", "fa": "سؤال را دیدی." }
+        },
+        {
+          "id": "test",
+          "title": { "en": "Answer a question", "fa": "به یک سؤال جواب بده" },
+          "check": { "en": "The bot gave points.", "fa": "ربات امتیاز داد." }
+        }
+      ]
+    },
+    {
+      "id": "booking-chain",
+      "templateId": "appointment",
+      "title": { "en": "Booking bot chain", "fa": "زنجیره ربات نوبت‌دهی" },
+      "reward": { "en": "A working booking bot.", "fa": "یک ربات نوبت‌دهی آماده." },
+      "steps": [
+        {
+          "id": "start",
+          "title": { "en": "Open your booking bot", "fa": "ربات نوبت‌دهی‌ات را باز کن" },
+          "check": { "en": "The booking starter is ready.", "fa": "شروع نوبت‌دهی آماده است." }
+        },
+        {
+          "id": "times",
+          "title": { "en": "Check free times", "fa": "زمان‌های خالی را ببین" },
+          "check": { "en": "You checked free times.", "fa": "زمان‌های خالی را دیدی." }
+        },
+        {
+          "id": "test",
+          "title": { "en": "Book a time", "fa": "یک زمان رزرو کن" },
+          "check": { "en": "The booking was saved.", "fa": "نوبت ذخیره شد." }
+        }
+      ]
+    }
+  ]
+}
