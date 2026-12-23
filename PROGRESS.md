@@ -1430,8 +1430,21 @@
 - **شاهد CI (سبز):** کامیت `9236ef6` روی main؛ CI run `51322537829` همه جاب‌ها موفق و Windows build `51322537940` موفق.
 
 
-## مرحله ۵۳ — گسترش قدرت بلوک‌ها و ابزار بازآرایی (شاهد CI در انتظار)
+## مرحله ۵۳ — گسترش قدرت بلوک‌ها و ابزار بازآرایی (تکمیل شد)
 
 - **بلوک‌های تازه:** `schedule_reminder` و `webapp_data_save` با کاتالوگ TS/مدل Rust/سه مولد/شبیه‌ساز/زبان EN-FA/آموزش؛ فیکسچر `v5-block-power.json` و تست Rust `crates/core/tests/v5_blocks.rs` + تست TS.
 - **سوکت/بازآرایی/دیتابیس/جست‌وجو:** `v5/socket-converters.ts` + اقدام یک‌کلیکی در ویرایشگر؛ `v5/refactor.ts` (تغییر نام/کاربرد/کپی/تابع قابل‌استفاده با رفتار یکسان شبیه‌ساز)؛ `v5/database-pro.ts` (گراف رابطه، پرس‌وجوی پارامتری امن، هشدار از دست رفتن داده، اعتبارسنجی seed) و اتصال هشدار/پیش‌نمایش در DatabaseDesigner؛ `v5/block-intent.ts` (قصد فارسی/انگلیسی، اخیر/موردعلاقه، درج کیبوردی) و اتصال به جست‌وجوی ویرایشگر.
 - **بودجه/تست/مستندات:** `quality/v5-block-power.test.ts` (۵ تست)؛ بودجه JS 511,896 gzip زیر 512,000؛ `docs/58-block-power.md`؛ CHANGELOG/DECISIONS.
+- **شاهد CI (سبز):** کامیت `00e121c` (رفع‌های `485dde1` و `00e121c`) روی main با CI run `51332571797` سبز و Windows build `51332571830` موفق.
+
+
+## مرحله ۵۴ — شبیه‌ساز و دیباگر حرفه‌ای (شاهد CI در انتظار)
+
+- **دیباگر/شخصیت‌ها/بازپخش/بار/رد خطا:** `v5/debugger.ts` (سفر زمان، diff متغیر/جدول، breakpoint، بدون تغییر پروژه/state)، `v5/mock-users.ts` (نقش‌ها و چند کاربر با `fakeUserId` در موتور)، `v5/replay.ts` (ضبط/بازپخش قطعی، سناریو از جلسه/گزارش باگ، کد تست)، `v5/load-sim.ts` (انبوه ۶۰+ و تلاش دوباره ۴۲۹/۵xx/تایم‌اوت)، `v5/error-traces.ts` (بلوک دقیق + توضیح/رفع EN/FA).
+- **تست/مستندات:** `quality/v5-debugger.test.ts` (۵ تست)؛ `docs/59-simulator-debugger.md`؛ CHANGELOG/DECISIONS؛ بودجه JS 511,899 gzip زیر 512,000.
+
+
+## مرحله ۵۵ — خروجی، استقرار و بهره‌برداری یک‌کلیکی (شاهد CI در انتظار)
+
+- **اسکنر/گاوصندوق/استقرار/راهنما:** `v5/secret-scanner.ts` + گیت توکن در ExportDialog/DeployDialog و الگوهای گسترده‌شده `clarity.ts`؛ `v5/token-vault.ts` روی کی‌چین Tauri بدون localStorage؛ `v5/deploy-safety.ts` (پشتیبان قبل استقرار، dry-run مهاجرت، برگشت)؛ `v5/operate.ts` (راهنمای کپی‌پیست سه هدف/سه زبان + گزارش زنده‌بودن)؛ `scripts/release/clean_machine_smoke.mjs` و گام CI.
+- **تست/مستندات:** `quality/v5-export-deploy.test.ts` (۵ تست)؛ `docs/60-export-deploy-operate.md`؛ CHANGELOG/DECISIONS؛ بودجه JS 511,735 gzip زیر 512,000.

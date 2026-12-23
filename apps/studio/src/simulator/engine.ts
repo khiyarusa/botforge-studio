@@ -132,6 +132,7 @@ export interface SimulationOptions {
   groupMode?: boolean;
   admin?: boolean;
   fakeUserName?: string;
+  fakeUserId?: number;
   previousState?: SimulatorState;
   virtualTime?: number;
 }
@@ -1717,9 +1718,11 @@ export function runSimulation(
   state.updatesCount += 1;
   const byId = new Map(ir.blocks.map((block) => [block.id, block]));
   const user: FakeUser = {
-    id: 1001,
+    id: options.fakeUserId ?? 1001,
     name: options.fakeUserName ?? "Mina",
-    username: "mina_test",
+    username: options.fakeUserName
+      ? options.fakeUserName.toLocaleLowerCase().replace(/\s+/g, "_")
+      : "mina_test",
     isAdmin: Boolean(options.groupMode && options.admin),
   };
 
