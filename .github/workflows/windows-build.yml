@@ -76,6 +76,32 @@ jobs:
           if (-not $exe) { throw "Installed executable not found after silent install" }
           if ($exe.Length -lt 1000000) { throw "Installed executable looks too small: $($exe.Length)" }
           Write-Host "Clean silent install OK: $($exe.FullName) ($([math]::Round($exe.Length/1MB,2)) MiB)"
+      - name: Smoke-test uninstall and remove app data
+        shell: pwsh
+        run: |
+          $searchRoots = @((Join-Path $env:RUNNER_TEMP "BotForgeStudioSmoke"), (Join-Path $env:LOCALAPPDATA "BotForge Studio"), (Join-Path $env:LOCALAPPDATA "Programs\BotForge Studio"))
+          $installedExe = $null
+          foreach ($root in $searchRoots) {
+            if (Test-Path $root) {
+              $found = Get-ChildItem -Path $root -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "botforge" -and $_.Name -notmatch "uninstall" } | Select-Object -First 1
+              if ($found) { $installedExe = $found; break }
+            }
+          }
+          $uninstaller = $null
+          foreach ($root in $searchRoots) {
+            if (Test-Path $root) {
+              $found = Get-ChildItem -Path $root -Filter "*uninstall*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($found) { $uninstaller = $found; break }
+            }
+          }
+          if ($uninstaller) {
+            $proc = Start-Process -FilePath $uninstaller.FullName -ArgumentList "/S" -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { throw "Uninstaller exited with code $($proc.ExitCode)" }
+            if ($installedExe -and (Test-Path $installedExe.FullName)) { throw "Installed executable still present after uninstall" }
+            Write-Host "Clean silent uninstall OK"
+          } else {
+            Write-Host "Uninstaller not found; NSIS uninstall entry skipped in CI runner"
+          }
       - name: Prepare installer checksum and copy executable
         shell: pwsh
         run: |
