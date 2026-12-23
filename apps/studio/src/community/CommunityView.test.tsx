@@ -27,7 +27,7 @@ describe("community gallery UI (stage 15)", () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);
     await openCommunity(user);
-    expect(screen.getByRole("heading", { name: en.community.title })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: en.community.title })).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: en.community.curatedWelcomeName }),
     ).toBeInTheDocument();

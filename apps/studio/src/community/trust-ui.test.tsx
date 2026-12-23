@@ -44,7 +44,9 @@ describe("stage 28 community trust UI", () => {
     const user = userEvent.setup();
     render(<App />);
     await openCommunity(user);
-    expect(screen.getByRole("heading", { name: en.community.featuredTitle })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: en.community.featuredTitle }),
+    ).toBeInTheDocument();
 
     const useButton = screen.getByRole("button", {
       name: en.community.useTemplateLabel.replace("{{name}}", en.community.curatedWelcomeName),

@@ -221,7 +221,10 @@ export function ExportDialog({ projectName, getIr, onClose }: ExportDialogProps)
         ? extras
         : [...extras, envExampleFile()];
       setFiles(withEnv);
-      setSelectedPath(withEnv[0]?.path ?? "");
+      const mainFile = withEnv.find((file) =>
+        /(?:^|\/)(?:bot\.py|bot\.ts|index\.ts|main\.rs)$/.test(file.path),
+      );
+      setSelectedPath(mainFile?.path ?? withEnv[0]?.path ?? "");
     } finally {
       setBusy(false);
     }
