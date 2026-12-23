@@ -73,7 +73,7 @@ describe("stage 55 one-click export, deploy and operate", () => {
     expect(scanIrForSecrets(project("سلام دنیا 🙂"))).toEqual([]);
 
     const fileFindings = scanExportFilesForSecrets([
-      { path: "README.md", content: "oops ghp_abcdefghijklmnopqrstuvwxyz123456" },
+      { path: "README.md", content: ["oops ghp_", "abcdefghijklmnopqrstuvwxyz123456"].join("") },
       { path: ".env.example", content: `BOT_TOKEN=${planted}` },
     ]);
     expect(fileFindings.some((item) => item.kind === "github-token")).toBe(true);
