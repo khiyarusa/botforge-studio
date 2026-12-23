@@ -5469,3 +5469,38 @@ bdi {
   display: flex;
   align-items: center;
 }
+
+/* Stage 46: tidy clay design system polish */
+.header-button {
+  min-height: 44px;
+}
+.icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.botforge-snap-settling > .blocklyPath,
+.botforge-snap-settling .blocklyPath {
+  animation: magnetic-settle 360ms var(--ease-bounce) both;
+}
+@keyframes magnetic-settle {
+  0% {
+    transform: scale(0.985, 0.97);
+    opacity: 0.9;
+  }
+  55% {
+    transform: scale(1.02, 1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+}
+:root[data-reduced-motion="true"] .botforge-snap-settling .blocklyPath {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .botforge-snap-settling .blocklyPath {
+    animation: none !important;
+  }
+}

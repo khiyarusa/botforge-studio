@@ -46,11 +46,12 @@ export function Header({
 
         <button
           type="button"
-          className="header-button icon-only"
+          className="header-button"
           onClick={onToggleTheme}
           aria-label={theme === "light" ? t.app.themeToDark : t.app.themeToLight}
         >
           <Icon name={theme === "light" ? "moon" : "sun"} size={20} />
+          <span>{theme === "light" ? t.app.themeLabelDark : t.app.themeLabelLight}</span>
         </button>
 
         <button

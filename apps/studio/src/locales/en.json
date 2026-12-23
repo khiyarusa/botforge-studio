@@ -11,7 +11,9 @@
     "themeToLight": "Switch to light mode",
     "themeToDark": "Switch to dark mode",
     "backHome": "Back to home",
-    "skipToMain": "Skip to main content"
+    "skipToMain": "Skip to main content",
+    "themeLabelLight": "Light",
+    "themeLabelDark": "Dark"
   },
   "cards": {
     "newTitle": "Make a bot",

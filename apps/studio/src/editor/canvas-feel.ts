@@ -16,6 +16,7 @@ export interface MagneticAdjustment {
 
 export const MAGNET_THRESHOLD = 40;
 export const CONNECT_ANIMATION_CLASS = "botforge-just-connected";
+export const SNAP_SETTLE_CLASS = "botforge-snap-settling";
 export const CONNECT_ANIMATION_MS = 420;
 export const CULLING_THRESHOLD = 80;
 export const CULLING_PADDING = 520;
@@ -75,6 +76,10 @@ export function visibleTopLevelIds(
  * deliberately pure so snapping rules (x/y independently, distance threshold)
  * stay fast and testable while Blockly keeps ownership of real connections.
  */
+export function magneticFeedback(adjustment: MagneticAdjustment): "snap" | "none" {
+  return adjustment.snappedX || adjustment.snappedY ? "snap" : "none";
+}
+
 export function magneticAdjustment(
   position: CanvasPoint,
   neighbours: readonly CanvasPoint[],
@@ -132,6 +137,16 @@ export function applyMagneticAlignment(
   const adjustment = magneticAdjustment(position, neighbours, threshold);
   if (adjustment.dx !== 0 || adjustment.dy !== 0) {
     block.moveBy(adjustment.dx, adjustment.dy);
+  }
+  if (magneticFeedback(adjustment) === "snap" && block instanceof Blockly.BlockSvg) {
+    const svg = block.getSvgRoot();
+    if (svg) {
+      svg.classList.remove(SNAP_SETTLE_CLASS);
+      svg.classList.add(SNAP_SETTLE_CLASS);
+      if (typeof window !== "undefined" && typeof window.setTimeout === "function") {
+        window.setTimeout(() => svg.classList.remove(SNAP_SETTLE_CLASS), 360);
+      }
+    }
   }
   return adjustment;
 }

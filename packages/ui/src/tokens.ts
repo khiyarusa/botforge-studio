@@ -320,3 +320,29 @@ export function contrastRatio(first: string, second: string): number {
 export function isReadable(pair: ThemeColorPair, minimum = 4.5): boolean {
   return contrastRatio(pair.ink, pair.background) >= minimum;
 }
+
+/** Single source of truth for the tidy Stage 46 spacing, radius and shadow scales. */
+export const spacingScale = {
+  xs: "0.25rem",
+  sm: "0.5rem",
+  md: "0.75rem",
+  lg: "1rem",
+  xl: "1.5rem",
+  xxl: "2rem",
+  xxxl: "3rem",
+} as const;
+
+export const radiusScale = {
+  sm: "1rem",
+  md: "1.25rem",
+  lg: "1.5rem",
+  xl: "1.75rem",
+  pill: "999px",
+} as const;
+
+export const shadowScale = {
+  sm: "var(--shadow-sm)",
+  md: "var(--shadow-md)",
+  lg: "var(--shadow-lg)",
+  clay: "var(--shadow-clay)",
+} as const;

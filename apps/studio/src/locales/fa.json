@@ -11,7 +11,9 @@
     "themeToLight": "تغییر به حالت روشن",
     "themeToDark": "تغییر به حالت تیره",
     "backHome": "بازگشت به خانه",
-    "skipToMain": "رفتن به محتوای اصلی"
+    "skipToMain": "رفتن به محتوای اصلی",
+    "themeLabelLight": "روشن",
+    "themeLabelDark": "تیره"
   },
   "cards": {
     "newTitle": "ساخت ربات",
