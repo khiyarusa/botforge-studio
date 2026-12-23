@@ -73,7 +73,8 @@ describe("stage 43 export clarity", () => {
 
   it("shows wizard, checklist, explained files and one-click run in EN and FA", async () => {
     const user = userEvent.setup();
-    const invoke = vi.fn(async (cmd: string) => {
+    const invoke = vi.fn(async (...args: unknown[]) => {
+      const cmd = String(args[0]);
       if (cmd === "plugin:path|resolve_directory") return "/tmp/downloads";
       if (cmd === "generate_python_export") {
         return JSON.stringify({
