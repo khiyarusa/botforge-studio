@@ -1504,8 +1504,8 @@
 - **Screenshots:** `docs/screenshots/v6-shell/` (en/fa × light/dark home + editor at 1280×800, report.json asserts top bar 44px, rail physical right, canvas >=85% at 1280 and 1024).
 - **Regressions handled:** unit tests for tabs, toolbar dialogs, search and export pass; old header buttons were rehoused into rail/floating tools/overflow without deleting features. Legacy selectors updated in screenshot/bench scripts to open the simulator panel via rail.
 - **Text guard:** visible violations 24 → 0; full class hardening + hard-fail stays scheduled for stage 64.
-- **Budget note:** JS gzip total 511,839 B / entry 166,491 B (v6 gate explicitly set to 512,000 / 172,032 in DECISIONS; +0.17%, far below the 10% ceiling; stage 67 tightens).
-- **شاهد CI:** در انتظار اجرای CI؛ SHA و URL در کامیت مستندات بعدی ثبت می‌شود.
+- **Budget note:** JS gzip total 511,839 B / entry 166,491 B (v6 gate explicitly set to 511,999 / 172,032 in DECISIONS; +0.17%, far below the 10% ceiling; stage 67 tightens).
+- **شاهد CI (سبز):** کامیت `d1e61f2` روی main (پس از `9f4fdad`، `15142c5`، `9476e43`، `3854023`، `a5b52e5`، `fa41085`، `58af2a2`، `03ce8be`، `9ca2aaf`، `c5457fe`)؛ CI run `51580924431` همه جاب‌ها موفق (شامل axe ۳۰ صفحه، screenshot tests ۶۵ تصویر، canvas gate، weak profile، walkthrough و quest) و Windows build `51580924649` موفق.
 
 ## v6 Stage 62 — Floating panels + contextual right sidebar (pending CI evidence)
 
