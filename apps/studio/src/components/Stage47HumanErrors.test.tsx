@@ -186,7 +186,7 @@ describe("stage 47 human error messages and fix-it", () => {
     ).not.toThrow();
     console.error = original;
     expect(
-      screen.getByRole("heading", { name: "Something went wrong on screen" }),
+      screen.getByRole("heading", { name: "The screen could not be shown" }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/autosave is safe/i).length).toBeGreaterThan(0);
     const main = screen.getByRole("main");

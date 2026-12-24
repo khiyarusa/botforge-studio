@@ -621,6 +621,12 @@ export function AdvancedPanel({
               </div>
             ) : null}
           </section>
+          <section className="settings-group about-section" aria-labelledby="settings-about">
+            <h3 id="settings-about">{t.about.title}</h3>
+            <p className="field-hint">{t.about.body}</p>
+            <p className="field-hint">{interpolate(t.about.version, { version: APP_VERSION })}</p>
+            <p className="about-creator">{t.about.creator}</p>
+          </section>
         </div>
 
         <div className="advanced-panel-footer">

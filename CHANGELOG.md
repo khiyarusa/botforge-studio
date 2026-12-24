@@ -1,5 +1,11 @@
 # تغییرات
 
+## Unreleased — v6 stage 65: human copy sweep and creator corner
+
+- Rewrote advertising-style EN/FA strings and README intros into plain descriptions of what the app does; removed the audit's “serious bot / cozy / no stress / cute” brochure voice.
+- Added the About section at the end of Advanced with version, privacy-safe description, and the single discreet `Amin · Telegram @mozrd` creator corner; added fa/en light/dark screenshots and assertions.
+- Rewrote the generic crash heading to say the screen could not be shown and what to do; added the 19-rule copy ban-list CI gate with planted-phrase self-test and randomized locale/placeholder parity property tests.
+
 ## Unreleased — v6 stage 64: vertical-letter bug class eradicated and screenshot regression
 
 - Shared `bf-text` / `bf-text-label` / `bf-text-code` utilities in `@botforge/ui`, prose `overflow-wrap: break-word`, flexible text buttons and `min-width: 0` floors; Blockly labels relayout after font load, locale/font change, resize and zoom.

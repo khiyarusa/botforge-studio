@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T19:35:57.148Z",
+  "generatedAt": "2026-12-24T20:17:08.014Z",
   "passed": true,
   "rows": [
     {
@@ -7,32 +7,32 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 112930,
-      "sha256": "1ea006aeb378a002a066cb7134bfd44c73bb3e3e761fbd5b3b43c1bf69cb381b"
+      "bytes": 112938,
+      "sha256": "2a8410c41c92544317d16fe29e0f297952b1820f02a9cc5cac453ee253702ada"
     },
     {
       "name": "en-light-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 96534,
-      "sha256": "d46133d43203cdcbc9b755e7a0e492b9dee4f1b32e7f27993627a9fc753295fd"
+      "bytes": 96528,
+      "sha256": "10e6e319b4eed77ddf96c2378913bcd03e7e7a644895a7d4355a34dbf2f0e964"
     },
     {
       "name": "en-light-inspector",
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 87022,
-      "sha256": "30c3be445d43a173bee46d14e98e047a7b1f42945dada9a0916e9210ac8b094e"
+      "bytes": 87017,
+      "sha256": "8c3dd3ce41ea4496843a3f86d40fa456c22a481541965007ac421bdbfbfbf1fe"
     },
     {
       "name": "en-light-simulator",
       "panel": "simulator",
       "visible": true,
       "width": 284,
-      "bytes": 124370,
-      "sha256": "316e2f5081bdf4d3b8c305b8bd3a9fb6112ceb0683e4b2ccf26d124279abd2ce"
+      "bytes": 124366,
+      "sha256": "4516e6326ed85c68fcfe70ed2e4d6a93e0b0665d5a814c1303afbd1c2b039a40"
     },
     {
       "locale": "en",
@@ -49,16 +49,16 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 118148,
-      "sha256": "3e93ac312de9db49b9fcbfa22753772df723d582cf9c8fab27851f40d023ba11"
+      "bytes": 118171,
+      "sha256": "10e4883f51f60a7b81829a258743064b5d2322353f27cec7b095bbda4fb6f86f"
     },
     {
       "name": "en-dark-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 101145,
-      "sha256": "0c7bbd460cb65d2f1f2a8c791262c5870e953426a1d08abe59691c40c756d8c4"
+      "bytes": 101128,
+      "sha256": "426bbbf29267987b03609cc965ee1c49e4d250cb8578868e02b6477f48e23d94"
     },
     {
       "name": "en-dark-inspector",
@@ -91,16 +91,16 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 88829,
-      "sha256": "74abfe82556b8c10394c43339b67c9c952c6c86682369ec9d9b4d87c998000d1"
+      "bytes": 88707,
+      "sha256": "153142c90a5bd204659c2ea02eb283a71ee827b157323afd25e76d93ef64de43"
     },
     {
       "name": "fa-light-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 106356,
-      "sha256": "bb4259d229b6779cfe11848f46c3897b9643f83147ca48911bfd992a3e18fb02"
+      "bytes": 106355,
+      "sha256": "204ae3120664009d4553e83f2898b69a06afd5d47ef2e622bab428909786b099"
     },
     {
       "name": "fa-light-inspector",

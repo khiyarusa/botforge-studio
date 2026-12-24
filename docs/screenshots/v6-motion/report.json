@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T19:36:43.762Z",
+  "generatedAt": "2026-12-24T20:17:52.259Z",
   "passed": true,
   "checks": [
     {
@@ -166,8 +166,8 @@
   "rows": [
     {
       "name": "en-light-home",
-      "bytes": 198216,
-      "sha256": "bb368cde0cc656a45a8506aa2e30b61fb78b589f1a8b7d84458265641a4ea05c"
+      "bytes": 207049,
+      "sha256": "3010526540347bde785a1d6a533cdf7a33d8ef879cf5299e755a6145ba6d1a25"
     },
     {
       "name": "en-light-help",
@@ -176,68 +176,68 @@
     },
     {
       "name": "en-light-simulator",
-      "bytes": 126883,
-      "sha256": "867024df90b27996d26f696483873843a7dcd89363126f425dac8eda724a3949"
+      "bytes": 126850,
+      "sha256": "3da94694ecf05838d34ba7b14d212c15dd3437b1909cdb987a127e6d288d6c0c"
     },
     {
       "name": "en-dark-home",
-      "bytes": 238817,
-      "sha256": "1924dfacba65774511ecf5f032d261b7586219649824e9af26a91f359182f943"
+      "bytes": 248015,
+      "sha256": "7d6cb0d40190f2e9b7635e7addb703d69c09aa33df359c050407e8612444a65b"
     },
     {
       "name": "en-dark-help",
-      "bytes": 125475,
-      "sha256": "a5a126e8c88ca8e55843d8d7872034aa7d4a85b622ce2210536f605aa6cfc628"
+      "bytes": 125303,
+      "sha256": "6cdf88887ae6592a85ee9424748bbecfb72d04348701e667793d6cf12173705d"
     },
     {
       "name": "en-dark-simulator",
-      "bytes": 132869,
-      "sha256": "fda7eee02765ba94eb853fe037ba4a7847bcd56d16da4ead8d77b1134bf1c312"
+      "bytes": 132683,
+      "sha256": "5df387a949cb6ac89ec165a31a400c437b7050f418adad27cb00fe27d8cd05ec"
     },
     {
       "name": "fa-light-home",
-      "bytes": 193422,
-      "sha256": "e88e9f218dad8705c348831cd5e8e51fccb4a9c60e6b4fc5925d76bd80e6293d"
+      "bytes": 202484,
+      "sha256": "c73bff46b5332cc09a5215e3ea455f58ea743a717fe71a5dfeba341e5b8c36f1"
     },
     {
       "name": "fa-light-help",
-      "bytes": 94806,
-      "sha256": "d2cbfa0daf092991ca6bde0b8e03fc817f25ad752ac710f2829c7c31a83cd62f"
+      "bytes": 94833,
+      "sha256": "debf6236aa7bdd58fada5d06209dc9f38404c16e0634133ca27ff846ce484e8c"
     },
     {
       "name": "fa-light-simulator",
-      "bytes": 106216,
-      "sha256": "41090abe98437574af622af0671a27cfb51d9ba24390d8be26cd0f0d71660ef2"
+      "bytes": 106504,
+      "sha256": "449affc773c07f8af2f7621fa71926b293eab914259f957d82979858bb4dd5bb"
     },
     {
       "name": "fa-dark-home",
-      "bytes": 235597,
-      "sha256": "32861e7866d5fb0ba05b465e678a1507c8ebebf0da9f76eb6b3cc47872e61805"
+      "bytes": 244225,
+      "sha256": "0f6686ff63f9b14a1d9234543e9dd5eaeb403a8fb6f1a0aa751018c66bf4bbac"
     },
     {
       "name": "fa-dark-help",
-      "bytes": 99218,
-      "sha256": "c55c80bf92050ccfa67d1eb9b41fa7cc6f0c9b8526fc795d57a8279cb2ef9b03"
+      "bytes": 99089,
+      "sha256": "72c0149615486001dae270832693f11e38f6278ae4f18d2cee96d7a1af024b3b"
     },
     {
       "name": "fa-dark-simulator",
-      "bytes": 110937,
-      "sha256": "145bcb5e9fcf04d78733cd2b799ca19394afff8de2c14e044abbd4a93d1c671f"
+      "bytes": 110724,
+      "sha256": "047bca28399a275f1e1c084cb05e49f516c74365f0c5b7ca9280b81ef0123f0a"
     },
     {
       "name": "en-os-reduced-home",
-      "bytes": 198336,
-      "sha256": "cffda967315063e7ce409d4e0279908a3252475f3e1cb18d6d4ffb45b9ce2500"
+      "bytes": 207212,
+      "sha256": "12655bebfc284bb65463d9f02509da9ab9f0a74c3e0557f984931d8072e1fd9c"
     },
     {
       "name": "en-os-reduced-editor",
-      "bytes": 120268,
-      "sha256": "3bb280b1e62f6d48bf3a34eaded768eba8a3e41c616ad13d71631283a54b351b"
+      "bytes": 120263,
+      "sha256": "3edf9a0a8714362f12340af7997dbbb09b021ae3f63b5165d259c8065a1b78bb"
     },
     {
       "name": "en-off-home",
-      "bytes": 198808,
-      "sha256": "586c937e51045896d9c5c7cdd411acba4777929f49e83b6d3b27fc2628084a80"
+      "bytes": 207683,
+      "sha256": "382b3cd3278211984d2990e7fba63b9d313c2cb3844dae6fd05aaf20d44b85d1"
     },
     {
       "name": "en-off-editor",
@@ -246,8 +246,8 @@
     },
     {
       "name": "fa-os-reduced-home",
-      "bytes": 193375,
-      "sha256": "e2708c26f1a998f507be2bc7ac44d18b05cde5f0d54a9025a69ebafeef751ba4"
+      "bytes": 202103,
+      "sha256": "520c8d9656886e14e826c8e07232729b009c83e7051471d830ffc7aabc56cc41"
     },
     {
       "name": "fa-os-reduced-editor",
@@ -256,8 +256,8 @@
     },
     {
       "name": "fa-off-home",
-      "bytes": 193839,
-      "sha256": "53e378ae65fe77ef566ae6aa3966c32ba15488e1abd54d2ab01a31f88cd73a0a"
+      "bytes": 202640,
+      "sha256": "6603585399909a6658dc5e973c1a4ab879310b29b0ac713a4c0ab93fd654474f"
     },
     {
       "name": "fa-off-editor",

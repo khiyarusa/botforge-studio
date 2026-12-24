@@ -471,6 +471,11 @@ Rule allows v6 regressions up to 10%; we keep it far below that by setting the v
 - Adding the palette redesign, contextual help sidebar, inspector and panel contracts moved total JS gzip to 516,886 B (entry 170,902 B). Explicit v6 gate: total 520,000 B (still far below the +10% v5 ceiling 562,073 B), entry 172,032 B. Updated `performance.ts`, `v4-performance`/`v5-performance`/frontend budget gates and their tests with this documented reason; stage 67 must tighten both to measured v6 numbers. No other budget loosened.
 - No new runtime dependency was added (palette/search/help reuse existing blocks, locale and v5 intent data).
 
+## 2026-12-24 — Stage 65: copy ban gate and About ownership
+
+- `scripts/audit/check_ban_list.mjs` owns the EN/FA banned-phrase list (docs/90 section 5 plus stage 60 audit terms) and scans locale files and both README intros; CHANGELOG history is exempt and the gate self-tests every rule with a planted phrase. About copy stays in the locale files so the creator corner is translated as an exact brand string in both EN and FA, then checked in UI screenshots.
+- The crash error title is concrete (“The screen could not be shown” / «نمایش صفحه ممکن نشد»); cause/fix remain in the existing error catalog fields and details disclosure. No new dependency; packed-locales refreshed as required.
+
 ## 2026-12-24 — Stage 64: text-layout ownership and screenshot tolerance
 
 - One shared text policy lives in `packages/ui/src/text-layout.css` and `text-layout.ts`; no new dependency. `overflow-wrap: anywhere` survives only for `.bf-text-code` with an explicit allowlist comment verified by `scripts/audit/check_text_layout_styles.mjs`. Blockly labels relayout after fonts/resize through `observeTextRelayout`.

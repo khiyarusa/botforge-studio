@@ -528,8 +528,8 @@ const manualEntries: ErrorCatalogEntry[] = [
   ),
   entry(
     "render-crash",
-    "Something went wrong on screen",
-    "مشکلی در نمایش صفحه پیش آمد",
+    "The screen could not be shown",
+    "نمایش صفحه ممکن نشد",
     "The studio hit an unexpected screen error.",
     "استودیو به خطای غیرمنتظره صفحه برخورد کرد.",
     "A screen component failed while rendering.",

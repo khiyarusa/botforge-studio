@@ -1,10 +1,10 @@
 {
   "app": {
     "title": "BotForge Studio",
-    "tagline": "بلوک بچین، ربات جدی بساز.",
-    "homeEyebrow": "کارگاه دنج ربات‌سازی تو",
+    "tagline": "با بلوک، ربات تلگرام بساز.",
+    "homeEyebrow": "BotForge Studio",
     "homeTitle": "امروز چی بسازیم؟",
-    "homeSubtitle": "یک کارت بزرگ را انتخاب کن. بدون کد، بدون استرس — فقط بلوک.",
+    "homeSubtitle": "یک کارت انتخاب کن. بلوک‌ها را بچین، در شبیه‌ساز امتحان کن و بعد خروجی Python، TypeScript یا Rust بگیر.",
     "advanced": "حرفه‌ای",
     "languageSwitchLabel": "تغییر به انگلیسی (English)",
     "themeToLight": "تغییر به حالت روشن",
@@ -26,7 +26,7 @@
     "learnTitle": "یاد بگیر",
     "learnDescription": "قدم‌به‌قدم اولین رباتت را بساز",
     "examplesTitle": "نمونه‌ها",
-    "examplesDescription": "نگاهی به ربات‌های بامزه بینداز",
+    "examplesDescription": "یک ربات آماده را باز کن و امتحان کن",
     "firstTenTitle": "۱۰ دقیقه اول",
     "firstTenDescription": "ساخت، خراب‌کردن امن، اصلاح، شبیه‌سازی و خروجی ربات با راهنمای کوچک",
     "firstTenResume": "ادامه تور — قدم {{current}} از {{total}}",
@@ -93,8 +93,8 @@
   },
   "examples": {
     "eyebrow": "بازی و یادگیری",
-    "title": "نمونه‌های بامزه",
-    "subtitle": "یک نمونه آماده را امتحان کن و حالت یک ربات را ببین.",
+    "title": "نمونه‌ها",
+    "subtitle": "یک نمونه را باز کن، اجرا کن و ببین چطور کار می‌کند.",
     "try": "این نمونه را امتحان کن",
     "tryLabel": "امتحان {{name}}"
   },
@@ -1940,7 +1940,7 @@
     "curatedWelcomeDescription": "ربات خوش‌آمد دوزبانه دوستانه با دکمه‌ها و قدم‌های بعدی روشن.",
     "curatedQuizName": "شب مسابقه کلاسی",
     "curatedQuizDescription": "مسابقه امن با جایزه یک‌بار، سکه روزانه، جان و لیدربورد.",
-    "curatedShopName": "فروشگاه دنج",
+    "curatedShopName": "فروشگاه سر کوچه",
     "curatedShopDescription": "سکه روزانه، خرید اتمی، کوله، رسید و گزارش فروش شفاف.",
     "curatedGameName": "دویدن برای سکه",
     "curatedGameDescription": "شخصیت را حرکت بده، سکه را لمس کن، امتیاز بگیر و موقعیتش را نشان بده.",
@@ -2991,5 +2991,11 @@
       "file": "فایل",
       "action": "کار"
     }
+  },
+  "about": {
+    "title": "درباره",
+    "body": "BotForge Studio یک برنامه اوپن‌سورس ویندوز برای ساخت ربات‌های تلگرام با بلوک است. پروژه‌هایت روی همین رایانه می‌مانند و رمزها فقط در فایل .env هستند.",
+    "version": "نسخه {{version}}",
+    "creator": "Amin · Telegram @mozrd"
   }
 }

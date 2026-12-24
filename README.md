@@ -4,7 +4,7 @@
 
 [فارسی](README.fa.md) · English (primary)
 
-**Snap blocks. Ship a serious bot.** BotForge Studio is an open-source Windows 10/11 studio where people with zero programming knowledge build advanced Telegram bots with cute, Scratch-like blocks — then export clean, engineered, runnable projects in **Python, TypeScript, or Rust**.
+BotForge Studio is a Windows app for building Telegram bots with blocks. You drag blocks, test the bot in a built-in simulator, and export Python, TypeScript or Rust you can run yourself. It is open source and works offline.
 
 ## Non-negotiable principles
 1. **Real power.** No low ceiling: groups, channels, shops, payments, games, databases, AI, APIs, Mini Apps, automation, multi-bot and multi-tenant systems.

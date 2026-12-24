@@ -105,7 +105,7 @@ describe("GitHub Releases update checker (stage 13)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: en.app.advanced }));
     const dialog = screen.getByRole("dialog", { name: en.advanced.title });
-    expect(within(dialog).getByText("Version 5.0.0")).toBeInTheDocument();
+    expect(within(dialog).getAllByText("Version 5.0.0").length).toBeGreaterThanOrEqual(1);
     await user.click(within(dialog).getByRole("button", { name: en.updates.check }));
     expect(
       await within(dialog).findByText("Version 5.1.0 is ready to download."),

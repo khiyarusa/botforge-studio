@@ -1,6 +1,6 @@
 # v6 copy audit (stage 60 worklist for stage 65)
 
-Plain-language and ban-list (docs/90 section 5) scan over `apps/studio/src/locales/en.json`, `fa.json`, `README.md`, `README.fa.md`. Nothing was rewritten yet; every line below is a stage-65 work item.
+Plain-language and ban-list (docs/90 section 5) scan over `apps/studio/src/locales/en.json`, `fa.json`, `README.md`, `README.fa.md`. **Stage 65 status: closed** — every item below was rewritten, the About screen and creator corner were added, and `scripts/audit/check_ban_list.mjs` now enforces the list in CI. See `docs/94-copy-sweep.md` and `docs/screenshots/v6-about/`.
 
 ## Ban-list matches
 

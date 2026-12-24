@@ -1,10 +1,10 @@
 {
   "app": {
     "title": "BotForge Studio",
-    "tagline": "Snap blocks. Ship a serious bot.",
-    "homeEyebrow": "Your cozy bot workshop",
+    "tagline": "Build Telegram bots with blocks.",
+    "homeEyebrow": "BotForge Studio",
     "homeTitle": "What will we build today?",
-    "homeSubtitle": "Pick a big card to start. No code, no stress — just blocks.",
+    "homeSubtitle": "Pick a card to start. Drag blocks, test in the simulator, then export Python, TypeScript or Rust.",
     "advanced": "Advanced",
     "languageSwitchLabel": "Switch to Persian (فارسی)",
     "themeToLight": "Switch to light mode",
@@ -26,7 +26,7 @@
     "learnTitle": "Learn",
     "learnDescription": "Build your first bot step by step",
     "examplesTitle": "Examples",
-    "examplesDescription": "Peek at cute bots you can try",
+    "examplesDescription": "Open a ready bot and try it",
     "firstTenTitle": "First 10 minutes",
     "firstTenDescription": "Make, break, fix, simulate and export a bot with a tiny guide",
     "firstTenResume": "Continue your tour — step {{current}} of {{total}}",
@@ -93,8 +93,8 @@
   },
   "examples": {
     "eyebrow": "Play and learn",
-    "title": "Cute examples",
-    "subtitle": "Try a ready example and see how a bot feels.",
+    "title": "Examples",
+    "subtitle": "Open an example, run it, and see how it works.",
     "try": "Try this example",
     "tryLabel": "Try {{name}}"
   },
@@ -1940,7 +1940,7 @@
     "curatedWelcomeDescription": "A friendly bilingual welcome bot with buttons and clear next steps.",
     "curatedQuizName": "Class quiz night",
     "curatedQuizDescription": "A safe quiz with one-time rewards, daily coins, lives and a leaderboard.",
-    "curatedShopName": "Cozy corner shop",
+    "curatedShopName": "Corner shop",
     "curatedShopDescription": "Daily coins, atomic purchases, a bag, receipts and a clear sales report.",
     "curatedGameName": "Sprite coin dash",
     "curatedGameDescription": "Move a sprite, touch a coin, add score and show its position.",
@@ -2991,5 +2991,11 @@
       "file": "File",
       "action": "Action"
     }
+  },
+  "about": {
+    "title": "About",
+    "body": "BotForge Studio is an open-source Windows app for building Telegram bots with blocks. Your projects stay on this computer, and secrets live only in .env files.",
+    "version": "Version {{version}}",
+    "creator": "Amin · Telegram @mozrd"
   }
 }

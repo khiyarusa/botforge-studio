@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-12-24T20:02:14.647Z",
+  "passed": true,
+  "rows": [
+    {
+      "name": "en-light-about",
+      "locale": "en",
+      "theme": "light",
+      "ok": true,
+      "state": {
+        "aboutFound": true,
+        "creatorText": "Amin · Telegram @mozrd",
+        "creatorAtEnd": true,
+        "creatorCount": 1,
+        "fontSize": 11.52,
+        "visible": true
+      },
+      "bytes": 140834,
+      "sha256": "6e40ab38f8dae8a4995dfc8fbcf54722121b835a52cba87fda6b56e3056ad8c2"
+    },
+    {
+      "name": "en-dark-about",
+      "locale": "en",
+      "theme": "dark",
+      "ok": true,
+      "state": {
+        "aboutFound": true,
+        "creatorText": "Amin · Telegram @mozrd",
+        "creatorAtEnd": true,
+        "creatorCount": 1,
+        "fontSize": 11.52,
+        "visible": true
+      },
+      "bytes": 147218,
+      "sha256": "558dd59393eaedb5a99e4fb56997bf4fd263e9ca4be1d90dfd54ce3db71ff1fc"
+    },
+    {
+      "name": "fa-light-about",
+      "locale": "fa",
+      "theme": "light",
+      "ok": true,
+      "state": {
+        "aboutFound": true,
+        "creatorText": "Amin · Telegram @mozrd",
+        "creatorAtEnd": true,
+        "creatorCount": 1,
+        "fontSize": 11.52,
+        "visible": true
+      },
+      "bytes": 143215,
+      "sha256": "19fffd3aead77ea14439007debac49e7f9f02dea4d4e24622dbdc00a93c0886e"
+    },
+    {
+      "name": "fa-dark-about",
+      "locale": "fa",
+      "theme": "dark",
+      "ok": true,
+      "state": {
+        "aboutFound": true,
+        "creatorText": "Amin · Telegram @mozrd",
+        "creatorAtEnd": true,
+        "creatorCount": 1,
+        "fontSize": 11.52,
+        "visible": true
+      },
+      "bytes": 148060,
+      "sha256": "eb813217879f248794af7dda7aa02724d4975f8a715b7e1f866b2cb6ceb7b404"
+    }
+  ]
+}

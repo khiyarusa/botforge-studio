@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T19:33:38.940Z",
+  "generatedAt": "2026-12-24T20:15:57.945Z",
   "mode": "check",
   "combos": 24,
   "widthSet": [
@@ -18,8 +18,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "en-light-1024-t100-home",
-      "bytes": 185363,
-      "sha256": "26163214bb2d9d6ba5d6a4c59586394bf0ae20d76c0ff41b2e39b24c33cd2183",
+      "bytes": 193382,
+      "sha256": "7890455a6134cfac21fd4bd36b9733f55968f521aff100f8d511ddcc7a0147f7",
       "domViolations": 0
     },
     {
@@ -28,8 +28,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "en-light-1024-t100-palette",
-      "bytes": 124007,
-      "sha256": "dbbe3e04d06b5cb360911a8b112896eaeec5afaca83268195af30dd34cec3023",
+      "bytes": 126572,
+      "sha256": "28e1f840be3d41638dcf5db003cdf6b33e43d60cda22b825bcc8d8011d2c07e4",
       "domViolations": 0
     },
     {
@@ -48,8 +48,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "en-light-1024-t100-settings",
-      "bytes": 109107,
-      "sha256": "b61defc09aa49aff62f3473c396e48d1a44395f5fad008cdf4aa625edc23e44b",
+      "bytes": 110749,
+      "sha256": "08c4b61c85d5831994319c71069aa0011d40a1868c85c0b536a08e4fa8ae70a6",
       "domViolations": 0
     },
     {
@@ -168,8 +168,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "en-light-1024-t125-home",
-      "bytes": 360398,
-      "sha256": "9876567a8caff576e8d921d6ab991d2580cf33cd31d2fb0e9489e559ee140b77",
+      "bytes": 234902,
+      "sha256": "f7bba2192179c7a14a1a495f41f7521aef8f6ccede8ab7d6443515d55f40d146",
       "domViolations": 0
     },
     {
@@ -178,8 +178,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "en-light-1024-t125-palette",
-      "bytes": 146138,
-      "sha256": "23466e82f6242ac6fd8577723317726d7437162745b17826d4be4fb96a028420",
+      "bytes": 139828,
+      "sha256": "18d9847e41d88a113c46bb346015cfd3a16e582a240ec98fa6fbd2d98b9ee356",
       "domViolations": 0
     },
     {
@@ -198,8 +198,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "en-light-1024-t125-settings",
-      "bytes": 92731,
-      "sha256": "1af3f6b4e0d125ee063a6747b65b19e7b141f8b6a1442e41b48e0f015a1fd10b",
+      "bytes": 90941,
+      "sha256": "afa298758d8d1424d1f0cf85da0f45036fd5ca12e2d3c8083689d647abb74e34",
       "domViolations": 0
     },
     {
@@ -318,8 +318,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-light-1280-t100-home",
-      "bytes": 198808,
-      "sha256": "586c937e51045896d9c5c7cdd411acba4777929f49e83b6d3b27fc2628084a80",
+      "bytes": 207683,
+      "sha256": "382b3cd3278211984d2990e7fba63b9d313c2cb3844dae6fd05aaf20d44b85d1",
       "domViolations": 0
     },
     {
@@ -328,8 +328,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-light-1280-t100-palette",
-      "bytes": 141090,
-      "sha256": "3e2f684845037126456e2e803e4b6f64d931d38f40a152975af4407d57f3cb21",
+      "bytes": 143162,
+      "sha256": "f96c795f914bb2b53dd17aca37c34cbe466ba48d9f95099ba81d6ace199b5abe",
       "domViolations": 0
     },
     {
@@ -348,8 +348,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-light-1280-t100-settings",
-      "bytes": 129918,
-      "sha256": "a80dc7b35557260cb678d508a58e49df2eeb1c7ad24815729b316fe0b25b90c8",
+      "bytes": 132039,
+      "sha256": "a02cb6989c2da7468ea638ec442fac31e216d73b1fb255eebff6b29e095ee13a",
       "domViolations": 0
     },
     {
@@ -468,8 +468,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-light-1280-t125-home",
-      "bytes": 242205,
-      "sha256": "db933dcf87e40c47552e379f98dc62d56c6af76a7cab4673e456b42e2f360f59",
+      "bytes": 392246,
+      "sha256": "6422c965309914bfc2918b0ce5d231ee354a1b55770f80b0e8ab75e9e834b3d7",
       "domViolations": 0
     },
     {
@@ -478,8 +478,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-light-1280-t125-palette",
-      "bytes": 182987,
-      "sha256": "633fc3c1dbe71477fcea517644a10162de84bcb58e84b474576ac9d8c610d039",
+      "bytes": 191737,
+      "sha256": "ed2fedf943fdce6fcc0ffa82f6e1e897f022128371de5c77e4d6517fb9a0bad6",
       "domViolations": 0
     },
     {
@@ -498,8 +498,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-light-1280-t125-settings",
-      "bytes": 118964,
-      "sha256": "9da3f9069051d59f89f21d9a7072b1d1b2da3ca5ce6e110afac9b8ed135f6bff",
+      "bytes": 124225,
+      "sha256": "c4bc026b5f3005194a60f78dfa7da2bf435895d849a5016a7f25f0a92224c79a",
       "domViolations": 0
     },
     {
@@ -618,8 +618,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "en-light-1440-t100-home",
-      "bytes": 207523,
-      "sha256": "4598f9f0e4fd41a3554777e463b12cb53aecabf719160753def241a4632fb347",
+      "bytes": 215216,
+      "sha256": "ad8174d37001c047d68e94bbba2b24a0d4ea76851f13650c740e547adcfed4ae",
       "domViolations": 0
     },
     {
@@ -628,8 +628,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "en-light-1440-t100-palette",
-      "bytes": 144550,
-      "sha256": "c792037361d60dd729476c5551d65474ef9fcb2a9efe6a35cbf3ca21ed18136e",
+      "bytes": 146296,
+      "sha256": "a87377fdc64bc58ae3a86b596810e093927a87f9dcfdf37b322a14b81b30d36a",
       "domViolations": 0
     },
     {
@@ -648,8 +648,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "en-light-1440-t100-settings",
-      "bytes": 133744,
-      "sha256": "27dfaa901b64ffa933df9b4265939412b278ea6f69e93c66f56b46afa8869c2c",
+      "bytes": 135697,
+      "sha256": "677831011ce280248a57d2d4f7fb42b43a5654ee62fbd7e347475817e7533626",
       "domViolations": 0
     },
     {
@@ -768,8 +768,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-light-1440-t125-home",
-      "bytes": 247645,
-      "sha256": "26709a3354b43d5495789f93f74898f9656d030e3f292b26fd45cd8f5e1e8170",
+      "bytes": 411586,
+      "sha256": "5599bd48e54739e1ce0522b0aee7a499b768e51b1e6570f16b5513636d28ebca",
       "domViolations": 0
     },
     {
@@ -778,8 +778,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-light-1440-t125-palette",
-      "bytes": 196307,
-      "sha256": "e012e83a4befe2886b752e9946f6b4c555add8582b89dbaa1283c852466d0d3a",
+      "bytes": 206131,
+      "sha256": "293c3058763153df73ff40a4617d2a83e79528da9081d738370b0c44846d97fd",
       "domViolations": 0
     },
     {
@@ -798,8 +798,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-light-1440-t125-settings",
-      "bytes": 144314,
-      "sha256": "0d8f7dea3e94490c6f3a60151a9b269b2997361407b47fc79ac6305d472cd215",
+      "bytes": 151152,
+      "sha256": "a320d5cb699c9c4b3a1d91257cfd67aa6ba4b0669004b18fe83e94fda539aa10",
       "domViolations": 0
     },
     {
@@ -868,8 +868,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-light-1440-t125-panel-simulator",
-      "bytes": 127225,
-      "sha256": "a6c15dcd37c17dcb45073e80e73fc6deeb5c3328560b58278ce7f578628ec77f",
+      "bytes": 127219,
+      "sha256": "805408ceb76106a0d2bee50c64066870d89c87e2911bff613c7fcfd766e6a4dd",
       "domViolations": 0
     },
     {
@@ -918,8 +918,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "en-dark-1024-t100-home",
-      "bytes": 218602,
-      "sha256": "e060249bd2ce012566d10d7b89cbe63f571f294b629041c714fde2b8ba9104db",
+      "bytes": 229747,
+      "sha256": "64ccae1a91adcaff47df21d178be81cb53e158bd8bb057b7bc7cdae089b669b4",
       "domViolations": 0
     },
     {
@@ -928,8 +928,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "en-dark-1024-t100-palette",
-      "bytes": 109430,
-      "sha256": "11fd57e8fac9b5e0ecce0f5ab9eac61d9e5ebb9d0efd39437a2f465e931635a6",
+      "bytes": 111819,
+      "sha256": "dcb3ad566ebd5d93ec841b739caf50d810fbf805588ee217a13f15efcf1575e4",
       "domViolations": 0
     },
     {
@@ -948,8 +948,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "en-dark-1024-t100-settings",
-      "bytes": 113397,
-      "sha256": "ee3c6000ecaaae0747475288b95df2fa8c96de6ae5efb0827f3cb8277bd47962",
+      "bytes": 115077,
+      "sha256": "31763dc3c0104d60478d87206c445e956c47b4d87e4e8f032f5c43faf4dabaac",
       "domViolations": 0
     },
     {
@@ -1068,8 +1068,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "en-dark-1024-t125-home",
-      "bytes": 296252,
-      "sha256": "1eacf1cbeb24dd2b5f0225ffecf81f0f886e9baf2c56080be9fdefcc5fb173d7",
+      "bytes": 289676,
+      "sha256": "e20271ee167054bdc4ef09e8c470a985b30fbe9014ed28a327f7677ed0c8e9de",
       "domViolations": 0
     },
     {
@@ -1078,8 +1078,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "en-dark-1024-t125-palette",
-      "bytes": 128449,
-      "sha256": "1fb611a2774bb60fe826d625935a2efb9b77998bd971ffead11fad214e4c1156",
+      "bytes": 123483,
+      "sha256": "20ae533994c9dc3a2a456844cc2c7380f5f42f72e07e36b49212e1528bfae630",
       "domViolations": 0
     },
     {
@@ -1098,8 +1098,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "en-dark-1024-t125-settings",
-      "bytes": 94923,
-      "sha256": "2ad0b2dd59bd2cab750f589e4efb91327076f30dc5ef87272953b99a952c3e82",
+      "bytes": 94385,
+      "sha256": "1d15c5e519fa96fb750a81f8b30ae958037ae62aaeb72a2dae1cd25d8f4fa403",
       "domViolations": 0
     },
     {
@@ -1218,8 +1218,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-dark-1280-t100-home",
-      "bytes": 239660,
-      "sha256": "666e871a62b3f00881d71c042041e9b7406cd50eff5dfc041736c30843cf9eca",
+      "bytes": 248350,
+      "sha256": "498d68415aba1d8d5678212a376937bb45542fc2757500c5e147fef3a8a5618e",
       "domViolations": 0
     },
     {
@@ -1228,8 +1228,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-dark-1280-t100-palette",
-      "bytes": 126946,
-      "sha256": "9059205188c17071d7a31c87a2ae6afded78dbea320d1f4228b59a9285314ce2",
+      "bytes": 128942,
+      "sha256": "a17e0d534e40224c3314901cd68793fd20d79f7e633bb5cfdc70c3d1d8596724",
       "domViolations": 0
     },
     {
@@ -1248,8 +1248,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-dark-1280-t100-settings",
-      "bytes": 137090,
-      "sha256": "950688f57e9c4933bb46486952cc81ce7030b51f6bf2f1576daa4db9cd5714b7",
+      "bytes": 139290,
+      "sha256": "964f3213adaff21359cc2f2083dfd67e89be88484c3dc4c99da3c24f41f76cf2",
       "domViolations": 0
     },
     {
@@ -1368,8 +1368,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-dark-1280-t125-home",
-      "bytes": 294497,
-      "sha256": "8b45fc5a8122e08e9cef1e5f053e40c5c4dc66a4e63f2a1dd0176af77b1568f2",
+      "bytes": 316865,
+      "sha256": "bef983984e50a93ff7d3ba7fee8be72c5795f6e35e05c10ae03dec8f446c31af",
       "domViolations": 0
     },
     {
@@ -1378,8 +1378,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-dark-1280-t125-palette",
-      "bytes": 164495,
-      "sha256": "fbbea336cd2944b1b985aeb5f05532febf5f82827131ebc4d5fdb1f65259c8e2",
+      "bytes": 171102,
+      "sha256": "be77061d008d95a3110861b76fa132b598280ebc4c2db8be980b2cf26189ac8c",
       "domViolations": 0
     },
     {
@@ -1398,8 +1398,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-dark-1280-t125-settings",
-      "bytes": 125245,
-      "sha256": "97358a71f37a9251ffb2f75a579ee98d093576c26c745664479d5b076a8f70ba",
+      "bytes": 127997,
+      "sha256": "6295adb243891b88a49fc9fb0a81d41281920f0829fb5bb07ba878daf9795f04",
       "domViolations": 0
     },
     {
@@ -1518,8 +1518,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "en-dark-1440-t100-home",
-      "bytes": 250247,
-      "sha256": "02e759cd0d86a3102f06e2a1d7db8650932ea35935b3e7616a0ac9887b331aa5",
+      "bytes": 258746,
+      "sha256": "55b3f8b134cd399c7c295d4803c3a90340c298677f11fdd7ca7201526b987d39",
       "domViolations": 0
     },
     {
@@ -1528,8 +1528,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "en-dark-1440-t100-palette",
-      "bytes": 131857,
-      "sha256": "da2e1119198140b300b3041371fb24800b6b9ca72701c24f994ffc4d7637b064",
+      "bytes": 133590,
+      "sha256": "5b6a1eac15cee570e8503b98834114210e8553e6bd992de725212dabd5c1f06a",
       "domViolations": 0
     },
     {
@@ -1548,8 +1548,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "en-dark-1440-t100-settings",
-      "bytes": 141098,
-      "sha256": "80c51930ef7e24fb83f236365bf0388dcf88b08559abf03cd9e0ac3e302a4954",
+      "bytes": 143366,
+      "sha256": "45e7f8ec5f937d854db5c155b195b8ac1b6d7cc3fd532084479f3bde68e09a34",
       "domViolations": 0
     },
     {
@@ -1668,8 +1668,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-dark-1440-t125-home",
-      "bytes": 302921,
-      "sha256": "32c406896bc1368ac3af4b8cf11c8ca26543a71b54b012367caead758692f3ec",
+      "bytes": 329003,
+      "sha256": "883aba7c5100abeb7001dfcb85452bd52c2582b1b78853fe08895e873220aa58",
       "domViolations": 0
     },
     {
@@ -1678,8 +1678,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-dark-1440-t125-palette",
-      "bytes": 178192,
-      "sha256": "c73f7c3b97312c7b6b7659d59c68f7300c067a30860be8145a47340e38d72105",
+      "bytes": 184623,
+      "sha256": "8d1c4b99fdc59b0d86da5ea2a3589c428481f7b343bc1e6576c5e70eaa2e69e6",
       "domViolations": 0
     },
     {
@@ -1698,8 +1698,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-dark-1440-t125-settings",
-      "bytes": 152360,
-      "sha256": "88548396e483cb639a821968b23eb582191e574b0497ba07d9293f3a65903dbb",
+      "bytes": 155695,
+      "sha256": "3b4e38cb6ce0ea7e65d4867b173e2baad5f4c32497e7567d34908e424020dac1",
       "domViolations": 0
     },
     {
@@ -1818,8 +1818,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-light-1024-t100-home",
-      "bytes": 180535,
-      "sha256": "675075ea1102009e83c5a89a31b1973fd277d24bb05275aead264c61bee4c1a6",
+      "bytes": 189827,
+      "sha256": "cb5950ca1c763ba0ba6a98b8d38f6c45bcaeda16c1e6a9e6f56eb1faff2ed318",
       "domViolations": 0
     },
     {
@@ -1828,8 +1828,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-light-1024-t100-palette",
-      "bytes": 120448,
-      "sha256": "2e313a182dacffd16e1390e43e2382940f75281dd2294199d1da965fdf70acb5",
+      "bytes": 122540,
+      "sha256": "6aa531ba82e31d6479c78c38df3ace75086156512d2d81813df9faae6928c5c0",
       "domViolations": 0
     },
     {
@@ -1848,8 +1848,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-light-1024-t100-settings",
-      "bytes": 107289,
-      "sha256": "93dade654188c7960d97524a234cdd1f3f6986a4f438e020e4d6a95fda58332d",
+      "bytes": 108695,
+      "sha256": "75f4e331175ca016b4ce20044d79e5b50bf2c58314e0290a2476e5f2dbb1587f",
       "domViolations": 0
     },
     {
@@ -1918,8 +1918,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-light-1024-t100-panel-simulator",
-      "bytes": 101757,
-      "sha256": "26f2edb22be7eafb2f14d02bff9791be034fd7c95d392a613df507a00d3095fc",
+      "bytes": 101766,
+      "sha256": "539c5ca1cc9b4683abaa7fdc5ef09cbf7c9b0cb9e61f9f19295e53ab2fb38da8",
       "domViolations": 0
     },
     {
@@ -1968,8 +1968,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "fa-light-1024-t125-home",
-      "bytes": 359717,
-      "sha256": "c6f86cb8932c33431f4c8fd10308252a551feffe97184a7e7598275cfc15a275",
+      "bytes": 231648,
+      "sha256": "e655bb34f2de851fe8dfb374afee2d29bbf626b376ae0bfb662505682009febe",
       "domViolations": 0
     },
     {
@@ -1978,8 +1978,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "fa-light-1024-t125-palette",
-      "bytes": 140485,
-      "sha256": "c2ec1e954d1b63fd2235f7563b7bf134a27cd7d1b59d815c933a8c2e6359a81f",
+      "bytes": 133558,
+      "sha256": "3efb19093dd647ea0e671ae407395fe6ffedf03482c91b4d28db9a4c3ad57949",
       "domViolations": 0
     },
     {
@@ -1998,8 +1998,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "fa-light-1024-t125-settings",
-      "bytes": 93017,
-      "sha256": "5ba50bdc9d5bafeffccc1f2ff3ed584b7695451ed6dcebb2fe5996fdf1ce3143",
+      "bytes": 91677,
+      "sha256": "dd8c7e6c8959bf49dfd3a6d4ea38c6834a0716c9df3852c66a5dfa215fd90a30",
       "domViolations": 0
     },
     {
@@ -2118,8 +2118,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "fa-light-1280-t100-home",
-      "bytes": 193839,
-      "sha256": "53e378ae65fe77ef566ae6aa3966c32ba15488e1abd54d2ab01a31f88cd73a0a",
+      "bytes": 202640,
+      "sha256": "6603585399909a6658dc5e973c1a4ab879310b29b0ac713a4c0ab93fd654474f",
       "domViolations": 0
     },
     {
@@ -2128,8 +2128,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "fa-light-1280-t100-palette",
-      "bytes": 135931,
-      "sha256": "ff6c27515fd566da2ab7e0bbf417e260eca76f32f8b09db0b78ce8f0a8e2ca6f",
+      "bytes": 137823,
+      "sha256": "1389bb41af59f47452cef049a238eb3036b375938826e00daa3fd3721ba1a20f",
       "domViolations": 0
     },
     {
@@ -2148,8 +2148,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "fa-light-1280-t100-settings",
-      "bytes": 128572,
-      "sha256": "91fcb2caa87e63f2e714c8a9c9aedd31c1a3c5949a60f0ccb4587a400c781c9d",
+      "bytes": 130808,
+      "sha256": "da56fd69cbe15c9fde33421ad1ad421a89dc98216289189faece2c060804d4f3",
       "domViolations": 0
     },
     {
@@ -2268,8 +2268,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-light-1280-t125-home",
-      "bytes": 237077,
-      "sha256": "e03d2d5bfcfe11ac96db5324fe3133c053d4dfd10f452fdaeefbb3b82f0cae3c",
+      "bytes": 394862,
+      "sha256": "cd087f5ed7e6eea37962c1440560f4c704ab24cc7a95e6213b36173dfa78cb47",
       "domViolations": 0
     },
     {
@@ -2278,8 +2278,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-light-1280-t125-palette",
-      "bytes": 174008,
-      "sha256": "b88b0adfe306a111b995698652eb044febe0b6377214e10b888e7b9ed20542c5",
+      "bytes": 182881,
+      "sha256": "e8114bc2c6bfa9e011bec19b816411670471a3cc16e9ce833a921ab690752809",
       "domViolations": 0
     },
     {
@@ -2298,8 +2298,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-light-1280-t125-settings",
-      "bytes": 119430,
-      "sha256": "57b1073944f77a46869bf13fe389c9f9833ddf1a33715081b1f0acaecafae9fb",
+      "bytes": 123701,
+      "sha256": "fa9d06f1c5b9e1875bf135fe5016f73fc2334272ce9885728691d911cb3d5cd2",
       "domViolations": 0
     },
     {
@@ -2418,8 +2418,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-light-1440-t100-home",
-      "bytes": 201393,
-      "sha256": "98c03123db0c79df1050f88b186caa73040aac708bf25ebd08c7b28017b1cbb6",
+      "bytes": 209960,
+      "sha256": "e8ed7174e577deb37421d6c5376ea0757c8f037831e646c068840b0a56049cbb",
       "domViolations": 0
     },
     {
@@ -2428,8 +2428,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-light-1440-t100-palette",
-      "bytes": 140596,
-      "sha256": "55968ab292f012d48bc15abe69804eae64830d9611dc9b5afffe19ec4658e7b6",
+      "bytes": 142489,
+      "sha256": "ec2489b2ec5be756c0c37d48e6fd77e0f01275b24258dea4487485e0b8a0d28a",
       "domViolations": 0
     },
     {
@@ -2448,8 +2448,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-light-1440-t100-settings",
-      "bytes": 132847,
-      "sha256": "bc63bd56aa264c7605bffaa1ba6d15473a0a0f13a68191bec279d6b1582e7783",
+      "bytes": 135126,
+      "sha256": "49e5caeabf5108dcaf0c9451924c45298492694601444635483c9d06fecd3cec",
       "domViolations": 0
     },
     {
@@ -2568,8 +2568,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "fa-light-1440-t125-home",
-      "bytes": 243058,
-      "sha256": "91bc2dbdee3f7b871c33212ac7347df3a4dd255bb6a7424fce3ad27f0ef6e4a4",
+      "bytes": 413645,
+      "sha256": "c61c4cb0b84d6d8ebe275c19f68cbe2902f2ba552b4f8ff5ab65aa39f3d6e0ec",
       "domViolations": 0
     },
     {
@@ -2578,8 +2578,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "fa-light-1440-t125-palette",
-      "bytes": 186577,
-      "sha256": "638dcee8636761224dfd7901e9daca28a152af41fc3a9f91b5721908e8c74b23",
+      "bytes": 196235,
+      "sha256": "a56989f7a120090ade5530bf5e7a6a216a767d5070d17b66497b48ce0b1180ec",
       "domViolations": 0
     },
     {
@@ -2598,8 +2598,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "fa-light-1440-t125-settings",
-      "bytes": 145777,
-      "sha256": "df9da226028f83738e8e7b842a80344d35422b20b20c57fd049da1bc3564449a",
+      "bytes": 151481,
+      "sha256": "940b2c6b18479ceca3493b2d29691db9065e6d4da4a404c5f69f3651f09ad290",
       "domViolations": 0
     },
     {
@@ -2718,8 +2718,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-dark-1024-t100-home",
-      "bytes": 215487,
-      "sha256": "7fa41c8b8862e8b2ea840889eb60e9d7f6564b648f42a1910db1c8d6f511de32",
+      "bytes": 227376,
+      "sha256": "c1347ba569a2205f0e08acbdaa932e2939f30ae2a13c3fa63c3e3dc210cadb81",
       "domViolations": 0
     },
     {
@@ -2728,8 +2728,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-dark-1024-t100-palette",
-      "bytes": 106483,
-      "sha256": "eec2c1f5fd03bbc205da72737ca4144e912548b52052a2b8d9d38be9a3634ed0",
+      "bytes": 108819,
+      "sha256": "aec1f475edff86da19c45fe6d2c0f7b802b71161c11a38b2876f8f9751d2cc2e",
       "domViolations": 0
     },
     {
@@ -2748,8 +2748,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-dark-1024-t100-settings",
-      "bytes": 110015,
-      "sha256": "b8a5447a3c0cf90316baa59eabfeb8e7d9fcda8af44fcb2e2a476a7beb4898ba",
+      "bytes": 111203,
+      "sha256": "9e4c54d57ca011ecd805c2ef3e342ace2e3e19120549a91b53f6ff175ac19606",
       "domViolations": 0
     },
     {
@@ -2868,8 +2868,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "fa-dark-1024-t125-home",
-      "bytes": 292583,
-      "sha256": "eb6753ba273aef6ea8ab8ddcdb6bed6ff77cc1b7e4865083e58ec33d767bf0cf",
+      "bytes": 288674,
+      "sha256": "3f0f27a3e556fcb12992a28100c5e4541ae6f01fa01ad0b62161529494ab69ab",
       "domViolations": 0
     },
     {
@@ -2878,8 +2878,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "fa-dark-1024-t125-palette",
-      "bytes": 126265,
-      "sha256": "2dde0635f70478f1d6e35643f80b152584bd7a5514152462b5a9a86791cdf47a",
+      "bytes": 120903,
+      "sha256": "9091afef0010523f0e06c7a78f3fa44452d24673125cb2c7f121e64e9c253aa8",
       "domViolations": 0
     },
     {
@@ -2898,8 +2898,8 @@
       "width": 1024,
       "textScale": 125,
       "name": "fa-dark-1024-t125-settings",
-      "bytes": 95269,
-      "sha256": "7c5bce984a9d0f8df1eafbe1b1544bdc8ac0da26d0df7e990040d5ca7e7c3b95",
+      "bytes": 95163,
+      "sha256": "6adb73b39705bd7b0bfae7a3108f5c4eef3b5fcc8473ca909c393358f6af4941",
       "domViolations": 0
     },
     {
@@ -3018,8 +3018,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "fa-dark-1280-t100-home",
-      "bytes": 235783,
-      "sha256": "fd99458885046131fcc223741a4298c6ab7d937ee7ad31b714c4350179890f7d",
+      "bytes": 244686,
+      "sha256": "36e2be4d538bb01c1c55f2ce5dda3db07fb1aced9d8ccf03e8036b994e4aa87c",
       "domViolations": 0
     },
     {
@@ -3028,8 +3028,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "fa-dark-1280-t100-palette",
-      "bytes": 123241,
-      "sha256": "568b9eff3fcb56c2b1785f9fdceab7058d1fa5bde9a93e2e4fc57d663bb88ff2",
+      "bytes": 125510,
+      "sha256": "3843a8b5515d25e2cccae4da91f83bd3a5fefa9d01578e5fd12b3440a7fb0926",
       "domViolations": 0
     },
     {
@@ -3048,8 +3048,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "fa-dark-1280-t100-settings",
-      "bytes": 134325,
-      "sha256": "77c4b8c31c77a50f59e4e0b3793fb7885557b518389460b444b9cab52bf1aabd",
+      "bytes": 136390,
+      "sha256": "6737ab33ab2e967a0a624cc0b8252614c0d3ba52748443a60e5045a045db4611",
       "domViolations": 0
     },
     {
@@ -3168,8 +3168,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-dark-1280-t125-home",
-      "bytes": 291277,
-      "sha256": "204fb1a5bb75f588b47298253e21bc1c22cea10afc78e7ec17dcd6142850c4a2",
+      "bytes": 315749,
+      "sha256": "7754d310bf9e748704a1e5c2a1512450a055036d95bc0fbbb867f9f177a2e2a9",
       "domViolations": 0
     },
     {
@@ -3178,8 +3178,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-dark-1280-t125-palette",
-      "bytes": 158753,
-      "sha256": "0054bdd538a5502d960395aad6ec00fd9f836ebfd9d2eb2564ca3d3fdac0a431",
+      "bytes": 165062,
+      "sha256": "ef86a001524818bb5b5ec728dc60d0757c36ed5124d522e31eb582c146cd2aee",
       "domViolations": 0
     },
     {
@@ -3198,8 +3198,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-dark-1280-t125-settings",
-      "bytes": 124062,
-      "sha256": "b0421c44cc4d0035d2293814d8a667dbe70662d09b31a2f1e54b7cbc718a0b1b",
+      "bytes": 126059,
+      "sha256": "0f17e601f740c4a6c947d5e8797c8aec142ba78b5a3834be3ab449769f895a9e",
       "domViolations": 0
     },
     {
@@ -3268,8 +3268,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-dark-1280-t125-panel-simulator",
-      "bytes": 110330,
-      "sha256": "86906c464671abf7b4d3fddba4e1d2a2d9c1d4ec822705521804f853157235bf",
+      "bytes": 110328,
+      "sha256": "d37e388e09c9549454956667a917404c05ae9b14ac058e35f5eec8b1ba8a6210",
       "domViolations": 0
     },
     {
@@ -3318,8 +3318,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-dark-1440-t100-home",
-      "bytes": 244879,
-      "sha256": "49fe367922a95f91830abcfb1347a45a91561995b5788485a29ecd59254804b5",
+      "bytes": 254904,
+      "sha256": "80a3213063b36f70946cc5e4a9c00b45312f62ad8426f65de591dccfb2b8c01b",
       "domViolations": 0
     },
     {
@@ -3328,8 +3328,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-dark-1440-t100-palette",
-      "bytes": 128481,
-      "sha256": "b860bc80e50c2cbb9f1ad23a34f7678145181229621541dfb0fefa94980103a1",
+      "bytes": 130619,
+      "sha256": "07bb159c73e41ee6d8a772560627a11f6d7d70d2527a5d37bb273cfa56560074",
       "domViolations": 0
     },
     {
@@ -3348,8 +3348,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-dark-1440-t100-settings",
-      "bytes": 139532,
-      "sha256": "bc58049023a18835673c54c9f28d30a253ba14bcd29f9b494f519a5e27856e93",
+      "bytes": 141837,
+      "sha256": "3dfcdc1172cdf894c65a8561adb2edc612955f4718db2bfe3c63681c4195acb2",
       "domViolations": 0
     },
     {
@@ -3468,8 +3468,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "fa-dark-1440-t125-home",
-      "bytes": 299446,
-      "sha256": "4c6a41736ceac880ed1b2215906ff3b679dd09b0650c023ed6a07fac9c50bbb0",
+      "bytes": 327515,
+      "sha256": "eaf30fe928f2a1a7453d7483ba895975236b9d9150654a35ff03f3635696ebb5",
       "domViolations": 0
     },
     {
@@ -3478,8 +3478,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "fa-dark-1440-t125-palette",
-      "bytes": 170812,
-      "sha256": "dd0153f4383b1e53eb53450e7c73c48e496dad5bed807079d5faac1df6a90711",
+      "bytes": 177194,
+      "sha256": "4484c651f7d723462225a523702171fbe450c9ebfdcd3459aa990f2aa0af4c87",
       "domViolations": 0
     },
     {
@@ -3498,8 +3498,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "fa-dark-1440-t125-settings",
-      "bytes": 152025,
-      "sha256": "d2c4189bdbf4a7c07a0685c82ac5635061946dcf91686215e8cd7e84d59df6d4",
+      "bytes": 154701,
+      "sha256": "ad80e34f4d82042b0161f834f7a0b9c3940474ef9a7f234bdb7e1ab5374c79aa",
       "domViolations": 0
     },
     {

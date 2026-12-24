@@ -55,7 +55,11 @@ jobs:
       - name: Real SIGKILL autosave recovery test
         run: node scripts/audit/kill_test.mjs
       - name: Plain-language audit (EN/FA)
-        run: node scripts/audit/plain_language.mjs | tee docs/bench/plain-language-report.json
+        run: node scripts/audit/plain_language.mjs
+      - name: Copy ban-list gate (EN/FA, About and READMEs)
+        run: |
+          node scripts/audit/check_ban_list.mjs --self-test
+          node scripts/audit/check_ban_list.mjs | tee docs/bench/plain-language-report.json
       - name: V5 findings register and IR v5 gate
         run: node scripts/audit/v5_audit.mjs
       - name: Dependency and supply-chain inventory
@@ -120,6 +124,8 @@ jobs:
         run: node scripts/v6/panel_screenshots.mjs
       - name: V6 motion screenshots (identity, motion on/off, OS reduced motion)
         run: node scripts/v6/motion_screenshots.mjs
+      - name: V6 About screenshots and creator corner check (fa/en)
+        run: node scripts/v6/about_screenshots.mjs
       - name: V6 text-layout style gate and DOM guard (hard fail)
         run: |
           node scripts/audit/check_text_layout_styles.mjs

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "../i18n";
 import en from "../locales/en.json";
-import fa from "../locales/fa.json";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { ERROR_CATALOG, getErrorEntry, localizedError, governedErrorCodes } from "./catalog";
@@ -101,8 +100,7 @@ describe("error taxonomy and crash safety (stage 20)", () => {
         <ErrorNotice code="render-crash" onAction={action} />
       </I18nProvider>,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent(fa.crash.recoveredTitle ? "مشکلی" : "");
-    expect(screen.getByRole("alert").textContent).toContain("مشکلی");
+    expect(screen.getByRole("alert").textContent).toContain("نمایش صفحه");
   });
 
   it("ErrorBoundary catches render crashes without showing stack traces", () => {
@@ -115,7 +113,7 @@ describe("error taxonomy and crash safety (stage 20)", () => {
         <Broken />
       </ErrorBoundary>,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong on screen");
+    expect(screen.getByRole("alert")).toHaveTextContent("The screen could not be shown");
     expect(screen.getByRole("alert").textContent).not.toContain("ghp_");
     expect(screen.getByRole("button", { name: /Reload|راه|بارگذاری/ })).toBeInTheDocument();
     consoleSpy.mockRestore();
