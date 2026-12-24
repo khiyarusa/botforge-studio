@@ -1,8 +1,8 @@
 {
-  "generatedAt": "1970-01-01T00:00:01.563Z",
-  "projectOpenMs": 3.96,
-  "validate1000Ms": 12.52,
-  "snapshotDiff500Ms": 3.44,
+  "generatedAt": "1970-01-01T00:00:01.620Z",
+  "projectOpenMs": 6.39,
+  "validate1000Ms": 18.52,
+  "snapshotDiff500Ms": 5.95,
   "budgets": {
     "coldStartMs": 2000,
     "projectOpenMs": 1000,

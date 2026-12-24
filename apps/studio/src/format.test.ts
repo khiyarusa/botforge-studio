@@ -46,7 +46,17 @@ describe("settings normalization", () => {
     ).toEqual({
       ...defaultSettings,
       reduceMotion: true,
+      motion: "reduced",
     });
+    expect(normalizeSettings({ motion: "off" })).toMatchObject({
+      motion: "off",
+      reduceMotion: true,
+    });
+    expect(normalizeSettings({ motion: "neon" }).motion).toBe("on");
+    // Legacy callers that spread defaults and set only reduceMotion:true keep
+    // reduced motion even though defaultSettings.motion is "on".
+    expect(normalizeSettings({ motion: "on", reduceMotion: true }).motion).toBe("reduced");
+    expect(normalizeSettings({ motion: "off", reduceMotion: true }).motion).toBe("off");
   });
 });
 

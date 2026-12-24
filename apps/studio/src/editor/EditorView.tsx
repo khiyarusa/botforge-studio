@@ -97,6 +97,12 @@ import {
   type PanelId,
 } from "../v6/panel-state";
 import { loadBlockSearchState, recordRecentBlock, toggleFavoriteBlock } from "../v5/block-intent";
+import {
+  MOTION_DURATIONS,
+  motionActive,
+  osPrefersReducedMotion,
+  playMotionClass,
+} from "../v6/motion";
 import { converterForIssue } from "../v5/socket-converters";
 import {
   addBlockLibrary,
@@ -288,6 +294,9 @@ export function EditorView({
   const [miniApp, setMiniApp] = useState<ProjectMiniApp | undefined>(undefined);
 
   const hostRef = useRef<HTMLDivElement>(null);
+  const runButtonRef = useRef<HTMLButtonElement>(null);
+  const prevRunReadyRef = useRef(false);
+  const sparkCancelsRef = useRef<Array<() => void>>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
@@ -346,6 +355,10 @@ export function EditorView({
     lastSoundAtRef.current = now;
     playGentleSound(kind, true);
   };
+
+  function motionAllowed() {
+    return motionActive(settingsRef.current.motion, osPrefersReducedMotion());
+  }
 
   persistRef.current = (notify: boolean) => {
     const workspace = workspaceRef.current;
@@ -620,7 +633,9 @@ export function EditorView({
       if (typedEvent.type === Blockly.Events.BLOCK_DRAG) {
         if (typedEvent.isStart) {
           checker.clearLastIssue();
+          hostRef.current?.classList.add("v6-block-dragging");
         } else {
+          hostRef.current?.classList.remove("v6-block-dragging");
           const draggedBlock = typedEvent.blockId
             ? workspace.getBlockById(typedEvent.blockId)
             : null;
@@ -629,12 +644,12 @@ export function EditorView({
             if (issue) {
               setConnectionIssue(issue);
             }
-            applyMagneticAlignment(workspace, draggedBlock.id);
+            applyMagneticAlignment(workspace, draggedBlock.id, undefined, motionAllowed());
             playSoundRef.current("drop");
             scheduleCulling([draggedBlock.id]);
           } else if (draggedBlock) {
             checker.clearLastIssue();
-            flashBlockConnection(draggedBlock);
+            flashBlockConnection(draggedBlock, motionAllowed());
             playSoundRef.current("connect");
             scheduleCulling([draggedBlock.id]);
           } else {
@@ -664,6 +679,18 @@ export function EditorView({
             setDangerousPrompt({ blockId: createdBlock.id, type: createdBlock.type });
           } else {
             allowedBlockIdsRef.current.add(createdBlock.id);
+          }
+          if (
+            createdBlock instanceof Blockly.BlockSvg &&
+            motionAllowed() &&
+            createdBlock.getSvgRoot()
+          ) {
+            playMotionClass(
+              createdBlock.getSvgRoot(),
+              "botforge-block-land",
+              MOTION_DURATIONS.blockLandMs,
+              true,
+            );
           }
           window.dispatchEvent(
             new CustomEvent("botforge:workspace-action", {
@@ -705,6 +732,7 @@ export function EditorView({
       host.removeEventListener("wheel", onViewportInput);
       host.removeEventListener("pointerup", onViewportInput);
       host.removeEventListener("keyup", onViewportInput);
+      host.classList.remove("v6-block-dragging");
       if (cullingTimer !== null) {
         window.clearTimeout(cullingTimer);
         cullingTimer = null;
@@ -764,6 +792,47 @@ export function EditorView({
       }
     }
   }, [activeBlockId, locale, settings.showEditorTools]);
+
+  // A small spark at the block that actually worked (never a full-screen effect).
+  useEffect(() => {
+    function handleSimulatorAction(event: Event) {
+      const detail = (event as CustomEvent<{ ok?: boolean; blockId?: string | null }>).detail;
+      if (!detail?.ok || !detail.blockId || !motionAllowed()) {
+        return;
+      }
+      const block = workspaceRef.current?.getBlockById(detail.blockId);
+      if (!(block instanceof Blockly.BlockSvg)) {
+        return;
+      }
+      const cancel = playMotionClass(
+        block.getSvgRoot(),
+        "botforge-success-spark",
+        MOTION_DURATIONS.sparkMs,
+        true,
+      );
+      sparkCancelsRef.current.push(cancel);
+    }
+    window.addEventListener("botforge:simulator-action", handleSimulatorAction);
+    return () => {
+      window.removeEventListener("botforge:simulator-action", handleSimulatorAction);
+      for (const cancel of sparkCancelsRef.current) cancel();
+      sparkCancelsRef.current = [];
+    };
+  }, []);
+
+  // Run-ready pulse fires once when the project first becomes valid.
+  const runReady = Boolean(validationReport?.valid && ir.blocks.length > 0);
+  useEffect(() => {
+    if (runReady && !prevRunReadyRef.current) {
+      playMotionClass(
+        runButtonRef.current,
+        "botforge-run-ready-pulse",
+        MOTION_DURATIONS.runPulseMs,
+        motionActive(settings.motion, osPrefersReducedMotion()),
+      );
+    }
+    prevRunReadyRef.current = runReady;
+  }, [runReady, settings.motion]);
 
   // Offer the exact next fix through the mascot; it disappears once the project is healthy.
   useEffect(() => {
@@ -1860,6 +1929,7 @@ export function EditorView({
           <button
             type="button"
             className="primary-button v6-run-button"
+            ref={runButtonRef}
             onClick={handleRunPreview}
             title={t.editor.runPreview}
           >

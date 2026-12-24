@@ -80,14 +80,18 @@ export function ContextHelpCard({
   const explanation = blockType ? explainBlock(blockType, t) : null;
   if (!explanation) {
     return (
-      <section className="side-card v6-help-card" aria-labelledby="v6-help-title">
+      <section key="help-empty" className="side-card v6-help-card" aria-labelledby="v6-help-title">
         <h2 id="v6-help-title">{t.editor.panelHelpTitle}</h2>
         <p className="side-empty">{t.editor.helpSelectBlock}</p>
       </section>
     );
   }
   return (
-    <section className="side-card v6-help-card" aria-labelledby="v6-help-title">
+    <section
+      key={`help-${blockType}`}
+      className="side-card v6-help-card"
+      aria-labelledby="v6-help-title"
+    >
       <div className="side-card-header">
         <h2 id="v6-help-title">{explanation.name}</h2>
         {onShowMe ? (

@@ -6492,3 +6492,213 @@ kbd {
 [dir="rtl"] .app-editor .v6-recent-chip .v6-block-chip {
   border-radius: 0 999px 999px 0;
 }
+
+/* Stage 63: BotForge motion language (settle, draw, spark) */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.botforge-block-land .blocklyPath {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: v6-block-land 240ms var(--ease-bounce) both;
+}
+@keyframes v6-block-land {
+  0% {
+    transform: scale(0.94) translateY(-4px);
+    opacity: 0.82;
+  }
+  62% {
+    transform: scale(1.02) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.botforge-just-connected .blocklyConnectionPath,
+.botforge-just-connected path.blocklyConnectionPath {
+  animation: v6-wire-draw 220ms var(--ease-out) both;
+}
+@keyframes v6-wire-draw {
+  0% {
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dasharray: 320;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.blockly-host.v6-block-dragging .blocklyDraggable:not(.blocklyDragging) {
+  opacity: 0.76;
+  transition: opacity 140ms var(--ease-out);
+}
+.blockly-host.v6-block-dragging .blocklyConnectionPath {
+  opacity: 0.3;
+  transition: opacity 140ms var(--ease-out);
+}
+.blockly-host.v6-block-dragging .blocklyHighlightedConnectionPath {
+  opacity: 1;
+  animation: v6-target-glow 180ms var(--ease-out) infinite alternate;
+}
+@keyframes v6-target-glow {
+  from {
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-primary) 55%, transparent));
+  }
+  to {
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-primary) 90%, transparent));
+  }
+}
+
+.botforge-run-ready-pulse {
+  animation: v6-run-pulse 240ms var(--ease-bounce) 1;
+}
+@keyframes v6-run-pulse {
+  0% {
+    transform: scale(1);
+  }
+  46% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.botforge-success-spark .blocklyPath {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: v6-success-spark 240ms var(--ease-out) both;
+}
+@keyframes v6-success-spark {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  42% {
+    transform: scale(1.018);
+    filter: drop-shadow(0 0 10px var(--color-success));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+
+.app-editor .editor-side-panel:not(.is-collapsed) {
+  animation: v6-panel-slide 200ms var(--ease-out) both;
+}
+.app-editor .editor-search-row:not(.is-collapsed) {
+  animation: v6-palette-in 200ms var(--ease-out) both;
+}
+@keyframes v6-panel-slide {
+  from {
+    opacity: 0.78;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes v6-palette-in {
+  from {
+    opacity: 0.78;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-editor .v6-help-card {
+  animation: v6-help-fade 180ms var(--ease-out) both;
+}
+@keyframes v6-help-fade {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.view-home .home-choice-grid > .home-primary-cta {
+  animation: v6-home-enter 220ms var(--ease-out) both;
+}
+.view-home .home-two-choices .home-choice-card {
+  animation: v6-home-enter 220ms var(--ease-out) both;
+  animation-delay: calc(45ms + var(--card-index, 0) * 45ms);
+}
+@keyframes v6-home-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tour-highlight {
+  animation:
+    v6-highlight-glide 220ms var(--ease-out) both,
+    tour-pulse 1.4s var(--ease-out) infinite alternate;
+}
+@keyframes v6-highlight-glide {
+  from {
+    transform: translateY(4px);
+    opacity: 0.72;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+:root[data-reduced-motion="true"] .botforge-block-land .blocklyPath,
+:root[data-reduced-motion="true"] .botforge-just-connected .blocklyConnectionPath,
+:root[data-reduced-motion="true"] .botforge-just-connected path.blocklyConnectionPath,
+:root[data-reduced-motion="true"] .botforge-run-ready-pulse,
+:root[data-reduced-motion="true"] .botforge-success-spark .blocklyPath,
+:root[data-reduced-motion="true"] .app-editor .editor-side-panel,
+:root[data-reduced-motion="true"] .app-editor .editor-search-row,
+:root[data-reduced-motion="true"] .app-editor .v6-help-card,
+:root[data-reduced-motion="true"] .view-home .home-choice-grid > *,
+:root[data-reduced-motion="true"] .tour-highlight,
+:root[data-motion="reduced"] .botforge-block-land .blocklyPath,
+:root[data-motion="reduced"] .botforge-just-connected .blocklyConnectionPath,
+:root[data-motion="reduced"] .botforge-run-ready-pulse,
+:root[data-motion="reduced"] .botforge-success-spark .blocklyPath,
+:root[data-motion="reduced"] .app-editor .editor-side-panel,
+:root[data-motion="reduced"] .app-editor .editor-search-row,
+:root[data-motion="reduced"] .app-editor .v6-help-card,
+:root[data-motion="reduced"] .view-home .home-choice-grid > *,
+:root[data-motion="reduced"] .tour-highlight {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .botforge-block-land .blocklyPath,
+  .botforge-just-connected .blocklyConnectionPath,
+  .botforge-run-ready-pulse,
+  .botforge-success-spark .blocklyPath,
+  .app-editor .editor-side-panel,
+  .app-editor .editor-search-row,
+  .app-editor .v6-help-card,
+  .view-home .home-choice-grid > *,
+  .tour-highlight {
+    animation: none !important;
+  }
+}

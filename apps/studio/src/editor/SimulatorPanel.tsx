@@ -98,7 +98,13 @@ export function SimulatorPanel({
       .map((message) => message.text);
     window.dispatchEvent(
       new CustomEvent("botforge:simulator-action", {
-        detail: { input: inputText, matched: result.matchedEvent, replies },
+        detail: {
+          input: inputText,
+          matched: result.matchedEvent,
+          ok: Boolean(result.matchedEvent) && !result.finalState.lastError,
+          replies,
+          blockId: result.steps[result.steps.length - 1]?.blockId ?? null,
+        },
       }),
     );
   }

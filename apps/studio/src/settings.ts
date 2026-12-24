@@ -1,5 +1,6 @@
 import type { Locale } from "./i18n";
 import type { CalendarMode } from "./format";
+import { normalizeMotionSetting, type MotionSetting } from "./v6/motion";
 
 export type BlockPalette = "default" | "colorblind";
 export type UpdateChannel = "stable" | "beta";
@@ -17,6 +18,9 @@ export interface AppSettings {
   theme: Theme;
   textSize: TextSize;
   highContrast: boolean;
+  /** on = full motion, reduced = no travel/spring, off = no animations at all. */
+  motion: MotionSetting;
+  /** Legacy boolean kept in sync for callers and old saved settings. */
   reduceMotion: boolean;
   persianNumerals: boolean;
   calendar: CalendarMode;
@@ -37,6 +41,7 @@ export const defaultSettings: AppSettings = {
   theme: "light",
   textSize: "normal",
   highContrast: false,
+  motion: "on",
   reduceMotion: false,
   persianNumerals: false,
   calendar: "auto",
@@ -67,6 +72,11 @@ export function normalizeSettings(raw: unknown): AppSettings {
   const record = raw as Record<string, unknown>;
 
   const mode = record.mode === "creator" || record.mode === "pro" ? record.mode : "beginner";
+  const legacyReduceMotion = record.reduceMotion === true;
+  const motion =
+    legacyReduceMotion && (record.motion === undefined || record.motion === "on")
+      ? "reduced"
+      : normalizeMotionSetting(record.motion, record.reduceMotion);
   return {
     locale: pick(
       record.locale,
@@ -81,7 +91,8 @@ export function normalizeSettings(raw: unknown): AppSettings {
       defaultSettings.textSize,
     ),
     highContrast: pickBoolean(record.highContrast, defaultSettings.highContrast),
-    reduceMotion: pickBoolean(record.reduceMotion, defaultSettings.reduceMotion),
+    motion,
+    reduceMotion: motion !== "on",
     persianNumerals: pickBoolean(record.persianNumerals, defaultSettings.persianNumerals),
     calendar: pick(
       record.calendar,

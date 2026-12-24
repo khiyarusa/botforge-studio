@@ -456,7 +456,9 @@ export function App() {
     root.dataset.theme = settings.theme;
     root.dataset.textSize = settings.textSize;
     root.dataset.contrast = settings.highContrast ? "high" : "normal";
-    root.dataset.reducedMotion = settings.reduceMotion ? "true" : "false";
+    root.dataset.motion = settings.motion;
+    root.dataset.reducedMotion =
+      settings.motion !== "on" || settings.reduceMotion ? "true" : "false";
     root.dataset.blockPalette = settings.blockPalette;
     root.dataset.font = settings.font;
     saveSettings(settings);

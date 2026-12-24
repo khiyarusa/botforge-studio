@@ -1,0 +1,268 @@
+{
+  "generatedAt": "2026-12-24T14:12:49.244Z",
+  "passed": true,
+  "checks": [
+    {
+      "name": "en-light-home-motion-on",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "reduced": "false",
+        "duration": "0.22s"
+      }
+    },
+    {
+      "name": "en-light-motion-classes",
+      "ok": true,
+      "detail": [
+        "botforge-block-land",
+        "botforge-run-ready-pulse",
+        "botforge-success-spark"
+      ]
+    },
+    {
+      "name": "en-dark-home-motion-on",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "reduced": "false",
+        "duration": "0.22s"
+      }
+    },
+    {
+      "name": "en-dark-motion-classes",
+      "ok": true,
+      "detail": [
+        "botforge-block-land",
+        "botforge-run-ready-pulse",
+        "botforge-success-spark"
+      ]
+    },
+    {
+      "name": "fa-light-home-motion-on",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "reduced": "false",
+        "duration": "0.22s"
+      }
+    },
+    {
+      "name": "fa-light-motion-classes",
+      "ok": true,
+      "detail": [
+        "botforge-block-land",
+        "botforge-run-ready-pulse",
+        "botforge-success-spark"
+      ]
+    },
+    {
+      "name": "fa-dark-home-motion-on",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "reduced": "false",
+        "duration": "0.22s"
+      }
+    },
+    {
+      "name": "fa-dark-motion-classes",
+      "ok": true,
+      "detail": [
+        "botforge-block-land",
+        "botforge-run-ready-pulse",
+        "botforge-success-spark"
+      ]
+    },
+    {
+      "name": "en-os-reduced-home-instant",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "reduced": "false",
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "en-os-reduced-no-motion-classes",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "en-os-reduced-panel-instant",
+      "ok": true,
+      "detail": {
+        "visible": true,
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "en-off-home-instant",
+      "ok": true,
+      "detail": {
+        "motion": "off",
+        "reduced": "true",
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "en-off-no-motion-classes",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "en-off-panel-instant",
+      "ok": true,
+      "detail": {
+        "visible": true,
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "fa-os-reduced-home-instant",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "reduced": "false",
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "fa-os-reduced-no-motion-classes",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "fa-os-reduced-panel-instant",
+      "ok": true,
+      "detail": {
+        "visible": true,
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "fa-off-home-instant",
+      "ok": true,
+      "detail": {
+        "motion": "off",
+        "reduced": "true",
+        "animationName": "none"
+      }
+    },
+    {
+      "name": "fa-off-no-motion-classes",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "fa-off-panel-instant",
+      "ok": true,
+      "detail": {
+        "visible": true,
+        "animationName": "none"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "name": "en-light-home",
+      "bytes": 198316,
+      "sha256": "cdc1005416a7c8647e76bcfe906f33029ff013c2ca84704fb6322fa9c3bb94a5"
+    },
+    {
+      "name": "en-light-help",
+      "bytes": 120553,
+      "sha256": "1036958f550197fd1d0a7e93e34bf16c4e96d8952db8f4a2afe8e3aef7711f7b"
+    },
+    {
+      "name": "en-light-simulator",
+      "bytes": 128520,
+      "sha256": "3a1bba1553a0d31bc6640c8d37e569cce5b1c18f89330bdf264057f459cb7141"
+    },
+    {
+      "name": "en-dark-home",
+      "bytes": 238906,
+      "sha256": "68592ca81f3ecc248a627f26c41fdeeba3023168fc4338f6acf37cde76a1372c"
+    },
+    {
+      "name": "en-dark-help",
+      "bytes": 126884,
+      "sha256": "1a4e218539b44996b1a6a3085773f37293fe4e7ae7c02ed58a26b5d9c4fe225d"
+    },
+    {
+      "name": "en-dark-simulator",
+      "bytes": 134269,
+      "sha256": "be1f2b9bf3624fedf1aff62529285ca7bac80de91423a9b6dbc94835d27d6630"
+    },
+    {
+      "name": "fa-light-home",
+      "bytes": 193477,
+      "sha256": "1a799abdceb1b52e26c4c370c0f26309285bbe62bdbbe8af18131caab9659fcf"
+    },
+    {
+      "name": "fa-light-help",
+      "bytes": 94158,
+      "sha256": "e51c7a23f526b852dd69523624c39a665d4792b99d0109bf4be2d6d6dc2f23ba"
+    },
+    {
+      "name": "fa-light-simulator",
+      "bytes": 105617,
+      "sha256": "70fdb5586ce889d0cfd692e7e39fa64cec723be1ea11c3a0ac4eb88ba3e46330"
+    },
+    {
+      "name": "fa-dark-home",
+      "bytes": 235156,
+      "sha256": "9bd5e7253feef12d857b41f330ae7955873734eaf0ad037463f6a6020a64cb93"
+    },
+    {
+      "name": "fa-dark-help",
+      "bytes": 98261,
+      "sha256": "290e990466bf308ec51c33be48ec5424f9259984074606f35c8b0596f14843c3"
+    },
+    {
+      "name": "fa-dark-simulator",
+      "bytes": 110077,
+      "sha256": "f27594dfa6c22b8129abb1f69fe683ec671bb579ce5d235a0df0109d710c7ca6"
+    },
+    {
+      "name": "en-os-reduced-home",
+      "bytes": 198336,
+      "sha256": "cffda967315063e7ce409d4e0279908a3252475f3e1cb18d6d4ffb45b9ce2500"
+    },
+    {
+      "name": "en-os-reduced-editor",
+      "bytes": 121707,
+      "sha256": "ed74ff904c1d969ebc003d6ac7747a1c298b2c9a8775a6ba4a5959b42edbe6ff"
+    },
+    {
+      "name": "en-off-home",
+      "bytes": 198808,
+      "sha256": "586c937e51045896d9c5c7cdd411acba4777929f49e83b6d3b27fc2628084a80"
+    },
+    {
+      "name": "en-off-editor",
+      "bytes": 121717,
+      "sha256": "bfebd29d56205929c39303023e3b7c73762affbff5f64ac4b84d3a3b84346c3a"
+    },
+    {
+      "name": "fa-os-reduced-home",
+      "bytes": 191989,
+      "sha256": "4390eae092adb277f6cef7de9724617cf54738a6db4eec720fd664999e4e57ec"
+    },
+    {
+      "name": "fa-os-reduced-editor",
+      "bytes": 95595,
+      "sha256": "0ea96b3b1b6e534f5bb9c526c9337e6bc69bc7704091d310e29b9ae4e5b74b32"
+    },
+    {
+      "name": "fa-off-home",
+      "bytes": 193839,
+      "sha256": "53e378ae65fe77ef566ae6aa3966c32ba15488e1abd54d2ab01a31f88cd73a0a"
+    },
+    {
+      "name": "fa-off-editor",
+      "bytes": 95599,
+      "sha256": "a4c47de13ce1f9f4ed173845c84767ad3f042d776412b5dfd780a8d233f156db"
+    }
+  ]
+}

@@ -1,5 +1,12 @@
 # تغییرات
 
+## Unreleased — v6 stage 63: motion and identity system
+
+- BotForge motion language: blocks land with a short spring settle, connected wires draw in, valid targets glow while invalid/idle targets dim during a drag, the Run button pulses once when the bot becomes ready, and a small success spark appears at the executed block in the simulator.
+- Panels slide/fade, sidebar help crossfades on selection changes, home cards stagger in once, and tutorial highlights glide onto their target; all chrome animations stay ≤240 ms and use only transform/opacity/short filter.
+- Motion setting is a persisted three-way state machine (`on` / `reduced` / `off`) with legacy `reduceMotion` migration; OS `prefers-reduced-motion` and the in-app setting disable travel/spring/canvas classes while keeping state changes instant.
+- Motion identity doc `docs/92-motion-identity.md`, interruptible-run property tests (`quality/v6-motion.test.ts`), and motion screenshots/runtime checks in `docs/screenshots/v6-motion/`.
+
 ## Unreleased — v6 stage 62: floating panels, contextual sidebar, palette and inspector
 
 - One-at-a-time floating right panels (search/palette, help, problems, inspector, simulator) with pin control, 260–300px resize handle (keyboard + pointer), per-project remembered state, Alt+1/2/3/4/8 shortcuts and Esc-to-close-refocus-canvas.

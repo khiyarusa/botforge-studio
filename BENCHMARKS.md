@@ -492,3 +492,14 @@ v6 targets recorded in `docs/bench/v6-perf-baseline.json`: cold start <= 2.61 s,
 | Help coverage | 100% of CORE_BLOCKS + every category, fa + en |
 | DOM text-layout violations incl. 5 panel-open states × locales/themes (40 screens) | 0 |
 | JS gzip total / entry | 516,886 B / 170,902 B (explicit gate 520,000 / 172,032; stage 67 tightens) |
+
+## v6 Stage 63 motion and identity
+
+| Metric | Result |
+|---|---:|
+| Chrome animation ceiling | ≤ 240 ms (`MAX_CHROME_MOTION_MS`) |
+| Motion property test | 500 random interrupt timings valid |
+| Motion runtime checks (en/fa × light/dark + OS reduced + off) | 20/20 pass |
+| Motion screenshots | 20 PNGs in `docs/screenshots/v6-motion/` |
+| JS gzip total / entry | 517,931 B / 171,782 B (gates unchanged: 520,000 / 172,032; stage 67 tightens) |
+| New runtime dependencies | 0 |

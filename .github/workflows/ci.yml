@@ -118,6 +118,8 @@ jobs:
         run: node scripts/v6/shell_screenshots.mjs
       - name: V6 panel screenshots (palette/help/inspector/simulator, Esc focus)
         run: node scripts/v6/panel_screenshots.mjs
+      - name: V6 motion screenshots (identity, motion on/off, OS reduced motion)
+        run: node scripts/v6/motion_screenshots.mjs
       - name: V6 DOM text-layout guard (stage 60 expected-fail until stage 64)
         run: |
           node scripts/v6/text_layout_guard.mjs --self-test

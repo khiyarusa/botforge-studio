@@ -367,14 +367,36 @@ export function AdvancedPanel({
             <label className="toggle-row">
               <input
                 type="checkbox"
-                checked={settings.reduceMotion}
-                onChange={(event) => onChange({ reduceMotion: event.target.checked })}
+                checked={settings.motion !== "on" || settings.reduceMotion}
+                onChange={(event) =>
+                  onChange({
+                    reduceMotion: event.target.checked,
+                    motion: event.target.checked ? "reduced" : "on",
+                  })
+                }
               />
               <span>
                 <strong>{t.advanced.reduceMotion}</strong>
                 <small>{t.advanced.reduceMotionHint}</small>
               </span>
             </label>
+
+            <div className="settings-field">
+              <label htmlFor="motion-mode-select">{t.advanced.motionMode}</label>
+              <select
+                id="motion-mode-select"
+                value={settings.motion}
+                onChange={(event) => {
+                  const motion = event.target.value as "on" | "reduced" | "off";
+                  onChange({ motion, reduceMotion: motion !== "on" });
+                }}
+              >
+                <option value="on">{t.advanced.motionOn}</option>
+                <option value="reduced">{t.advanced.motionReduced}</option>
+                <option value="off">{t.advanced.motionOff}</option>
+              </select>
+              <small className="field-hint">{t.advanced.motionModeHint}</small>
+            </div>
 
             <label className="toggle-row">
               <input

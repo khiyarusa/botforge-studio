@@ -121,6 +121,7 @@ export function applyMagneticAlignment(
   workspace: BlocklyTypes.Workspace,
   blockId: string,
   threshold = MAGNET_THRESHOLD,
+  animate = true,
 ): MagneticAdjustment {
   const block = workspace.getBlockById(blockId);
   if (!block || block.getParent()) {
@@ -138,7 +139,7 @@ export function applyMagneticAlignment(
   if (adjustment.dx !== 0 || adjustment.dy !== 0) {
     block.moveBy(adjustment.dx, adjustment.dy);
   }
-  if (magneticFeedback(adjustment) === "snap" && block instanceof Blockly.BlockSvg) {
+  if (animate && magneticFeedback(adjustment) === "snap" && block instanceof Blockly.BlockSvg) {
     const svg = block.getSvgRoot();
     if (svg) {
       svg.classList.remove(SNAP_SETTLE_CLASS);
@@ -152,8 +153,8 @@ export function applyMagneticAlignment(
 }
 
 /** Adds a short, reduced-motion-safe connection sparkle to a connected stack. */
-export function flashBlockConnection(block: BlocklyTypes.Block): void {
-  if (!(block instanceof Blockly.BlockSvg)) {
+export function flashBlockConnection(block: BlocklyTypes.Block, animate = true): void {
+  if (!animate || !(block instanceof Blockly.BlockSvg)) {
     return;
   }
   const root = block.getRootBlock();
