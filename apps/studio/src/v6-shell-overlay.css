@@ -14,3 +14,7 @@
   margin: 0;
   box-shadow: var(--shadow-md);
 }
+/* During the guided tour keep Project check visible so the break/fix step works */
+.app-editor .view-editor:has(.onboarding-card) .editor-side-panel.is-collapsed {
+  display: grid;
+}
