@@ -2,7 +2,7 @@
 // Stage 69 local real-artifact verification aggregator (run after build and
 // the UI/export scripts). Writes docs/bench/v6-release-verification.json.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = process.cwd();
 const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
