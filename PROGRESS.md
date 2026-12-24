@@ -1506,3 +1506,12 @@
 - **Text guard:** visible violations 24 → 0; full class hardening + hard-fail stays scheduled for stage 64.
 - **Budget note:** JS gzip total 511,839 B / entry 166,491 B (v6 gate explicitly set to 512,000 / 172,032 in DECISIONS; +0.17%, far below the 10% ceiling; stage 67 tightens).
 - **شاهد CI:** در انتظار اجرای CI؛ SHA و URL در کامیت مستندات بعدی ثبت می‌شود.
+
+## v6 Stage 62 — Floating panels + contextual right sidebar (pending CI evidence)
+
+- **Panel system:** `apps/studio/src/v6/panel-state.ts` (+ `quality/v6-panels.test.ts`): validated state machine (one active panel, pin toggle, width clamped 260–300), persisted per project (`botforge.v6.panels.v1.<id>`), 500 random actions property test + contract errors. Side panel floats over canvas with pin + resize handle (pointer + keyboard/Home/End), Escape closes topmost/returns focus to canvas, Alt+1/2/3/4/8 shortcuts.
+- **Contextual right sidebar:** `V6Panels.tsx` renders selected/hovered block help via `explainBlock` (what it does, example, common mistake, Show me focuses block), current lesson step/tip + progress, and Project check problems with click-to-jump; coverage test proves every CORE_BLOCKS type and every category has fa+en help.
+- **Palette + inspector:** search-first palette panel with max 3 project suggestions, recent/favourites row, collapsed categories, click/keyboard add and drag-to-canvas drop; inspector edits key fields grouped plainly, inline number/required validation, advanced fields behind one disclosure.
+- **Evidence:** `docs/screenshots/v6-panels/` (16 PNGs: fa/en × light/dark × help/search/inspector/simulator, report.json asserts panel visible/width and Esc focus on canvas); `docs/bench/v6-text-layout-guard.json` now scans 40 screens incl. 5 panel-open states → 0 violations; canvas gate remains 24/24 (min 89.85%).
+- **Budget note:** total JS gzip 516,757 B / entry 170,776 B; explicit gate 520,000 / 172,032 recorded in DECISIONS (far below +10%; stage 67 tightens).
+- **شاهد CI:** در انتظار اجرای CI؛ SHA و URL در کامیت مستندات بعدی ثبت می‌شود.
