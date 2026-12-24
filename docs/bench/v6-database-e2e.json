@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-24T10:02:12.945Z",
+  "steps": [
+    {
+      "step": "visual-schema-build",
+      "ok": true,
+      "tables": [
+        {
+          "name": "notes",
+          "columns": [
+            "id",
+            "name",
+            "column_3"
+          ]
+        }
+      ],
+      "migrations": [
+        1
+      ]
+    },
+    {
+      "step": "score-game-template-database",
+      "ok": true,
+      "tables": [
+        "players"
+      ],
+      "migrations": 2
+    },
+    {
+      "step": "exported-python-migrations-and-bot-tests",
+      "ok": true,
+      "migrationFiles": [
+        "0000_data_items.sql",
+        "0001_mig_1.sql",
+        "0002_mig_2.sql"
+      ],
+      "testsRun": 11
+    }
+  ],
+  "ok": true
+}

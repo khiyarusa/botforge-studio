@@ -1,5 +1,11 @@
 # تغییرات
 
+## Unreleased — v6 stage 60: truth audit & measurement harness
+
+- Added fail-honest v6 harnesses: canvas-share measurement (per viewport/locale/theme, min 27.9% baseline), DOM text-layout guard (24 real vertical-label violations, self-test catches synthetic fixtures), screenshot matrix + 40-image 1280x800 baseline set.
+- Audited copy (ban-list + brochure-voice worklist), vertical-letter root causes, DatabaseDesigner end-to-end evidence, and recorded the v5 performance baseline.
+- Reduced CI artifact uploads (failure-only, 1-day retention, binary uploads only on tags/manual) to avoid the account-wide artifact quota failure.
+
 ## 5.0.0 — 23 December 2026
 
 - **مرحله ۵۹ — انتشار BotForge Studio 5.0.0:** هم‌ترازی نسخه ۵٫۰٫۰ در package/Tauri/Cargo/Cargo.lock/app-info/CLI/قرارداد کریت/۳۶ SBOM؛ یادداشت انتشار دوزبانه، مهاجرت ۴→۵ با برگشت و پشتیبان IR خام، چک‌لیست انتشار، ورک‌فلوی NSIS/checksum/اسکرین‌شات + smoke نصب/تغییر نسخه/حذف تمیز.

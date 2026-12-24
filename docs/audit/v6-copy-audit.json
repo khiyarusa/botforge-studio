@@ -1,0 +1,150 @@
+{
+  "generatedAt": "2026-12-24T10:02:48.144Z",
+  "banListHits": [
+    {
+      "locale": "en",
+      "key": "app.tagline",
+      "line": 4,
+      "text": "Snap blocks. Ship a serious bot.",
+      "match": [
+        "/\\bserious bot\\b/i"
+      ]
+    },
+    {
+      "locale": "en",
+      "key": "app.homeEyebrow",
+      "line": 5,
+      "text": "Your cozy bot workshop",
+      "match": [
+        "/\\bcozy\\b/i"
+      ]
+    },
+    {
+      "locale": "en",
+      "key": "app.homeSubtitle",
+      "line": 7,
+      "text": "Pick a big card to start. No code, no stress — just blocks.",
+      "match": [
+        "/\\bno stress\\b/i"
+      ]
+    },
+    {
+      "locale": "en",
+      "key": "community.curatedShopName",
+      "line": 1911,
+      "text": "Cozy corner shop",
+      "match": [
+        "/\\bcozy\\b/i"
+      ]
+    }
+  ],
+  "readmeHits": [
+    {
+      "file": "README.md",
+      "line": 7,
+      "text": "**Snap blocks. Ship a serious bot.** BotForge Studio is an open-source Windows 10/11 studio where people with zero programming knowledge build advanced Telegram bots with cute, Scratch-like blocks — then export clean, engineered, runnable projects in **Python, TypeScript, or Rust**."
+    }
+  ],
+  "longCopy": [
+    {
+      "key": "advanced.crashReportsHint",
+      "text": "Off by default. Only error names, secret-scrubbed short messages and a stack hash are kept locally; no blocks, chats, files or tokens."
+    },
+    {
+      "key": "blocks.http_request_advanced.description",
+      "text": "Calls any web address with a method, extra headers and a key name from .env. Never put a real key in a header."
+    },
+    {
+      "key": "blocks.ai_summarize.description",
+      "text": "Summarizes text with AI in at most the chosen number of words. Falls back to the original text if AI is offline."
+    },
+    {
+      "key": "blocks.ai_classify.description",
+      "text": "Picks one label from a comma-separated list using AI. Falls back to the first label if AI is offline."
+    },
+    {
+      "key": "blocks.discord_webhook.description",
+      "text": "Sends a message to a Discord channel through the webhook URL named in .env. Keys never enter the project."
+    },
+    {
+      "key": "blocks.json_get.description",
+      "text": "Reads a value from JSON text using a dotted path like user.name or items.0.title. Returns empty text if missing."
+    },
+    {
+      "key": "blocks.event_mini_app.description",
+      "text": "Runs only when data arrives from a Telegram Mini App opened by this bot. Typed chat messages can never trigger it."
+    },
+    {
+      "key": "blocks.send_mini_app.description",
+      "text": "Sends a message with a Telegram Web App button. The URL must be a public HTTPS address hosting the generated miniapp folder."
+    },
+    {
+      "key": "blocks.mini_app_score.description",
+      "text": "Validated score sent by the current Mini App session (0 when the data is invalid or out of range)."
+    },
+    {
+      "key": "blocks.ai_rag_answer.description",
+      "text": "Finds matching rows from your bot tables and asks AI to answer using them. Falls back to the best stored snippet when AI is offline."
+    },
+    {
+      "key": "export.help.structure",
+      "text": "Package puts files inside a named folder with a main entry point. Flat puts them directly in the output folder."
+    },
+    {
+      "key": "export.help.docker",
+      "text": "Adds a Dockerfile and .dockerignore so you can run the bot in a container. Secrets still live in .env."
+    },
+    {
+      "key": "database.migrationDesignerHint",
+      "text": "Preview schema changes, check rollback safety and generate seed data SQL for the selected engine (SQLite, PostgreSQL or MySQL)."
+    },
+    {
+      "key": "learning.blockCommonMistake",
+      "text": "Check that every socket has the right shape and every field is filled. Run Project check and Try your bot before exporting."
+    },
+    {
+      "key": "learning.categoryHelp.events",
+      "text": "Events are the doors of your bot. Pick the one that matches when your bot should wake up, then stack actions below it."
+    },
+    {
+      "key": "learning.categoryHelp.logic",
+      "text": "Logic blocks ask a yes or no question and choose what happens next. Connect round value blocks into their sockets."
+    },
+    {
+      "key": "learning.categoryHelp.users-groups",
+      "text": "User blocks describe who sent the message and whether they are an admin. Use them for safe group moderation."
+    },
+    {
+      "key": "learning.categoryHelp.internet-api",
+      "text": "Internet blocks call web services, RSS feeds and email. Real keys stay in .env and failures never crash the bot."
+    },
+    {
+      "key": "learning.categoryHelp.discord",
+      "text": "Discord pack sends safe webhook messages using a URL saved only in .env. Failed sends give a calm error instead of crashing."
+    },
+    {
+      "key": "learning.categoryHelp.automation",
+      "text": "Automation & API pack reads fields from JSON and builds JSON objects, pairing with the HTTP blocks to connect services without code."
+    },
+    {
+      "key": "learning.lessons.first-bot.steps.try-simulator.body",
+      "text": "Find Try your bot on the right, type /start and press Send. You will see the welcome message without any token."
+    },
+    {
+      "key": "learning.lessons.group.steps.try-group.body",
+      "text": "Turn on Test in a group in the simulator, then send a link and an ordinary message to see both paths."
+    },
+    {
+      "key": "learning.lessons.publish.steps.check-project.body",
+      "text": "Every error explains what happened, where it is and how to fix it. Click an issue to jump to its block."
+    },
+    {
+      "key": "learning.lessons.publish.steps.save-folder.body",
+      "text": "Save to folder writes into a new or empty folder only. Copy .env.example to .env, add your token and run with the project scripts."
+    },
+    {
+      "key": "bugReport.subtitle",
+      "text": "Tell us what happened. The report keeps only app settings and your note — never tokens, chats or project blocks."
+    }
+  ]
+}

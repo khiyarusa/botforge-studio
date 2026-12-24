@@ -455,3 +455,7 @@
 - **مهاجرت صادقانه ۴→۵:** فرمت پروژه ۳ می‌ماند اما IR به v5 ارتقا می‌یابد؛ پشتیبان خام IR و پیش‌نمایش تفاوت ذخیره می‌شود و راهنما می‌گوید برگشت به ۴٫۰ نیاز به بازیابی همان پشتیبان خام دارد. گزینه ردشده: وعده نادرست سازگاری IR v5 با نسخه ۴.
 - **انتشار بدون امضای جعلی:** نصب‌کننده NSIS بدون گواهی تجاری ساخته و با SmartScreen + SHA-256 مستند می‌شود؛ گواهی امضا و سکرت updater به‌عنوان مورد فقط-مالک جدا شده‌اند. گزینه ردشده: ادعای امضا یا بلاک‌کردن انتشار به‌خاطر نبود سکرت مالک.
 - **گیت‌های نهایی و پایش پس از انتشار:** CI لینوکس/ویندوز، نصب/ارتقا/حذف تمیز، smoke ماشین تمیز سه‌زبانه، مانیفست بصری و گزارش‌های کارایی/امنیت بخشی از انتشارند؛ برنامه پایش و برگشت در چک‌لیست ۵٫۰ ثبت شد. گزینه ردشده: انتشار بدون بررسی checksum دارایی‌های دانلودشده.
+
+## 2026-12-24 — Stage 60: CI artifact uploads become failure-only
+
+Account-wide GitHub artifact storage quota failed runs 51554426017 and 51554425953 after tests passed (artifact upload step only). Decision: normal CI uploads only on failure with 1-day retention and `if-no-files-found: ignore`; Windows binary/installer uploads only on tag or manual dispatch. Evidence stays committed in `docs/bench` and `docs/screenshots`; release assets still publish via GitHub Releases. No product behavior changed.

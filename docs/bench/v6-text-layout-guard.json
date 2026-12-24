@@ -1,0 +1,454 @@
+{
+  "generatedAt": "2026-12-24T09:53:06.181Z",
+  "expectedFailUntil": "stage-64",
+  "passed": false,
+  "expectedFail": true,
+  "screensScanned": 20,
+  "totalViolations": 24,
+  "rows": [
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "home",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "editor",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "database",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "export",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "settings",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "home",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "editor",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "database",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "export",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "settings",
+      "count": 2,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Explain block",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        },
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "Backup center",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "home",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "editor",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "database",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "export",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "settings",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "home",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "editor",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "database",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "export",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "settings",
+      "count": 1,
+      "violations": [
+        {
+          "reason": "short-label-over-3-lines",
+          "tag": "span",
+          "className": "toolbar-label",
+          "text": "مرکز پشتیبان‌گیری",
+          "width": 28.4,
+          "height": 71.4,
+          "fontSize": 11.52,
+          "lines": 4,
+          "writingMode": "horizontal-tb",
+          "wordBreak": "normal"
+        }
+      ]
+    }
+  ]
+}

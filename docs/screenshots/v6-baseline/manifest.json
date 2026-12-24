@@ -1,0 +1,210 @@
+{
+  "generatedAt": "2026-12-24T09:57:52.173Z",
+  "mode": "baseline-1280x800",
+  "widthSet": [
+    1280
+  ],
+  "screenshots": [
+    {
+      "name": "en-light-home",
+      "bytes": 200991,
+      "sha256": "6de2288c1079540cf912692510441378a9593854f6c146ec63807657a482d4f0"
+    },
+    {
+      "name": "en-light-palette",
+      "bytes": 141098,
+      "sha256": "8150a60e4ca9e7c4d4c76a12bca1922b13b4e929631bc28bb4ac6d2e6deb9d6b"
+    },
+    {
+      "name": "en-light-tutorials",
+      "bytes": 276299,
+      "sha256": "6311c661bf06dcb153c52f931278d586dc6fc15bb705dda42b63d2f92bbab177"
+    },
+    {
+      "name": "en-light-settings",
+      "bytes": 130575,
+      "sha256": "220f42e8c2c076cfaa27b91840c5f2a2e712a5456a0d53cd9b9489faa738fbd0"
+    },
+    {
+      "name": "en-light-editor-empty",
+      "bytes": 237741,
+      "sha256": "011caf313c2adef1c2b2272f64a9b5d72e3adc5033ce9243198fb0404a02ecdc"
+    },
+    {
+      "name": "en-light-database",
+      "bytes": 172184,
+      "sha256": "07e697b1cafd3d832127f58fbe82ac64cd2ea84d3bd706b476fc01d2f07f424b"
+    },
+    {
+      "name": "en-light-export",
+      "bytes": 183742,
+      "sha256": "6f35f1ee3b45055b11be72e6ac5c1e73b19160688edd501696cfe33c997fa9b8"
+    },
+    {
+      "name": "en-light-inspector",
+      "bytes": 181939,
+      "sha256": "972bdc437fd3836a9020203f6aa90deefc4780477b983177fa29496e041e017b"
+    },
+    {
+      "name": "en-light-simulator",
+      "bytes": 234167,
+      "sha256": "5f94e17c265a95bd74eab98ccde99b33c67dbbada31cc501bc402fddea2c5391"
+    },
+    {
+      "name": "en-light-editor-example",
+      "bytes": 341294,
+      "sha256": "db6fce8cf95a42bb6cbf1f0f87e11f9f9d1e5585d9ae45aff3e482b586abb345"
+    },
+    {
+      "name": "en-dark-home",
+      "bytes": 241667,
+      "sha256": "896c724cdd54762e1bc8b3c6100a97de34ae5091624d03b904369cfaab6c5e66"
+    },
+    {
+      "name": "en-dark-palette",
+      "bytes": 126827,
+      "sha256": "6638b1cbfa281d5b5a8f0a0b499237296a6629b95c4301c6a4431030a365d093"
+    },
+    {
+      "name": "en-dark-tutorials",
+      "bytes": 239094,
+      "sha256": "f9cd9672aa159043d1ec939e73dd41d1e5f2092c7c9ab2c3da6e6aebb8e524a9"
+    },
+    {
+      "name": "en-dark-settings",
+      "bytes": 137673,
+      "sha256": "75549f3b9bddb8bb9981da34f1ba4b886e9062f97562c7f1fcb8055dc4eaf5a3"
+    },
+    {
+      "name": "en-dark-editor-empty",
+      "bytes": 218605,
+      "sha256": "fcf79c063534ce6225e142b3d3cf198816dcc3b6f827dfd574e4ceda92716d27"
+    },
+    {
+      "name": "en-dark-database",
+      "bytes": 169846,
+      "sha256": "edc6bc139cea1401ca2e51d72e1c387bcd1cc3e68ffaadc6e002985c2c47f32e"
+    },
+    {
+      "name": "en-dark-export",
+      "bytes": 181177,
+      "sha256": "d7d7d092213e4f8558708d1623c936dc05c9a4edf996272032013e0fd237377b"
+    },
+    {
+      "name": "en-dark-inspector",
+      "bytes": 181561,
+      "sha256": "1e5664036d154f5d196af9a49eaafb71ca23ff9381aeded5d2515a8d7f71641e"
+    },
+    {
+      "name": "en-dark-simulator",
+      "bytes": 214580,
+      "sha256": "3dd6577331b2549cde9bcf03b9a3e124f6716f10bdab092ab47ef6ee53587c28"
+    },
+    {
+      "name": "en-dark-editor-example",
+      "bytes": 323609,
+      "sha256": "e9ef11320a2e83828b83415ea544319e76ae795a5d2c6abe16509c6efa98fcce"
+    },
+    {
+      "name": "fa-light-home",
+      "bytes": 194451,
+      "sha256": "897405018cdd2e9fa0c16201b163c1f1780254d93085a80606bcb5b895611104"
+    },
+    {
+      "name": "fa-light-palette",
+      "bytes": 135958,
+      "sha256": "587e175fa6a1429935da0e639e590ae2b5d65a5c749a26a56c48667224914f6e"
+    },
+    {
+      "name": "fa-light-tutorials",
+      "bytes": 270310,
+      "sha256": "d10fa33d3d056671eea9dd91a0d9d0215945216dfe487be705a3d114b684b73d"
+    },
+    {
+      "name": "fa-light-settings",
+      "bytes": 129125,
+      "sha256": "097bc9f303c8f092f4581b55ffe2207acabecd4f487cb15645e66db14ebb8d6f"
+    },
+    {
+      "name": "fa-light-editor-empty",
+      "bytes": 239555,
+      "sha256": "4ce63243a88978772c56f00a9a8a37d409e1acebfa44013c552ce9cbc575ecba"
+    },
+    {
+      "name": "fa-light-database",
+      "bytes": 189218,
+      "sha256": "18b55a422eeaf616c51629c2a2112dc06ae1916fb8334cd03dcfbd68ac006352"
+    },
+    {
+      "name": "fa-light-export",
+      "bytes": 209444,
+      "sha256": "10b6a02dc3430dce13843a9e6b7d11d8408fc2e6fb12356c6013caf1464f25bf"
+    },
+    {
+      "name": "fa-light-inspector",
+      "bytes": 203107,
+      "sha256": "83779302f1f12afccf9147718c8c3915e335765f10f9d1e882db8692699f664f"
+    },
+    {
+      "name": "fa-light-simulator",
+      "bytes": 227828,
+      "sha256": "c027ecdcbf5f4e96db3edd1b1530861f92c1e5c5655e3ed32ec2c131691df7c9"
+    },
+    {
+      "name": "fa-light-editor-example",
+      "bytes": 336697,
+      "sha256": "b9fc060084ec34cff21185a9311946baf8abd8edd02c10a806986759c2a6c7bc"
+    },
+    {
+      "name": "fa-dark-home",
+      "bytes": 236626,
+      "sha256": "3b27171095f4bb174a6fc8c448ef03da608878a171ec09e18c40278dfb6fe4e8"
+    },
+    {
+      "name": "fa-dark-palette",
+      "bytes": 123191,
+      "sha256": "0a6eb652c05b4bb92dcee162051513b4869d2b079a546bb215019853e61d778d"
+    },
+    {
+      "name": "fa-dark-tutorials",
+      "bytes": 230453,
+      "sha256": "ff314596413f9a3becb5f8983a56c182fce81af9af4e78b484646abba7ffc0c2"
+    },
+    {
+      "name": "fa-dark-settings",
+      "bytes": 134905,
+      "sha256": "6353f8dc2778f7092514df4b0c2dfdfddc37d329cba369ae745f9788f397fb00"
+    },
+    {
+      "name": "fa-dark-editor-empty",
+      "bytes": 226800,
+      "sha256": "75a98538bf1aefd5527fbc413d2fd7c9af176a06b8a00c2466cedefcf3df2fd2"
+    },
+    {
+      "name": "fa-dark-database",
+      "bytes": 186175,
+      "sha256": "d565935b6eda21a7756e00dfb565e316574063135cdbb5d8c057448394fcd8b6"
+    },
+    {
+      "name": "fa-dark-export",
+      "bytes": 206413,
+      "sha256": "e04cdcd9ad6eb70a9d109aaa89433ee4d81550fad00b6db4697ff3742b8a222a"
+    },
+    {
+      "name": "fa-dark-inspector",
+      "bytes": 201807,
+      "sha256": "92d3718225f409ac45eb4ea3de2f09b876aef4dd0fb6569032cd64ee3d98ba7c"
+    },
+    {
+      "name": "fa-dark-simulator",
+      "bytes": 215487,
+      "sha256": "4c7703a7b7a7972ee3975c7c7893a47bb5dbaf8faf484bc8c9444487e0868055"
+    },
+    {
+      "name": "fa-dark-editor-example",
+      "bytes": 326076,
+      "sha256": "b474f118dc2fb5b1680dc2848e3bcf9a30bafe42f3ad237e4577f56b29b36e75"
+    }
+  ],
+  "count": 40
+}

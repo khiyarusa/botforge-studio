@@ -1483,3 +1483,13 @@
 - **GitHub Release:** https://github.com/khiyarusa/botforge-studio/releases/tag/v5.0.0 — نام **BotForge Studio 5.0.0**؛ دارایی‌ها شامل `BotForge.Studio_5.0.0_x64-setup.exe` (۵٬۰۸۷٬۰۵۳ بایت؛ SHA-256 `3bc96d5240ac6002638bc51b4392b860763ad95a7cee58fcbaa87c00f9cf8d7c`)، `botforge-studio.exe` (۹٬۵۴۰٬۰۹۶ بایت؛ SHA-256 `e57fafcac583ab54876c8c11d7e29c418bb3993389dccd33275bdad0f2a66e03`)، `SHA256SUMS.txt`، `release-notes-5.0.md`، `migration-4-to-5.md`، `demo.gif` و ۱۰ اسکرین‌شات. دانلود مجدد و `sha256sum -c SHA256SUMS.txt` مطابقت کامل داشت.
 - **محدودیت‌های صادقانه:** نصب‌کننده و updater بدون امضا هستند (گواهی/سکرت فقط در اختیار مالک)؛ راهنمای SmartScreen و بررسی SHA-256 در یادداشت/سایت/چک‌لیست ثبت شد و هیچ امضای جعلی ادعا نشد.
 - **جمع‌بندی v5:** مراحل ۵۰ تا ۵۹ با کامیت‌های جداگانه پوش‌شده و CI سبز ثبت شدند؛ IR v5 و خروجی قطعی، خانه سه‌انتخابی/جادوگر هدف، آموزش زنده/زنجیره‌ها، بلوک‌ها و بازآرایی، دیباگر حرفه‌ای، خروجی/استقرار امن، کارایی ضعیف، دیزاین/RTL/a11y، امنیت/حریم خصوصی و انتشار ۵٫۰٫۰ همه با تست و شاهد مستند شدند.
+
+## v6 Stage 60 — Truth audit & measurement harness (pending CI evidence)
+
+- **Harnesses (run in CI from stage 60):** `scripts/v6/canvas_share.mjs` (self-test + 24-combo share report; expected-fail until stage 61), `scripts/v6/text_layout_guard.mjs` (synthetic fixture self-test + DOM guard; expected-fail until stage 64), `scripts/v6/screenshot_matrix.mjs` (fa/en × light/dark × 1024/1280/1440 matrix; `--baseline` captured 40 images at 1280×800 into `docs/screenshots/v6-baseline/`). Reports: `docs/bench/v6-canvas-share.json` (0/24 passing, min 27.9%), `docs/bench/v6-text-layout-guard.json` (24 violations, `span.toolbar-label` wrapping vertically).
+- **Copy audit:** `docs/audit/v6-copy-audit.md` + `.json` (4 locale ban-list-ish hits + README line 7 + brochure-voice list; stage 65 worklist).
+- **Vertical-letter audit:** `docs/audit/v6-vertical-letter-audit.md`, BUGLOG BL-024 (root-cause class, fixes in stage 64).
+- **Perf baseline:** `docs/bench/v6-perf-baseline.json` + BENCHMARKS.md (cold start 2.37 s, open500 1.54 s, pan/zoom 1000 median 16.7 ms, v5 export/installer/RAM references).
+- **DatabaseDesigner E2E:** `scripts/v6/database_e2e.mjs` → `docs/bench/v6-database-e2e.json` (visual schema `notes` + migration v1 stored in IR; score-game template players + 2 migrations; exported Python migrations list 3 SQL files and 11 bot/migration tests pass).
+- **CI artifact fix:** uploads failure-only + 1-day retention in `ci.yml`; Windows binaries only on tags/manual dispatch; record in DECISIONS.md.
+- **No user-facing behavior changed in stage 60.** Commit SHA + CI run URL recorded in the evidence follow-up commit.

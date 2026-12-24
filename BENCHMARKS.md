@@ -454,3 +454,20 @@ Redis queue از پروتکل خالص RESP بدون کتابخانه اضافه
 | حالت‌ها | ۳ حالت (مبتدی پیش‌فرض)؛ پالت مبتدی ۴ خانواده؛ ابزار پیشرفته پنهان در مبتدی |
 | باندل | ۵ chunk؛ ورودی ۱۶۵٬۰۶۴ gzip؛ JS کل ۵۱۰٬۵۸۰ gzip (<۵۱۲٬۰۰۰)؛ CSS ۲۲٬۹۹۰ gzip |
 
+## v6 baseline (stage 60, measured against v5.0.0 tree `467a904`)
+
+Ruler for v6: no budget may regress by more than 10%; canvas share must be >= 85% (stage 61); frame time and cold start should improve in stages 63/67.
+
+| Metric | v5 baseline | Measurement |
+|---|---:|---|
+| Canvas share min (default editor, 24 combos) | **27.9%** (0/24 pass >=85%) | `docs/bench/v6-canvas-share.json` |
+| Cold start to interactive home (headless, 2-core/2GB) | 2.37 s (median of 3 wall runs) | `docs/bench/v6-perf-baseline.json` |
+| Open 500-block project (UI, test runner) | 1.54 s open500 / 4.51 s open1000 | same |
+| Pan/zoom frame time, 1,000 blocks | median 16.7 ms, p95 18.2 ms, avg 18.8 ms (53 fps) | same |
+| Existing drag bench 1,000 blocks | median 16.7 ms, load 13.3 s | `docs/bench/drag-benchmark.json` |
+| Export largest example (1,201 blocks) | Python 271.3 ms / TypeScript 95.4 ms / Rust 127.3 ms | `docs/bench/export_bench.py` v5 |
+| Installer size | NSIS 5,087,053 B + exe 9,540,096 B (14.6 MB total) | v5.0.0 release assets |
+| Idle RAM (JS heap, weak profile) | 11.4 MB | `docs/bench/v5-weak-profile-report.json` |
+| Bundle JS gzip | entry 165,888 B / total 510,976 B | `scripts/bench/check_v5_performance.mjs` |
+
+v6 targets recorded in `docs/bench/v6-perf-baseline.json`: cold start <= 2.61 s, open500 <= 1.70 s, pan/zoom median <= 18.4 ms, bundle budgets unchanged until stage 67 tightens them.

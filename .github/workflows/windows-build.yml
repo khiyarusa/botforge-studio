@@ -122,31 +122,44 @@ jobs:
           Set-Content -Path target/release/bundle/nsis/SHA256SUMS.txt -Value "$hash  $($installer.Name)"
           Copy-Item target/release/botforge-studio.exe target/release/bundle/nsis/botforge-studio.exe -Force
       - name: Upload Windows executable
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: botforge-studio-windows-x64
           path: target/release/botforge-studio.exe
-          if-no-files-found: error
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Upload NSIS installer
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: botforge-studio-windows-installer
           path: target/release/bundle/nsis/*
-          if-no-files-found: error
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Upload Windows stage 21 evidence
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: stage21-windows-evidence
           path: |
             artifacts/drag-benchmark-windows.json
             artifacts/usability-report-windows.json
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Upload Windows stage 22 evidence
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: stage22-windows-evidence
           path: artifacts/stage-22-beginner-report-windows.json
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Upload Windows release smoke evidence
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: release-2.0-windows-smoke
           path: artifacts/release-smoke-windows.json
+          retention-days: 1
+          if-no-files-found: ignore

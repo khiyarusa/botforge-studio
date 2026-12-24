@@ -1,0 +1,315 @@
+{
+  "generatedAt": "2026-12-24T09:52:37.813Z",
+  "expectedFailUntil": "stage-61",
+  "threshold": 0.85,
+  "expectedFail": true,
+  "passed": false,
+  "rows": [
+    {
+      "locale": "en",
+      "theme": "light",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "canvas": {
+        "x": 32,
+        "y": 101,
+        "width": 960,
+        "height": 480
+      },
+      "share": 0.5859,
+      "percent": 58.6,
+      "headerHeight": 106,
+      "sideWidth": 960,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "canvas": {
+        "x": 32,
+        "y": 224.34375,
+        "width": 800,
+        "height": 496
+      },
+      "share": 0.3875,
+      "percent": 38.8,
+      "headerHeight": 106,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvas": {
+        "x": 80,
+        "y": 329.34375,
+        "width": 864,
+        "height": 558
+      },
+      "share": 0.372,
+      "percent": 37.2,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvas": {
+        "x": 320,
+        "y": 348.34375,
+        "width": 864,
+        "height": 669.59375
+      },
+      "share": 0.279,
+      "percent": 27.9,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "canvas": {
+        "x": 32,
+        "y": 101,
+        "width": 960,
+        "height": 480
+      },
+      "share": 0.5859,
+      "percent": 58.6,
+      "headerHeight": 106,
+      "sideWidth": 960,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "canvas": {
+        "x": 32,
+        "y": 224.34375,
+        "width": 800,
+        "height": 496
+      },
+      "share": 0.3875,
+      "percent": 38.8,
+      "headerHeight": 106,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvas": {
+        "x": 80,
+        "y": 329.34375,
+        "width": 864,
+        "height": 558
+      },
+      "share": 0.372,
+      "percent": 37.2,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvas": {
+        "x": 320,
+        "y": 348.34375,
+        "width": 864,
+        "height": 669.59375
+      },
+      "share": 0.279,
+      "percent": 27.9,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "canvas": {
+        "x": 32,
+        "y": 101,
+        "width": 960,
+        "height": 480
+      },
+      "share": 0.5859,
+      "percent": 58.6,
+      "headerHeight": 106,
+      "sideWidth": 960,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "canvas": {
+        "x": 448,
+        "y": 224.34375,
+        "width": 800,
+        "height": 496
+      },
+      "share": 0.3875,
+      "percent": 38.8,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvas": {
+        "x": 496,
+        "y": 329.34375,
+        "width": 864,
+        "height": 558
+      },
+      "share": 0.372,
+      "percent": 37.2,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvas": {
+        "x": 736,
+        "y": 348.34375,
+        "width": 864,
+        "height": 669.59375
+      },
+      "share": 0.279,
+      "percent": 27.9,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "canvas": {
+        "x": 32,
+        "y": 101,
+        "width": 960,
+        "height": 480
+      },
+      "share": 0.5859,
+      "percent": 58.6,
+      "headerHeight": 106,
+      "sideWidth": 960,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "canvas": {
+        "x": 448,
+        "y": 224.34375,
+        "width": 800,
+        "height": 496
+      },
+      "share": 0.3875,
+      "percent": 38.8,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "canvas": {
+        "x": 496,
+        "y": 329.34375,
+        "width": 864,
+        "height": 558
+      },
+      "share": 0.372,
+      "percent": 37.2,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "canvas": {
+        "x": 736,
+        "y": 348.34375,
+        "width": 864,
+        "height": 669.59375
+      },
+      "share": 0.279,
+      "percent": 27.9,
+      "headerHeight": 46,
+      "sideWidth": 400,
+      "pass": false
+    }
+  ],
+  "minShare": 0.279,
+  "failingCount": 16
+}
