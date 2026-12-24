@@ -43,7 +43,6 @@ for (const f of files) {
   const lines = readFileSync(`${root}/${f.path}`, "utf8").split("\n");
   for (const item of flat(f.data)) {
     const hit = patterns.some((p) => p.test(item.text));
-    const promo = item.text.length > 120 || (/\{\{/.test(item.text) && false);
     if (hit) {
       const lineNum = lines.findIndex((l) => l.includes(JSON.stringify(item.text))) + 1;
       suspicious.push({
