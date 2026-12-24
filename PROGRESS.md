@@ -1541,4 +1541,4 @@
 - **Tests/gates:** `scripts/audit/check_ban_list.mjs` 19-rule CI gate + planted-phrase `--self-test` (0 hits over locales/READMEs); `quality/v6-copy.test.tsx` deterministic randomized key/placeholder parity property across all keys + About UI; existing error tests updated and green; copy audit closed (`docs/94-copy-sweep.md`).
 - **Human read-aloud spot-check:** home (EN/FA), editor empty helper, About, three common errors, and README intros recorded in `docs/94-copy-sweep.md`; all read direct and natural, no ad voice.
 - **Regressions:** text-layout matrix (360 shots, 0 DOM violations, 0 diffs), text guard (40 screens, 0 violations), locale/packed audits, shell/panel/motion screenshots pass locally; baselines updated for changed home/about copy.
-- **شاهد CI:** در انتظار commit/CI؛ SHA و URL پس از سبز شدن ثبت می‌شود.
+- **شاهد CI (سبز):** کامیت `4a5340f` روی main؛ CI run `51662436044` همه جاب‌ها موفق (شامل ban-list gate + self-test، locale/packed audits، 442 تست، matrix ۳۶۰ اسکرین‌شات، About screenshots، budgetها، Rust/export) و Windows build `51662436087` موفق.
