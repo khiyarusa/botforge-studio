@@ -15,7 +15,7 @@
     "idleRamMb": 160,
     "installerMb": 14,
     "interactionFrameMs": 16.7,
-    "totalJsGzipBytes": 512000,
+    "totalJsGzipBytes": 511999,
     "entryJsGzipBytes": 172032
   },
   "withinBudget": true
