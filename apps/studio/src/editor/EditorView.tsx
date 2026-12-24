@@ -7,7 +7,7 @@ import {
   type ConnectionProblem,
   type PluginManifest,
 } from "@botforge/blocks";
-import { Icon } from "@botforge/ui";
+import { Icon, type IconName } from "@botforge/ui";
 import type * as BlocklyTypes from "blockly/core";
 
 import { interpolate, isRtlLocale, useI18n, type Messages } from "../i18n";
@@ -169,6 +169,10 @@ interface EditorViewProps {
   onBackHome: () => void;
   onProjectSaved: (project: ProjectSummary) => void;
   onImportProject: (file: BotForgeProjectFile) => void;
+  theme?: string;
+  onOpenAdvanced?: () => void;
+  onToggleLanguage?: () => void;
+  onToggleTheme?: () => void;
 }
 
 interface BlockSearchLocale {
@@ -200,6 +204,10 @@ export function EditorView({
   onBackHome,
   onProjectSaved,
   onImportProject,
+  theme,
+  onOpenAdvanced,
+  onToggleLanguage,
+  onToggleTheme,
 }: EditorViewProps) {
   const { t, locale, number } = useI18n();
   const pluginDefs = useMemo(() => pluginDefinitions(plugins), [plugins]);
@@ -214,6 +222,11 @@ export function EditorView({
   const [fileError, setFileError] = useState<{ code: ProjectFileErrorCode | "read" } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(project.name);
   const [simulateRequest, setSimulateRequest] = useState({ signal: 0, command: "/start" });
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraries, setLibraries] = useState<BlockLibrary[]>(() => loadBlockLibraries());
@@ -1508,6 +1521,83 @@ export function EditorView({
         ? t.editor.saving
         : t.editor.unsaved;
 
+  function commitRename() {
+    const trimmed = nameDraft.trim();
+    setEditingName(false);
+    if (trimmed && trimmed !== projectRef.current.name) {
+      handleOnboardingRename(trimmed);
+    } else {
+      setNameDraft(projectRef.current.name);
+    }
+  }
+
+  function handleRunPreview() {
+    setSidebarOpen(true);
+    setSimulateRequest((current) => ({
+      signal: current.signal + 1,
+      command: "/start",
+    }));
+  }
+
+  function openRailPanel(target: "help" | "problems" | "simulator") {
+    setSidebarOpen(true);
+    if (target === "help") {
+      setExplainedBlock(selectedBlockType ?? "event_command");
+    }
+  }
+
+  const railItems: Array<{
+    id: string;
+    icon: IconName;
+    label: string;
+    action: () => void;
+    pressed?: boolean;
+  }> = [
+    {
+      id: "search",
+      icon: "search",
+      label: t.editor.searchLabel,
+      pressed: searchOpen,
+      action: () => setSearchOpen((open) => !open),
+    },
+    {
+      id: "help",
+      icon: "learn",
+      label: t.editor.blockLibraryTitle,
+      action: () => openRailPanel("help"),
+    },
+    {
+      id: "problems",
+      icon: "bug",
+      label: t.validation.title,
+      action: () => openRailPanel("problems"),
+    },
+    {
+      id: "simulator",
+      icon: "continue",
+      label: t.simulator.title,
+      action: () => openRailPanel("simulator"),
+    },
+    {
+      id: "database",
+      icon: "template",
+      label: t.editor.databaseButton,
+      action: () => setDatabaseOpen(true),
+    },
+    {
+      id: "export",
+      icon: "export",
+      label: t.export.title,
+      action: () => setExportOpen(true),
+    },
+    {
+      id: "settings",
+      icon: "settings",
+      label: t.advanced.title,
+      action: () => onOpenAdvanced?.(),
+    },
+  ];
+
   return (
     <div className="view view-editor">
       <a
@@ -1526,63 +1616,188 @@ export function EditorView({
       <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {editorAnnouncement}
       </div>
-      <div className="editor-header">
+      <div className="editor-header v6-topbar">
         <div className="editor-title-group">
-          <button type="button" className="back-button" onClick={onBackHome}>
+          <button
+            type="button"
+            className="back-button editor-home-button"
+            onClick={onBackHome}
+            aria-label={t.app.backHome}
+            title={t.app.backHome}
+          >
             <Icon name="arrow" size={18} className="icon-back" />
-            <span>{t.app.backHome}</span>
+            <span className="editor-button-text">{t.app.backHome}</span>
           </button>
-          <h1 className="editor-project-name">
-            <bdi>{project.name}</bdi>
-          </h1>
-          <span className="save-status" role="status" aria-live="polite">
-            {statusText}
+          {editingName ? (
+            <input
+              className="editor-name-input"
+              aria-label={t.editor.renameProject}
+              value={nameDraft}
+              autoFocus
+              maxLength={60}
+              onChange={(event) => setNameDraft(event.target.value)}
+              onBlur={commitRename}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.currentTarget.blur();
+                } else if (event.key === "Escape") {
+                  setNameDraft(projectRef.current.name);
+                  setEditingName(false);
+                }
+              }}
+            />
+          ) : (
+            <h1
+              className="editor-project-name"
+              onDoubleClick={() => {
+                setNameDraft(projectRef.current.name);
+                setEditingName(true);
+              }}
+            >
+              <bdi>{project.name}</bdi>
+            </h1>
+          )}
+          {!editingName ? (
+            <button
+              type="button"
+              className="icon-button editor-rename-button"
+              aria-label={t.editor.renameProject}
+              title={t.editor.renameProject}
+              onClick={() => {
+                setNameDraft(projectRef.current.name);
+                setEditingName(true);
+              }}
+            >
+              <Icon name="template" size={15} />
+            </button>
+          ) : null}
+          <span className="save-status" role="status" aria-live="polite" data-status={saveStatus}>
+            <span className="save-status-dot" aria-hidden="true" />
+            <span>{statusText}</span>
           </span>
         </div>
 
         <div className="editor-file-actions">
           <button
             type="button"
-            className="secondary-button"
-            onClick={() => fileInputRef.current?.click()}
+            className="primary-button v6-run-button"
+            onClick={handleRunPreview}
+            title={t.editor.runPreview}
           >
-            <Icon name="folder" size={19} />
-            <span>{t.editor.openFile}</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".botforge,application/json"
-            className="visually-hidden"
-            aria-label={t.editor.openFile}
-            tabIndex={-1}
-            onChange={handleFileChange}
-          />
-          <button type="button" className="secondary-button" onClick={handleSaveFile}>
-            <Icon name="save" size={19} />
-            <span>{t.editor.saveFile}</span>
-          </button>
-          <button type="button" className="secondary-button" onClick={() => setMiniAppOpen(true)}>
-            <Icon name="mascot" size={19} />
-            <span>{t.miniapp.button}</span>
-          </button>
-          <button type="button" className="secondary-button" onClick={() => setDeployOpen(true)}>
-            <Icon name="globe" size={19} />
-            <span>{t.deploy.button}</span>
-          </button>
-          <button type="button" className="secondary-button" onClick={() => setDatabaseOpen(true)}>
-            <Icon name="template" size={19} />
-            <span>{t.editor.databaseButton}</span>
+            <Icon name="continue" size={17} />
+            <span>{t.editor.runPreview}</span>
           </button>
           <button
             type="button"
-            className="primary-button"
+            className="secondary-button v6-export-button"
             ref={exportButtonRef}
             onClick={() => setExportOpen(true)}
             data-tour="export"
           >
-            <Icon name="export" size={19} />
+            <Icon name="export" size={17} />
             <span>{t.export.button}</span>
+          </button>
+          <button
+            type="button"
+            className="icon-button topbar-icon-button"
+            onClick={() => withWorkspace((workspace) => undo(workspace))}
+            aria-label={t.editor.undo}
+            title={t.editor.undo}
+          >
+            <Icon name="undo" size={18} />
+          </button>
+          <button
+            type="button"
+            className="icon-button topbar-icon-button"
+            onClick={() => withWorkspace((workspace) => redo(workspace))}
+            aria-label={t.editor.redo}
+            title={t.editor.redo}
+          >
+            <Icon name="redo" size={18} />
+          </button>
+          <button
+            type="button"
+            className="icon-button topbar-icon-button"
+            aria-label={t.editor.moreActions}
+            aria-haspopup="menu"
+            aria-expanded={overflowOpen}
+            title={t.editor.moreActions}
+            onClick={() => setOverflowOpen((open) => !open)}
+          >
+            <span aria-hidden="true" className="overflow-dots">
+              ⋯
+            </span>
+          </button>
+        </div>
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".botforge,application/json"
+        className="visually-hidden"
+        aria-label={t.editor.openFile}
+        tabIndex={-1}
+        onChange={handleFileChange}
+      />
+      <div
+        className={`editor-overflow-panel${overflowOpen ? "" : " is-collapsed"}`}
+        role="menu"
+        aria-label={t.editor.moreActions}
+      >
+        <div className="editor-overflow-tools">
+          {onToggleLanguage ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="secondary-button"
+              onClick={() => {
+                onToggleLanguage();
+                setOverflowOpen(false);
+              }}
+            >
+              <Icon name="globe" size={17} />
+              <span>{t.app.languageSwitchLabel}</span>
+            </button>
+          ) : null}
+          {onToggleTheme ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="secondary-button"
+              onClick={() => {
+                onToggleTheme();
+                setOverflowOpen(false);
+              }}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+              <span>{theme === "dark" ? t.app.themeLabelLight : t.app.themeLabelDark}</span>
+            </button>
+          ) : null}
+          {onOpenAdvanced ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="secondary-button"
+              onClick={() => {
+                setOverflowOpen(false);
+                onOpenAdvanced();
+              }}
+            >
+              <Icon name="settings" size={17} />
+              <span>{t.advanced.title}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            role="menuitem"
+            className="secondary-button"
+            onClick={() => {
+              setOverflowOpen(false);
+              setKeyboardCanvasOpen(true);
+            }}
+          >
+            <Icon name="group" size={17} />
+            <span>{t.accessibility.openKeyboardCanvas}</span>
           </button>
         </div>
       </div>
@@ -1680,6 +1895,43 @@ export function EditorView({
         aria-label={t.advanced.editorTools}
         data-tour="toolbar"
       >
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => fileInputRef.current?.click()}
+          title={t.editor.openFile}
+        >
+          <Icon name="folder" size={18} />
+          <span className="visually-hidden">{t.editor.openFile}</span>
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={handleSaveFile}
+          aria-label={t.editor.saveFile}
+          title={t.editor.saveFile}
+        >
+          <Icon name="save" size={18} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setMiniAppOpen(true)}
+          aria-label={t.miniapp.button}
+          title={t.miniapp.button}
+        >
+          <Icon name="mascot" size={18} />
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={() => setDeployOpen(true)}
+          aria-label={t.deploy.button}
+          title={t.deploy.button}
+        >
+          <Icon name="globe" size={18} />
+        </button>
+        <span className="toolbar-divider" aria-hidden="true" />
         <button
           type="button"
           className="toolbar-button"
@@ -1940,7 +2192,7 @@ export function EditorView({
 
       <div className="editor-workspace-grid">
         <div className="editor-main-column">
-          <div className="editor-search-row">
+          <div className={`editor-search-row${searchOpen ? "" : " is-collapsed"}`}>
             <div className="block-search" data-tour="block-search">
               <Icon name="sparkles" size={18} />
               <input
@@ -2120,7 +2372,20 @@ export function EditorView({
           </div>
         </div>
 
-        <aside className="editor-side-panel" aria-label={t.validation.title} data-tour="validation">
+        <aside
+          className={`editor-side-panel${sidebarOpen ? "" : " is-collapsed"}`}
+          aria-label={t.validation.title}
+          data-tour="validation"
+        >
+          <div className="side-panel-close-row">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setSidebarOpen(false)}
+            >
+              {t.editor.dismiss}
+            </button>
+          </div>
           <ValidationPanel
             report={validationReport}
             checking={analysisChecking}
@@ -2145,6 +2410,28 @@ export function EditorView({
           />
         </aside>
       </div>
+
+      <aside
+        className="editor-right-rail"
+        aria-label={t.editor.railLabel}
+        dir={locale === "fa" ? "rtl" : "ltr"}
+      >
+        {railItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="rail-button"
+            data-rail={item.id}
+            aria-label={item.label}
+            title={item.label}
+            aria-pressed={item.pressed}
+            onClick={item.action}
+          >
+            <Icon name={item.icon} size={18} />
+            <span className="rail-label">{item.label}</span>
+          </button>
+        ))}
+      </aside>
 
       {dangerousPrompt ? (
         <div className="dialog-backdrop">

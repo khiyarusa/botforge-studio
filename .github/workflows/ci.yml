@@ -110,10 +110,12 @@ jobs:
         run: node scripts/a11y/scale_check.mjs
       - name: English, Persian RTL and community language screenshot tests
         run: node scripts/screenshots/capture.mjs --out artifacts/screenshots
-      - name: V6 canvas-share harness (stage 60 expected-fail until stage 61)
+      - name: V6 canvas-share hard gate (>=85% editing canvas, fa+en)
         run: |
           node scripts/v6/canvas_share.mjs --self-test
-          node scripts/v6/canvas_share.mjs --expected-fail --out docs/bench/v6-canvas-share.json
+          node scripts/v6/canvas_share.mjs --out docs/bench/v6-canvas-share.json
+      - name: V6 shell screenshots (fa/en light/dark, rail physical right)
+        run: node scripts/v6/shell_screenshots.mjs
       - name: V6 DOM text-layout guard (stage 60 expected-fail until stage 64)
         run: |
           node scripts/v6/text_layout_guard.mjs --self-test

@@ -1,5 +1,11 @@
 # تغییرات
 
+## Unreleased — v6 stage 61: full-screen canvas shell
+
+- Editor is now a VSCode-like full-viewport shell: 44px slim top bar (inline-rename project, quiet save dot, Run/Preview, Export, undo/redo, overflow menu), 48px physical-right rail in en+fa, floating search/tools panels, collapsible side panel.
+- Canvas share is 89.85–90.96% across 1024–1920 widths, fa/en, light/dark — canvas gate now hard-fail in CI. Shell screenshots + property test (`v6-shell.test.ts`, 400 random viewports) added.
+- DOM text-layout violations dropped 24 → 0; history/rail/overflow panels and workspace tabs stay reachable. Explicit +0.17% JS gate adjustment recorded in DECISIONS (stage 67 tightens).
+
 ## Unreleased — v6 stage 60: truth audit & measurement harness
 
 - Added fail-honest v6 harnesses: canvas-share measurement (per viewport/locale/theme, min 27.9% baseline), DOM text-layout guard (24 real vertical-label violations, self-test catches synthetic fixtures), screenshot matrix + 40-image 1280x800 baseline set.

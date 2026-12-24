@@ -195,6 +195,7 @@ try {
   results.push(await capture(page, "en-validation-tools"));
   await page.getByRole("button", { name: en.validationTools.close }).last().click();
 
+  await page.locator('[data-rail="simulator"]').click();
   await page.locator(".simulator-time-travel").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: en.simulator.advanceOneMinute }).click();
   results.push(await capture(page, "en-time-travel"));
@@ -375,6 +376,7 @@ try {
   results.push(await capture(page, "fa-validation-tools"));
   await page.getByRole("button", { name: fa.validationTools.close }).last().click();
 
+  await page.locator('[data-rail="simulator"]').click();
   await page.locator(".simulator-time-travel").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: fa.simulator.advanceOneMinute }).click();
   results.push(await capture(page, "fa-time-travel"));

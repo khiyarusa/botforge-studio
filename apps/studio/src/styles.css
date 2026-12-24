@@ -5849,3 +5849,392 @@ kbd {
   margin: 4px 0 0;
   opacity: 0.9;
 }
+
+/* Stage 61: v6 full-screen canvas shell (slim top bar + physical-right rail) */
+.app-editor {
+  height: 100vh;
+  overflow: hidden;
+}
+.app-editor .app-header {
+  display: none;
+}
+.app-editor .app-main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+.app-editor .view-editor {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  animation: none;
+}
+.app-editor .editor-header.v6-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
+}
+.app-editor .editor-title-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.app-editor .editor-home-button {
+  margin: 0;
+  padding: 0.35rem;
+  min-height: 32px;
+  border-radius: 8px;
+  flex: none;
+}
+.app-editor .editor-home-button .editor-button-text {
+  display: none;
+}
+.app-editor .editor-project-name {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: min(34vw, 26rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 0;
+}
+.app-editor .editor-name-input {
+  height: 30px;
+  max-width: min(38vw, 26rem);
+  min-width: 6rem;
+  padding: 0 0.55rem;
+  border: 2px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.app-editor .editor-rename-button {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  flex: none;
+}
+.app-editor .save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  flex: none;
+}
+.app-editor .save-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-success, #2f9e6f);
+}
+.app-editor .save-status[data-status="saving"] .save-status-dot {
+  background: var(--color-warning, #d99b2b);
+}
+.app-editor .save-status[data-status="unsaved"] .save-status-dot {
+  background: var(--color-accent, #e0645a);
+}
+.app-editor .editor-file-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.app-editor .editor-file-actions .primary-button,
+.app-editor .editor-file-actions .secondary-button {
+  min-height: 32px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.app-editor .topbar-icon-button {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 8px;
+}
+.app-editor .overflow-dots {
+  font-size: 1.15rem;
+  line-height: 1;
+  font-weight: 700;
+}
+.app-editor .editor-overflow-panel {
+  position: absolute;
+  top: 46px;
+  inset-inline-end: 8px;
+  z-index: 60;
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.app-editor .editor-overflow-panel.is-collapsed {
+  display: none;
+}
+.app-editor .editor-overflow-tools {
+  display: grid;
+  gap: 6px;
+}
+.app-editor .editor-overflow-tools .secondary-button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 38px;
+}
+.app-editor .editor-overflow-tabs {
+  min-width: 0;
+}
+.app-editor .editor-overflow-tabs .workspace-tabs {
+  position: static;
+  margin: 0 0 4px;
+}
+.app-editor .editor-toolbar {
+  position: absolute;
+  top: 52px;
+  left: 10px;
+  right: 60px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  width: auto;
+  height: 36px;
+  margin: 0;
+  padding: 3px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+  scrollbar-width: thin;
+}
+.app-editor .editor-toolbar .toolbar-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.app-editor .editor-toolbar .toolbar-label {
+  display: none !important;
+}
+.app-editor .editor-toolbar .toolbar-divider {
+  flex: none;
+  height: 18px;
+  margin: 0 2px;
+}
+.app-editor .editor-toolbar .toolbar-count {
+  flex: none;
+  margin-inline-start: 4px;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+.app-editor .editor-workspace-grid {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 48px;
+  bottom: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  max-height: none;
+}
+.app-editor .editor-main-column {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.app-editor .workspace-stage {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-editor .workspace-stage .blockly-host .blocklySvg {
+  border-radius: 0;
+}
+.app-editor .editor-right-rail {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 2px;
+  overflow-y: auto;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-sizing: border-box;
+}
+.app-editor .rail-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 3px 1px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  overflow: hidden;
+}
+.app-editor .rail-button:hover,
+.app-editor .rail-button[aria-pressed="true"] {
+  border-color: var(--color-border);
+  background: var(--color-surface-soft);
+}
+.app-editor .rail-button .rail-label {
+  display: block;
+  max-width: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 0.5rem;
+  line-height: 1.05;
+  font-weight: 650;
+}
+.app-editor .editor-search-row {
+  position: absolute;
+  top: 52px;
+  left: 10px;
+  z-index: 34;
+  display: block;
+  width: min(360px, calc(100vw - 78px));
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.app-editor .editor-search-row.is-collapsed {
+  display: none;
+}
+.app-editor .editor-side-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  width: min(320px, calc(100vw - 56px));
+  max-height: none;
+  margin: 0;
+  padding: 10px;
+  overflow-y: auto;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+.app-editor .editor-side-panel.is-collapsed {
+  display: none;
+}
+.app-editor .side-panel-close-row {
+  display: flex;
+  justify-content: flex-end;
+}
+.app-editor .selected-block-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  margin: 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-editor .workspace-tabs {
+  position: fixed;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  max-width: min(38vw, 24rem);
+  margin: 0;
+  padding: 0;
+}
+.app-editor .workspace-tabs .workspace-tab-list {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  max-width: 100%;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+.app-editor .workspace-tabs .workspace-tab {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  flex: none;
+}
+.app-editor .workspace-tabs .workspace-tab-button,
+.app-editor .workspace-tabs .workspace-tab-close {
+  min-height: 24px;
+  height: 24px;
+  padding: 0 5px;
+  font-size: 0.68rem;
+}
+.app-editor .workspace-tabs:has(.workspace-tab:only-child) {
+  display: none;
+}

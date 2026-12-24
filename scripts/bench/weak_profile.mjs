@@ -56,6 +56,7 @@ try {
     .click();
   await page.getByRole("button", { name: en.newProject.create }).click();
   await page.locator(".editor-header").waitFor();
+  await page.locator('[data-rail="simulator"]').click();
   const simulator = page.locator('[data-tour="simulator"]');
   await simulator.getByLabel(en.simulator.inputLabel).fill("/start");
   await simulator.getByRole("button", { name: en.simulator.send }).click();

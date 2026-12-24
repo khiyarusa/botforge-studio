@@ -471,3 +471,13 @@ Ruler for v6: no budget may regress by more than 10%; canvas share must be >= 85
 | Bundle JS gzip | entry 165,888 B / total 510,976 B | `scripts/bench/check_v5_performance.mjs` |
 
 v6 targets recorded in `docs/bench/v6-perf-baseline.json`: cold start <= 2.61 s, open500 <= 1.70 s, pan/zoom median <= 18.4 ms, bundle budgets unchanged until stage 67 tightens them.
+
+## v6 Stage 61 shell measurements
+
+| Metric | Result |
+|---|---:|
+| Canvas share (24 combos, 1024/1280/1440/1920 × fa/en × light/dark) | min **89.85%** (all 24 >= 85%) |
+| Top bar height | 44 px |
+| Right rail width | 48 px, physical right in both en and fa |
+| JS gzip total / entry | 511,839 B / 166,491 B (gate explicitly moved to 512,000 / 172,032 in DECISIONS; stage 67 tightens) |
+| DOM text-layout violations on 20 scanned screens | 0 (was 24) |

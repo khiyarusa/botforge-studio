@@ -1495,3 +1495,14 @@
 - **No user-facing behavior changed in stage 60.**
 - **شاهد CI (سبز):** کامیت `a3e5671` روی main (پس از `cb08092`، `1e94910`، `93a64f3`)؛ CI run `51563316085` همه جاب‌ها موفق (شامل هر سه هارنس v6 و screenshot tests) و Windows build `51563316142` موفق.
 - **Note on old quota failure:** run `51554426017` failed only at upload steps; run `51554425953` failed only at Windows installer upload; both causes were artifact quota. New CI uploads only on failure with 1-day retention and gates Windows binaries to tags/manual dispatch.
+
+## v6 Stage 61 — Full-screen canvas shell (pending CI evidence)
+
+- **Shell:** `.app-editor` hides the old global header and fills 100vh; 44px top bar (icon Home, inline project rename on double-click/pencil, quiet save dot+word, Run/Preview, Export, undo/redo, overflow menu with language/theme/Advanced settings/keyboard canvas), 48px physical-right rail in en+fa (search, help, problems, simulator, database, export, settings), floating icon tools strip, floating search panel, collapsible side panel. Workspace tabs remain available (compact top-center when >1 project).
+- **Canvas gate:** `docs/bench/v6-canvas-share.json` → **24/24 pass**, min **89.85%** (1024×768), 90.96% at 1280×800; CI step now hard-fail (no expected-fail).
+- **Property tests:** `apps/studio/src/v6/contracts.ts` (`requires`/`ensures`) + `shell-layout.ts` + `quality/v6-shell.test.ts` (400 random viewports >=1024×640, contract error on tiny viewport, fa/en parity).
+- **Screenshots:** `docs/screenshots/v6-shell/` (en/fa × light/dark home + editor at 1280×800, report.json asserts top bar 44px, rail physical right, canvas >=85% at 1280 and 1024).
+- **Regressions handled:** unit tests for tabs, toolbar dialogs, search and export pass; old header buttons were rehoused into rail/floating tools/overflow without deleting features. Legacy selectors updated in screenshot/bench scripts to open the simulator panel via rail.
+- **Text guard:** visible violations 24 → 0; full class hardening + hard-fail stays scheduled for stage 64.
+- **Budget note:** JS gzip total 511,839 B / entry 166,491 B (v6 gate explicitly set to 512,000 / 172,032 in DECISIONS; +0.17%, far below the 10% ceiling; stage 67 tightens).
+- **شاهد CI:** در انتظار اجرای CI؛ SHA و URL در کامیت مستندات بعدی ثبت می‌شود.

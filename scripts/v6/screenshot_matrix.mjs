@@ -96,6 +96,7 @@ async function captureCombo(page, lang, prefix) {
   await click(lang.libraries.close, { exact: true });
   await page.getByRole("dialog", { name: lang.libraries.title }).waitFor({ state: "detached" });
 
+  await page.locator('[data-rail="simulator"]').click();
   const simulator = page.locator('[data-tour="simulator"]');
   if (await simulator.count()) {
     const input = simulator.getByLabel(lang.simulator.inputLabel);

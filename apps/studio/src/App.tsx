@@ -252,8 +252,10 @@ function StudioFrame({
         }
       : undefined;
 
+  const isEditing = view.name === "workspace" && Boolean(activeProject);
+
   return (
-    <div className="app" dir={dir}>
+    <div className={`app${isEditing ? " app-editor" : ""}`} dir={dir}>
       <a className="skip-link" href="#main-content">
         {t.app.skipToMain}
       </a>
@@ -376,6 +378,14 @@ function StudioFrame({
               onBackHome={onHome}
               onProjectSaved={onProjectSaved}
               onImportProject={onImportProject}
+              theme={settings.theme}
+              onOpenAdvanced={onOpenAdvanced}
+              onToggleLanguage={() =>
+                onUpdateSettings({ locale: settings.locale === "en" ? "fa" : "en" })
+              }
+              onToggleTheme={() =>
+                onUpdateSettings({ theme: settings.theme === "light" ? "dark" : "light" })
+              }
             />
           ) : null}
         </Suspense>

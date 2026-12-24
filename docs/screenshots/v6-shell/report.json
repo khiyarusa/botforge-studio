@@ -1,0 +1,130 @@
+{
+  "generatedAt": "2026-12-24T11:00:05.674Z",
+  "passed": true,
+  "rows": [
+    {
+      "name": "en-light-editor",
+      "locale": "en",
+      "theme": "light",
+      "bytes": 118596,
+      "sha256": "564f2cff124f96c664ac950edce75c8c9b91b4b049b60ab83fcf76a0630510cc"
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "share": 0.9096,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "share": 0.8985,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "name": "en-dark-editor",
+      "locale": "en",
+      "theme": "dark",
+      "bytes": 122944,
+      "sha256": "4f312656cf8d96ddc22d9d66e6164dfdb70ef688eac5a4561da034bd89a4f6a2"
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "share": 0.9096,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "share": 0.8985,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "name": "fa-light-editor",
+      "locale": "fa",
+      "theme": "light",
+      "bytes": 111373,
+      "sha256": "433d95376f69df2212ef3c8c1c7a888569f88889bbb1e63c4d3efdf72516b67d"
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "share": 0.9096,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "share": 0.8985,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "name": "fa-dark-editor",
+      "locale": "fa",
+      "theme": "dark",
+      "bytes": 115864,
+      "sha256": "e0c713fa9801df1df4a40989fcfb262625634cf6ea57483540c580bd9ab69b18"
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "share": 0.9096,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "share": 0.8985,
+      "railRight": true,
+      "topbarHeight": 44,
+      "ok": true
+    }
+  ]
+}

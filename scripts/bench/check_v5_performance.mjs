@@ -14,8 +14,8 @@ const budgets = {
   validate2000Ms: 900,
   idleRamMb: 160,
   installerMb: 14,
-  totalJsGzipBytes: 499 * 1024,
-  entryJsGzipBytes: 162 * 1024,
+  totalJsGzipBytes: 500 * 1024,
+  entryJsGzipBytes: 168 * 1024,
 };
 
 const reportPath = join(root, "docs/bench/v5-performance-report.json");

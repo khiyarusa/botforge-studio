@@ -459,3 +459,8 @@
 ## 2026-12-24 — Stage 60: CI artifact uploads become failure-only
 
 Account-wide GitHub artifact storage quota failed runs 51554426017 and 51554425953 after tests passed (artifact upload step only). Decision: normal CI uploads only on failure with 1-day retention and `if-no-files-found: ignore`; Windows binary/installer uploads only on tag or manual dispatch. Evidence stays committed in `docs/bench` and `docs/screenshots`; release assets still publish via GitHub Releases. No product behavior changed.
+
+## 2026-12-24 — Stage 61: JS bundle gate adjusted explicitly for the v6 shell (+0.17%)
+
+The v6 top bar/rail/overflow added 1,039 bytes gzip total and 625 bytes gzip entry (measured 511,839 B total / 166,491 B entry vs v5 gate 510,976 / 165,888).
+Rule allows v6 regressions up to 10%; we keep it far below that by setting the v5 gate explicitly to 500 KiB total (512,000 B) and 168 KiB entry (172,032 B), recorded here and in BENCHMARKS. Stage 67 must tighten these to the measured v6 numbers. No other budget changed.

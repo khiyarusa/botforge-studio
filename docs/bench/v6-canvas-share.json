@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-24T09:52:37.813Z",
-  "expectedFailUntil": "stage-61",
+  "generatedAt": "2026-12-24T10:59:39.594Z",
+  "expectedFailUntil": null,
   "threshold": 0.85,
-  "expectedFail": true,
-  "passed": false,
+  "expectedFail": false,
+  "passed": true,
   "rows": [
     {
       "locale": "en",
@@ -13,16 +13,16 @@
         "height": 768
       },
       "canvas": {
-        "x": 32,
-        "y": 101,
-        "width": 960,
-        "height": 480
+        "x": 0,
+        "y": 44,
+        "width": 976,
+        "height": 724
       },
-      "share": 0.5859,
-      "percent": 58.6,
-      "headerHeight": 106,
-      "sideWidth": 960,
-      "pass": false
+      "share": 0.8985,
+      "percent": 89.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -32,16 +32,16 @@
         "height": 800
       },
       "canvas": {
-        "x": 32,
-        "y": 224.34375,
-        "width": 800,
-        "height": 496
+        "x": 0,
+        "y": 44,
+        "width": 1232,
+        "height": 756
       },
-      "share": 0.3875,
-      "percent": 38.8,
-      "headerHeight": 106,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9096,
+      "percent": 91,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -51,16 +51,16 @@
         "height": 900
       },
       "canvas": {
-        "x": 80,
-        "y": 329.34375,
-        "width": 864,
-        "height": 558
+        "x": 0,
+        "y": 44,
+        "width": 1392,
+        "height": 856
       },
-      "share": 0.372,
-      "percent": 37.2,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9194,
+      "percent": 91.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -70,16 +70,16 @@
         "height": 1080
       },
       "canvas": {
-        "x": 320,
-        "y": 348.34375,
-        "width": 864,
-        "height": 669.59375
+        "x": 0,
+        "y": 44,
+        "width": 1872,
+        "height": 1036
       },
-      "share": 0.279,
-      "percent": 27.9,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9353,
+      "percent": 93.5,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -89,16 +89,16 @@
         "height": 768
       },
       "canvas": {
-        "x": 32,
-        "y": 101,
-        "width": 960,
-        "height": 480
+        "x": 0,
+        "y": 44,
+        "width": 976,
+        "height": 724
       },
-      "share": 0.5859,
-      "percent": 58.6,
-      "headerHeight": 106,
-      "sideWidth": 960,
-      "pass": false
+      "share": 0.8985,
+      "percent": 89.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -108,16 +108,16 @@
         "height": 800
       },
       "canvas": {
-        "x": 32,
-        "y": 224.34375,
-        "width": 800,
-        "height": 496
+        "x": 0,
+        "y": 44,
+        "width": 1232,
+        "height": 756
       },
-      "share": 0.3875,
-      "percent": 38.8,
-      "headerHeight": 106,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9096,
+      "percent": 91,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -127,16 +127,16 @@
         "height": 900
       },
       "canvas": {
-        "x": 80,
-        "y": 329.34375,
-        "width": 864,
-        "height": 558
+        "x": 0,
+        "y": 44,
+        "width": 1392,
+        "height": 856
       },
-      "share": 0.372,
-      "percent": 37.2,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9194,
+      "percent": 91.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "en",
@@ -146,16 +146,16 @@
         "height": 1080
       },
       "canvas": {
-        "x": 320,
-        "y": 348.34375,
-        "width": 864,
-        "height": 669.59375
+        "x": 0,
+        "y": 44,
+        "width": 1872,
+        "height": 1036
       },
-      "share": 0.279,
-      "percent": 27.9,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9353,
+      "percent": 93.5,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -165,16 +165,16 @@
         "height": 768
       },
       "canvas": {
-        "x": 32,
-        "y": 101,
-        "width": 960,
-        "height": 480
+        "x": 0,
+        "y": 44,
+        "width": 976,
+        "height": 724
       },
-      "share": 0.5859,
-      "percent": 58.6,
-      "headerHeight": 106,
-      "sideWidth": 960,
-      "pass": false
+      "share": 0.8985,
+      "percent": 89.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -184,16 +184,16 @@
         "height": 800
       },
       "canvas": {
-        "x": 448,
-        "y": 224.34375,
-        "width": 800,
-        "height": 496
+        "x": 0,
+        "y": 44,
+        "width": 1232,
+        "height": 756
       },
-      "share": 0.3875,
-      "percent": 38.8,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9096,
+      "percent": 91,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -203,16 +203,16 @@
         "height": 900
       },
       "canvas": {
-        "x": 496,
-        "y": 329.34375,
-        "width": 864,
-        "height": 558
+        "x": 0,
+        "y": 44,
+        "width": 1392,
+        "height": 856
       },
-      "share": 0.372,
-      "percent": 37.2,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9194,
+      "percent": 91.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -222,16 +222,16 @@
         "height": 1080
       },
       "canvas": {
-        "x": 736,
-        "y": 348.34375,
-        "width": 864,
-        "height": 669.59375
+        "x": 0,
+        "y": 44,
+        "width": 1872,
+        "height": 1036
       },
-      "share": 0.279,
-      "percent": 27.9,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9353,
+      "percent": 93.5,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -241,16 +241,16 @@
         "height": 768
       },
       "canvas": {
-        "x": 32,
-        "y": 101,
-        "width": 960,
-        "height": 480
+        "x": 0,
+        "y": 44,
+        "width": 976,
+        "height": 724
       },
-      "share": 0.5859,
-      "percent": 58.6,
-      "headerHeight": 106,
-      "sideWidth": 960,
-      "pass": false
+      "share": 0.8985,
+      "percent": 89.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -260,16 +260,16 @@
         "height": 800
       },
       "canvas": {
-        "x": 448,
-        "y": 224.34375,
-        "width": 800,
-        "height": 496
+        "x": 0,
+        "y": 44,
+        "width": 1232,
+        "height": 756
       },
-      "share": 0.3875,
-      "percent": 38.8,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9096,
+      "percent": 91,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -279,16 +279,16 @@
         "height": 900
       },
       "canvas": {
-        "x": 496,
-        "y": 329.34375,
-        "width": 864,
-        "height": 558
+        "x": 0,
+        "y": 44,
+        "width": 1392,
+        "height": 856
       },
-      "share": 0.372,
-      "percent": 37.2,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9194,
+      "percent": 91.9,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     },
     {
       "locale": "fa",
@@ -298,18 +298,18 @@
         "height": 1080
       },
       "canvas": {
-        "x": 736,
-        "y": 348.34375,
-        "width": 864,
-        "height": 669.59375
+        "x": 0,
+        "y": 44,
+        "width": 1872,
+        "height": 1036
       },
-      "share": 0.279,
-      "percent": 27.9,
-      "headerHeight": 46,
-      "sideWidth": 400,
-      "pass": false
+      "share": 0.9353,
+      "percent": 93.5,
+      "headerHeight": 44,
+      "sideWidth": 0,
+      "pass": true
     }
   ],
-  "minShare": 0.279,
-  "failingCount": 16
+  "minShare": 0.8985,
+  "failingCount": 0
 }
