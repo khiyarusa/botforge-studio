@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-22T01:26:35.681Z",
+  "generatedAt": "2026-12-24T22:35:11.305Z",
   "onboardingFlow": "welcome template /start -> Welcome",
   "checks": [
     {
@@ -22,15 +22,15 @@
   ],
   "exported": {
     "python": {
-      "files": 14,
+      "files": 15,
       "ok": true
     },
     "typescript": {
-      "files": 15,
+      "files": 16,
       "ok": true
     },
     "rust": {
-      "files": 15,
+      "files": 16,
       "ok": true
     }
   },

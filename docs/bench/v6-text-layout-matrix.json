@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:15:57.945Z",
+  "generatedAt": "2026-12-24T22:34:46.815Z",
   "mode": "check",
   "combos": 24,
   "widthSet": [
@@ -868,8 +868,8 @@
       "width": 1440,
       "textScale": 125,
       "name": "en-light-1440-t125-panel-simulator",
-      "bytes": 127219,
-      "sha256": "805408ceb76106a0d2bee50c64066870d89c87e2911bff613c7fcfd766e6a4dd",
+      "bytes": 127225,
+      "sha256": "a6c15dcd37c17dcb45073e80e73fc6deeb5c3328560b58278ce7f578628ec77f",
       "domViolations": 0
     },
     {
@@ -1318,8 +1318,8 @@
       "width": 1280,
       "textScale": 100,
       "name": "en-dark-1280-t100-panel-simulator",
-      "bytes": 132338,
-      "sha256": "2b07e5ff8cea6693a83dd7ebd9ddc873ae358884f970bac2b440881226a66fa7",
+      "bytes": 132363,
+      "sha256": "972659c3f46b9f8917a9a82a4bfba708dfd476571807a5445ecc14c4d14e6b31",
       "domViolations": 0
     },
     {
@@ -1468,8 +1468,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "en-dark-1280-t125-panel-simulator",
-      "bytes": 129450,
-      "sha256": "3a5aebf0ca2f33d37687722c4ddb5ec08bb4d0499cf71a1ef4da7b69d1346b1a",
+      "bytes": 129449,
+      "sha256": "3b04e006e534d7a4b58d6f4c08fd5fba90f78d779e507fa2e92d63770b29ca96",
       "domViolations": 0
     },
     {
@@ -1918,8 +1918,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-light-1024-t100-panel-simulator",
-      "bytes": 101766,
-      "sha256": "539c5ca1cc9b4683abaa7fdc5ef09cbf7c9b0cb9e61f9f19295e53ab2fb38da8",
+      "bytes": 101757,
+      "sha256": "26f2edb22be7eafb2f14d02bff9791be034fd7c95d392a613df507a00d3095fc",
       "domViolations": 0
     },
     {
@@ -1948,8 +1948,8 @@
       "width": 1024,
       "textScale": 100,
       "name": "fa-light-1024-t100-libraries",
-      "bytes": 123791,
-      "sha256": "6f750992b880473711770e796c7f7460838a2158929a090f89daca146af036e9",
+      "bytes": 123774,
+      "sha256": "0ca7ffa2b78a87e28ab96f9a260a75ffc2e165e0ae0815ec0881a0c60fc5e510",
       "domViolations": 0
     },
     {
@@ -2518,8 +2518,8 @@
       "width": 1440,
       "textScale": 100,
       "name": "fa-light-1440-t100-panel-simulator",
-      "bytes": 109673,
-      "sha256": "34f99ea3b9bf96bd3816b1bce7c587bc3a62f809c1132bb68d82a8b7a1783311",
+      "bytes": 109675,
+      "sha256": "508404edcf168b8df77861973439276a581a6bfca4a652c4c225c82111a75046",
       "domViolations": 0
     },
     {
@@ -3268,8 +3268,8 @@
       "width": 1280,
       "textScale": 125,
       "name": "fa-dark-1280-t125-panel-simulator",
-      "bytes": 110328,
-      "sha256": "d37e388e09c9549454956667a917404c05ae9b14ac058e35f5eec8b1ba8a6210",
+      "bytes": 110330,
+      "sha256": "86906c464671abf7b4d3fddba4e1d2a2d9c1d4ec822705521804f853157235bf",
       "domViolations": 0
     },
     {

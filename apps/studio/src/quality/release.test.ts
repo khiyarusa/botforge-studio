@@ -19,8 +19,8 @@ function repoFile(relativePath: string): string {
   return readFileSync(found, "utf8");
 }
 
-describe("Windows 5.0 release packaging (stage 59)", () => {
-  it("keeps app, Tauri, package and Cargo versions aligned at 5.0.0", () => {
+describe("Windows 6.0 release packaging (stage 69)", () => {
+  it("keeps app, Tauri, package and Cargo versions aligned at 6.0.0", () => {
     const rootPackage = JSON.parse(repoFile("package.json")) as { version: string };
     const studioPackage = JSON.parse(repoFile("apps/studio/package.json")) as { version: string };
     const tauri = JSON.parse(repoFile("apps/studio/src-tauri/tauri.conf.json")) as {
@@ -34,11 +34,11 @@ describe("Windows 5.0 release packaging (stage 59)", () => {
       };
     };
     const cargo = repoFile("Cargo.toml");
-    expect(APP_VERSION).toBe("5.0.0");
-    expect(rootPackage.version).toBe("5.0.0");
-    expect(studioPackage.version).toBe("5.0.0");
-    expect(tauri.version).toBe("5.0.0");
-    expect(cargo).toContain('version = "5.0.0"');
+    expect(APP_VERSION).toBe("6.0.0");
+    expect(rootPackage.version).toBe("6.0.0");
+    expect(studioPackage.version).toBe("6.0.0");
+    expect(tauri.version).toBe("6.0.0");
+    expect(cargo).toContain('version = "6.0.0"');
     expect(tauri.bundle.targets).toContain("nsis");
     expect(tauri.bundle.windows.webviewInstallMode).toEqual({
       type: "embedBootstrapper",
@@ -59,6 +59,10 @@ describe("Windows 5.0 release packaging (stage 59)", () => {
     expect(release).toContain('tags: ["v*"]');
     expect(release).toContain("softprops/action-gh-release@v2");
     expect(release).toContain("fail_on_unmatched_files: true");
+    expect(release).toContain("docs/release-notes-6.0.md");
+    expect(release).toContain("docs/migration-5-to-6.md");
+    expect(release).toContain("BotForge Studio 6.0.0");
+    expect(release).toContain("v6-shell/en-light-home.png");
   });
 
   it("provides a bilingual download page, demo animation, 1.0 history and 2.0 release assets", () => {
@@ -68,8 +72,8 @@ describe("Windows 5.0 release packaging (stage 59)", () => {
     expect(site).toContain("https://github.com/khiyarusa/botforge-studio/releases/latest");
     expect(site).toContain("SmartScreen");
     expect(site).toContain("demo.svg");
-    expect(site).toContain("Version 5.0");
-    expect(site).toContain("release-notes-5.0.md");
+    expect(site).toContain("Version 6.0");
+    expect(site).toContain("release-notes-6.0.md");
     expect(repoFile("site/demo.svg")).toContain("<animate");
     expect(repoFile("site/styles.css")).toContain("--primary");
     const notes = repoFile("docs/release-notes-1.0.md");
@@ -99,7 +103,7 @@ describe("Windows 5.0 release packaging (stage 59)", () => {
     expect(gif.slice(0, 6)).toBe("GIF89a");
     expect(repoFile(".github/workflows/release.yml")).toContain("docs/release/demo.gif");
     expect(repoFile(".github/workflows/release.yml")).toContain(
-      "body_path: release-files/release-notes-5.0.md",
+      "body_path: release-files/release-notes-6.0.md",
     );
     expect(repoFile("docs/release-notes-4.0.md")).toContain("BotForge Studio 4.0");
     expect(repoFile("docs/migration-3-to-4.md")).toContain("Rollback");
@@ -111,6 +115,12 @@ describe("Windows 5.0 release packaging (stage 59)", () => {
     expect(repoFile("docs/migration-4-to-5.md")).toContain("برگشت");
     expect(repoFile("docs/launch-checklist-5.0.md")).toContain("Post-release monitoring");
     expect(repoFile("docs/launch-checklist-5.0.md")).toContain("v5.0.0");
+    expect(repoFile("docs/release-notes-6.0.md")).toContain("BotForge Studio 6.0");
+    expect(repoFile("docs/release-notes-6.0.md")).toContain("۶٫۰");
+    expect(repoFile("docs/migration-5-to-6.md")).toContain("Rollback");
+    expect(repoFile("docs/migration-5-to-6.md")).toContain("برگشت");
+    expect(repoFile("docs/launch-checklist-6.0.md")).toContain("Post-release monitoring");
+    expect(repoFile("docs/98-release-6.md")).toContain("Stage 69");
     expect(repoFile(".github/workflows/windows-build.yml")).toContain("release_smoke.mjs");
     const guide = repoFile("docs/25-windows-install.md");
     expect(guide).toContain("Advanced → Updates");

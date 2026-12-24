@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:02:14.647Z",
+  "generatedAt": "2026-12-24T22:22:04.432Z",
   "passed": true,
   "rows": [
     {
@@ -15,8 +15,8 @@
         "fontSize": 11.52,
         "visible": true
       },
-      "bytes": 140834,
-      "sha256": "6e40ab38f8dae8a4995dfc8fbcf54722121b835a52cba87fda6b56e3056ad8c2"
+      "bytes": 140899,
+      "sha256": "ec58bac64de982b5cef7caa94b08abc4342a0e830ffdb1666c3b960b4b423750"
     },
     {
       "name": "en-dark-about",
@@ -31,8 +31,8 @@
         "fontSize": 11.52,
         "visible": true
       },
-      "bytes": 147218,
-      "sha256": "558dd59393eaedb5a99e4fb56997bf4fd263e9ca4be1d90dfd54ce3db71ff1fc"
+      "bytes": 147314,
+      "sha256": "1a0d51648c4ad288dcfffa9b874495f744da4c8b920fd45632f1629142789337"
     },
     {
       "name": "fa-light-about",
@@ -47,8 +47,8 @@
         "fontSize": 11.52,
         "visible": true
       },
-      "bytes": 143215,
-      "sha256": "19fffd3aead77ea14439007debac49e7f9f02dea4d4e24622dbdc00a93c0886e"
+      "bytes": 142885,
+      "sha256": "a1396cda58450c6d8f0fc8b16295b455f590107aad9a85bab3cb9cb8e2c3fb56"
     },
     {
       "name": "fa-dark-about",
@@ -63,8 +63,8 @@
         "fontSize": 11.52,
         "visible": true
       },
-      "bytes": 148060,
-      "sha256": "eb813217879f248794af7dda7aa02724d4975f8a715b7e1f866b2cb6ceb7b404"
+      "bytes": 148016,
+      "sha256": "cbe5ee9469dcdab1f2ecd4376162d48bfef8e8e900ef41b5a0ab85b54f033704"
     }
   ]
 }

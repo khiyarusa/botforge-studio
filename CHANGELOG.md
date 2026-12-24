@@ -1,52 +1,56 @@
 # تغییرات
 
-## Unreleased — v6 stage 68: contracts, property suite, accessibility and security hardening
+## 6.0.0 — 24 December 2026
+
+BotForge Studio 6.0.0 brings the v6 workspace: full-screen canvas ≥85% with slim top bar and right rail, floating panels, BotForge motion with reduced motion, vertical-letter eradication and 360-shot matrix, plain human EN/FA copy and About creator corner, max-3 beginner flow, verified visual DatabaseDesigner, tightened 519 KB JS budget and hardening contracts/properties. Installer and updater remain unsigned with SmartScreen/hash guidance. See `docs/release-notes-6.0.md` and `docs/migration-5-to-6.md`.
+
+### v6 Stage 68: contracts, property suite, accessibility and security hardening
 
 - Consolidated v6 contract/property tests (canvas share, panels, motion timing, text layout, copy parity, participant tours, random schema migrations, golden codegen), recorded mutation spot-check, 30-screen axe/scale/reduced-motion evidence, security/privacy/offline gates and zero open BUGLOG items. See `docs/97-hardening-v6.md`.
 
-## Unreleased — v6 stage 67: weak-system performance and tightened budgets
+### v6 Stage 67: weak-system performance and tightened budgets
 
 - Tightened total-JS gzip CI gate from 520,000 B to 519,000 B (measured 518,371 B; entry 172,025 B vs 172,032 B gate) with v4/v5 budget modules/tests/scripts aligned; reran bundle and benchmark gates (1,000-block drag median 16.7 ms, culling 4,975/5,000 hidden, weak profile unchanged). See `docs/96-performance-v6.md`.
 
-## Unreleased — v6 stage 66: beginner flow and DatabaseDesigner evidence
+### v6 Stage 66: beginner flow and DatabaseDesigner evidence
 
 - New-project wizard now shows three primary goals and groups the other three behind a plain disclosure; home stays at three primary choices and templates/examples remain reachable in two clicks.
 - Added timed fa/en first working bot walkthrough (`beginner_flow.mjs`: EN 7.9 s, FA 4.0 s), max-3 audit, tutorial navigation contract property tests, random visual schema→migration property test.
 - DatabaseDesigner end-to-end now verifies visual schema/migrations plus identical Python/TypeScript/Rust exported migrations and fake-Telegram tests; CI runs the e2e script.
 
-## Unreleased — v6 stage 65: human copy sweep and creator corner
+### v6 Stage 65: human copy sweep and creator corner
 
 - Rewrote advertising-style EN/FA strings and README intros into plain descriptions of what the app does; removed the audit's “serious bot / cozy / no stress / cute” brochure voice.
 - Added the About section at the end of Advanced with version, privacy-safe description, and the single discreet `Amin · Telegram @mozrd` creator corner; added fa/en light/dark screenshots and assertions.
 - Rewrote the generic crash heading to say the screen could not be shown and what to do; added the 19-rule copy ban-list CI gate with planted-phrase self-test and randomized locale/placeholder parity property tests.
 
-## Unreleased — v6 stage 64: vertical-letter bug class eradicated and screenshot regression
+### v6 Stage 64: vertical-letter bug class eradicated and screenshot regression
 
 - Shared `bf-text` / `bf-text-label` / `bf-text-code` utilities in `@botforge/ui`, prose `overflow-wrap: break-word`, flexible text buttons and `min-width: 0` floors; Blockly labels relayout after font load, locale/font change, resize and zoom.
 - CI grep gate for vertical-writing / break-all / unallowlisted anywhere; DOM text-layout guard is now a hard fail (40 screens, 0 violations).
 - 360-shot regression matrix (fa/en × light/dark × 1024/1280/1440 × 100%/125% text scale, all main screens + five panel states + long-text fixtures) with DOM checks and committed pixel-diff thumbnails; property tests cover random mixed-direction strings and relayout coalescing.
 
-## Unreleased — v6 stage 63: motion and identity system
+### v6 Stage 63: motion and identity system
 
 - BotForge motion language: blocks land with a short spring settle, connected wires draw in, valid targets glow while invalid/idle targets dim during a drag, the Run button pulses once when the bot becomes ready, and a small success spark appears at the executed block in the simulator.
 - Panels slide/fade, sidebar help crossfades on selection changes, home cards stagger in once, and tutorial highlights glide onto their target; all chrome animations stay ≤240 ms and use only transform/opacity/short filter.
 - Motion setting is a persisted three-way state machine (`on` / `reduced` / `off`) with legacy `reduceMotion` migration; OS `prefers-reduced-motion` and the in-app setting disable travel/spring/canvas classes while keeping state changes instant.
 - Motion identity doc `docs/92-motion-identity.md`, interruptible-run property tests (`quality/v6-motion.test.ts`), and motion screenshots/runtime checks in `docs/screenshots/v6-motion/`.
 
-## Unreleased — v6 stage 62: floating panels, contextual sidebar, palette and inspector
+### v6 Stage 62: floating panels, contextual sidebar, palette and inspector
 
 - One-at-a-time floating right panels (search/palette, help, problems, inspector, simulator) with pin control, 260–300px resize handle (keyboard + pointer), per-project remembered state, Alt+1/2/3/4/8 shortcuts and Esc-to-close-refocus-canvas.
 - Contextual help sidebar for selected/hovered block (what it does, example, common mistake, Show me), current lesson step + progress, and Project check problems with click-to-jump.
 - Search-first block palette with max 3 project suggestions, recent/favourites row, collapsed categories, click/keyboard/drag-to-canvas add; inspector with grouped plain fields, inline validation and advanced options disclosure.
 - Property tests for panel state machine, persistence and total fa/en help coverage; panel-open screenshot evidence in docs/screenshots/v6-panels; text guard expanded to 40 screens with 0 violations.
 
-## Unreleased — v6 stage 61: full-screen canvas shell
+### v6 Stage 61: full-screen canvas shell
 
 - Editor is now a VSCode-like full-viewport shell: 44px slim top bar (inline-rename project, quiet save dot, Run/Preview, Export, undo/redo, overflow menu), 48px physical-right rail in en+fa, floating search/tools panels, collapsible side panel.
 - Canvas share is 89.85–90.96% across 1024–1920 widths, fa/en, light/dark — canvas gate now hard-fail in CI. Shell screenshots + property test (`v6-shell.test.ts`, 400 random viewports) added.
 - DOM text-layout violations dropped 24 → 0; history/rail/overflow panels and workspace tabs stay reachable. Explicit +0.17% JS gate adjustment recorded in DECISIONS (stage 67 tightens).
 
-## Unreleased — v6 stage 60: truth audit & measurement harness
+### v6 Stage 60: truth audit & measurement harness
 
 - Added fail-honest v6 harnesses: canvas-share measurement (per viewport/locale/theme, min 27.9% baseline), DOM text-layout guard (24 real vertical-label violations, self-test catches synthetic fixtures), screenshot matrix + 40-image 1280x800 baseline set.
 - Audited copy (ban-list + brochure-voice worklist), vertical-letter root causes, DatabaseDesigner end-to-end evidence, and recorded the v5 performance baseline.

@@ -60,24 +60,31 @@ jobs:
             $lines += "$hash  $(Split-Path $file -Leaf)"
           }
           Set-Content -Path release-files/SHA256SUMS.txt -Value $lines
-          Copy-Item docs/release-notes-5.0.md release-files/release-notes-5.0.md
-          Copy-Item docs/migration-4-to-5.md release-files/migration-4-to-5.md
+          Copy-Item docs/release-notes-6.0.md release-files/release-notes-6.0.md
+          Copy-Item docs/migration-5-to-6.md release-files/migration-5-to-6.md
           Copy-Item docs/release/demo.gif release-files/demo.gif
-          foreach ($shot in @("en-home.png", "fa-home.png", "en-editor.png", "en-keyboard-canvas.png", "en-community.png", "en-analytics-dashboard.png", "en-channel-ops.png", "en-fleet.png", "en-learn.png", "fa-learn.png", "en-community.png")) {
+          foreach ($shot in @("en-home.png", "fa-home.png", "en-editor.png", "en-keyboard-canvas.png", "en-community.png", "en-analytics-dashboard.png", "en-channel-ops.png", "en-fleet.png", "en-learn.png", "fa-learn.png")) {
             Copy-Item "docs/screenshots/$shot" "release-files/$shot"
           }
+          Copy-Item "docs/screenshots/v6-shell/en-light-home.png" "release-files/v6-en-home.png"
+          Copy-Item "docs/screenshots/v6-shell/fa-light-home.png" "release-files/v6-fa-home.png"
+          Copy-Item "docs/screenshots/v6-shell/en-light-editor.png" "release-files/v6-en-editor.png"
+          Copy-Item "docs/screenshots/v6-shell/fa-light-editor.png" "release-files/v6-fa-editor.png"
+          Copy-Item "docs/screenshots/v6-text-layout/fa-light-1024-t100-database.png" "release-files/v6-fa-database.png"
+          Copy-Item "docs/screenshots/v6-about/en-light-about.png" "release-files/v6-en-about.png"
+          Copy-Item "docs/screenshots/v6-about/fa-light-about.png" "release-files/v6-fa-about.png"
           Get-ChildItem release-files
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: BotForge Studio 5.0.0
-          body_path: release-files/release-notes-5.0.md
+          name: BotForge Studio 6.0.0
+          body_path: release-files/release-notes-6.0.md
           files: |
             release-files/*.exe
             release-files/SHA256SUMS.txt
-            release-files/release-notes-5.0.md
-            release-files/migration-4-to-5.md
+            release-files/release-notes-6.0.md
+            release-files/migration-5-to-6.md
             release-files/demo.gif
             release-files/*.png
           draft: false

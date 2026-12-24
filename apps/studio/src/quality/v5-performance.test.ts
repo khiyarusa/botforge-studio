@@ -166,7 +166,7 @@ describe("stage 56 performance and lightness", () => {
     expect(offlineCapability("updates").offline).toBe(false);
 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
-    const update = await checkForUpdates("5.0.0", globalThis.fetch, "stable");
+    const update = await checkForUpdates("6.0.0", globalThis.fetch, "stable");
     expect(update.status).toBe("error");
     const fallback = await degradeOffline(async () => {
       await fetch("https://example.test/community");

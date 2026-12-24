@@ -5627,7 +5627,7 @@ mod tests {
 
     #[test]
     fn exposes_package_version() {
-        assert_eq!(contract_version(), "5.0.0");
+        assert_eq!(contract_version(), "6.0.0");
     }
 
     #[test]

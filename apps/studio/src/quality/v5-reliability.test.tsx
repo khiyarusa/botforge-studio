@@ -192,7 +192,7 @@ describe("stage 58 reliability, security, privacy and final bug sweep", () => {
     const token = ["123456789", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"].join(":");
     const preview = buildSupportBundlePreview({
       reportText: `my token is ${token} and ghp_${"abcdefghijklmnopqrstuvwxyz123456"}`,
-      appVersion: "5.0.0",
+      appVersion: "6.0.0",
       locale: "fa",
       mode: "beginner",
       logs: [{ code: "save", detail: `BOT_TOKEN=${token}` }],

@@ -133,13 +133,13 @@ describe("stage 47 human error messages and fix-it", () => {
     expect(logs[0]?.detail).not.toContain("sk-abcdefghijklmnop");
     expect(redactSecrets("BOT_TOKEN=secret-value")).toBe("BOT_TOKEN=[redacted]");
     const summary = buildSupportSummary({
-      appVersion: "5.0.0",
+      appVersion: "6.0.0",
       locale: "en",
       mode: "beginner",
       userReport: "broken 999999:ZZZZZZZZZZZZZZZZZZZZZZZZ",
       logs,
     });
-    expect(summary).toContain("BotForge Studio 5.0.0");
+    expect(summary).toContain("BotForge Studio 6.0.0");
     expect(summary).not.toContain("ZZZZZZZZZZZZZZZZZZZZZZZZ");
     expect(showLogsForMode("beginner")).toBe(false);
     expect(showLogsForMode("pro")).toBe(true);

@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-24T22:41:13.395Z",
+  "stage": 69,
+  "version": "6.0.0",
+  "checks": {
+    "versionAligned": true,
+    "homeMaxThreeChoices": true,
+    "timedBeginnerEnFa": true,
+    "canvasAtLeast85FaEn": true,
+    "screenshotMatrixClean": true,
+    "textGuardClean": true,
+    "aboutCreatorScreenshots": true,
+    "shellAndMotionScreenshots": true,
+    "databaseEndToEnd": true,
+    "releaseSmoke": true,
+    "cleanMachineSmoke": true,
+    "deepAudit": true,
+    "goldenCodegen": true,
+    "v5ProjectFormatPreserved": true
+  },
+  "evidence": {
+    "beginner": [
+      {
+        "locale": "en",
+        "firstBotMs": 4736,
+        "reply": "Choose an item:",
+        "homeChoices": 3,
+        "visibleGoals": 3
+      },
+      {
+        "locale": "fa",
+        "firstBotMs": 3090,
+        "reply": "Choose an item:",
+        "homeChoices": 3,
+        "visibleGoals": 3
+      }
+    ],
+    "canvasMinShare": 0.8985,
+    "matrixScreenshots": 360,
+    "textGuardScreens": 40,
+    "databaseSteps": [
+      "visual-schema-build",
+      "score-game-template-database",
+      "exported-python-migrations-and-bot-tests",
+      "exported-three-language-database-and-fake-telegram"
+    ],
+    "screenshotPacks": {
+      "shell": 8,
+      "panels": 16,
+      "motion": 20,
+      "textLayoutCurated": 16,
+      "about": 4
+    }
+  },
+  "passed": true
+}

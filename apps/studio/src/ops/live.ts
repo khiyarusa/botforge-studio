@@ -61,7 +61,7 @@ export function validateDeployTarget(
     /^[a-z0-9._/-]{2,120}:[\w.-]{1,40}$/i.test(record.image.trim())
       ? record.image.trim()
       : record.kind === "docker"
-        ? "botforge/bot:5.0.0"
+        ? "botforge/bot:6.0.0"
         : undefined;
   return {
     ok: true,
@@ -76,7 +76,7 @@ export function validateDeployTarget(
   };
 }
 
-export function deployPlan(target: DeployTarget, version = "5.0.0"): LiveOpsPlanStep[] {
+export function deployPlan(target: DeployTarget, version = "6.0.0"): LiveOpsPlanStep[] {
   const base = [
     {
       id: "build",

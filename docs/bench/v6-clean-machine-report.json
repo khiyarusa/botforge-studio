@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "languages": {
+    "python": {
+      "ok": true,
+      "check": "compile-only-aiogram-missing",
+      "files": 2121
+    },
+    "typescript": {
+      "ok": true,
+      "check": "instructions-and-files",
+      "files": 2073
+    },
+    "rust": {
+      "ok": true,
+      "check": "instructions-and-files",
+      "files": 2073
+    }
+  },
+  "generatedAt": "2026-12-24T22:35:11.369Z"
+}

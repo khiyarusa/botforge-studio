@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:56:48.438Z",
+  "generatedAt": "2026-12-24T22:35:26.357Z",
   "passed": true,
   "targetMs": 180000,
   "rows": [
@@ -10,7 +10,7 @@
       "allGoals": 6,
       "templatesClicks": 2,
       "examplesClicks": 2,
-      "firstBotMs": 7947,
+      "firstBotMs": 4736,
       "reply": "Choose an item:",
       "ok": true
     },
@@ -21,7 +21,7 @@
       "allGoals": 6,
       "templatesClicks": 2,
       "examplesClicks": 2,
-      "firstBotMs": 3988,
+      "firstBotMs": 3090,
       "reply": "Choose an item:",
       "ok": true
     }

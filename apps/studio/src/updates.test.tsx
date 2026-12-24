@@ -91,12 +91,12 @@ describe("GitHub Releases update checker (stage 13)", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        tag_name: "v5.1.0",
+        tag_name: "v6.1.0",
         html_url: "https://example.com/release",
         assets: [
           {
-            name: "BotForge Studio_5.1.0_x64-setup.exe",
-            browser_download_url: "https://example.com/setup-5.1.0.exe",
+            name: "BotForge Studio_6.1.0_x64-setup.exe",
+            browser_download_url: "https://example.com/setup-6.1.0.exe",
           },
         ],
       }),
@@ -105,13 +105,13 @@ describe("GitHub Releases update checker (stage 13)", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: en.app.advanced }));
     const dialog = screen.getByRole("dialog", { name: en.advanced.title });
-    expect(within(dialog).getAllByText("Version 5.0.0").length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getAllByText("Version 6.0.0").length).toBeGreaterThanOrEqual(1);
     await user.click(within(dialog).getByRole("button", { name: en.updates.check }));
     expect(
-      await within(dialog).findByText("Version 5.1.0 is ready to download."),
+      await within(dialog).findByText("Version 6.1.0 is ready to download."),
     ).toBeInTheDocument();
     const download = within(dialog).getByRole("link", { name: en.updates.download });
-    expect(download).toHaveAttribute("href", "https://example.com/setup-5.1.0.exe");
+    expect(download).toHaveAttribute("href", "https://example.com/setup-6.1.0.exe");
     expect(download).toHaveAttribute("target", "_blank");
   });
 

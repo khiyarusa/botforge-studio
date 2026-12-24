@@ -76,6 +76,23 @@ jobs:
           if (-not $exe) { throw "Installed executable not found after silent install" }
           if ($exe.Length -lt 1000000) { throw "Installed executable looks too small: $($exe.Length)" }
           Write-Host "Clean silent install OK: $($exe.FullName) ($([math]::Round($exe.Length/1MB,2)) MiB)"
+      - name: Smoke-test installed app launches
+        shell: pwsh
+        run: |
+          $searchRoots = @((Join-Path $env:RUNNER_TEMP "BotForgeStudioSmoke"), (Join-Path $env:LOCALAPPDATA "BotForge Studio"), (Join-Path $env:LOCALAPPDATA "Programs\BotForge Studio"))
+          $exe = $null
+          foreach ($root in $searchRoots) {
+            if (Test-Path $root) {
+              $found = Get-ChildItem -Path $root -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "botforge" -and $_.Name -notmatch "uninstall" } | Select-Object -First 1
+              if ($found) { $exe = $found; break }
+            }
+          }
+          if (-not $exe) { throw "Installed executable not found for launch smoke" }
+          $proc = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 5
+          if ($proc.HasExited) { throw "Installed app exited during launch smoke with code $($proc.ExitCode)" }
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          Write-Host "Installed app launch OK: $($exe.FullName)"
       - name: Smoke-test reinstall/upgrade over existing install
         shell: pwsh
         run: |

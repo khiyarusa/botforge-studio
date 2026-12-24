@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:17:08.014Z",
+  "generatedAt": "2026-12-24T22:37:24.242Z",
   "passed": true,
   "rows": [
     {
@@ -15,8 +15,8 @@
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 96528,
-      "sha256": "10e6e319b4eed77ddf96c2378913bcd03e7e7a644895a7d4355a34dbf2f0e964"
+      "bytes": 96529,
+      "sha256": "a93f9f0bfc9769ae512bc8007d3269e6480583815e4da698e6af63e8134f390b"
     },
     {
       "name": "en-light-inspector",
@@ -49,32 +49,32 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 118171,
-      "sha256": "10e4883f51f60a7b81829a258743064b5d2322353f27cec7b095bbda4fb6f86f"
+      "bytes": 118165,
+      "sha256": "cae518856155eec1d7b73e4296571faddcdea1a64d7b4e326c7beb0089254c7c"
     },
     {
       "name": "en-dark-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 101128,
-      "sha256": "426bbbf29267987b03609cc965ee1c49e4d250cb8578868e02b6477f48e23d94"
+      "bytes": 101142,
+      "sha256": "6df102b0bfa7efa9831d260ef42608929b16f71e7655cad0f544738abe4f2ee6"
     },
     {
       "name": "en-dark-inspector",
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 92097,
-      "sha256": "6a77caee22ee8601ce311777615d22d4b0b9de4895899766ef812c0eb1f6a591"
+      "bytes": 92094,
+      "sha256": "a8396c55c380cd397da37ada92628cbd968307e6e63c24992a0062fc8cc6cb45"
     },
     {
       "name": "en-dark-simulator",
       "panel": "simulator",
       "visible": true,
       "width": 284,
-      "bytes": 130215,
-      "sha256": "9f0ef026a025a244474463b2fd2bd1ad79766d2a9be6d9ef379df2e46f7c8252"
+      "bytes": 130212,
+      "sha256": "275c75c621c527886a29086c7e78fc3595f7ea453ad53fe7a001c005569a4f83"
     },
     {
       "locale": "en",
@@ -133,8 +133,8 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 93482,
-      "sha256": "e093dd37eee76f039bfda4f9785a88e8b672c195166484aafe470951176d3625"
+      "bytes": 93474,
+      "sha256": "dc81e127bb4baf6b2f0fa0b2de2e2e4c00b499cb4775ceaf26c7e2fa4168c8a1"
     },
     {
       "name": "fa-dark-search",
@@ -149,8 +149,8 @@
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 68016,
-      "sha256": "6430f696c1f4cb15ba285fbd4f440b8a092f6a8323fc14abdd5c77fcd1d3bdd1"
+      "bytes": 68015,
+      "sha256": "524b87b0438ba32b93aad5199154f60ea7f04b4100d03c00bdf29fe4117e5ad9"
     },
     {
       "name": "fa-dark-simulator",

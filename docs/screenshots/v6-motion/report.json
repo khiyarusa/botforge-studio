@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:17:52.259Z",
+  "generatedAt": "2026-12-24T22:38:07.728Z",
   "passed": true,
   "checks": [
     {
@@ -166,63 +166,63 @@
   "rows": [
     {
       "name": "en-light-home",
-      "bytes": 207049,
-      "sha256": "3010526540347bde785a1d6a533cdf7a33d8ef879cf5299e755a6145ba6d1a25"
+      "bytes": 206985,
+      "sha256": "a74a6046ad4e0e2d8744590702e3cd30939233b9730cc30eddb2565a38052daa"
     },
     {
       "name": "en-light-help",
-      "bytes": 118997,
-      "sha256": "400f1205650737fc57d3c0643a045d671225037489bacc5dbfd4dda35da769ea"
+      "bytes": 119188,
+      "sha256": "6cea14feeea9c5b1f7ec57293ab2effc6fcf37fd749bfa9ac4f07bc72024591f"
     },
     {
       "name": "en-light-simulator",
-      "bytes": 126850,
-      "sha256": "3da94694ecf05838d34ba7b14d212c15dd3437b1909cdb987a127e6d288d6c0c"
+      "bytes": 127059,
+      "sha256": "7a3f915c6cba313675d929ea0ec6c801f66e92e91cd03c06bd6b587b585406c4"
     },
     {
       "name": "en-dark-home",
-      "bytes": 248015,
-      "sha256": "7d6cb0d40190f2e9b7635e7addb703d69c09aa33df359c050407e8612444a65b"
+      "bytes": 247940,
+      "sha256": "6ed117af7cc002bbec7cf9f1892611edb620bae761efe179099bb499b261984c"
     },
     {
       "name": "en-dark-help",
-      "bytes": 125303,
-      "sha256": "6cdf88887ae6592a85ee9424748bbecfb72d04348701e667793d6cf12173705d"
+      "bytes": 125475,
+      "sha256": "a5a126e8c88ca8e55843d8d7872034aa7d4a85b622ce2210536f605aa6cfc628"
     },
     {
       "name": "en-dark-simulator",
-      "bytes": 132683,
-      "sha256": "5df387a949cb6ac89ec165a31a400c437b7050f418adad27cb00fe27d8cd05ec"
+      "bytes": 132954,
+      "sha256": "3a5c2b6d484aca9f92366d580c3dcdf7ee315e7d5abfb309c39f149545c4b7fe"
     },
     {
       "name": "fa-light-home",
-      "bytes": 202484,
-      "sha256": "c73bff46b5332cc09a5215e3ea455f58ea743a717fe71a5dfeba341e5b8c36f1"
+      "bytes": 202745,
+      "sha256": "68d31ecfd33bc7c6225cc54de08f361a4d30e6ffb096668bb8859325f3e85ec6"
     },
     {
       "name": "fa-light-help",
-      "bytes": 94833,
-      "sha256": "debf6236aa7bdd58fada5d06209dc9f38404c16e0634133ca27ff846ce484e8c"
+      "bytes": 94874,
+      "sha256": "36d01c2141df93f54cf5c0d25e4c462c74cff431fd0d6f3616172b9f05dd560f"
     },
     {
       "name": "fa-light-simulator",
-      "bytes": 106504,
-      "sha256": "449affc773c07f8af2f7621fa71926b293eab914259f957d82979858bb4dd5bb"
+      "bytes": 106218,
+      "sha256": "d8240f5d2e79ee796a3255e9883639a80cfed0372f2bcfc54265a368705b9d00"
     },
     {
       "name": "fa-dark-home",
-      "bytes": 244225,
-      "sha256": "0f6686ff63f9b14a1d9234543e9dd5eaeb403a8fb6f1a0aa751018c66bf4bbac"
+      "bytes": 244109,
+      "sha256": "b595c377914d1c9489f4da3e68035ebff20c915ff2f46464c883b315234bdfb7"
     },
     {
       "name": "fa-dark-help",
-      "bytes": 99089,
-      "sha256": "72c0149615486001dae270832693f11e38f6278ae4f18d2cee96d7a1af024b3b"
+      "bytes": 98961,
+      "sha256": "fbc2fd9fdeee03933c1c058441003123e80c8c7091e7c844c1dd561f906614ae"
     },
     {
       "name": "fa-dark-simulator",
-      "bytes": 110724,
-      "sha256": "047bca28399a275f1e1c084cb05e49f516c74365f0c5b7ca9280b81ef0123f0a"
+      "bytes": 110720,
+      "sha256": "2113063ab691c38be802df2a17803646e4340ffb3586b6c7676d7bffade46c35"
     },
     {
       "name": "en-os-reduced-home",
@@ -251,8 +251,8 @@
     },
     {
       "name": "fa-os-reduced-editor",
-      "bytes": 96279,
-      "sha256": "78f05bb6191990f017df6fb8e629cd744c657f67f06c48f4f00b6d427571edf2"
+      "bytes": 96363,
+      "sha256": "0a078ffa069efa09a2cb1fac7f9ad3437b031d630e4860cc28d9319bf8378092"
     },
     {
       "name": "fa-off-home",

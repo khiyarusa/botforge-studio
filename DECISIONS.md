@@ -471,6 +471,12 @@ Rule allows v6 regressions up to 10%; we keep it far below that by setting the v
 - Adding the palette redesign, contextual help sidebar, inspector and panel contracts moved total JS gzip to 516,886 B (entry 170,902 B). Explicit v6 gate: total 520,000 B (still far below the +10% v5 ceiling 562,073 B), entry 172,032 B. Updated `performance.ts`, `v4-performance`/`v5-performance`/frontend budget gates and their tests with this documented reason; stage 67 must tighten both to measured v6 numbers. No other budget loosened.
 - No new runtime dependency was added (palette/search/help reuse existing blocks, locale and v5 intent data).
 
+## 2026-12-24 — Stage 69: 6.0.0 release alignment and honest unsigned status
+
+- Bumped all app/crate/Tauri/CLI/SBOM/golden metadata to 6.0.0 (stage 69); no IR schema change (still v5, project format v3), so v5 projects open unchanged. Golden codegen hashes were refreshed only for SBOM tool metadata after confirming deterministic output twice.
+- Release workflow publishes installer/exe/SHA256SUMS/notes/migration/demo plus real v6 shell, database and About screenshots. Signing remains owner-only and unsigned; site/README/install guide state this plainly. Site copy was cleaned of banned ad phrasing and stale version labels.
+- Local verification report: `docs/release/v6-verification.md` and `docs/bench/v6-release-verification.json`.
+
 ## 2026-12-24 — Stage 68: hardening evidence and mutation check
 
 - Kept the contract/property helpers lightweight (no fast-check dependency); deterministic seeded generators remain the property-test engine. Mutation check (rail width 48→160) failed the canvas property test and was reverted, confirming the invariant is enforced. Accessibility/security rely on existing CI gates plus new stage 64–66 evidence; no new dependency.
