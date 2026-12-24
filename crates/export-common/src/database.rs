@@ -354,6 +354,76 @@ pub fn migration_scripts_json(plan: &DatabasePlan) -> serde_json::Value {
         .collect::<Vec<_>>())
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct MigrationPreservationCheck {
+    /// Number of migration scripts to apply before inserting legacy data.
+    pub before_scripts: usize,
+    pub table_name: String,
+    pub columns: Vec<DatabaseColumn>,
+    pub new_column: String,
+    pub key_column: String,
+    pub key_value: String,
+}
+
+/// Finds a safe "change table without losing data" check for generated tests:
+/// apply the migrations before an ADD COLUMN migration, insert a row, finish
+/// migrating, and verify the row and the new column still exist.
+pub fn migration_preservation_check(ir: &ProjectIr) -> Option<MigrationPreservationCheck> {
+    let database: ProjectDatabase = ir.database.clone()?;
+    let mut migrations = database.migrations.clone();
+    migrations.sort_by_key(|migration| migration.version);
+    for (index, migration) in migrations.iter().enumerate() {
+        for op in &migration.ops {
+            let MigrationOp::AddColumn { table_name, column } = op else {
+                continue;
+            };
+            let mut created: Option<DatabaseTable> = None;
+            for earlier in migrations.iter().take(index) {
+                for earlier_op in &earlier.ops {
+                    if let MigrationOp::CreateTable { table } = earlier_op {
+                        if table.name.as_str() == table_name.as_str() {
+                            created = Some(table.clone());
+                        }
+                    }
+                }
+            }
+            let Some(table) = created else {
+                continue;
+            };
+            if table.columns.iter().any(|item| item.name == column.name) {
+                continue;
+            }
+            let key_column = table
+                .columns
+                .iter()
+                .find(|item| item.primary_key)
+                .or_else(|| table.columns.first())
+                .map(|item| item.name.clone())?;
+            let key_value = table
+                .columns
+                .iter()
+                .find(|item| item.name == key_column)
+                .map(|item| {
+                    if item.kind == "integer" || item.kind == "real" {
+                        "7".to_string()
+                    } else {
+                        "legacy".to_string()
+                    }
+                })
+                .unwrap_or_else(|| "legacy".to_string());
+            return Some(MigrationPreservationCheck {
+                before_scripts: core_migration_count(ir) + index,
+                table_name: table_name.clone(),
+                columns: table.columns.clone(),
+                new_column: column.name.clone(),
+                key_column,
+                key_value,
+            });
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -516,74 +586,4 @@ mod tests {
             assert_eq!(validated, database);
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct MigrationPreservationCheck {
-    /// Number of migration scripts to apply before inserting legacy data.
-    pub before_scripts: usize,
-    pub table_name: String,
-    pub columns: Vec<DatabaseColumn>,
-    pub new_column: String,
-    pub key_column: String,
-    pub key_value: String,
-}
-
-/// Finds a safe "change table without losing data" check for generated tests:
-/// apply the migrations before an ADD COLUMN migration, insert a row, finish
-/// migrating, and verify the row and the new column still exist.
-pub fn migration_preservation_check(ir: &ProjectIr) -> Option<MigrationPreservationCheck> {
-    let database: ProjectDatabase = ir.database.clone()?;
-    let mut migrations = database.migrations.clone();
-    migrations.sort_by_key(|migration| migration.version);
-    for (index, migration) in migrations.iter().enumerate() {
-        for op in &migration.ops {
-            let MigrationOp::AddColumn { table_name, column } = op else {
-                continue;
-            };
-            let mut created: Option<DatabaseTable> = None;
-            for earlier in migrations.iter().take(index) {
-                for earlier_op in &earlier.ops {
-                    if let MigrationOp::CreateTable { table } = earlier_op {
-                        if table.name.as_str() == table_name.as_str() {
-                            created = Some(table.clone());
-                        }
-                    }
-                }
-            }
-            let Some(table) = created else {
-                continue;
-            };
-            if table.columns.iter().any(|item| item.name == column.name) {
-                continue;
-            }
-            let key_column = table
-                .columns
-                .iter()
-                .find(|item| item.primary_key)
-                .or_else(|| table.columns.first())
-                .map(|item| item.name.clone())?;
-            let key_value = table
-                .columns
-                .iter()
-                .find(|item| item.name == key_column)
-                .map(|item| {
-                    if item.kind == "integer" || item.kind == "real" {
-                        "7".to_string()
-                    } else {
-                        "legacy".to_string()
-                    }
-                })
-                .unwrap_or_else(|| "legacy".to_string());
-            return Some(MigrationPreservationCheck {
-                before_scripts: core_migration_count(ir) + index,
-                table_name: table_name.clone(),
-                columns: table.columns.clone(),
-                new_column: column.name.clone(),
-                key_column,
-                key_value,
-            });
-        }
-    }
-    None
 }
