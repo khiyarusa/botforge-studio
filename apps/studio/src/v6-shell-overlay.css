@@ -34,3 +34,8 @@
 .app-editor .view-editor:has(.quest-coach) .editor-side-panel.is-collapsed {
   display: grid;
 }
+/* Floating tools stay above Blockly's toolbox/svg */
+.app-editor .view-editor > .editor-toolbar {
+  z-index: 110;
+  background: var(--color-surface);
+}
