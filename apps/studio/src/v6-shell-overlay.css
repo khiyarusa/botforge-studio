@@ -39,3 +39,13 @@
   z-index: 110;
   background: var(--color-surface);
 }
+/* Floating side panels and palette sit above the floating icon toolbar */
+.app-editor .view-editor .editor-side-panel {
+  z-index: 115;
+}
+.app-editor .view-editor .editor-search-row {
+  z-index: 116;
+}
+.app-editor .view-editor .keyboard-canvas-panel {
+  z-index: 118;
+}
