@@ -1554,3 +1554,8 @@
 - **Gate tightened:** total JS budget 520,000 → **519,000 B** in budget modules, CI scripts, tests, and refreshes; no loosening; entry gate unchanged 172,032 B. Docs `docs/96-performance-v6.md`, CHANGELOG, DECISIONS.
 - **Properties kept:** Rust golden codegen hashes remain byte-identical; culling correctness covered by canvas-feel/v5-performance tests; no new dependency or TS rewrite.
 - **شاهد CI (سبز):** کامیت `cea2a9d` روی main؛ CI run `51670023363` همه جاب‌ها موفق (با gate سخت‌تر 519,000 B و bundle 518,371 B) و Windows build روی همان commit سبز.
+## v6 Stage 68 — Hardening (CI in verification)
+
+- **Contracts/properties:** consolidated suite green (canvas 400 viewports, panels 500 actions, motion 500 timings, text 500 strings, copy 2303-key parity, tours total, 80 random schemas, golden codegen). **Mutation spot-check:** rail 48→160 made `v6-shell` fail; restored and green, no diff left. Evidence `docs/97-hardening-v6.md`.
+- **A11y/security/bugs:** 30-screen axe 0 blocking, 125/150% scale, reduced-motion 20 checks, keyboard path, deep audit 9/9, secret/dependency/SBOM/OSV/restore gates, fake Telegram/offline, no open BUGLOG items, ban gate green, creator corner only About. No new dependency.
+- **شاهد CI:** در انتظار commit/CI؛ SHA و URL پس از سبز شدن ثبت می‌شود.

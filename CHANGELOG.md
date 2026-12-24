@@ -1,5 +1,9 @@
 # تغییرات
 
+## Unreleased — v6 stage 68: contracts, property suite, accessibility and security hardening
+
+- Consolidated v6 contract/property tests (canvas share, panels, motion timing, text layout, copy parity, participant tours, random schema migrations, golden codegen), recorded mutation spot-check, 30-screen axe/scale/reduced-motion evidence, security/privacy/offline gates and zero open BUGLOG items. See `docs/97-hardening-v6.md`.
+
 ## Unreleased — v6 stage 67: weak-system performance and tightened budgets
 
 - Tightened total-JS gzip CI gate from 520,000 B to 519,000 B (measured 518,371 B; entry 172,025 B vs 172,032 B gate) with v4/v5 budget modules/tests/scripts aligned; reran bundle and benchmark gates (1,000-block drag median 16.7 ms, culling 4,975/5,000 hidden, weak profile unchanged). See `docs/96-performance-v6.md`.
