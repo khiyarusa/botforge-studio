@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global window */
+/* global window, document */
 // Stage 60 screenshot matrix runner: fa/en x light/dark x widths {1024,1280,1440}.
 // `--baseline` captures the 1280x800 v6 baseline review set (main screens,
 // fa/en, light/dark) into docs/screenshots/v6-baseline/. Matrix mode records

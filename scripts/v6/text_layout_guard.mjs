@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global window, document, getComputedStyle */
+/* global window, document, getComputedStyle, location */
 // Stage 60 DOM text-layout guard: catches the vertical-letter text bug class
 // (short labels wrapped into vertical columns or prose squeezed below 2ch).
 // --self-test loads synthetic fixtures; normal mode scans real screens and
