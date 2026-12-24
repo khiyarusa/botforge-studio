@@ -258,9 +258,13 @@ describe("block editor (stage 02)", () => {
       );
     });
 
-    const diagnosticButton = await screen.findByRole("button", {
-      name: /The first number socket is empty/,
-    });
+    // Live validation is debounced by 180 ms; give it a generous bound because
+    // jsdom timers can be delayed under parallel CI load (see BUGLOG BL-025).
+    const diagnosticButton = await screen.findByRole(
+      "button",
+      { name: /The first number socket is empty/ },
+      { timeout: 5000 },
+    );
     expect(diagnosticButton).toHaveTextContent("It needs a number block.");
     expect(diagnosticButton).toHaveTextContent(en.validation.clickToFind);
 
