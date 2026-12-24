@@ -1492,4 +1492,6 @@
 - **Perf baseline:** `docs/bench/v6-perf-baseline.json` + BENCHMARKS.md (cold start 2.37 s, open500 1.54 s, pan/zoom 1000 median 16.7 ms, v5 export/installer/RAM references).
 - **DatabaseDesigner E2E:** `scripts/v6/database_e2e.mjs` → `docs/bench/v6-database-e2e.json` (visual schema `notes` + migration v1 stored in IR; score-game template players + 2 migrations; exported Python migrations list 3 SQL files and 11 bot/migration tests pass).
 - **CI artifact fix:** uploads failure-only + 1-day retention in `ci.yml`; Windows binaries only on tags/manual dispatch; record in DECISIONS.md.
-- **No user-facing behavior changed in stage 60.** Commit SHA + CI run URL recorded in the evidence follow-up commit.
+- **No user-facing behavior changed in stage 60.**
+- **شاهد CI (سبز):** کامیت `a3e5671` روی main (پس از `cb08092`، `1e94910`، `93a64f3`)؛ CI run `51563316085` همه جاب‌ها موفق (شامل هر سه هارنس v6 و screenshot tests) و Windows build `51563316142` موفق.
+- **Note on old quota failure:** run `51554426017` failed only at upload steps; run `51554425953` failed only at Windows installer upload; both causes were artifact quota. New CI uploads only on failure with 1-day retention and gates Windows binaries to tags/manual dispatch.
