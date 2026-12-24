@@ -8,7 +8,7 @@ const root = process.cwd();
 const dist = join(root, "apps/studio/dist");
 const assets = join(dist, "assets");
 const budgets = {
-  totalJsGzip: 500 * 1024,
+  totalJsGzip: 520000,
   entryJsGzip: 200 * 1024,
   totalCssGzip: 35 * 1024,
   largestChunkRaw: 1200 * 1024,

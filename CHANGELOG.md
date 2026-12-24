@@ -1,5 +1,12 @@
 # تغییرات
 
+## Unreleased — v6 stage 62: floating panels, contextual sidebar, palette and inspector
+
+- One-at-a-time floating right panels (search/palette, help, problems, inspector, simulator) with pin control, 260–300px resize handle (keyboard + pointer), per-project remembered state, Alt+1/2/3/4/8 shortcuts and Esc-to-close-refocus-canvas.
+- Contextual help sidebar for selected/hovered block (what it does, example, common mistake, Show me), current lesson step + progress, and Project check problems with click-to-jump.
+- Search-first block palette with max 3 project suggestions, recent/favourites row, collapsed categories, click/keyboard/drag-to-canvas add; inspector with grouped plain fields, inline validation and advanced options disclosure.
+- Property tests for panel state machine, persistence and total fa/en help coverage; panel-open screenshot evidence in docs/screenshots/v6-panels; text guard expanded to 40 screens with 0 violations.
+
 ## Unreleased — v6 stage 61: full-screen canvas shell
 
 - Editor is now a VSCode-like full-viewport shell: 44px slim top bar (inline-rename project, quiet save dot, Run/Preview, Export, undo/redo, overflow menu), 48px physical-right rail in en+fa, floating search/tools panels, collapsible side panel.

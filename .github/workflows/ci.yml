@@ -116,6 +116,8 @@ jobs:
           node scripts/v6/canvas_share.mjs --out docs/bench/v6-canvas-share.json
       - name: V6 shell screenshots (fa/en light/dark, rail physical right)
         run: node scripts/v6/shell_screenshots.mjs
+      - name: V6 panel screenshots (palette/help/inspector/simulator, Esc focus)
+        run: node scripts/v6/panel_screenshots.mjs
       - name: V6 DOM text-layout guard (stage 60 expected-fail until stage 64)
         run: |
           node scripts/v6/text_layout_guard.mjs --self-test

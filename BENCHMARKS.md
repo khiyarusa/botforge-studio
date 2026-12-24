@@ -481,3 +481,14 @@ v6 targets recorded in `docs/bench/v6-perf-baseline.json`: cold start <= 2.61 s,
 | Right rail width | 48 px, physical right in both en and fa |
 | JS gzip total / entry | 511,839 B / 166,491 B (gate explicitly moved to 512,000 / 172,032 in DECISIONS; stage 67 tightens) |
 | DOM text-layout violations on 20 scanned screens | 0 (was 24) |
+
+## v6 Stage 62 panel system
+
+| Metric | Result |
+|---|---:|
+| Canvas share with all panels closed (24 combos) | min **89.85%** (unchanged) |
+| Sidebar width bounds | 260–300 px (default 284 px) |
+| Panel state property test | 500 random open/close/pin/resize actions valid |
+| Help coverage | 100% of CORE_BLOCKS + every category, fa + en |
+| DOM text-layout violations incl. 5 panel-open states × locales/themes (40 screens) | 0 |
+| JS gzip total / entry | 516,886 B / 170,902 B (explicit gate 520,000 / 172,032; stage 67 tightens) |

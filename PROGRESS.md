@@ -1513,5 +1513,5 @@
 - **Contextual right sidebar:** `V6Panels.tsx` renders selected/hovered block help via `explainBlock` (what it does, example, common mistake, Show me focuses block), current lesson step/tip + progress, and Project check problems with click-to-jump; coverage test proves every CORE_BLOCKS type and every category has fa+en help.
 - **Palette + inspector:** search-first palette panel with max 3 project suggestions, recent/favourites row, collapsed categories, click/keyboard add and drag-to-canvas drop; inspector edits key fields grouped plainly, inline number/required validation, advanced fields behind one disclosure.
 - **Evidence:** `docs/screenshots/v6-panels/` (16 PNGs: fa/en × light/dark × help/search/inspector/simulator, report.json asserts panel visible/width and Esc focus on canvas); `docs/bench/v6-text-layout-guard.json` now scans 40 screens incl. 5 panel-open states → 0 violations; canvas gate remains 24/24 (min 89.85%).
-- **Budget note:** total JS gzip 516,757 B / entry 170,776 B; explicit gate 520,000 / 172,032 recorded in DECISIONS (far below +10%; stage 67 tightens).
+- **Budget note:** total JS gzip 516,886 B / entry 170,902 B; explicit gate 520,000 / 172,032 recorded in DECISIONS (far below +10%; stage 67 tightens).
 - **شاهد CI:** در انتظار اجرای CI؛ SHA و URL در کامیت مستندات بعدی ثبت می‌شود.

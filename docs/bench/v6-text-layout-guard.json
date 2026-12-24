@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-24T11:00:52.216Z",
+  "generatedAt": "2026-12-24T11:20:54.696Z",
   "expectedFailUntil": "stage-64",
   "passed": true,
   "expectedFail": false,
-  "screensScanned": 20,
+  "screensScanned": 40,
   "totalViolations": 0,
   "rows": [
     {
@@ -23,6 +23,41 @@
     {
       "locale": "en",
       "theme": "light",
+      "screen": "panel-search",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "panel-help",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "panel-problems",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "panel-inspector",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "screen": "panel-simulator",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "light",
       "screen": "database",
       "count": 0,
       "violations": []
@@ -58,6 +93,41 @@
     {
       "locale": "en",
       "theme": "dark",
+      "screen": "panel-search",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "panel-help",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "panel-problems",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "panel-inspector",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "screen": "panel-simulator",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
       "screen": "database",
       "count": 0,
       "violations": []
@@ -93,6 +163,41 @@
     {
       "locale": "fa",
       "theme": "light",
+      "screen": "panel-search",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "panel-help",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "panel-problems",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "panel-inspector",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "screen": "panel-simulator",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
       "screen": "database",
       "count": 0,
       "violations": []
@@ -122,6 +227,41 @@
       "locale": "fa",
       "theme": "dark",
       "screen": "editor",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "panel-search",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "panel-help",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "panel-problems",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "panel-inspector",
+      "count": 0,
+      "violations": []
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "screen": "panel-simulator",
       "count": 0,
       "violations": []
     },

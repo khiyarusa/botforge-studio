@@ -54,7 +54,7 @@ import { FleetDialog } from "../components/FleetDialog";
 import { addSnapshot } from "../collab/history";
 import { downloadBugBundle } from "../errors/crash-reports";
 import { irToWorkspaceState, templateIr } from "../templates";
-import { getLesson } from "../learning/lessons";
+import { getLesson, getLessonText } from "../learning/lessons";
 import { expandPluginMacros } from "../packs/macro";
 import { pluginDefinitions, pluginSignature, withPluginMessages } from "../packs/registry";
 import type { ProjectSummary } from "../projects";
@@ -81,6 +81,22 @@ import {
   updateBlockCulling,
 } from "./canvas-feel";
 import { searchExistingBlocks } from "./existing-search";
+import {
+  ContextHelpCard,
+  InspectorPanel,
+  PaletteExtras,
+  PanelPinButton,
+  PanelResizeHandle,
+  TutorialTipCard,
+} from "../v6/V6Panels";
+import {
+  loadPanelState,
+  reducePanel,
+  savePanelState,
+  type PanelAction,
+  type PanelId,
+} from "../v6/panel-state";
+import { loadBlockSearchState, recordRecentBlock, toggleFavoriteBlock } from "../v5/block-intent";
 import { converterForIssue } from "../v5/socket-converters";
 import {
   addBlockLibrary,
@@ -222,8 +238,10 @@ export function EditorView({
   const [fileError, setFileError] = useState<{ code: ProjectFileErrorCode | "read" } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [toast, setToast] = useState<string | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [panelState, setPanelState] = useState(() => loadPanelState(project.id));
+  const [hoveredBlockType, setHoveredBlockType] = useState<string | null>(null);
+  const [blockSearchState, setBlockSearchState] = useState(() => loadBlockSearchState());
+  const [inspectorTick, setInspectorTick] = useState(0);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(project.name);
@@ -270,6 +288,7 @@ export function EditorView({
   const [miniApp, setMiniApp] = useState<ProjectMiniApp | undefined>(undefined);
 
   const hostRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
   const wasExportOpenRef = useRef(false);
@@ -925,7 +944,21 @@ export function EditorView({
     withWorkspace((workspace) => {
       addBlockAtViewportCenter(workspace, type);
     });
+    setBlockSearchState((current) => recordRecentBlock(type, current));
     setSearchQuery("");
+  }
+
+  function handlePanelAction(action: PanelAction) {
+    setPanelState((current) => reducePanel(current, action));
+  }
+
+  function handleInspectorChange(field: string, value: string) {
+    if (!selectedBlockId) return;
+    const block = workspaceRef.current?.getBlockById(selectedBlockId);
+    if (!block) return;
+    block.setFieldValue(value, field);
+    setInspectorTick((tick) => tick + 1);
+    refreshAnalysisRef.current();
   }
 
   useEffect(() => {
@@ -938,6 +971,80 @@ export function EditorView({
     window.addEventListener("botforge:palette-block", handlePaletteBlock);
     return () => window.removeEventListener("botforge:palette-block", handlePaletteBlock);
   }, [handleAddBlockFromSearch]);
+
+  useEffect(() => {
+    savePanelState(project.id, panelState);
+  }, [project.id, panelState]);
+
+  useEffect(() => {
+    if (panelState.open === "search") {
+      window.requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+  }, [panelState.open]);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (overflowOpen) {
+        setOverflowOpen(false);
+        hostRef.current?.focus();
+        return;
+      }
+      if (searchQuery.trim().length > 0) {
+        setSearchQuery("");
+        return;
+      }
+      if (panelState.open) {
+        setPanelState((current) => reducePanel(current, { type: "close" }));
+        hostRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [overflowOpen, panelState.open, searchQuery]);
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const map: Record<string, PanelId> = {
+        "1": "search",
+        "2": "help",
+        "3": "problems",
+        "4": "simulator",
+        "8": "inspector",
+      };
+      const panel = map[event.key];
+      if (!panel) return;
+      event.preventDefault();
+      setPanelState((current) => reducePanel(current, { type: "toggle", panel }));
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    function findType(target: EventTarget | null): string | null {
+      const element = target instanceof Element ? target : null;
+      const draggable = element?.closest(".blocklyDraggable");
+      const id = draggable?.getAttribute("data-id");
+      if (!id) return null;
+      return workspaceRef.current?.getBlockById(id)?.type ?? null;
+    }
+    const onOver = (event: MouseEvent) => {
+      const type = findType(event.target);
+      if (type) setHoveredBlockType(type);
+    };
+    const onLeave = () => setHoveredBlockType(null);
+    host.addEventListener("mouseover", onOver);
+    host.addEventListener("mouseleave", onLeave);
+    return () => {
+      host.removeEventListener("mouseover", onOver);
+      host.removeEventListener("mouseleave", onLeave);
+    };
+  }, []);
 
   function handleSaveFile() {
     const workspace = workspaceRef.current;
@@ -1284,6 +1391,7 @@ export function EditorView({
   }
 
   function handleOnboardingSimulate() {
+    handlePanelAction({ type: "open", panel: "simulator" });
     setSimulateRequest((current) => ({ signal: current.signal + 1, command: "/start" }));
   }
 
@@ -1480,11 +1588,38 @@ export function EditorView({
     onboardingProgress.skipped !== true &&
     onboardingProgress.projectId === project.id;
 
+  const onboardingAutoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (onboardingActive && !onboardingAutoOpenedRef.current) {
+      onboardingAutoOpenedRef.current = true;
+      setPanelState((current) =>
+        current.open ? current : reducePanel(current, { type: "open", panel: "problems" }),
+      );
+    } else if (!onboardingActive && onboardingAutoOpenedRef.current) {
+      onboardingAutoOpenedRef.current = false;
+      setPanelState((current) =>
+        current.open === "problems" && !current.pinned
+          ? reducePanel(current, { type: "close" })
+          : current,
+      );
+    }
+  }, [onboardingActive]);
+
   const parsedActiveTour = parseTourProgressId(questProgress?.activeTourId);
   const activeTour =
     parsedActiveTour && questProgress?.activeProjectId === project.id && parsedActiveTour
       ? resolveTour(parsedActiveTour.kind, parsedActiveTour.id, locale)
       : null;
+
+  const activeTourKey = activeTour ? (questProgress?.activeTourId ?? "tour") : "";
+  useEffect(() => {
+    if (!activeTourKey) return;
+    setPanelState((current) =>
+      current.open === "simulator"
+        ? current
+        : reducePanel(current, { type: "open", panel: "simulator" }),
+    );
+  }, [activeTourKey]);
 
   const blockTexts = t.blocks as unknown as Record<string, BlockSearchLocale>;
   const hasDangerousBlocks = ir.blocks.some(
@@ -1521,6 +1656,47 @@ export function EditorView({
         ? t.editor.saving
         : t.editor.unsaved;
 
+  const selectedBlockInstance = selectedBlockId
+    ? (workspaceRef.current?.getBlockById(selectedBlockId) ?? null)
+    : null;
+  const selectedFieldValues: Record<string, string> = {};
+  if (selectedBlockInstance && selectedBlockType) {
+    const definition = getBlockDefinition(selectedBlockType);
+    for (const part of definition?.parts ?? []) {
+      if (
+        part.kind === "field-text" ||
+        part.kind === "field-number" ||
+        part.kind === "field-dropdown"
+      ) {
+        selectedFieldValues[part.name] = String(
+          selectedBlockInstance.getFieldValue(part.name) ?? "",
+        );
+      }
+    }
+  }
+  const tutorialLessonDef = tutorial ? getLesson(tutorial.lessonId) : null;
+  const tutorialStepId = tutorialLessonDef?.steps[tutorial?.stepIndex ?? 0]?.id;
+  const tutorialStepText =
+    tutorial && tutorialLessonDef
+      ? getLessonText(t, tutorial.lessonId)?.steps?.[tutorialStepId ?? ""]
+      : undefined;
+  const tutorialProgress =
+    tutorial && tutorialLessonDef
+      ? interpolate(t.editor.helpTutorialProgress, {
+          current: number(tutorial.stepIndex + 1),
+          total: number(tutorialLessonDef.steps.length),
+        })
+      : undefined;
+  void inspectorTick;
+  const activePanelTitle =
+    panelState.open === "help"
+      ? t.editor.panelHelpTitle
+      : panelState.open === "problems"
+        ? t.validation.title
+        : panelState.open === "inspector"
+          ? t.editor.panelInspectorTitle
+          : t.simulator.title;
+
   function commitRename() {
     const trimmed = nameDraft.trim();
     setEditingName(false);
@@ -1532,18 +1708,11 @@ export function EditorView({
   }
 
   function handleRunPreview() {
-    setSidebarOpen(true);
+    handlePanelAction({ type: "open", panel: "simulator" });
     setSimulateRequest((current) => ({
       signal: current.signal + 1,
       command: "/start",
     }));
-  }
-
-  function openRailPanel(target: "help" | "problems" | "simulator") {
-    setSidebarOpen(true);
-    if (target === "help") {
-      setExplainedBlock(selectedBlockType ?? "event_command");
-    }
   }
 
   const railItems: Array<{
@@ -1556,27 +1725,37 @@ export function EditorView({
     {
       id: "search",
       icon: "search",
-      label: t.editor.searchLabel,
-      pressed: searchOpen,
-      action: () => setSearchOpen((open) => !open),
+      label: t.editor.panelPaletteTitle,
+      pressed: panelState.open === "search",
+      action: () => handlePanelAction({ type: "toggle", panel: "search" }),
     },
     {
       id: "help",
       icon: "learn",
-      label: t.editor.blockLibraryTitle,
-      action: () => openRailPanel("help"),
+      label: t.editor.panelHelpTitle,
+      pressed: panelState.open === "help",
+      action: () => handlePanelAction({ type: "toggle", panel: "help" }),
     },
     {
       id: "problems",
       icon: "bug",
       label: t.validation.title,
-      action: () => openRailPanel("problems"),
+      pressed: panelState.open === "problems",
+      action: () => handlePanelAction({ type: "toggle", panel: "problems" }),
+    },
+    {
+      id: "inspector",
+      icon: "sparkles",
+      label: t.editor.panelInspectorTitle,
+      pressed: panelState.open === "inspector",
+      action: () => handlePanelAction({ type: "toggle", panel: "inspector" }),
     },
     {
       id: "simulator",
       icon: "continue",
       label: t.simulator.title,
-      action: () => openRailPanel("simulator"),
+      pressed: panelState.open === "simulator",
+      action: () => handlePanelAction({ type: "toggle", panel: "simulator" }),
     },
     {
       id: "database",
@@ -2192,10 +2371,24 @@ export function EditorView({
 
       <div className="editor-workspace-grid">
         <div className="editor-main-column">
-          <div className={`editor-search-row${searchOpen ? "" : " is-collapsed"}`}>
+          <div
+            className={`editor-search-row${panelState.open === "search" ? "" : " is-collapsed"}`}
+          >
+            <div className="v6-palette-header">
+              <strong>{t.editor.panelPaletteTitle}</strong>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t.editor.panelClose}
+                onClick={() => handlePanelAction({ type: "close" })}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
             <div className="block-search" data-tour="block-search">
               <Icon name="sparkles" size={18} />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
@@ -2287,6 +2480,15 @@ export function EditorView({
                 </div>
               ) : null}
             </div>
+            <PaletteExtras
+              searchQuery={searchQuery}
+              recent={blockSearchState.recent}
+              favorites={blockSearchState.favorites}
+              onAddBlock={handleAddBlockFromSearch}
+              onToggleFavorite={(type) =>
+                setBlockSearchState((current) => toggleFavoriteBlock(type, current))
+              }
+            />
             <div className="editor-search-meta">
               <p className="search-hint">{t.editor.searchHint}</p>
               <button
@@ -2323,7 +2525,23 @@ export function EditorView({
             />
           ) : null}
 
-          <div className="workspace-stage" data-tour="workspace">
+          <div
+            className="workspace-stage"
+            data-tour="workspace"
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes("text/x-botforge-block")) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "copy";
+              }
+            }}
+            onDrop={(event) => {
+              const type = event.dataTransfer.getData("text/x-botforge-block");
+              if (type && getBlockDefinition(type)) {
+                event.preventDefault();
+                handleAddBlockFromSearch(type);
+              }
+            }}
+          >
             <div
               id="botforge-canvas"
               ref={hostRef}
@@ -2373,41 +2591,85 @@ export function EditorView({
         </div>
 
         <aside
-          className={`editor-side-panel${sidebarOpen ? "" : " is-collapsed"}`}
-          aria-label={t.validation.title}
+          className={`editor-side-panel${panelState.open && panelState.open !== "search" ? "" : " is-collapsed"}`}
+          aria-label={activePanelTitle}
           data-tour="validation"
+          style={{ width: `${panelState.width}px` }}
         >
-          <div className="side-panel-close-row">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setSidebarOpen(false)}
-            >
-              {t.editor.dismiss}
-            </button>
+          <PanelResizeHandle
+            width={panelState.width}
+            label={t.editor.panelResize}
+            onChange={(width) => handlePanelAction({ type: "resize", width })}
+          />
+          <div className="side-panel-topbar">
+            <strong>{activePanelTitle}</strong>
+            <div className="side-panel-topbar-actions">
+              <PanelPinButton
+                pinned={panelState.pinned}
+                onToggle={() => handlePanelAction({ type: "toggle-pin" })}
+              />
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t.editor.panelClose}
+                onClick={() => {
+                  handlePanelAction({ type: "close" });
+                  hostRef.current?.focus();
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
           </div>
-          <ValidationPanel
-            report={validationReport}
-            checking={analysisChecking}
-            ir={ir}
-            onFocusBlock={handleFocusBlock}
-            onApplyFix={handleRepairIr}
-          />
-          <SimulatorPanel
-            getIr={resolveCurrentIr}
-            activeBlockName={activeBlockName}
-            autoRunSignal={simulateRequest.signal}
-            autoRunCommand={simulateRequest.command}
-            onActiveBlockChange={setActiveBlockId}
-            hasMiniApp={Boolean(
-              miniApp?.enabled || ir.blocks.some((block) => block.type === "event_mini_app"),
-            )}
-          />
-          <ScenarioPanel
-            getIr={resolveCurrentIr}
-            scenarios={scenarios}
-            onChange={handleScenariosChange}
-          />
+          <div className={`v6-panel-section${panelState.open === "help" ? " is-active" : ""}`}>
+            <ContextHelpCard
+              blockType={hoveredBlockType ?? selectedBlockType ?? null}
+              onShowMe={selectedBlockId ? () => handleFocusBlock(selectedBlockId) : undefined}
+            />
+            <TutorialTipCard
+              title={tutorialStepText?.title}
+              body={tutorialStepText?.body}
+              tip={tutorialStepText?.tip}
+              progress={tutorialProgress}
+            />
+          </div>
+          <div
+            className={`v6-panel-section${
+              panelState.open === "help" || panelState.open === "problems" ? " is-active" : ""
+            }`}
+          >
+            <ValidationPanel
+              report={validationReport}
+              checking={analysisChecking}
+              ir={ir}
+              onFocusBlock={handleFocusBlock}
+              onApplyFix={handleRepairIr}
+            />
+          </div>
+          <div className={`v6-panel-section${panelState.open === "simulator" ? " is-active" : ""}`}>
+            <SimulatorPanel
+              getIr={resolveCurrentIr}
+              activeBlockName={activeBlockName}
+              autoRunSignal={simulateRequest.signal}
+              autoRunCommand={simulateRequest.command}
+              onActiveBlockChange={setActiveBlockId}
+              hasMiniApp={Boolean(
+                miniApp?.enabled || ir.blocks.some((block) => block.type === "event_mini_app"),
+              )}
+            />
+            <ScenarioPanel
+              getIr={resolveCurrentIr}
+              scenarios={scenarios}
+              onChange={handleScenariosChange}
+            />
+          </div>
+          <div className={`v6-panel-section${panelState.open === "inspector" ? " is-active" : ""}`}>
+            <InspectorPanel
+              blockType={selectedBlockType ?? null}
+              values={selectedFieldValues}
+              onChange={handleInspectorChange}
+            />
+          </div>
         </aside>
       </div>
 

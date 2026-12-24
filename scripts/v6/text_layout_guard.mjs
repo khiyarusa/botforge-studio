@@ -159,6 +159,11 @@ try {
           await page.getByRole("button", { name: lang.newProject.create }).click();
           await page.locator(".view-editor").waitFor();
           await scan("editor");
+          for (const panel of ["search", "help", "problems", "inspector", "simulator"]) {
+            await page.locator(`[data-rail="${panel}"]`).click();
+            await scan(`panel-${panel}`);
+          }
+          await page.keyboard.press("Escape");
           await page.getByRole("button", { name: lang.editor.databaseButton }).click();
           await page.getByRole("dialog", { name: lang.database.title }).waitFor();
           await scan("database");

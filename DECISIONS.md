@@ -464,3 +464,9 @@ Account-wide GitHub artifact storage quota failed runs 51554426017 and 515544259
 
 The v6 top bar/rail/overflow added 1,039 bytes gzip total and 625 bytes gzip entry (measured 511,839 B total / 166,491 B entry vs v5 gate 510,976 / 165,888).
 Rule allows v6 regressions up to 10%; we keep it far below that by setting the v5 gate explicitly to 500 KiB total (512,000 B) and 168 KiB entry (172,032 B), recorded here and in BENCHMARKS. Stage 67 must tighten these to the measured v6 numbers. No other budget changed.
+
+## 2026-12-24 — Stage 62: one active floating panel + explicit JS gate 520,000 B
+
+- Panel state is a small validated state machine (`v6/panel-state.ts`): one active panel (`open`), `pinned` flag, clamped width 260–300 px. Opening any panel replaces the previous one, so floating panels never overlap each other; state is remembered per project in `botforge.v6.panels.v1.<id>`. Panels still float over the canvas, so the default 89.85% canvas share is unchanged.
+- Adding the palette redesign, contextual help sidebar, inspector and panel contracts moved total JS gzip to 516,886 B (entry 170,902 B). Explicit v6 gate: total 520,000 B (still far below the +10% v5 ceiling 562,073 B), entry 172,032 B. Updated `v5-performance.test.ts` assertion with this documented reason; stage 67 must tighten both to measured v6 numbers. No other budget loosened.
+- No new runtime dependency was added (palette/search/help reuse existing blocks, locale and v5 intent data).

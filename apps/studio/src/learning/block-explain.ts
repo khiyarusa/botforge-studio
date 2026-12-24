@@ -84,7 +84,7 @@ export function explainBlock(type: string, messages: Messages): BlockExplanation
     type,
     name: text.name,
     description: text.description,
-    example: fillBlockSentence(type, messages),
+    example: fillBlockSentence(type, messages) || text.description,
     mistake: dangerous
       ? `${messages.learning.blockCommonMistake} ${messages.learning.dangerousHint}`
       : messages.learning.blockCommonMistake,

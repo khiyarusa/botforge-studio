@@ -1,0 +1,174 @@
+{
+  "generatedAt": "2026-12-24T12:51:19.453Z",
+  "passed": true,
+  "rows": [
+    {
+      "name": "en-light-help",
+      "panel": "help",
+      "visible": true,
+      "width": 284,
+      "bytes": 114413,
+      "sha256": "63de285f5e4a18cb64d9943a322ffd03951589b20cfb8284a5f5fc18d8ed4ae1"
+    },
+    {
+      "name": "en-light-search",
+      "panel": "search",
+      "visible": true,
+      "width": 360,
+      "bytes": 96588,
+      "sha256": "bee9c79d1e290f461af27711b9e6e4b30cf1e5afd1f2eebcde0ffff99fa32130"
+    },
+    {
+      "name": "en-light-inspector",
+      "panel": "inspector",
+      "visible": true,
+      "width": 284,
+      "bytes": 88682,
+      "sha256": "b54b59c08f20b5daf220b5a7723172b8c4240a3e92da5b1fae9206a657eebd38"
+    },
+    {
+      "name": "en-light-simulator",
+      "panel": "simulator",
+      "visible": true,
+      "width": 284,
+      "bytes": 125979,
+      "sha256": "1f1ace70a0f6f2ef3feaaf0b093a8726a7003f7d74abdfeb2369748390175838"
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "escape": {
+        "collapsed": true,
+        "searchCollapsed": true,
+        "focusId": "botforge-canvas"
+      },
+      "ok": true
+    },
+    {
+      "name": "en-dark-help",
+      "panel": "help",
+      "visible": true,
+      "width": 284,
+      "bytes": 119879,
+      "sha256": "798336df891587768a4a8edc3bb3d99f1686a54ab98ff78e2130db3d510c75c5"
+    },
+    {
+      "name": "en-dark-search",
+      "panel": "search",
+      "visible": true,
+      "width": 360,
+      "bytes": 101189,
+      "sha256": "e7cd9f86e978386a0355cc1c08fcdbb0a1fa7a9343bc7160f9a16fd46a4ad2fd"
+    },
+    {
+      "name": "en-dark-inspector",
+      "panel": "inspector",
+      "visible": true,
+      "width": 284,
+      "bytes": 93668,
+      "sha256": "4a2d6dd6106520dc5677e9fe486ddbf586faa1644f9af602e7e59c7a749a1be8"
+    },
+    {
+      "name": "en-dark-simulator",
+      "panel": "simulator",
+      "visible": true,
+      "width": 284,
+      "bytes": 131801,
+      "sha256": "370c0cdaf052e0dc8887703a1e260c9a9c74278bcf6a6a8199f2c163b701d620"
+    },
+    {
+      "locale": "en",
+      "theme": "dark",
+      "escape": {
+        "collapsed": true,
+        "searchCollapsed": true,
+        "focusId": "botforge-canvas"
+      },
+      "ok": true
+    },
+    {
+      "name": "fa-light-help",
+      "panel": "help",
+      "visible": true,
+      "width": 284,
+      "bytes": 88012,
+      "sha256": "63d5f3a588a87799923b9d033f6e225aed80b3d67260970e0e5da0abc81d2fce"
+    },
+    {
+      "name": "fa-light-search",
+      "panel": "search",
+      "visible": true,
+      "width": 360,
+      "bytes": 106203,
+      "sha256": "c4d9506a837d63e41500eb2ab29fffc5f63c46607b49c95c8b268c87a240df44"
+    },
+    {
+      "name": "fa-light-inspector",
+      "panel": "inspector",
+      "visible": true,
+      "width": 284,
+      "bytes": 62877,
+      "sha256": "7e8903cd513ed0411bed1e9cc73afdc4fcae34159c78436d936caeb890c31977"
+    },
+    {
+      "name": "fa-light-simulator",
+      "panel": "simulator",
+      "visible": true,
+      "width": 284,
+      "bytes": 102314,
+      "sha256": "0e2622f69176f0665caedd278fa76abeabc442337fdb2aee33299efc172bfdb3"
+    },
+    {
+      "locale": "fa",
+      "theme": "light",
+      "escape": {
+        "collapsed": true,
+        "searchCollapsed": true,
+        "focusId": "botforge-canvas"
+      },
+      "ok": true
+    },
+    {
+      "name": "fa-dark-help",
+      "panel": "help",
+      "visible": true,
+      "width": 284,
+      "bytes": 92759,
+      "sha256": "ebf190251619ef5720e671e9c8224c8269c065586864faa7f316ee6738a1152e"
+    },
+    {
+      "name": "fa-dark-search",
+      "panel": "search",
+      "visible": true,
+      "width": 360,
+      "bytes": 110924,
+      "sha256": "9ac13ab4286ab5c930581a23ef6320733145c40c860f7224ccf1841c9da8a2fd"
+    },
+    {
+      "name": "fa-dark-inspector",
+      "panel": "inspector",
+      "visible": true,
+      "width": 284,
+      "bytes": 67099,
+      "sha256": "d1c1f0a03867a6014ea7d4c3d35d7d43f580cd1bc181002f207d024c2dffc5ad"
+    },
+    {
+      "name": "fa-dark-simulator",
+      "panel": "simulator",
+      "visible": true,
+      "width": 284,
+      "bytes": 107046,
+      "sha256": "89c89f15f3cd4df6574ca7f4a168ed11b44a294ef69460ec7d014f397188144e"
+    },
+    {
+      "locale": "fa",
+      "theme": "dark",
+      "escape": {
+        "collapsed": true,
+        "searchCollapsed": true,
+        "focusId": "botforge-canvas"
+      },
+      "ok": true
+    }
+  ]
+}
