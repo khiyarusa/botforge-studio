@@ -1,0 +1,16 @@
+/* Stage 61: keep onboarding/coach/alerts above the slim top bar, never behind it */
+.app-editor .view-editor > .onboarding-card,
+.app-editor .view-editor > .quest-coach,
+.app-editor .view-editor > .lesson-coach,
+.app-editor .view-editor > .editor-alert,
+.app-editor .view-editor > .editor-toast {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  z-index: 55;
+  width: min(380px, calc(100vw - 84px));
+  max-height: calc(100vh - 70px);
+  overflow-y: auto;
+  margin: 0;
+  box-shadow: var(--shadow-md);
+}

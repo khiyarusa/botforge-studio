@@ -12,6 +12,7 @@ import "@botforge/ui/styles.css";
 import { App } from "./App";
 import { ErrorBoundary } from "./errors/ErrorBoundary";
 import "./styles.css";
+import "./v6-shell-overlay.css";
 
 const rootElement = document.getElementById("root");
 
