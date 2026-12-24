@@ -51,7 +51,7 @@ describe("stage 57 alive design system, accessibility and RTL", () => {
     expect(styles).toContain(":focus-visible");
     expect(styles).toContain("min-height: 44px");
     expect(styles).toMatch(/\[dir="rtl"\][\s\S]*scaleX\(-1\)/);
-    expect(styles).toContain("overflow-wrap: anywhere");
+    expect(styles).toContain("overflow-wrap: break-word");
     expect(styles).toContain("min-width: 0");
     for (const item of V5_REVIEW_CHECKLIST) {
       expect(item.en.length).toBeGreaterThan(0);

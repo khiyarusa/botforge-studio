@@ -471,6 +471,11 @@ Rule allows v6 regressions up to 10%; we keep it far below that by setting the v
 - Adding the palette redesign, contextual help sidebar, inspector and panel contracts moved total JS gzip to 516,886 B (entry 170,902 B). Explicit v6 gate: total 520,000 B (still far below the +10% v5 ceiling 562,073 B), entry 172,032 B. Updated `performance.ts`, `v4-performance`/`v5-performance`/frontend budget gates and their tests with this documented reason; stage 67 must tighten both to measured v6 numbers. No other budget loosened.
 - No new runtime dependency was added (palette/search/help reuse existing blocks, locale and v5 intent data).
 
+## 2026-12-24 — Stage 64: text-layout ownership and screenshot tolerance
+
+- One shared text policy lives in `packages/ui/src/text-layout.css` and `text-layout.ts`; no new dependency. `overflow-wrap: anywhere` survives only for `.bf-text-code` with an explicit allowlist comment verified by `scripts/audit/check_text_layout_styles.mjs`. Blockly labels relayout after fonts/resize through `observeTextRelayout`.
+- Screenshot regression stores quarter-size averaged PNG baselines in `docs/review/v6-text-matrix/` (11 MB total) and fails above 0.05% changed thumbnail pixels (channel delta >12), because exact full-PNG hashes varied by a handful of corner anti-alias pixels between otherwise identical Chromium runs. Full-resolution screenshots remain CI artifacts and curated captures are committed under `docs/screenshots/v6-text-layout/`. Capture freezes Date, hides scrollbars/caret, disables capture-time animations and waits for fonts so diffs stay deterministic. No bundle budget changed (entry stays at the documented 172,032 B gate; measured ≤ gate after shortening the relayout helper).
+
 ## 2026-12-24 — Stage 63: motion state machine and reduced-motion semantics
 
 - App settings now carry `motion: "on" | "reduced" | "off"` alongside the legacy `reduceMotion` boolean, normalized from old settings (`reduceMotion: true` → `reduced`). `on` plays short animations; `reduced` and `off` keep every state change instant (existing `data-reduced-motion` CSS rule disables transitions/animations, and JS class helpers no-op unless `effectiveMotion` is `full`). OS `prefers-reduced-motion: reduce` maps `on` → `reduced` in both CSS and JS; explicit `off` stays `off`.

@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-24T11:00:05.674Z",
+  "generatedAt": "2026-12-24T19:35:38.597Z",
   "passed": true,
   "rows": [
     {
       "name": "en-light-editor",
       "locale": "en",
       "theme": "light",
-      "bytes": 118596,
-      "sha256": "564f2cff124f96c664ac950edce75c8c9b91b4b049b60ab83fcf76a0630510cc"
+      "bytes": 120111,
+      "sha256": "2f3bbc2e372c92352a80af4f199f51d78688feacf2d686d61932e82deaa3cadf"
     },
     {
       "locale": "en",
@@ -37,8 +37,8 @@
       "name": "en-dark-editor",
       "locale": "en",
       "theme": "dark",
-      "bytes": 122944,
-      "sha256": "4f312656cf8d96ddc22d9d66e6164dfdb70ef688eac5a4561da034bd89a4f6a2"
+      "bytes": 124748,
+      "sha256": "23db0cb7b635a9dcfff4830b1f06bb7ba56d730203e19070bc5569e080601fd6"
     },
     {
       "locale": "en",
@@ -68,8 +68,8 @@
       "name": "fa-light-editor",
       "locale": "fa",
       "theme": "light",
-      "bytes": 111373,
-      "sha256": "433d95376f69df2212ef3c8c1c7a888569f88889bbb1e63c4d3efdf72516b67d"
+      "bytes": 112745,
+      "sha256": "eb6a8de3db2177cb879dea7b5c4015cf58816f42f8be6e9ed5cacaadc9a14510"
     },
     {
       "locale": "fa",
@@ -99,8 +99,8 @@
       "name": "fa-dark-editor",
       "locale": "fa",
       "theme": "dark",
-      "bytes": 115864,
-      "sha256": "e0c713fa9801df1df4a40989fcfb262625634cf6ea57483540c580bd9ab69b18"
+      "bytes": 117541,
+      "sha256": "2e1e90d9f2ee6b8ed6eee7c75babc54e13c7c84f7668e635ac015081f6f94291"
     },
     {
       "locale": "fa",

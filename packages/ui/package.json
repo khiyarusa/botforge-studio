@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/tokens.css"
+    "./styles.css": "./src/tokens.css",
+    "./text-layout.css": "./src/text-layout.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

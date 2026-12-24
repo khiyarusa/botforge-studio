@@ -423,7 +423,9 @@ export function SimulatorPanel({
                 {message.sender === "user" ? t.simulator.userName : t.simulator.botName}
               </span>
             ) : null}
-            <p className="chat-bubble">{message.text}</p>
+            <p className="chat-bubble" dir="auto">
+              {message.text}
+            </p>
             {message.buttons && message.buttons.length > 0 ? (
               <div className="chat-buttons" role="group" aria-label={t.simulator.buttonsLabel}>
                 {message.buttons.map((button, index) => (

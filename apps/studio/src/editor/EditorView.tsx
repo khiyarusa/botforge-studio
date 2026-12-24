@@ -123,6 +123,7 @@ import {
   setBlocklyBlockMessages,
 } from "./blockly-setup";
 import { BotForgeConnectionChecker } from "./connection-checker";
+import { observeTextRelayout } from "./text-relayout";
 import { describeConnectionIssue } from "./connection-messages";
 import { ScenarioPanel } from "./ScenarioPanel";
 import { createStateMachine, type StateMachineDefinition } from "../statemachine/model";
@@ -722,6 +723,7 @@ export function EditorView({
     };
 
     workspace.addChangeListener(listener);
+    const stopTextRelayout = observeTextRelayout(() => workspaceRef.current);
     const onViewportInput = () => scheduleCulling();
     host.addEventListener("wheel", onViewportInput, { passive: true });
     host.addEventListener("pointerup", onViewportInput);
@@ -729,6 +731,7 @@ export function EditorView({
     refreshAnalysisRef.current();
 
     return () => {
+      stopTextRelayout();
       host.removeEventListener("wheel", onViewportInput);
       host.removeEventListener("pointerup", onViewportInput);
       host.removeEventListener("keyup", onViewportInput);

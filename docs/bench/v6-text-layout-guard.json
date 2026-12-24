@@ -1,8 +1,6 @@
 {
-  "generatedAt": "2026-12-24T11:20:54.696Z",
-  "expectedFailUntil": "stage-64",
+  "generatedAt": "2026-12-24T19:35:09.981Z",
   "passed": true,
-  "expectedFail": false,
   "screensScanned": 40,
   "totalViolations": 0,
   "rows": [

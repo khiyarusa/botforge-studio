@@ -1,5 +1,11 @@
 # تغییرات
 
+## Unreleased — v6 stage 64: vertical-letter bug class eradicated and screenshot regression
+
+- Shared `bf-text` / `bf-text-label` / `bf-text-code` utilities in `@botforge/ui`, prose `overflow-wrap: break-word`, flexible text buttons and `min-width: 0` floors; Blockly labels relayout after font load, locale/font change, resize and zoom.
+- CI grep gate for vertical-writing / break-all / unallowlisted anywhere; DOM text-layout guard is now a hard fail (40 screens, 0 violations).
+- 360-shot regression matrix (fa/en × light/dark × 1024/1280/1440 × 100%/125% text scale, all main screens + five panel states + long-text fixtures) with DOM checks and committed pixel-diff thumbnails; property tests cover random mixed-direction strings and relayout coalescing.
+
 ## Unreleased — v6 stage 63: motion and identity system
 
 - BotForge motion language: blocks land with a short spring settle, connected wires draw in, valid targets glow while invalid/idle targets dim during a drag, the Run button pulses once when the bot becomes ready, and a small success spark appears at the executed block in the simulator.

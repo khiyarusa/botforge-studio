@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/noto-naskh-arabic/400.css";
 
 import "@botforge/ui/styles.css";
+import "@botforge/ui/text-layout.css";
 
 import { App } from "./App";
 import { ErrorBoundary } from "./errors/ErrorBoundary";

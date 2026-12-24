@@ -1030,7 +1030,7 @@ button {
   font-size: clamp(1.45rem, 3vw, 2rem);
   line-height: 1.15;
   letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .save-status {
@@ -1119,7 +1119,8 @@ button {
 .toolbar-button {
   display: grid;
   place-items: center;
-  width: 2.65rem;
+  width: auto;
+  min-width: 2.65rem;
   height: 2.65rem;
   border: 1px solid transparent;
   border-radius: 0.85rem;
@@ -1602,7 +1603,7 @@ button.diagnostic-item:hover {
   border: 1px solid var(--color-border);
   font-size: 0.88rem;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .chat-user .chat-bubble {
@@ -1968,7 +1969,7 @@ button.diagnostic-item:hover {
   font-family: var(--font-mono);
   font-size: 0.8rem;
   text-align: start;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .export-file-button:hover,
@@ -3596,7 +3597,7 @@ a.secondary-button {
   border: 1px solid var(--color-border);
   font-size: 0.78rem;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 720px) {
@@ -4710,7 +4711,7 @@ a.secondary-button {
 .validation-live-output code {
   font-family: "JetBrains Mono Variable", ui-monospace, monospace;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 720px) {
@@ -5362,13 +5363,32 @@ bdi {
   margin-top: 0.8rem;
   flex-wrap: wrap;
 }
+.toolbar-button:has(.toolbar-label) {
+  width: auto;
+  min-width: 2.65rem;
+  max-width: 12rem;
+  padding-inline: 0.45rem;
+  grid-auto-flow: column;
+  gap: 0.3rem;
+}
 .toolbar-button .toolbar-label {
-  font-size: 0.72rem;
   display: none;
+  min-width: 0;
+  min-inline-size: 4ch;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 0.72rem;
 }
 @media (min-width: 1100px) {
   .toolbar-button .toolbar-label {
-    display: inline;
+    display: block;
+  }
+  .app-editor .editor-toolbar .toolbar-label {
+    display: none;
   }
 }
 
@@ -5765,7 +5785,7 @@ bdi {
   --font-number: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 body {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 button,
 input,
@@ -6051,7 +6071,7 @@ kbd {
   border-radius: 8px;
 }
 .app-editor .editor-toolbar .toolbar-label {
-  display: none !important;
+  display: none;
 }
 .app-editor .editor-toolbar .toolbar-divider {
   flex: none;

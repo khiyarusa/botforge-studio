@@ -120,11 +120,12 @@ jobs:
         run: node scripts/v6/panel_screenshots.mjs
       - name: V6 motion screenshots (identity, motion on/off, OS reduced motion)
         run: node scripts/v6/motion_screenshots.mjs
-      - name: V6 DOM text-layout guard (stage 60 expected-fail until stage 64)
+      - name: V6 text-layout style gate and DOM guard (hard fail)
         run: |
+          node scripts/audit/check_text_layout_styles.mjs
           node scripts/v6/text_layout_guard.mjs --self-test
-          node scripts/v6/text_layout_guard.mjs --expected-fail --out docs/bench/v6-text-layout-guard.json
-      - name: V6 screenshot matrix (fa/en x light/dark x widths)
+          node scripts/v6/text_layout_guard.mjs --out artifacts/v6-text-layout-guard.json
+      - name: V6 screenshot regression matrix (fa/en x light/dark x widths x text scale)
         run: node scripts/v6/screenshot_matrix.mjs --out artifacts/v6-matrix-report.json
       - name: Upload screenshots
         if: failure()
@@ -132,7 +133,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ui-screenshots
-          path: artifacts/screenshots
+          path: |
+            artifacts/screenshots
+            artifacts/v6-screenshots
           retention-days: 1
           if-no-files-found: ignore
       - name: Total-beginner usability walkthrough

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T12:51:19.453Z",
+  "generatedAt": "2026-12-24T19:35:57.148Z",
   "passed": true,
   "rows": [
     {
@@ -7,32 +7,32 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 114413,
-      "sha256": "63de285f5e4a18cb64d9943a322ffd03951589b20cfb8284a5f5fc18d8ed4ae1"
+      "bytes": 112930,
+      "sha256": "1ea006aeb378a002a066cb7134bfd44c73bb3e3e761fbd5b3b43c1bf69cb381b"
     },
     {
       "name": "en-light-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 96588,
-      "sha256": "bee9c79d1e290f461af27711b9e6e4b30cf1e5afd1f2eebcde0ffff99fa32130"
+      "bytes": 96534,
+      "sha256": "d46133d43203cdcbc9b755e7a0e492b9dee4f1b32e7f27993627a9fc753295fd"
     },
     {
       "name": "en-light-inspector",
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 88682,
-      "sha256": "b54b59c08f20b5daf220b5a7723172b8c4240a3e92da5b1fae9206a657eebd38"
+      "bytes": 87022,
+      "sha256": "30c3be445d43a173bee46d14e98e047a7b1f42945dada9a0916e9210ac8b094e"
     },
     {
       "name": "en-light-simulator",
       "panel": "simulator",
       "visible": true,
       "width": 284,
-      "bytes": 125979,
-      "sha256": "1f1ace70a0f6f2ef3feaaf0b093a8726a7003f7d74abdfeb2369748390175838"
+      "bytes": 124370,
+      "sha256": "316e2f5081bdf4d3b8c305b8bd3a9fb6112ceb0683e4b2ccf26d124279abd2ce"
     },
     {
       "locale": "en",
@@ -49,32 +49,32 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 119879,
-      "sha256": "798336df891587768a4a8edc3bb3d99f1686a54ab98ff78e2130db3d510c75c5"
+      "bytes": 118148,
+      "sha256": "3e93ac312de9db49b9fcbfa22753772df723d582cf9c8fab27851f40d023ba11"
     },
     {
       "name": "en-dark-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 101189,
-      "sha256": "e7cd9f86e978386a0355cc1c08fcdbb0a1fa7a9343bc7160f9a16fd46a4ad2fd"
+      "bytes": 101145,
+      "sha256": "0c7bbd460cb65d2f1f2a8c791262c5870e953426a1d08abe59691c40c756d8c4"
     },
     {
       "name": "en-dark-inspector",
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 93668,
-      "sha256": "4a2d6dd6106520dc5677e9fe486ddbf586faa1644f9af602e7e59c7a749a1be8"
+      "bytes": 92097,
+      "sha256": "6a77caee22ee8601ce311777615d22d4b0b9de4895899766ef812c0eb1f6a591"
     },
     {
       "name": "en-dark-simulator",
       "panel": "simulator",
       "visible": true,
       "width": 284,
-      "bytes": 131801,
-      "sha256": "370c0cdaf052e0dc8887703a1e260c9a9c74278bcf6a6a8199f2c163b701d620"
+      "bytes": 130215,
+      "sha256": "9f0ef026a025a244474463b2fd2bd1ad79766d2a9be6d9ef379df2e46f7c8252"
     },
     {
       "locale": "en",
@@ -91,32 +91,32 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 88012,
-      "sha256": "63d5f3a588a87799923b9d033f6e225aed80b3d67260970e0e5da0abc81d2fce"
+      "bytes": 88829,
+      "sha256": "74abfe82556b8c10394c43339b67c9c952c6c86682369ec9d9b4d87c998000d1"
     },
     {
       "name": "fa-light-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 106203,
-      "sha256": "c4d9506a837d63e41500eb2ab29fffc5f63c46607b49c95c8b268c87a240df44"
+      "bytes": 106356,
+      "sha256": "bb4259d229b6779cfe11848f46c3897b9643f83147ca48911bfd992a3e18fb02"
     },
     {
       "name": "fa-light-inspector",
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 62877,
-      "sha256": "7e8903cd513ed0411bed1e9cc73afdc4fcae34159c78436d936caeb890c31977"
+      "bytes": 63710,
+      "sha256": "2708058256a1dc072dcd1b1709e512082646a038d1e490cbd67169eb4b93180e"
     },
     {
       "name": "fa-light-simulator",
       "panel": "simulator",
       "visible": true,
       "width": 284,
-      "bytes": 102314,
-      "sha256": "0e2622f69176f0665caedd278fa76abeabc442337fdb2aee33299efc172bfdb3"
+      "bytes": 103147,
+      "sha256": "17be3295976cf9734728bfe1a430b4c753fa01204a5998c8a00cad0d3c1910a4"
     },
     {
       "locale": "fa",
@@ -133,32 +133,32 @@
       "panel": "help",
       "visible": true,
       "width": 284,
-      "bytes": 92759,
-      "sha256": "ebf190251619ef5720e671e9c8224c8269c065586864faa7f316ee6738a1152e"
+      "bytes": 93482,
+      "sha256": "e093dd37eee76f039bfda4f9785a88e8b672c195166484aafe470951176d3625"
     },
     {
       "name": "fa-dark-search",
       "panel": "search",
       "visible": true,
       "width": 360,
-      "bytes": 110924,
-      "sha256": "9ac13ab4286ab5c930581a23ef6320733145c40c860f7224ccf1841c9da8a2fd"
+      "bytes": 111122,
+      "sha256": "4f8d178366bd23c54923ad791ed670731b52ce5326253ea703d6d3ad5ec951fe"
     },
     {
       "name": "fa-dark-inspector",
       "panel": "inspector",
       "visible": true,
       "width": 284,
-      "bytes": 67099,
-      "sha256": "d1c1f0a03867a6014ea7d4c3d35d7d43f580cd1bc181002f207d024c2dffc5ad"
+      "bytes": 68016,
+      "sha256": "6430f696c1f4cb15ba285fbd4f440b8a092f6a8323fc14abdd5c77fcd1d3bdd1"
     },
     {
       "name": "fa-dark-simulator",
       "panel": "simulator",
       "visible": true,
       "width": 284,
-      "bytes": 107046,
-      "sha256": "89c89f15f3cd4df6574ca7f4a168ed11b44a294ef69460ec7d014f397188144e"
+      "bytes": 107897,
+      "sha256": "a678d6c6b2c9cedde014c3920ec15300d9edec5848d6719afd7c6b5a81b59a7c"
     },
     {
       "locale": "fa",

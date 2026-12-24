@@ -3,8 +3,7 @@
 // Stage 60 DOM text-layout guard: catches the vertical-letter text bug class
 // (short labels wrapped into vertical columns or prose squeezed below 2ch).
 // --self-test loads synthetic fixtures; normal mode scans real screens and
-// writes docs/bench/v6-text-layout-guard.json. Stage 60 runs --expected-fail;
-// stage 64 removes the flag and makes it a hard gate.
+// writes docs/bench/v6-text-layout-guard.json. Stage 64 makes it a hard gate.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -16,9 +15,7 @@ import {
 } from "../lib/studio-harness.mjs";
 
 const root = process.cwd();
-const EXPECTED_FAIL_UNTIL = "stage-64";
 const args = new Set(process.argv.slice(2));
-const expectedFail = args.has("--expected-fail");
 const selfTest = args.has("--self-test");
 const outIndex = process.argv.indexOf("--out");
 const outFile =
@@ -184,9 +181,7 @@ try {
     const failing = rows.filter((row) => row.count > 0);
     const report = {
       generatedAt: new Date().toISOString(),
-      expectedFailUntil: expectedFail ? EXPECTED_FAIL_UNTIL : null,
       passed: failing.length === 0,
-      expectedFail: expectedFail && failing.length > 0,
       screensScanned: rows.length,
       totalViolations: rows.reduce((sum, row) => sum + row.count, 0),
       rows,
@@ -197,7 +192,6 @@ try {
       JSON.stringify(
         {
           passed: report.passed,
-          expectedFail: report.expectedFail,
           screensScanned: report.screensScanned,
           totalViolations: report.totalViolations,
           failing: failing.map((row) => `${row.locale}-${row.theme}-${row.screen}:${row.count}`),
@@ -207,7 +201,7 @@ try {
         2,
       ),
     );
-    if (!report.passed && !expectedFail) process.exitCode = 1;
+    if (!report.passed) process.exitCode = 1;
   }
 } finally {
   await browser.close();

@@ -16,7 +16,8 @@
 6. Zoom/scale: 125%/150% and canvas transforms can transiently report near-zero width; text containers need floors and scaled layout checks (stage 64 matrix).
 7. No `word-break: break-all` or `writing-mode: vertical-*` currently present in app CSS, but no CI grep gate prevents them yet (stage 64 adds the gate).
 
-## Notes
+## Resolution (stage 64)
 
-- Harness runs in CI in expected-fail mode until stage 64, where the flag is removed and the guard becomes hard-fail.
-- BUGLOG class entry: BL-024.
+- Root causes 1–7 fixed: flexible toolbar widths with truncation, prose `overflow-wrap: break-word`, shared `bf-text` utilities and `min-width: 0` floors, physical-right rail and logical spacing retained, Blockly font/resize relayout (`observeTextRelayout`), and 125% text-size/screenshot matrix verification.
+- CI gates are hard-fail: style grep gate (`scripts/audit/check_text_layout_styles.mjs`), 40-screen DOM guard (0 violations), and 360-shot 24-combination matrix with DOM checks and pixel-diff baselines (0 diffs).
+- BUGLOG class entry BL-024 is closed. See `docs/93-text-layout-regression.md` and `docs/bench/v6-text-layout-matrix.json`.
