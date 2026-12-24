@@ -49,3 +49,7 @@
 .app-editor .view-editor .keyboard-canvas-panel {
   z-index: 118;
 }
+/* Modal dialogs always sit above floating panels and the top bar */
+.app-editor .dialog-backdrop {
+  z-index: 200;
+}
