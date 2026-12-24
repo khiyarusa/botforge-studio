@@ -1553,4 +1553,4 @@
 - **Measurements:** entry 172,025 B gzip (gate 172,032), total JS 518,371 B gzip; 1,000-block median 16.7 ms (~60 fps), 5,000-block median 16.7 ms / 4,975 hidden via culling; weak profile unchanged (4× CPU/128 MB, ~5.5 s, 11.4 MB heap); v5 perf re-generated open500 4.5 ms / open2000 10.5 ms / validate2000 95.8 ms.
 - **Gate tightened:** total JS budget 520,000 → **519,000 B** in budget modules, CI scripts, tests, and refreshes; no loosening; entry gate unchanged 172,032 B. Docs `docs/96-performance-v6.md`, CHANGELOG, DECISIONS.
 - **Properties kept:** Rust golden codegen hashes remain byte-identical; culling correctness covered by canvas-feel/v5-performance tests; no new dependency or TS rewrite.
-- **شاهد CI:** در انتظار commit/CI؛ SHA و URL پس از سبز شدن ثبت می‌شود.
+- **شاهد CI (سبز):** کامیت `cea2a9d` روی main؛ CI run `51670023363` همه جاب‌ها موفق (با gate سخت‌تر 519,000 B و bundle 518,371 B) و Windows build روی همان commit سبز.
