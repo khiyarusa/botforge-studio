@@ -1558,4 +1558,4 @@
 
 - **Contracts/properties:** consolidated suite green (canvas 400 viewports, panels 500 actions, motion 500 timings, text 500 strings, copy 2303-key parity, tours total, 80 random schemas, golden codegen). **Mutation spot-check:** rail 48→160 made `v6-shell` fail; restored and green, no diff left. Evidence `docs/97-hardening-v6.md`.
 - **A11y/security/bugs:** 30-screen axe 0 blocking, 125/150% scale, reduced-motion 20 checks, keyboard path, deep audit 9/9, secret/dependency/SBOM/OSV/restore gates, fake Telegram/offline, no open BUGLOG items, ban gate green, creator corner only About. No new dependency.
-- **شاهد CI:** در انتظار commit/CI؛ SHA و URL پس از سبز شدن ثبت می‌شود.
+- **شاهد CI (سبز):** کامیت `15cab49` روی main؛ CI run `51672339725` همه جاب‌ها موفق و Windows build موفق.
