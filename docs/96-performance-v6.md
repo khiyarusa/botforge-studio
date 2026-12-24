@@ -1,0 +1,8 @@
+# v6 Stage 67 — Weak-system performance and tightened budgets
+
+- Re-ran the v6 bundle and performance gates on the final UI: entry **172,025 B gzip** (gate 172,032 B), total JS **518,371 B gzip** (tightened gate **519,000 B**, down from 520,000; still under v5 +10% ceiling), CSS **27,598 B gzip**, 9 chunks, largest raw 753,873 B.
+- Tightened the documented total-JS budget from 520,000 to 519,000 in `v3/v4/v5` budget modules, CI scripts and tests; no gate loosened. Entry remained at the documented 172,032 B gate (already tight to ~7 B).
+- 1,000-block drag benchmark: median frame **16.7 ms** (~60 fps), p95 18.2 ms from stage-60 baseline; 5,000-block benchmark ran with median 16.7 ms / p95 20.5 ms and 4,975 hidden blocks (viewport culling working).
+- Weak-system profile remains offline 4× CPU / 128 MB heap, ~5.5 s / 11.4 MB heap; v5 report re-generated with tightened budget (open500 4.5 ms, open2000 10.5 ms, validate2000 95.8 ms, virtualization 5.1 ms, visible 188/2000).
+- Determinism and culling: existing Rust golden codegen hashes (`fixtures/golden/codegen-hashes.json`, `crates/core/tests/codegen_golden.rs`) remain the byte-identical export gate; `editor/canvas-feel.test.ts` and `quality/v5-performance.test.ts` cover viewport culling against visibility calculations and large-project stress. No new dependency added; no rewrite of working TS.
+- Profiling conclusion: the largest raw chunk is still Blockly (753 KB, lazy chunk) and locale data; the entry stays under the tightened hard ceiling, so no risky architectural rewrite was justified on the 2 GB dev box. Remaining heavy dependency (Blockly) is already lazy-split and justified by the block canvas.

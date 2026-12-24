@@ -1548,3 +1548,9 @@
 - **Tutorials:** contextual sidebar unchanged; new property tests verify every lesson/quest/gallery tour has steps and next/back/skip/exit resolve without dead ends (contract error on empty tour).
 - **DatabaseDesigner:** `database_e2e.mjs` proves visual `notes` schema + migration stored in IR, template database, Python export tests/migrations, and all three exported fixture migrations (identical tables/columns + additive `note` ALTER; fake-Telegram migration tests). Random schema property (80 visual schemas) checks exact table/column migration output. CI runs e2e + beginner flow steps. Evidence `docs/bench/v6-database-e2e.json`, fa/en database screenshots in `docs/screenshots/v6-text-layout/`.
 - **شاهد CI (سبز):** کامیت `4604e00` روی main؛ CI run `51667483740` همه جاب‌ها موفق (شامل beginner flow fa/en، DatabaseDesigner e2e، property tests، matrix/text guard، budget و export checks) و Windows build `51667483757` موفق.
+## v6 Stage 67 — Weak-system performance (CI in verification)
+
+- **Measurements:** entry 172,025 B gzip (gate 172,032), total JS 518,371 B gzip; 1,000-block median 16.7 ms (~60 fps), 5,000-block median 16.7 ms / 4,975 hidden via culling; weak profile unchanged (4× CPU/128 MB, ~5.5 s, 11.4 MB heap); v5 perf re-generated open500 4.5 ms / open2000 10.5 ms / validate2000 95.8 ms.
+- **Gate tightened:** total JS budget 520,000 → **519,000 B** in budget modules, CI scripts, tests, and refreshes; no loosening; entry gate unchanged 172,032 B. Docs `docs/96-performance-v6.md`, CHANGELOG, DECISIONS.
+- **Properties kept:** Rust golden codegen hashes remain byte-identical; culling correctness covered by canvas-feel/v5-performance tests; no new dependency or TS rewrite.
+- **شاهد CI:** در انتظار commit/CI؛ SHA و URL پس از سبز شدن ثبت می‌شود.

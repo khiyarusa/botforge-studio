@@ -131,8 +131,8 @@ describe("stage 56 performance and lightness", () => {
     expect(V5_PERFORMANCE_BUDGETS.projectOpen2000Ms).toBeLessThan(1000);
     expect(V5_PERFORMANCE_BUDGETS.idleRamMb).toBeLessThan(180);
     expect(V5_PERFORMANCE_BUDGETS.installerMb).toBeLessThan(15);
-    // Explicit v6 stage 62 gate: 520000 B (still far under the v5 +10% ceiling; stage 67 tightens).
-    expect(V5_PERFORMANCE_BUDGETS.totalJsGzipBytes).toBeLessThanOrEqual(520000);
+    // Explicit v6 stage 62 gate: 519000 B (still far under the v5 +10% ceiling; stage 67 tightened).
+    expect(V5_PERFORMANCE_BUDGETS.totalJsGzipBytes).toBeLessThanOrEqual(519000);
     expect(V5_PERFORMANCE_BUDGETS.entryJsGzipBytes).toBeLessThan(200 * 1024);
 
     const reportPayload = {

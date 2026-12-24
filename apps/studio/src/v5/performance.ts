@@ -18,7 +18,7 @@ export const V5_PERFORMANCE_BUDGETS: V5PerformanceBudgets = {
   idleRamMb: 160,
   installerMb: 14,
   interactionFrameMs: 16.7,
-  totalJsGzipBytes: 520000,
+  totalJsGzipBytes: 519000,
   entryJsGzipBytes: 168 * 1024,
 };
 

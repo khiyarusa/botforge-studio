@@ -14,7 +14,7 @@ const budgets = {
   validate2000Ms: 900,
   idleRamMb: 160,
   installerMb: 14,
-  totalJsGzipBytes: 520000,
+  totalJsGzipBytes: 519000,
   entryJsGzipBytes: 168 * 1024,
 };
 

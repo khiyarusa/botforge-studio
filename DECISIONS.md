@@ -471,6 +471,10 @@ Rule allows v6 regressions up to 10%; we keep it far below that by setting the v
 - Adding the palette redesign, contextual help sidebar, inspector and panel contracts moved total JS gzip to 516,886 B (entry 170,902 B). Explicit v6 gate: total 520,000 B (still far below the +10% v5 ceiling 562,073 B), entry 172,032 B. Updated `performance.ts`, `v4-performance`/`v5-performance`/frontend budget gates and their tests with this documented reason; stage 67 must tighten both to measured v6 numbers. No other budget loosened.
 - No new runtime dependency was added (palette/search/help reuse existing blocks, locale and v5 intent data).
 
+## 2026-12-24 — Stage 67: tightened JS budget without risky rewrite
+
+- Measured v6 bundle total 518,371 B gzip and tightened the total gate to 519,000 B (entry remains 172,032 B, measured 172,025 B). Kept Blockly as the lazy-loaded canvas dependency; no new dependency or rewrite justified by profile. Existing golden codegen and culling tests are the determinism/visibility safeguards.
+
 ## 2026-12-24 — Stage 66: beginner choice cap and DatabaseDesigner proof
 
 - New-project intent list keeps six templates but exposes only the first three cards in the primary view; the remaining three live in an expandable details disclosure with plain EN/FA labels. This preserves all power without giving a beginner six equal choices.

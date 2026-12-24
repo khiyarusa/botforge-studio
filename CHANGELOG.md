@@ -1,5 +1,9 @@
 # تغییرات
 
+## Unreleased — v6 stage 67: weak-system performance and tightened budgets
+
+- Tightened total-JS gzip CI gate from 520,000 B to 519,000 B (measured 518,371 B; entry 172,025 B vs 172,032 B gate) with v4/v5 budget modules/tests/scripts aligned; reran bundle and benchmark gates (1,000-block drag median 16.7 ms, culling 4,975/5,000 hidden, weak profile unchanged). See `docs/96-performance-v6.md`.
+
 ## Unreleased — v6 stage 66: beginner flow and DatabaseDesigner evidence
 
 - New-project wizard now shows three primary goals and groups the other three behind a plain disclosure; home stays at three primary choices and templates/examples remain reachable in two clicks.
