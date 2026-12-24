@@ -43,7 +43,8 @@
     "create": "Create my bot",
     "tip": "One click is enough. No forms, no scary settings.",
     "intentTitle": "What do you want to make?",
-    "intentSubtitle": "Pick one idea. We build a working starter for you."
+    "intentSubtitle": "Pick one idea. We build a working starter for you.",
+    "moreGoals": "More bot types"
   },
   "templates": {
     "eyebrow": "Ready ideas",

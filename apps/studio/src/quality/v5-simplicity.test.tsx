@@ -47,12 +47,15 @@ describe("stage 51 intent-first simplicity", () => {
 
   it("creates a working shop starter from the plain-language intent wizard in under a minute", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    const { container } = render(<App />);
     await user.click(screen.getByRole("button", { name: new RegExp(en.cards.newTitle) }));
     expect(
       await screen.findByRole("heading", { name: en.newProject.intentTitle }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { pressed: false }).length).toBeGreaterThanOrEqual(6);
+    expect(container.querySelectorAll(".intent-panel > .intent-grid .intent-card")).toHaveLength(3);
+    await user.click(screen.getByText(en.newProject.moreGoals));
+    expect(container.querySelectorAll(".more-goals .intent-card")).toHaveLength(3);
+    expect(screen.getAllByRole("button", { pressed: false })).toHaveLength(6);
     await user.click(screen.getByRole("button", { name: new RegExp(INTENT_GOALS[0]!.title.en) }));
     await user.click(screen.getByRole("button", { name: en.newProject.create }));
     expect(

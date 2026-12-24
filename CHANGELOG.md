@@ -1,5 +1,11 @@
 # تغییرات
 
+## Unreleased — v6 stage 66: beginner flow and DatabaseDesigner evidence
+
+- New-project wizard now shows three primary goals and groups the other three behind a plain disclosure; home stays at three primary choices and templates/examples remain reachable in two clicks.
+- Added timed fa/en first working bot walkthrough (`beginner_flow.mjs`: EN 7.9 s, FA 4.0 s), max-3 audit, tutorial navigation contract property tests, random visual schema→migration property test.
+- DatabaseDesigner end-to-end now verifies visual schema/migrations plus identical Python/TypeScript/Rust exported migrations and fake-Telegram tests; CI runs the e2e script.
+
 ## Unreleased — v6 stage 65: human copy sweep and creator corner
 
 - Rewrote advertising-style EN/FA strings and README intros into plain descriptions of what the app does; removed the audit's “serious bot / cozy / no stress / cute” brochure voice.

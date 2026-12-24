@@ -1542,3 +1542,9 @@
 - **Human read-aloud spot-check:** home (EN/FA), editor empty helper, About, three common errors, and README intros recorded in `docs/94-copy-sweep.md`; all read direct and natural, no ad voice.
 - **Regressions:** text-layout matrix (360 shots, 0 DOM violations, 0 diffs), text guard (40 screens, 0 violations), locale/packed audits, shell/panel/motion screenshots pass locally; baselines updated for changed home/about copy.
 - **شاهد CI (سبز):** کامیت `4a5340f` روی main؛ CI run `51662436044` همه جاب‌ها موفق (شامل ban-list gate + self-test، locale/packed audits، 442 تست، matrix ۳۶۰ اسکرین‌شات، About screenshots، budgetها، Rust/export) و Windows build `51662436087` موفق.
+## v6 Stage 66 — Beginner flow and DatabaseDesigner (CI in verification)
+
+- **Beginner flow:** new-project primary view now shows 3 intent cards (Shop/Group/Quiz); Booking/Channel/Game sit under “More bot types / گونه‌های دیگر ربات” disclosure. Home primary actions remain 3, templates/examples reachable in 2 clicks. Audit table and timed walkthrough in `docs/95-beginner-flow-database.md`: unaided first bot EN 7.9 s / FA 4.0 s (target 180 s), `/shop` → simulator reply, in `docs/bench/v6-beginner-flow.json`.
+- **Tutorials:** contextual sidebar unchanged; new property tests verify every lesson/quest/gallery tour has steps and next/back/skip/exit resolve without dead ends (contract error on empty tour).
+- **DatabaseDesigner:** `database_e2e.mjs` proves visual `notes` schema + migration stored in IR, template database, Python export tests/migrations, and all three exported fixture migrations (identical tables/columns + additive `note` ALTER; fake-Telegram migration tests). Random schema property (80 visual schemas) checks exact table/column migration output. CI runs e2e + beginner flow steps. Evidence `docs/bench/v6-database-e2e.json`, fa/en database screenshots in `docs/screenshots/v6-text-layout/`.
+- **شاهد CI:** در انتظار commit/CI؛ SHA و URL پس از سبز شدن ثبت می‌شود.

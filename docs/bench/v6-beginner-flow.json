@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-12-24T20:56:48.438Z",
+  "passed": true,
+  "targetMs": 180000,
+  "rows": [
+    {
+      "locale": "en",
+      "homeChoices": 3,
+      "visibleGoals": 3,
+      "allGoals": 6,
+      "templatesClicks": 2,
+      "examplesClicks": 2,
+      "firstBotMs": 7947,
+      "reply": "Choose an item:",
+      "ok": true
+    },
+    {
+      "locale": "fa",
+      "homeChoices": 3,
+      "visibleGoals": 3,
+      "allGoals": 6,
+      "templatesClicks": 2,
+      "examplesClicks": 2,
+      "firstBotMs": 3988,
+      "reply": "Choose an item:",
+      "ok": true
+    }
+  ]
+}

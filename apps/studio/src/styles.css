@@ -6734,3 +6734,15 @@ kbd {
     animation: none !important;
   }
 }
+
+.more-goals {
+  margin-top: var(--space-3);
+}
+.more-goals > summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.5rem 0;
+}
+.more-goals .intent-grid {
+  margin-top: var(--space-3);
+}

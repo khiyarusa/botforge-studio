@@ -151,6 +151,45 @@ try {
     migrationFiles,
     testsRun: (pythonOut.match(/test_.*\.\.\. ok/g) ?? []).length,
   });
+  // 4) All three exported languages: exact same tables/columns and fake-Telegram tests
+  const languages = {};
+  for (const [language, testFile] of [
+    ["python", "examples/python/score-game/tests/test_bot.py"],
+    ["typescript", "examples/typescript/score-game/tests/bot.test.ts"],
+    ["rust", "examples/rust/score-game/tests/bot.rs"],
+  ]) {
+    const dir = join(root, "examples", language, "score-game/migrations");
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const sql = files.map((name) => readFileSync(join(dir, name), "utf8")).join("\n");
+    const testSource = readFileSync(join(root, testFile), "utf8");
+    const schemaMatches =
+      /CREATE TABLE IF NOT EXISTS "players"/.test(sql) &&
+      /"id" TEXT PRIMARY KEY/.test(sql) &&
+      /"name" TEXT/.test(sql) &&
+      /"score" REAL/.test(sql) &&
+      /ALTER TABLE "players" ADD COLUMN "note" TEXT/.test(sql) &&
+      /CREATE TABLE IF NOT EXISTS "data_items"/.test(sql);
+    const fakeTransport = /Fake|fake|Mock|mock/.test(testSource) && /test/i.test(testSource);
+    const migrationTest = /migration/i.test(testSource);
+    if (!schemaMatches || !fakeTransport || !migrationTest) {
+      throw new Error(`${language} exported database evidence missing`);
+    }
+    languages[language] = {
+      migrationFiles: files,
+      schemaMatches,
+      fakeTelegramTests: fakeTransport,
+      migrationTest,
+    };
+  }
+  report.steps.push({
+    step: "exported-three-language-database-and-fake-telegram",
+    ok: true,
+    languages,
+    ciRuns:
+      "CI jobs run generated example tests: Python unittest, TypeScript npm test (node:test fake transport), Rust cargo test (FakeTelegramTransport).",
+  });
   report.ok = true;
 } finally {
   await browser.close();

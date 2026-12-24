@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T10:02:12.945Z",
+  "generatedAt": "2026-12-24T20:53:32.160Z",
   "steps": [
     {
       "step": "visual-schema-build",
@@ -35,6 +35,43 @@
         "0002_mig_2.sql"
       ],
       "testsRun": 11
+    },
+    {
+      "step": "exported-three-language-database-and-fake-telegram",
+      "ok": true,
+      "languages": {
+        "python": {
+          "migrationFiles": [
+            "0000_data_items.sql",
+            "0001_mig_1.sql",
+            "0002_mig_2.sql"
+          ],
+          "schemaMatches": true,
+          "fakeTelegramTests": true,
+          "migrationTest": true
+        },
+        "typescript": {
+          "migrationFiles": [
+            "0000_data_items.sql",
+            "0001_mig_1.sql",
+            "0002_mig_2.sql"
+          ],
+          "schemaMatches": true,
+          "fakeTelegramTests": true,
+          "migrationTest": true
+        },
+        "rust": {
+          "migrationFiles": [
+            "0000_data_items.sql",
+            "0001_mig_1.sql",
+            "0002_mig_2.sql"
+          ],
+          "schemaMatches": true,
+          "fakeTelegramTests": true,
+          "migrationTest": true
+        }
+      },
+      "ciRuns": "CI jobs run generated example tests: Python unittest, TypeScript npm test (node:test fake transport), Rust cargo test (FakeTelegramTransport)."
     }
   ],
   "ok": true

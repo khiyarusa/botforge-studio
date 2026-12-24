@@ -33,11 +33,30 @@ export function NewProjectView({
   const selectedSource: StarterSource | undefined =
     goal !== undefined ? { kind: "template", id: goal.templateId, name: text(goal.title) } : source;
 
-  function chooseGoal(id: IntentGoalId) {
-    const next = INTENT_GOALS.find((item) => item.id === id);
-    if (!next) return;
-    setSelectedIntent(id);
-    setName(text(next.title));
+  function chooseGoal(item: (typeof INTENT_GOALS)[number]) {
+    setSelectedIntent(item.id);
+    setName(text(item.title));
+  }
+
+  function renderGoal(item: (typeof INTENT_GOALS)[number]) {
+    const selected = selectedIntent === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={`intent-card${selected ? " selected" : ""}`}
+        aria-pressed={selected}
+        onClick={() => chooseGoal(item)}
+      >
+        <span className={`card-icon tone-${item.tone}`} aria-hidden="true">
+          <Icon name={item.icon} size={24} />
+        </span>
+        <span className="card-copy">
+          <strong>{text(item.title)}</strong>
+          <small>{text(item.description)}</small>
+        </span>
+      </button>
+    );
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -55,31 +74,13 @@ export function NewProjectView({
       />
 
       <section className="panel intent-panel" aria-labelledby="intent-title">
-        <p className="eyebrow">{locale === "fa" ? "شروع سریع" : "Fast start"}</p>
         <h2 id="intent-title">{t.newProject.intentTitle}</h2>
         <p className="panel-subtitle">{t.newProject.intentSubtitle}</p>
-        <div className="intent-grid">
-          {INTENT_GOALS.map((item) => {
-            const selected = selectedIntent === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`intent-card${selected ? " selected" : ""}`}
-                aria-pressed={selected}
-                onClick={() => chooseGoal(item.id)}
-              >
-                <span className={`card-icon tone-${item.tone}`} aria-hidden="true">
-                  <Icon name={item.icon} size={24} />
-                </span>
-                <span className="card-copy">
-                  <strong>{text(item.title)}</strong>
-                  <small>{text(item.description)}</small>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <div className="intent-grid">{INTENT_GOALS.slice(0, 3).map(renderGoal)}</div>
+        <details className="more-goals">
+          <summary>{t.newProject.moreGoals}</summary>
+          <div className="intent-grid">{INTENT_GOALS.slice(3).map(renderGoal)}</div>
+        </details>
       </section>
 
       <section className="panel narrow-panel">
