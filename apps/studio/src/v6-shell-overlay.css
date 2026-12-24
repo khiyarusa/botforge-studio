@@ -18,3 +18,19 @@
 .app-editor .view-editor:has(.onboarding-card) .editor-side-panel.is-collapsed {
   display: grid;
 }
+/* Floating keyboard canvas panel above the icon toolbar */
+.app-editor .view-editor .keyboard-canvas-panel {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  z-index: 80;
+  width: min(430px, calc(100vw - 84px));
+  max-height: calc(100vh - 70px);
+  overflow-y: auto;
+  margin: 0;
+  box-shadow: var(--shadow-md);
+}
+/* Guided quests need the highlighted simulator visible in the side panel */
+.app-editor .view-editor:has(.quest-coach) .editor-side-panel.is-collapsed {
+  display: grid;
+}
