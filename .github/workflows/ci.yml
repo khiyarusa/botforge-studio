@@ -124,6 +124,7 @@ jobs:
         run: node scripts/v6/screenshot_matrix.mjs --out artifacts/v6-matrix-report.json
       - name: Upload screenshots
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ui-screenshots
@@ -136,6 +137,7 @@ jobs:
         run: node scripts/bench/drag_benchmark.mjs --out artifacts/drag-benchmark.json
       - name: Upload stage 21 evidence
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: stage21-evidence
@@ -151,6 +153,7 @@ jobs:
         run: node scripts/usability/quest_walkthrough.mjs --out artifacts/stage-22-beginner-report.json
       - name: Upload stage 22 evidence
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: stage22-evidence
@@ -192,6 +195,7 @@ jobs:
           python3 scripts/bench/export_bench.py --runs 5 --large --assert-budget | tee benchmark-export.json
       - name: Upload benchmark results
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-results
@@ -355,6 +359,7 @@ jobs:
             --out load-report.json
       - name: Upload load test report
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: load-report
