@@ -521,7 +521,9 @@ describe("block editor (stage 02)", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: en.editor.dangerTitle })).not.toBeInTheDocument(),
     );
-    expect(screen.queryByText(en.editor.dangerBadge)).not.toBeInTheDocument();
+    // The workspace IR/analysis refresh is debounced, so wait for the badge
+    // to disappear instead of racing the 180 ms timer (BUGLOG BL-026).
+    await waitFor(() => expect(screen.queryByText(en.editor.dangerBadge)).not.toBeInTheDocument());
 
     await user.type(search, "ban");
     await user.click(
