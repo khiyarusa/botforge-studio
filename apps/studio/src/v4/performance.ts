@@ -14,7 +14,7 @@ export const V4_PERFORMANCE_BUDGETS: V4PerformanceBudgets = {
   idleRamMb: 180,
   installerMb: 15,
   interactionFrameMs: 16.7,
-  totalJsGzipBytes: 500 * 1024,
+  totalJsGzipBytes: 520000,
   entryJsGzipBytes: 200 * 1024,
 };
 

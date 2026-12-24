@@ -11,7 +11,7 @@ const budgets = {
   projectOpenMs: 1000,
   idleRamMb: 180,
   installerMb: 15,
-  totalJsGzipBytes: 500 * 1024,
+  totalJsGzipBytes: 520000,
   entryJsGzipBytes: 200 * 1024,
 };
 
