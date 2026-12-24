@@ -1559,9 +1559,30 @@
 - **Contracts/properties:** consolidated suite green (canvas 400 viewports, panels 500 actions, motion 500 timings, text 500 strings, copy 2303-key parity, tours total, 80 random schemas, golden codegen). **Mutation spot-check:** rail 48→160 made `v6-shell` fail; restored and green, no diff left. Evidence `docs/97-hardening-v6.md`.
 - **A11y/security/bugs:** 30-screen axe 0 blocking, 125/150% scale, reduced-motion 20 checks, keyboard path, deep audit 9/9, secret/dependency/SBOM/OSV/restore gates, fake Telegram/offline, no open BUGLOG items, ban gate green, creator corner only About. No new dependency.
 - **شاهد CI (سبز):** کامیت `15cab49` روی main؛ CI run `51672339725` همه جاب‌ها موفق و Windows build موفق.
-## v6 Stage 69 — Release 6.0.0 (in progress)
 
-- **Version alignment:** package/studio/Tauri/Cargo/Cargo.lock workspace packages/app-info stage 69/CLI/ops defaults/crate contract tests/36 SBOM tools all 6.0.0; golden codegen hashes refreshed (metadata-only change); dependency audit report refreshed; `quality/release.test.ts` updated to 6.0.0/stage 69 and new release docs/workflow/screenshot checks.
-- **Docs/site:** `docs/release-notes-6.0.md` (plain human EN/FA), `docs/migration-5-to-6.md`, `docs/launch-checklist-6.0.md`, `docs/98-release-6.md`, README/README.fa, site/index.html (plain copy, 6.0), docs/25 Windows guide, `docs/release/v6-verification.md`; release workflow adds real v6 screenshots and Windows workflow adds installed-app launch smoke.
-- **Local verification:** targeted release/errors/bug-report/updates/reliability/perf tests 28/28; format/lint/typecheck/build; ban gate; deep audit; supply chain 36 SBOMs; budgets 519,000/172,032; About screenshots 4; matrix 360 shots 0 DOM/0 diffs; beginner flow EN 4.7s / FA 3.1s; DatabaseDesigner e2e ok; release smoke + clean-machine smoke; shell/panel/motion screenshots; `verify_v6_local.mjs` report.
-- **Next:** push release commit, wait CI + Windows green, tag v6.0.0, verify published assets/checksums, record final evidence.
+## v6 Stage 69 — Release 6.0.0 (verified)
+
+- **Release commit:** `6f10a69` (release prep) + `dfa7a39` (lint fix removing unused import in local verification script). Tag `v6.0.0` pushed on `dfa7a39`.
+- **CI/Windows green:** Linux CI run `51680975330` all jobs success on `dfa7a39` (Node tests/build/budgets/a11y/text matrix/beginner/database, Python/TS/Rust export tests, Rust fmt/clippy/tests; one apt-stuck runner was cancelled and the failed Rust job rerun green). Windows build run `51680975307` success on `dfa7a39` including new installed-app launch smoke, clean install, reinstall/upgrade and uninstall.
+- **Release workflow:** run `51683745875` success on `v6.0.0`; published https://github.com/khiyarusa/botforge-studio/releases/tag/v6.0.0 (not draft/prerelease, 23 assets) including `BotForge.Studio_6.0.0_x64-setup.exe` (5,089,216 B, SHA-256 `2a5cf317daa650eb092ff0e6d66409cd3675df50e0761731fc02e25248de2124`), `botforge-studio.exe` (9,490,944 B, SHA-256 `b13800b9b8dd1e5866b951496359d0f7af489c31de3b0c68fff4d256b5eb2a30`), `SHA256SUMS.txt`, bilingual release notes, migration guide, demo.gif, old key shots and 7 real v6 shell/database/About screenshots. Downloaded assets verified with `sha256sum -c SHA256SUMS.txt` (both OK).
+- **Verification:** `docs/release/v6-verification.md`, `docs/bench/v6-release-verification.json`, `docs/bench/v6-release-assets.json`, `docs/launch-checklist-6.0.md` complete. Local checks: 28 targeted release/error/update/perf tests; format/lint/typecheck/build; golden codegen deterministic; Rust fmt + IR/export-common tests; ban gate 19 rules; deep audit 9/9; 36 SBOM supply chain; budgets (519,000 total / 172,032 entry); beginner EN 4.7s / FA 3.1s; DatabaseDesigner e2e; shell/panel/motion/about screenshots; text matrix 360 shots 0 DOM/0 diffs; release smoke and clean-machine smoke.
+- **Signing limitation:** installer/updater remain unsigned; no signing certificate/secret exists in repo/CI. SmartScreen and SHA-256 verification instructions are in notes, site and install guide; no signing was claimed.
+- **Repository visibility note:** `gh api repos/khiyarusa/botforge-studio` reports `private: false` / `visibility: public` during stage 69 verification (repository created 2026-12-20). No visibility change was made by the agent, per rules. Owner should confirm repository visibility directly.
+
+### v6 final summary (stages 60–69)
+
+| Stage | Feature | Commit / green evidence |
+|---|---|---|
+| 60 | Truth audit and measurement harnesses | `a3e5671`, CI `51563316085`, Windows `51563316142` |
+| 61 | Full-screen canvas shell ≥85% | `d1e61f2`, CI `51580924431`, Windows `51580924649` |
+| 62 | Floating panels + contextual sidebar | `758b592` / `5820201`, CI `51590021287`, Windows `51590021256` |
+| 63 | BotForge motion + reduced motion | `3ec4fbe` / `cac913b`, CI `51611126081`, Windows `51611126204` |
+| 64 | Vertical-letter eradication + 360-shot matrix | `2ac996a`, CI `51654768617`, Windows `51654768602` |
+| 65 | Human copy, ban gate, About creator corner | `4a5340f`, CI `51662436044`, Windows `51662436087` |
+| 66 | Max-3 beginner flow, tutorials, DatabaseDesigner e2e | `4604e00`, CI `51667483740`, Windows `51667483757` |
+| 67 | Tightened weak-system performance budgets | `cea2a9d`, CI `51670023363`, Windows `51670023319` |
+| 68 | Contracts, property suite, a11y/security hardening | `15cab49`, CI `51672339725`, Windows `51672339757` |
+| 69 | Release 6.0.0 | `dfa7a39`, CI `51680975330`, Windows `51680975307`, Release `51683745875` |
+
+- **Budget table (v6 final):** JS total 518,371 B gzip (gate tightened 519,000 B; v5 baseline 510,976 B, <10% ceiling 562,073 B); entry 172,025 B (gate 172,032 B); CSS 27,598 B; 9 chunks; largest chunk raw 753,873 B (lazy Blockly); drag 1,000 blocks median 16.7 ms (~60 fps); canvas share 89.85–90.96% across 24 viewport/locale/theme combos; weak profile 4× CPU/128 MB ~5.5s/11.4 MB heap.
+- **Milestone (stages 60–69):** completed in ten separate stages with pushed commits, green CI + Windows evidence, 6.0.0 release assets/checksums verified, and honest unsigned + visibility notes recorded.

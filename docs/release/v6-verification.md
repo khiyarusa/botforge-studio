@@ -1,6 +1,6 @@
 # BotForge Studio 6.0.0 — Real-artifact verification checklist
 
-Date: 24 December 2026 · release commit to be recorded in PROGRESS · unsigned (honest limitations below)
+Date: 24 December 2026 · release commit `dfa7a39` · tag `v6.0.0` · unsigned (honest limitations below)
 
 | Check | Result | Evidence |
 |---|---|---|
@@ -15,9 +15,10 @@ Date: 24 December 2026 · release commit to be recorded in PROGRESS · unsigned 
 | Creator corner exact and only in About | pass | `docs/screenshots/v6-about/` report (4/4) asserts `Amin · Telegram @mozrd` once, last in About, ≤12px |
 | v5 project opens unchanged | pass | project format v3 / IR v5 compatibility tests in `quality/release.test.ts` and `quality/v5-ir-v5.test.ts` |
 | Copy ban-list gate | pass | 19 rules, locales + READMEs, self-test planted phrases all caught |
-| Release smoke + clean-machine export instructions | pass | `docs/bench/release-smoke-report.json`, `docs/bench/v6-clean-machine-report.json` |
-| Windows build/install/launch/upgrade/uninstall | CI | `.github/workflows/windows-build.yml` on release commit (link in PROGRESS) |
-| Installer + exe checksum verification | release workflow | `SHA256SUMS.txt` assets from tag `v6.0.0`; checksums recorded in PROGRESS after download |
+| Release smoke + clean-machine export instructions | pass | `docs/bench/release-smoke-report.json`, `docs/bench/v6-clean-machine-report.json`; release workflow ran both again |
+| Linux CI on release commit | pass | CI run `51680975330` on `dfa7a39`, all jobs green (after cancelling one stuck apt runner and rerunning the Rust job) |
+| Windows build/install/launch/upgrade/uninstall | pass | Windows build run `51680975307` on `dfa7a39`: NSIS build, clean silent install, installed app launch smoke, reinstall/upgrade, uninstall |
+| Installer + exe checksum verification | pass | Release workflow `51683745875` published tag `v6.0.0`; downloaded assets verified with `sha256sum -c SHA256SUMS.txt` (both OK) |
 | Signing status | unsigned | No code-signing certificate/secret exists in repo or CI; SmartScreen guidance in notes/site/install guide; no fake signing claimed |
 
 ## Known limits

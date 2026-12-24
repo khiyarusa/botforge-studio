@@ -1,0 +1,40 @@
+{
+  "tag": "v6.0.0",
+  "releaseUrl": "https://github.com/khiyarusa/botforge-studio/releases/tag/v6.0.0",
+  "releaseWorkflowRun": 51683745875,
+  "releaseWorkflowUrl": "https://github.com/khiyarusa/botforge-studio/actions/runs/51683745875",
+  "releaseCommit": "dfa7a39120e4ec3474aca1be779f3a28a4229079",
+  "ciRun": 51680975330,
+  "ciUrl": "https://github.com/khiyarusa/botforge-studio/actions/runs/51680975330",
+  "windowsRun": 51680975307,
+  "windowsUrl": "https://github.com/khiyarusa/botforge-studio/actions/runs/51680975307",
+  "verified": true,
+  "signing": "unsigned — Windows code-signing certificate/secret is owner-only and not present in repo/CI",
+  "assetsVerified": [
+    {
+      "name": "BotForge.Studio_6.0.0_x64-setup.exe",
+      "bytes": 5089216,
+      "sha256": "2a5cf317daa650eb092ff0e6d66409cd3675df50e0761731fc02e25248de2124",
+      "sha256Matches": true
+    },
+    {
+      "name": "botforge-studio.exe",
+      "bytes": 9490944,
+      "sha256": "b13800b9b8dd1e5866b951496359d0f7af489c31de3b0c68fff4d256b5eb2a30",
+      "sha256Matches": true
+    }
+  ],
+  "otherAssets": [
+    "SHA256SUMS.txt",
+    "release-notes-6.0.md",
+    "migration-5-to-6.md",
+    "demo.gif",
+    "v6-en-home.png",
+    "v6-fa-home.png",
+    "v6-en-editor.png",
+    "v6-fa-editor.png",
+    "v6-fa-database.png",
+    "v6-en-about.png",
+    "v6-fa-about.png"
+  ]
+}

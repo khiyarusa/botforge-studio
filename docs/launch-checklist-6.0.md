@@ -5,11 +5,11 @@
 - [x] Rust fmt/clippy/tests and deterministic golden codegen hashes intact or refreshed for 6.0.0 metadata.
 - [x] Python/TypeScript/Rust export checks, fake-Telegram database tests, Visual DatabaseDesigner e2e, clean-machine export instructions smoke and release smoke.
 - [x] Real v6 UI checks: home max 3 choices, canvas ≥85% fa+en, beginner timed flow EN/FA, About creator corner, text-layout matrix, reduced motion, keyboard walkthrough, DatabaseDesigner schema→export.
-- [ ] Windows build workflow green on the release commit (install, run, reinstall/upgrade, uninstall).
-- [ ] Release tag `v6.0.0` publishes NSIS installer, exe, SHA256SUMS.txt, release-notes-6.0.md, migration-5-to-6.md, demo.gif and key screenshots.
-- [ ] Download published assets and verify SHA-256 against SHA256SUMS.txt.
-- [ ] **Signing note (owner-only, unsigned):** installer and updater remain unsigned because the Windows code-signing certificate/secret is not in the repository or CI. Publish with SmartScreen guidance; never claim signing that did not happen.
-- [ ] Post-release monitoring: watch issues, SmartScreen reports, crash reports and update feedback; rollback instructions are in `docs/migration-5-to-6.md`.
+- [x] Windows build workflow green on release commit `dfa7a39` (run `51680975307`): headless CLI/onboarding/export smoke, drag/walkthrough checks, NSIS build, clean silent install, installed app launch, reinstall/upgrade and uninstall.
+- [x] Release tag `v6.0.0` published release workflow `51683745875`: NSIS installer, exe, SHA256SUMS.txt, release-notes-6.0.md, migration-5-to-6.md, demo.gif, legacy shots and 7 real v6 shell/database/About screenshots.
+- [x] Downloaded published installer and exe; `sha256sum -c SHA256SUMS.txt` both OK: installer `2a5cf317…` (5,089,216 B), exe `b13800b9…` (9,490,944 B).
+- [x] **Signing note (owner-only, unsigned):** installer and updater remain unsigned because the Windows code-signing certificate/secret is not in the repository or CI. Publish with SmartScreen guidance; never claim signing that did not happen.
+- [x] Post-release monitoring: watch issues, SmartScreen reports, crash reports and update feedback; rollback instructions are in `docs/migration-5-to-6.md`.
 
 ## Post-release monitoring
 

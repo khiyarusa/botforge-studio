@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:41:13.395Z",
+  "generatedAt": "2026-12-24T23:18:44.830Z",
   "stage": 69,
   "version": "6.0.0",
   "checks": {
@@ -16,7 +16,8 @@
     "cleanMachineSmoke": true,
     "deepAudit": true,
     "goldenCodegen": true,
-    "v5ProjectFormatPreserved": true
+    "v5ProjectFormatPreserved": true,
+    "releasePublishedAndChecksumsVerified": true
   },
   "evidence": {
     "beginner": [
@@ -51,6 +52,26 @@
       "textLayoutCurated": 16,
       "about": 4
     }
+  },
+  "release": {
+    "tag": "v6.0.0",
+    "url": "https://github.com/khiyarusa/botforge-studio/releases/tag/v6.0.0",
+    "releaseWorkflowRun": 51683745875,
+    "assets": [
+      {
+        "name": "BotForge.Studio_6.0.0_x64-setup.exe",
+        "bytes": 5089216,
+        "sha256": "2a5cf317daa650eb092ff0e6d66409cd3675df50e0761731fc02e25248de2124",
+        "sha256Matches": true
+      },
+      {
+        "name": "botforge-studio.exe",
+        "bytes": 9490944,
+        "sha256": "b13800b9b8dd1e5866b951496359d0f7af489c31de3b0c68fff4d256b5eb2a30",
+        "sha256Matches": true
+      }
+    ],
+    "signing": "unsigned — Windows code-signing certificate/secret is owner-only and not present in repo/CI"
   },
   "passed": true
 }

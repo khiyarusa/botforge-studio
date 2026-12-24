@@ -17,6 +17,9 @@ const canvas = readJson("docs/bench/v6-canvas-share.json");
 const matrix = readJson("docs/bench/v6-text-layout-matrix.json");
 const releaseSmoke = readJson("docs/bench/release-smoke-report.json");
 const deepAudit = readJson("docs/bench/deep-audit-report.json");
+const releaseAssets = exists("docs/bench/v6-release-assets.json")
+  ? readJson("docs/bench/v6-release-assets.json")
+  : null;
 const checks = {
   versionAligned: [packageVersion, studioVersion, tauriVersion].every((v) => v === "6.0.0"),
   homeMaxThreeChoices: beginner.rows.every((row) => row.homeChoices <= 3 && row.visibleGoals <= 3),
@@ -43,6 +46,10 @@ const checks = {
   deepAudit: deepAudit.ok === true,
   goldenCodegen: exists("fixtures/golden/codegen-hashes.json"),
   v5ProjectFormatPreserved: exists("fixtures/templates/welcome.json"),
+  releasePublishedAndChecksumsVerified:
+    releaseAssets?.tag === "v6.0.0" &&
+    releaseAssets?.verified === true &&
+    releaseAssets.assetsVerified?.every((asset) => asset.sha256Matches),
 };
 const report = {
   generatedAt: new Date().toISOString(),
@@ -69,6 +76,15 @@ const report = {
       about: 4,
     },
   },
+  release: releaseAssets
+    ? {
+        tag: releaseAssets.tag,
+        url: releaseAssets.releaseUrl,
+        releaseWorkflowRun: releaseAssets.releaseWorkflowRun,
+        assets: releaseAssets.assetsVerified,
+        signing: releaseAssets.signing,
+      }
+    : null,
   passed: Object.values(checks).every(Boolean),
 };
 const out = "docs/bench/v6-release-verification.json";
