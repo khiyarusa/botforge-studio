@@ -136,7 +136,7 @@ jobs:
       - name: Upload screenshots
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-screenshots
           path: |
@@ -155,7 +155,7 @@ jobs:
       - name: Upload stage 21 evidence
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stage21-evidence
           path: |
@@ -171,7 +171,7 @@ jobs:
       - name: Upload stage 22 evidence
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stage22-evidence
           path: artifacts/stage-22-beginner-report.json
@@ -213,7 +213,7 @@ jobs:
       - name: Upload benchmark results
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-results
           path: benchmark-export.json
@@ -377,7 +377,7 @@ jobs:
       - name: Upload load test report
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-report
           path: load-report.json
