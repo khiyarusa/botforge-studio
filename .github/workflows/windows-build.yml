@@ -141,7 +141,7 @@ jobs:
       - name: Upload Windows executable
         if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: botforge-studio-windows-x64
           path: target/release/botforge-studio.exe
@@ -150,7 +150,7 @@ jobs:
       - name: Upload NSIS installer
         if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: botforge-studio-windows-installer
           path: target/release/bundle/nsis/*
@@ -159,7 +159,7 @@ jobs:
       - name: Upload Windows stage 21 evidence
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stage21-windows-evidence
           path: |
@@ -170,7 +170,7 @@ jobs:
       - name: Upload Windows stage 22 evidence
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: stage22-windows-evidence
           path: artifacts/stage-22-beginner-report-windows.json
@@ -179,7 +179,7 @@ jobs:
       - name: Upload Windows release smoke evidence
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-2.0-windows-smoke
           path: artifacts/release-smoke-windows.json
