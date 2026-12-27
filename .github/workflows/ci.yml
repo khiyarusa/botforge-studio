@@ -17,7 +17,7 @@ jobs:
     name: Docs and repository checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check required project files
         run: |
           test -f README.md && test -f README.fa.md && test -f AGENTS.md
@@ -69,7 +69,7 @@ jobs:
     name: Format, lint, typecheck, test and build (Node)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -182,7 +182,7 @@ jobs:
     name: Rust format, clippy and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Linux dependencies for Tauri
         run: |
           sudo apt-get update
@@ -224,7 +224,7 @@ jobs:
     name: Generated Python export checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -276,7 +276,7 @@ jobs:
     name: Generated TypeScript export checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -325,7 +325,7 @@ jobs:
     env:
       CARGO_TARGET_DIR: target/rust-export
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
